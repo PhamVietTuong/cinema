@@ -240,7 +240,7 @@ sequenceDiagram
 
 | Layer | Where | Survives several instances? | What it protects |
 |---|---|---|---|
-| Advisory lock | `_lockedSeats` in `BookingManager`, broadcast by `BookingHub` | No | Tells other viewers a seat is being chosen; a UX hint, not a guarantee |
+| Advisory lock | `_lockedSeats` in `SeatLockRegistry`, broadcast by `BookingHub` | No | Tells other viewers a seat is being chosen; a UX hint, not a guarantee |
 | Booking gate | `_bookingGates`, `BookingManager.BookingGate` | No | Stops two requests in one process both passing the "seat free" check |
 | Unique filtered index | `IX_InvoiceTicket_ActiveSeat` on `(ShowTimeId, RoomId, SeatId) WHERE IsActive = 1` | Yes | A seat can be active on one ticket only, whichever instance writes it |
 
@@ -291,7 +291,7 @@ sequenceDiagram
 
 | Layer | Where | Survives several instances? | What it protects |
 |---|---|---|---|
-| Advisory lock | `_lockedSeats` in `BookingManager`, broadcast by `BookingHub` | No | Tells other viewers a seat is being chosen; a UX hint, not a guarantee |
+| Advisory lock | `_lockedSeats` in `SeatLockRegistry`, broadcast by `BookingHub` | No | Tells other viewers a seat is being chosen; a UX hint, not a guarantee |
 | Booking gate | `_bookingGates`, `BookingManager.BookingGate` | No | Stops two requests in one process both passing the "seat free" check |
 | Unique filtered index | `IX_InvoiceTicket_ActiveSeat` on `(ShowTimeId, RoomId, SeatId) WHERE IsActive = 1` | Yes | A seat can be active on one ticket only, whichever instance writes it |
 
