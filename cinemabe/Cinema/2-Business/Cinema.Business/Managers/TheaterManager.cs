@@ -1,3 +1,4 @@
+using Cinema.Business.Helpers;
 using Cinema.Business.Contracts;
 using Cinema.Business.DTO;
 using Cinema.Business.DTO.Requests;
@@ -49,7 +50,7 @@ public class TheaterManager : ITheaterManager
     public async Task<DefaultSearchResults<TheaterDTO>> GetTheatersByMovieAsync(PagingSearchDTO search)
     {
         var movieId = search.Filters.GetGuid("movieId") ?? Guid.Empty;
-        var date    = search.Filters.GetDateTime("date") ?? DateTime.Today;
+        var date    = search.Filters.GetDateTime("date") ?? BusinessCalendar.LocalNow().Date;
 
         var theaters = (await _uow.TheaterStore.GetByMovieAsync(movieId, date)).Select(t => ToTheaterDTO(t)).ToList();
         return new DefaultSearchResults<TheaterDTO>

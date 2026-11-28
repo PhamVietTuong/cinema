@@ -120,6 +120,8 @@ ng test CinemaAdmin
 
 - CI (`.github/workflows/ci.yml`) runs `ng test CinemaLib` with coverage (`lcovonly` +
   `text-summary` reporters), then `ng test CinemaUser`, `ng test CinemaAdmin` and `ng test CinemaStaff`
+  `CinemaLib` also has a coverage ratchet: `coverageThresholds` in `cinemafe/angular.json` (statements 52, branches 47,
+  functions 56, lines 49 — just under the measured 54/49/58/51) fails `ng test CinemaLib --coverage` when coverage drops; raise it as coverage grows, never lower it.
   without coverage; `CinemaUser`, `CinemaAdmin` and `CinemaStaff` are all production-built.
 - Backend CI runs three test projects: `Cinema.Business.Tests` (with coverage),
   `Cinema.Service.WebApiHost.IntegrationTests` (against SQL Server, see below) and

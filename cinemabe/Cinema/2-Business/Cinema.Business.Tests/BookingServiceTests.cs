@@ -1536,11 +1536,11 @@ public class BookingServiceTests
     // The lock store is a private static dictionary; reach into it to read/age a lock without sleeping 5 minutes.
     private static System.Collections.Concurrent.ConcurrentDictionary<string, (string ConnectionId, Guid? UserId, DateTime LockedAt)> LockStore()
         => (System.Collections.Concurrent.ConcurrentDictionary<string, (string ConnectionId, Guid? UserId, DateTime LockedAt)>)
-            typeof(BookingManager).GetField("_lockedSeats", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+            typeof(SeatLockRegistry).GetField("_lockedSeats", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
                 .GetValue(null)!;
 
     private static string KeyFor(Guid showTimeId, Guid roomId, Guid seatId)
-        => (string)typeof(BookingManager).GetMethod("SeatKey", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+        => (string)typeof(SeatLockRegistry).GetMethod("SeatKey", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
             .Invoke(null, new object[] { showTimeId, roomId, seatId })!;
 
     private static DateTime LockedAtOf(Guid showTimeId, Guid roomId, Guid seatId)

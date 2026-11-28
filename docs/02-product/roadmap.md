@@ -42,7 +42,7 @@ Size: S (~half day) · M (1-2 days) · L (3+ days / infra)
 
 | Feature | Status | Size | Notes / open questions |
 |---|---|---|---|
-| Seat hold/lock during checkout | Done | - | Static `ConcurrentDictionary` in `BookingManager` (process-local). |
+| Seat hold/lock during checkout | Done | - | Static `ConcurrentDictionary` in `SeatLockRegistry` (process-local; `BookingManager` delegates). |
 | Real-time seat availability | Done | - | SignalR `BookingHub`. |
 | Order food/drink combos with tickets | Done | - | `InvoiceFoodAndDrink` is wired into `booking-checkout.component.ts` end-to-end (out-of-stock handling included). |
 | View booked tickets | Done | - | Booking history in `profile.component.ts`; customers cannot cancel (only the 15-minute reaper clears a Pending invoice). |

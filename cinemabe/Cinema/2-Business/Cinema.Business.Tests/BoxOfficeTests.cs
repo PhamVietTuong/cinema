@@ -1,3 +1,4 @@
+using Cinema.Business.Helpers;
 using Microsoft.Extensions.Configuration;
 using System.Linq.Expressions;
 using Cinema.Business.Contracts;
@@ -65,7 +66,7 @@ public class BoxOfficeTests
         _uowMock.Setup(u => u.UserStore.ExistsAsync(It.IsAny<Expression<Func<User, bool>>>())).ReturnsAsync(true);
 
         // Pricing context: one Standard "Adult" category at 100,000 VND in an Active room of the theater.
-        var showTime = new ShowTime { Id = _showTimeId, StartTime = DateTime.Now.AddHours(1), EndTime = DateTime.Now.AddHours(3), IsActive = true, Movie = new Movie { IsActive = true, AgeRestriction = new AgeRestriction { Code = "P", MinAge = 0 } } };
+        var showTime = new ShowTime { Id = _showTimeId, StartTime = BusinessCalendar.LocalNow().AddHours(1), EndTime = BusinessCalendar.LocalNow().AddHours(3), IsActive = true, Movie = new Movie { IsActive = true, AgeRestriction = new AgeRestriction { Code = "P", MinAge = 0 } } };
         var room = new Room { Id = _roomId, TheaterId = _theaterId, RoomTypeId = _roomTypeId, Status = RoomStatus.Active, Theater = new Theater { Id = _theaterId, IsActive = true } };
         _uowMock.Setup(u => u.ShowTimeStore.GetShowTimeRoomAsync(_showTimeId, _roomId))
             .ReturnsAsync(new ShowTimeRoom { ShowTimeId = _showTimeId, RoomId = _roomId, BasePrice = 0, ShowTime = showTime, Room = room });
@@ -291,7 +292,7 @@ public class BoxOfficeTests
     [Fact]
     public async Task Sell_ShowtimeThatHasEnded_IsRejected()
     {
-        var ended = new ShowTime { Id = _showTimeId, StartTime = DateTime.Now.AddHours(-3), EndTime = DateTime.Now.AddHours(-1), IsActive = true };
+        var ended = new ShowTime { Id = _showTimeId, StartTime = BusinessCalendar.LocalNow().AddHours(-3), EndTime = BusinessCalendar.LocalNow().AddHours(-1), IsActive = true };
         _uowMock.Setup(u => u.ShowTimeStore.GetShowTimeRoomAsync(_showTimeId, _roomId))
             .ReturnsAsync(new ShowTimeRoom { ShowTimeId = _showTimeId, RoomId = _roomId, ShowTime = ended, Room = new Room { Id = _roomId, TheaterId = _theaterId, Status = RoomStatus.Active } });
         var request = SeatSale(_seatA);
@@ -499,7 +500,7 @@ public class BoxOfficeTests
         int minAge = 0, string ratingCode = "T", bool showTimeActive = true, bool movieActive = true, bool theaterActive = true,
         int maxSeats = 10, double startOffsetMinutes = 60)
     {
-        var start = DateTime.Now.AddMinutes(startOffsetMinutes);
+        var start = BusinessCalendar.LocalNow().AddMinutes(startOffsetMinutes);
         var showTimeRoom = new ShowTimeRoom
         {
             ShowTimeId = _showTimeId,
@@ -808,8 +809,8 @@ public class BoxOfficeTests
     {
         var rows = new List<TheaterShowTimeRow>
         {
-            new(Guid.NewGuid(), _roomId, "Room 1", Guid.NewGuid(), "Past", DateTime.Now.AddHours(-3), DateTime.Now.AddHours(-1), ProjectionForm.TwoD),
-            new(Guid.NewGuid(), _roomId, "Room 1", Guid.NewGuid(), "Next", DateTime.Now.AddHours(1), DateTime.Now.AddHours(3), ProjectionForm.TwoD),
+            new(Guid.NewGuid(), _roomId, "Room 1", Guid.NewGuid(), "Past", BusinessCalendar.LocalNow().AddHours(-3), BusinessCalendar.LocalNow().AddHours(-1), ProjectionForm.TwoD),
+            new(Guid.NewGuid(), _roomId, "Room 1", Guid.NewGuid(), "Next", BusinessCalendar.LocalNow().AddHours(1), BusinessCalendar.LocalNow().AddHours(3), ProjectionForm.TwoD),
         };
         _uowMock.Setup(u => u.ShowTimeStore.GetByTheaterAndRangeAsync(_theaterId, It.IsAny<DateTime>(), It.IsAny<DateTime>())).ReturnsAsync(rows);
 

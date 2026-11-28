@@ -1,3 +1,4 @@
+using Cinema.Business.Helpers;
 using Cinema.Business.Contracts;
 using Cinema.Business.Contracts.Exceptions;
 using Cinema.Business.DTO.Auth;
@@ -79,7 +80,7 @@ public class BoxOfficeManager : IBoxOfficeManager
     public async Task<List<CounterShowtimeDTO>> GetShowtimesTodayAsync(Guid theaterId, DateTime? date)
     {
         // Showtimes are stored in server local time, so the business day is a local calendar day.
-        var now = DateTime.Now;
+        var now = BusinessCalendar.LocalNow();
         var day = (date ?? now).Date;
         var rows = await _uow.ShowTimeStore.GetByTheaterAndRangeAsync(theaterId, day, day.AddDays(1));
         return rows.Select(r => new CounterShowtimeDTO

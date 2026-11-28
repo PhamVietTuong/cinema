@@ -36,7 +36,7 @@ public class ShowtimeReminderService : BackgroundService
                 var uow    = scope.ServiceProvider.GetRequiredService<IApplicationUnitOfWork>();
                 var notify = scope.ServiceProvider.GetRequiredService<INotificationService>();
 
-                var from = DateTime.Now.Add(_lead);
+                var from = BusinessCalendar.LocalNow().Add(_lead);
                 var to   = from.Add(_window);
                 var tickets = await uow.InvoiceStore.GetPaidTicketsForShowtimesAsync(from, to);
 
