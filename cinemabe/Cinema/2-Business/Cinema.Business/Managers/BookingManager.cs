@@ -473,7 +473,7 @@ public class BookingManager : IBookingManager
             || !showTime.IsActive
             || showTime.Movie is null || !showTime.Movie.IsActive
             || !showTimeRoom.Room.Theater.IsActive
-            || DateTime.Now >= showTime.StartTime.AddMinutes(closeMinutes))
+            || BusinessCalendar.LocalNow() >= showTime.StartTime.AddMinutes(closeMinutes))
         {
             throw new InvalidOperationException("This showtime is not open for sale.");
         }
@@ -528,7 +528,7 @@ public class BookingManager : IBookingManager
                 }
                 var showTime = showTimeRoom.ShowTime ?? await _uow.ShowTimeStore.GetByIdAsync(showTimeId);
                 // Showtimes are stored in local time (see StartTime comparisons elsewhere); sale stays open until it ends.
-                if (showTime is null || !showTime.IsActive || showTime.EndTime <= DateTime.Now)
+                if (showTime is null || !showTime.IsActive || showTime.EndTime <= BusinessCalendar.LocalNow())
                 {
                     throw new InvalidOperationException("This showtime is not open for sale.");
                 }

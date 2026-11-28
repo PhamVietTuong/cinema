@@ -1,3 +1,4 @@
+using Cinema.Business.Helpers;
 using Cinema.Business.Contracts;
 using Cinema.Business.Contracts.Payments;
 using Cinema.Business.DTO.Auth;
@@ -293,7 +294,7 @@ public class PaymentController : ApiControllerBase
         try
         {
             var span = days > 0 ? days : 7;
-            var to   = DateTime.Now;
+            var to   = BusinessCalendar.LocalNow();
             var from = to.Date.AddDays(-(span - 1));
             var result = await _invoiceManager.GetRevenueByDayAsync(from, to);
             return Ok(result);

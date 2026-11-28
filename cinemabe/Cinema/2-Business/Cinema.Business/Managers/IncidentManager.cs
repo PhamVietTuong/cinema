@@ -226,7 +226,7 @@ public class IncidentManager : IIncidentManager
         var approverId = actorUserId;
 
         var seatIds = seats.Select(s => s.Id).ToList();
-        var affected = await _uow.IncidentStore.GetUpcomingTicketsAsync(room.Id, seatIds, DateTime.Now);
+        var affected = await _uow.IncidentStore.GetUpcomingTicketsAsync(room.Id, seatIds, BusinessCalendar.LocalNow());
 
         await _uow.BeginTransactionAsync();
         try
@@ -287,7 +287,7 @@ public class IncidentManager : IIncidentManager
 
         var approverId = actorUserId;
 
-        var affected = await _uow.IncidentStore.GetUpcomingTicketsAsync(room.Id, null, DateTime.Now);
+        var affected = await _uow.IncidentStore.GetUpcomingTicketsAsync(room.Id, null, BusinessCalendar.LocalNow());
 
         await _uow.BeginTransactionAsync();
         try
