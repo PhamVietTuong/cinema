@@ -154,7 +154,7 @@ public class MovieManager : IMovieManager
     {
         var movieId   = search.Filters.GetGuid("movieId")   ?? Guid.Empty;
         var theaterId = search.Filters.GetGuid(FilterKeys.TheaterId) ?? Guid.Empty;
-        var date      = search.Filters.GetDateOnly("date")  ?? DateOnly.FromDateTime(DateTime.Today);
+        var date      = search.Filters.GetDateOnly("date")  ?? DateOnly.FromDateTime(BusinessCalendar.LocalNow().Date);
 
         var showTimes = await _uow.ShowTimeStore.GetByMovieAndDateAsync(movieId, theaterId, date);
         var dtos = showTimes.Select(s => new ShowTimeListDTO
@@ -293,7 +293,7 @@ public class MovieManager : IMovieManager
         // links, so a screening that already started must not be clickable.
         var now  = BusinessCalendar.LocalNow();
         var from = now;
-        var to   = DateTime.Today.AddDays(ScheduleWindowDays);
+        var to   = BusinessCalendar.LocalNow().Date.AddDays(ScheduleWindowDays);
         var scheduleRows = await _uow.ShowTimeStore.GetMovieScheduleAsync(id, from, to);
 
         // AvailableSeats = room capacity minus seats already booked (Pending/Paid) for that showtime.
@@ -972,7 +972,7 @@ public class MovieManager : IMovieManager
 
     private static void ApplyMovieComputedFields(Movie movie, MovieDTO dto)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = DateOnly.FromDateTime(BusinessCalendar.LocalNow().Date);
         dto.AgeRestrictionCode = movie.AgeRestriction?.Code ?? string.Empty;
         dto.MovieTypeIds       = movie.MovieTypeDetails?.Select(mt => mt.MovieTypeId).ToList() ?? [];
         dto.Genres             = movie.MovieTypeDetails?.Select(mt => mt.MovieType?.Name ?? string.Empty).ToList() ?? [];
