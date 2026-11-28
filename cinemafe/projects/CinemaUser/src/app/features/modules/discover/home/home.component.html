@@ -81,7 +81,9 @@
     </div>
   </div>
   <app-scroll-row>
-    <app-movie-card *ngFor="let movie of recommended" [movie]="movie" [fixedWidth]="true" [actions]="true"></app-movie-card>
+    @for (movie of recommended.slice(0, rowLimit); track movie.id) {
+      <app-movie-card [movie]="movie" [fixedWidth]="true" [actions]="true"></app-movie-card>
+    }
   </app-scroll-row>
 </section>
 
@@ -102,7 +104,9 @@
     </app-scroll-row>
   } @else {
     <app-scroll-row>
-      <app-movie-card *ngFor="let movie of nowShowing$ | async" [movie]="movie" [fixedWidth]="true" [actions]="true"></app-movie-card>
+      @for (movie of (nowShowing$ | async)?.slice(0, rowLimit) ?? []; track movie.id) {
+        <app-movie-card [movie]="movie" [fixedWidth]="true" [actions]="true"></app-movie-card>
+      }
     </app-scroll-row>
   }
 </section>
@@ -117,7 +121,9 @@
     <a routerLink="/movies" class="section-more">{{ 'home.sections.viewAll' | translate }} <mat-icon>chevron_right</mat-icon></a>
   </div>
   <app-scroll-row>
-    <app-movie-card *ngFor="let movie of comingSoon$ | async" [movie]="movie" variant="coming" [fixedWidth]="true" [actions]="true"></app-movie-card>
+    @for (movie of (comingSoon$ | async)?.slice(0, rowLimit) ?? []; track movie.id) {
+      <app-movie-card [movie]="movie" variant="coming" [fixedWidth]="true" [actions]="true"></app-movie-card>
+    }
   </app-scroll-row>
 </section>
 
