@@ -408,7 +408,7 @@ public class MovieServiceTests
             .ReturnsAsync(new Dictionary<Guid, double>());
         var typeId = Guid.NewGuid();
         var theaterId = Guid.NewGuid();
-        var future = DateOnly.FromDateTime(DateTime.Today.AddDays(30));
+        var future = DateOnly.FromDateTime(BusinessCalendar.LocalNow().Date.AddDays(30));
 
         await _sut.GetMoviesAsync(new PagingSearchDTO
         {
@@ -436,7 +436,7 @@ public class MovieServiceTests
 
         var result = await _sut.SearchShowTimesAsync(new PagingSearchDTO
         {
-            Filters = new() { ["timeFrom"] = "18:00", ["timeTo"] = "22:00", ["date"] = DateTime.Today.AddDays(30).ToString("yyyy-MM-dd") },
+            Filters = new() { ["timeFrom"] = "18:00", ["timeTo"] = "22:00", ["date"] = BusinessCalendar.LocalNow().Date.AddDays(30).ToString("yyyy-MM-dd") },
         });
 
         captured!.TimeFrom.Should().Be(new TimeOnly(18, 0));
@@ -480,16 +480,16 @@ public class MovieServiceTests
     [Fact]
     public async Task GetMoviesAsync_DateToday_ClampsShowFromToNow()
     {
-        var filter = await CaptureMovieFilterAsync(new() { ["date"] = DateTime.Today.ToString("yyyy-MM-dd") });
+        var filter = await CaptureMovieFilterAsync(new() { ["date"] = BusinessCalendar.LocalNow().Date.ToString("yyyy-MM-dd") });
 
         filter.ShowFrom.Should().BeCloseTo(BusinessCalendar.LocalNow(), TimeSpan.FromSeconds(5));
-        filter.ShowTo.Should().Be(DateTime.Today.AddDays(1));
+        filter.ShowTo.Should().Be(BusinessCalendar.LocalNow().Date.AddDays(1));
     }
 
     [Fact]
     public async Task GetMoviesAsync_PastDate_ClampsShowFromToNow_SoNothingMatches()
     {
-        var filter = await CaptureMovieFilterAsync(new() { ["date"] = DateTime.Today.AddDays(-5).ToString("yyyy-MM-dd") });
+        var filter = await CaptureMovieFilterAsync(new() { ["date"] = BusinessCalendar.LocalNow().Date.AddDays(-5).ToString("yyyy-MM-dd") });
 
         filter.ShowFrom.Should().BeCloseTo(BusinessCalendar.LocalNow(), TimeSpan.FromSeconds(5));
         filter.ShowTo.Should().BeBefore(filter.ShowFrom!.Value);
@@ -509,7 +509,7 @@ public class MovieServiceTests
     [Fact]
     public async Task SearchShowTimesAsync_FutureDate_CoversThatWholeDay()
     {
-        var day = DateTime.Today.AddDays(10);
+        var day = BusinessCalendar.LocalNow().Date.AddDays(10);
 
         var (filter, _) = await CaptureShowTimeFilterAsync(new() { ["date"] = day.ToString("yyyy-MM-dd") });
 
@@ -529,16 +529,16 @@ public class MovieServiceTests
     [Fact]
     public async Task SearchShowTimesAsync_Today_ClampsFromToNow()
     {
-        var (filter, _) = await CaptureShowTimeFilterAsync(new() { ["date"] = DateTime.Today.ToString("yyyy-MM-dd") });
+        var (filter, _) = await CaptureShowTimeFilterAsync(new() { ["date"] = BusinessCalendar.LocalNow().Date.ToString("yyyy-MM-dd") });
 
         filter.From.Should().BeCloseTo(BusinessCalendar.LocalNow(), TimeSpan.FromSeconds(5));
-        filter.To.Should().Be(DateTime.Today.AddDays(1));
+        filter.To.Should().Be(BusinessCalendar.LocalNow().Date.AddDays(1));
     }
 
     [Fact]
     public async Task SearchShowTimesAsync_PastDate_ClampsFromToNow()
     {
-        var (filter, _) = await CaptureShowTimeFilterAsync(new() { ["date"] = DateTime.Today.AddDays(-3).ToString("yyyy-MM-dd") });
+        var (filter, _) = await CaptureShowTimeFilterAsync(new() { ["date"] = BusinessCalendar.LocalNow().Date.AddDays(-3).ToString("yyyy-MM-dd") });
 
         filter.From.Should().BeCloseTo(BusinessCalendar.LocalNow(), TimeSpan.FromSeconds(5));
         filter.To.Should().BeBefore(filter.From!.Value);
@@ -660,7 +660,7 @@ public class MovieServiceTests
         await _sut.GetDetailAsync(movieId, null);
 
         capturedFrom.Should().BeCloseTo(BusinessCalendar.LocalNow(), TimeSpan.FromSeconds(2));
-        capturedTo.Should().Be(DateTime.Today.AddDays(4));
+        capturedTo.Should().Be(BusinessCalendar.LocalNow().Date.AddDays(4));
     }
 
     [Fact]
@@ -679,9 +679,9 @@ public class MovieServiceTests
 
         var rows = new List<MovieScheduleRow>
         {
-            new(showTime, DateTime.Today.AddHours(20), DateTime.Today.AddHours(22), ProjectionForm.TwoD,
+            new(showTime, BusinessCalendar.LocalNow().Date.AddHours(20), BusinessCalendar.LocalNow().Date.AddHours(22), ProjectionForm.TwoD,
                 roomA, "Room A", "Standard", theaterA, "Cinema One", "1 Alpha St, District 1", 100),
-            new(showTime, DateTime.Today.AddHours(20), DateTime.Today.AddHours(22), ProjectionForm.ThreeD,
+            new(showTime, BusinessCalendar.LocalNow().Date.AddHours(20), BusinessCalendar.LocalNow().Date.AddHours(22), ProjectionForm.ThreeD,
                 roomB, "Room B", "IMAX", theaterB, "Cinema Two", "2 Beta Rd, District 3", 50),
         };
         _uowMock.Setup(u => u.ShowTimeStore.GetMovieScheduleAsync(movieId, It.IsAny<DateTime>(), It.IsAny<DateTime>()))
