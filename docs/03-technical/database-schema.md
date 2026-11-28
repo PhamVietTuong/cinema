@@ -242,7 +242,7 @@ TheaterId (Guid, required, **unique** — one row per theater; no global row), P
 | FoodHandedOverAt / FoodHandedOverByUserId | | Stamped on the counter-sale HandedOver transition only. |
 | ExchangedFromInvoiceId | Guid? | no FK |
 
-Indexes: (TheaterId, PaidAt); `IX_Invoice_UserId` (UserId, CreationTime DESC — "my invoices"); `IX_Invoice_Status_CreationTime` (Status, CreationTime — reaper/admin list); `IX_Invoice_Status_PaidAt` (Status, PaidAt) INCLUDE (FinalAmount) — revenue reports; `IX_Invoice_PromotionProgramId` (PromotionProgramId); `IX_Invoice_ExchangedFromInvoiceId` (ExchangedFromInvoiceId, filtered `IS NOT NULL`). Nav `InvoiceTickets`, `InvoiceFoodAndDrinks`, `Payments`.
+Indexes: (TheaterId, PaidAt); `IX_Invoice_UserId` (UserId, CreationTime DESC — "my invoices"); `IX_Invoice_Status_CreationTime` (Status, CreationTime — reaper/admin list); `IX_Invoice_CreationTime` (CreationTime DESC, Id — unfiltered admin invoice list, newest first without sorting the table); `IX_Invoice_Status_PaidAt` (Status, PaidAt) INCLUDE (FinalAmount) — revenue reports; `IX_Invoice_PromotionProgramId` (PromotionProgramId); `IX_Invoice_ExchangedFromInvoiceId` (ExchangedFromInvoiceId, filtered `IS NOT NULL`). Nav `InvoiceTickets`, `InvoiceFoodAndDrinks`, `Payments`.
 
 **No refund entity exists.** A cancelled/expired invoice only reverses points/food-stock via `InvoiceStatus.Cancelled`, never a dedicated refund row. `InvoiceStatus` value 4 and `AuditAction` value 4 are reserved gaps (section 9). See `01-business/business-rules.md`.
 
@@ -276,7 +276,7 @@ TheaterId (Guid, plain), RoomId/SeatId/ShowTimeId (Guid?, plain), Category (Inci
 ## 8. Audit / Notifications / Misc
 
 ### AuditLog (insert-only, no FKs by design)
-TheaterId (Guid?), ActorUserId (Guid), ApproverUserId (Guid?), Action (AuditAction), EntityType (100, required), EntityId (Guid?), Amount (double?), ReasonCode (StaffReasonCode?), Reason (500)?, DataJson (string?). Index (TheaterId, CreationTime), (ActorUserId, CreationTime).
+TheaterId (Guid?), ActorUserId (Guid), ApproverUserId (Guid?), Action (AuditAction), EntityType (100, required), EntityId (Guid?), Amount (double?), ReasonCode (StaffReasonCode?), Reason (500)?, DataJson (string?). Index (TheaterId, CreationTime), (ActorUserId, CreationTime), `IX_AuditLog_CreationTime` (CreationTime DESC, Id DESC — unfiltered admin audit-log page, same order as the query).
 
 ### ReminderLog
 UserId, ShowTimeId, SentAt (DateTime). **Unique** (UserId, ShowTimeId) — dedup across process restarts.
