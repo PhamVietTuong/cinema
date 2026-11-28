@@ -2052,11 +2052,25 @@ public class BookingManager : IBookingManager
         {
             return 0;
         }
+        // Bounded batches, one short transaction each: a single transaction over a burst of abandoned carts holds
+        // row locks on InvoiceTicket for minutes and blocks every report/seat-map read behind it.
+        var totalCancelled = 0;
+        foreach (var batch in stale.Chunk(ExpireBatchSize))
+        {
+            totalCancelled += await ExpireBatchAsync(batch);
+        }
+        return totalCancelled;
+    }
+
+    private const int ExpireBatchSize = 100;
+
+    private async Task<int> ExpireBatchAsync(IReadOnlyCollection<Invoice> batch)
+    {
         await _uow.BeginTransactionAsync();
         try
         {
-            var cancelled = new List<Invoice>(stale.Count);
-            foreach (var invoice in stale)
+            var cancelled = new List<Invoice>(batch.Count);
+            foreach (var invoice in batch)
             {
                 // Atomic Pending -> Cancelled claim: skip an invoice a concurrent IPN just marked Paid (or another
                 // reaper pass already cancelled) instead of overwriting it.
@@ -2072,7 +2086,7 @@ public class BookingManager : IBookingManager
                 await _uow.InvoiceStore.DeactivateTicketsAsync(invoice.Id);
                 await ReleaseReservationsAsync(invoice);
             }
-            // One batched ledger read/restock for the whole run, not one per invoice.
+            // One batched ledger read/restock for the whole batch, not one per invoice.
             await RestoreFoodStockAsync(cancelled, "Expired", null);
             await _uow.SaveChangesAsync();
             await _uow.CommitTransactionAsync();
