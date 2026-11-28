@@ -1527,6 +1527,17 @@ BEGIN
 END
 -- ===== end Holiday per-time-slot prices =====
 
+-- ===== list-page sort indexes (invoice list / audit log without a filter) =====
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Invoice_CreationTime' AND object_id = OBJECT_ID('Invoice'))
+BEGIN
+    CREATE INDEX [IX_Invoice_CreationTime] ON [Invoice] ([CreationTime] DESC, [Id]);
+END
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_AuditLog_CreationTime' AND object_id = OBJECT_ID('AuditLog'))
+BEGIN
+    CREATE INDEX [IX_AuditLog_CreationTime] ON [AuditLog] ([CreationTime] DESC, [Id] DESC);
+END
+-- ===== end list-page sort indexes =====
+
 -- ============================================================
 -- EF Core migrations baseline
 -- ============================================================

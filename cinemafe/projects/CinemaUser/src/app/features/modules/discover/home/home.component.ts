@@ -45,6 +45,8 @@ export class HomeComponent implements OnInit {
 
   /** Personalised picks (top-rated for anonymous visitors). */
   recommended: any[] = [];
+  /** Cards rendered per horizontal row on the home page; the rest is one "view all" click away (keeps the DOM small). */
+  readonly rowLimit = 12;
   promotions: CinemaServiceAgent.PromotionProgramDTO[] = [];
   tiers: CinemaServiceAgent.MemberShipDTO[] = [];
   theaters: CinemaServiceAgent.TheaterDTO[] = [];

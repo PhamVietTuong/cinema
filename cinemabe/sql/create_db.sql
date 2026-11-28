@@ -714,6 +714,8 @@ CREATE INDEX [IX_InvoiceFoodAndDrink_FoodAndDrinkId] ON [InvoiceFoodAndDrink] ([
 CREATE UNIQUE INDEX [IX_Invoice_Code] ON [Invoice] ([Code]);
 CREATE INDEX [IX_Invoice_UserId] ON [Invoice] ([UserId], [CreationTime] DESC);
 CREATE INDEX [IX_Invoice_Status_CreationTime] ON [Invoice] ([Status], [CreationTime]);
+-- Admin invoice list with no status filter: ORDER BY CreationTime DESC, Id TOP N without sorting the whole table.
+CREATE INDEX [IX_Invoice_CreationTime] ON [Invoice] ([CreationTime] DESC, [Id]);
 CREATE INDEX [IX_Invoice_Status_PaidAt] ON [Invoice] ([Status], [PaidAt]) INCLUDE ([FinalAmount]);
 CREATE INDEX [IX_InvoiceTicket_SeatId] ON [InvoiceTicket] ([SeatId]);
 CREATE INDEX [IX_InvoiceTicket_ShowTimeId_RoomId] ON [InvoiceTicket] ([ShowTimeId], [RoomId]);
@@ -770,6 +772,8 @@ CREATE TABLE [AuditLog] (
 );
 CREATE INDEX [IX_AuditLog_TheaterId_CreationTime] ON [AuditLog] ([TheaterId], [CreationTime]);
 CREATE INDEX [IX_AuditLog_ActorUserId_CreationTime] ON [AuditLog] ([ActorUserId], [CreationTime]);
+-- Admin audit log with no theater filter: newest-first page without sorting the whole table.
+CREATE INDEX [IX_AuditLog_CreationTime] ON [AuditLog] ([CreationTime] DESC, [Id] DESC);
 
 -- ── P8a incidents ────────────────────────────────────────────────────────────
 -- Staff incident reports (seat/room blocks reference them). No FKs, like AuditLog: the history survives deletions.
