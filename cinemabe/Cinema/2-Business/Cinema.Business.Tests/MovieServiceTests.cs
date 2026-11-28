@@ -1,3 +1,4 @@
+using Cinema.Business.Helpers;
 using Cinema.Business.Contracts;
 using Cinema.Business.Contracts.Exceptions;
 using Cinema.Business.DTO.Movies;
@@ -472,7 +473,7 @@ public class MovieServiceTests
     {
         var filter = await CaptureMovieFilterAsync(new() { ["theaterId"] = Guid.NewGuid().ToString() });
 
-        filter.ShowFrom.Should().BeCloseTo(DateTime.Now, TimeSpan.FromSeconds(5));
+        filter.ShowFrom.Should().BeCloseTo(BusinessCalendar.LocalNow(), TimeSpan.FromSeconds(5));
         filter.ShowTo.Should().BeNull();
     }
 
@@ -481,7 +482,7 @@ public class MovieServiceTests
     {
         var filter = await CaptureMovieFilterAsync(new() { ["date"] = DateTime.Today.ToString("yyyy-MM-dd") });
 
-        filter.ShowFrom.Should().BeCloseTo(DateTime.Now, TimeSpan.FromSeconds(5));
+        filter.ShowFrom.Should().BeCloseTo(BusinessCalendar.LocalNow(), TimeSpan.FromSeconds(5));
         filter.ShowTo.Should().Be(DateTime.Today.AddDays(1));
     }
 
@@ -490,7 +491,7 @@ public class MovieServiceTests
     {
         var filter = await CaptureMovieFilterAsync(new() { ["date"] = DateTime.Today.AddDays(-5).ToString("yyyy-MM-dd") });
 
-        filter.ShowFrom.Should().BeCloseTo(DateTime.Now, TimeSpan.FromSeconds(5));
+        filter.ShowFrom.Should().BeCloseTo(BusinessCalendar.LocalNow(), TimeSpan.FromSeconds(5));
         filter.ShowTo.Should().BeBefore(filter.ShowFrom!.Value);
     }
 
@@ -521,7 +522,7 @@ public class MovieServiceTests
     {
         var (filter, _) = await CaptureShowTimeFilterAsync(null);
 
-        filter.From.Should().BeCloseTo(DateTime.Now, TimeSpan.FromSeconds(5));
+        filter.From.Should().BeCloseTo(BusinessCalendar.LocalNow(), TimeSpan.FromSeconds(5));
         filter.To.Should().BeNull();
     }
 
@@ -530,7 +531,7 @@ public class MovieServiceTests
     {
         var (filter, _) = await CaptureShowTimeFilterAsync(new() { ["date"] = DateTime.Today.ToString("yyyy-MM-dd") });
 
-        filter.From.Should().BeCloseTo(DateTime.Now, TimeSpan.FromSeconds(5));
+        filter.From.Should().BeCloseTo(BusinessCalendar.LocalNow(), TimeSpan.FromSeconds(5));
         filter.To.Should().Be(DateTime.Today.AddDays(1));
     }
 
@@ -539,7 +540,7 @@ public class MovieServiceTests
     {
         var (filter, _) = await CaptureShowTimeFilterAsync(new() { ["date"] = DateTime.Today.AddDays(-3).ToString("yyyy-MM-dd") });
 
-        filter.From.Should().BeCloseTo(DateTime.Now, TimeSpan.FromSeconds(5));
+        filter.From.Should().BeCloseTo(BusinessCalendar.LocalNow(), TimeSpan.FromSeconds(5));
         filter.To.Should().BeBefore(filter.From!.Value);
     }
 
@@ -658,7 +659,7 @@ public class MovieServiceTests
 
         await _sut.GetDetailAsync(movieId, null);
 
-        capturedFrom.Should().BeCloseTo(DateTime.Now, TimeSpan.FromSeconds(2));
+        capturedFrom.Should().BeCloseTo(BusinessCalendar.LocalNow(), TimeSpan.FromSeconds(2));
         capturedTo.Should().Be(DateTime.Today.AddDays(4));
     }
 

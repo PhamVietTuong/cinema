@@ -1,3 +1,4 @@
+using Cinema.Business.Helpers;
 using System.Linq.Expressions;
 using Cinema.Business.DTO.Catalog;
 using Cinema.Business.Managers;
@@ -291,7 +292,7 @@ public class RoomSeatMapTests
     {
         var seat = GivenSeat("A", 1);
         _uowMock.Setup(u => u.IncidentStore.GetUpcomingTicketsAsync(_room.Id, It.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(seat.Id)), It.IsAny<DateTime>()))
-            .ReturnsAsync([new AffectedTicketRow(Guid.NewGuid(), "INV-1", "John", "0123456789", Guid.NewGuid(), _room.Id, "Room 1", "Movie", DateTime.Now.AddHours(1), seat.Id, seat.RowName, seat.ColIndex)]);
+            .ReturnsAsync([new AffectedTicketRow(Guid.NewGuid(), "INV-1", "John", "0123456789", Guid.NewGuid(), _room.Id, "Room 1", "Movie", BusinessCalendar.LocalNow().AddHours(1), seat.Id, seat.RowName, seat.ColIndex)]);
         var request = new SaveSeatMapRequest
         {
             RoomId = _room.Id,
