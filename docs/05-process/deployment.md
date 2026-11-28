@@ -11,7 +11,7 @@
 
 | Job | What it does |
 |---|---|
-| `backend` | `dotnet build -c Release` on `Cinema.sln` (analyzers on via `cinemabe/Directory.Build.props`), the **analyzer warning ratchet**, the NuGet vulnerability audit, `dotnet test` on `Cinema.Business.Tests` (with coverage) and `Cinema.Service.WebApiHost.Tests`, the 60% `Cinema.Business` coverage ratchet, `backend-coverage` artifact. |
+| `backend` | `dotnet build -c Release` on `Cinema.sln` (analyzers on via `cinemabe/Directory.Build.props`), the **analyzer warning ratchet**, the NuGet vulnerability audit, `dotnet test` on `Cinema.Business.Tests` (with coverage), `Cinema.Service.WebApiHost.Tests` and `Cinema.Service.WebApiHost.IntegrationTests` (against a `mssql/server:2022-latest` service container), the 60% `Cinema.Business` coverage ratchet, `backend-coverage` artifact. |
 | `secrets` | gitleaks over the **full git history** with `.gitleaks.toml` (default rules + an allow-list of documented false positives). `continue-on-error` until a clean run is seen on master, then flip to blocking. |
 | `docker` | `docker build ./cinemabe` (build only, no push) so a broken Dockerfile fails the PR. |
 | `frontend` | `npm ci --legacy-peer-deps`, `npm run lint:ci`, `npm audit --audit-level=high`, builds `CinemaLib`, `ng test` for all four projects, production builds of the three apps, `frontend-coverage` artifact. |
@@ -22,8 +22,8 @@
 
 | Gate | Baseline (2026-11-12) | Allowed growth | Where |
 |---|---|---|---|
-| ESLint warnings | 1,437 | none: `--max-warnings 1437` fails on any new warning | `cinemafe/package.json` `lint:ci`; lower the number whenever the count drops. Errors always fail. Top rules: 719 prefer-control-flow, 437 prefer-inject, 159 no-explicit-any, 60 prefer-standalone (partial: 1,375 of 1,437). |
-| .NET analyzer warnings | 641 (compiler + analyzer codes CA/CS/IDE/SYSLIB, de-duplicated) | baseline + 5% (limit 673) | `.github/scripts/analyzer-baseline.txt`, checked by `.github/scripts/check-warnings.py`, which also fails when it parses no warnings and prints a notice when the count is below the baseline (lower the file). Top rules: CS8618 467, CA1725 37, CA1716 23, CA1305 21 (partial). CA1707 (593 xUnit `Method_Scenario_Expected` names) is switched off for `*Tests` projects in `cinemabe/.editorconfig`. |
+| ESLint warnings | 1,398 | none: `--max-warnings 1398` fails on any new warning | `cinemafe/package.json` `lint:ci`; lower the number whenever the count drops. Errors always fail. Top rules: 719 prefer-control-flow, 437 prefer-inject, 159 no-explicit-any, 60 prefer-standalone. |
+| .NET analyzer warnings | 632 (compiler + analyzer codes CA/CS/IDE/SYSLIB, de-duplicated) | baseline + 5% (limit 663) | `.github/scripts/analyzer-baseline.txt`, checked by `.github/scripts/check-warnings.py`, which also fails when it parses no warnings and prints a notice when the count is below the baseline (lower the file). Top rules: CS8618 467, CA1725 37, CA1716 23, CA1305 21 (partial). CA1707 (593 xUnit `Method_Scenario_Expected` names) is switched off for `*Tests` projects in `cinemabe/.editorconfig`. |
 | `Cinema.Business` line coverage | 60% | none | `check-coverage.py` |
 
 ### Informational gates (do not fail the build yet)

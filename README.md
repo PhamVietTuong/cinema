@@ -13,7 +13,8 @@ Full-stack cinema booking system.
 | Tool | Version | Notes |
 |------|---------|-------|
 | .NET SDK | 9.0.x | Pinned in `cinemabe/global.json` |
-| Node.js | 22.12.0 | See `.nvmrc` — run `nvm use`. The system Node (v14) is too old. |
+| Node.js | 22.12.0 | See `.nvmrc`. The system Node (v14) is too old: put `%APPDATA%
+vm22.12.0` on `PATH` (never run `nvm use`, it raises a UAC dialog on Windows). |
 | SQL Server | 2019+ / Express | Or run via Docker |
 
 ## Backend (`cinemabe/`)
@@ -45,6 +46,7 @@ dotnet build Cinema.sln
 dotnet run   --project Cinema/2-Business/Cinema.Business.Tests   # seed admin@cinema.vn / user@cinema.vn
 dotnet run   --project Cinema/1-Service/Cinema.Service.WebApiHost # http://localhost:5102
 dotnet test  Cinema/2-Business/Cinema.Business.Tests             # xUnit (business layer)
+dotnet test  Cinema/1-Service/Cinema.Service.WebApiHost.IntegrationTests   # needs SQL Server (CINEMA_IT_SERVER_CONNECTION); skipped without it
 dotnet test  Cinema/1-Service/Cinema.Service.WebApiHost.Tests    # controller architecture, authorization, IPN contract
 ```
 
@@ -88,7 +90,8 @@ More detail: [`docs/03-technical/integrations.md`](docs/03-technical/integration
 ## Frontend (`cinemafe/`)
 
 ```powershell
-nvm use            # 22.12.0
+$env:PATH = "$env:APPDATA
+vm22.12.0;$env:PATH"   # Node 22.12.0 (never `nvm use`: UAC dialog)
 npm install
 ng serve CinemaUser    # http://localhost:4202
 ng serve CinemaAdmin   # http://localhost:4201
@@ -98,10 +101,11 @@ ng build CinemaLib     # rebuild the shared library after editing it
 
 ## QA
 
-Playwright E2E needs the API and the three apps running (see `e2e/README.md` for accounts and prerequisites). Run it from the repository root, with the same Node 22 as the frontend (`nvm use`):
+Playwright E2E needs the API and the three apps running (see `e2e/README.md` for accounts and prerequisites). Run it from the repository root, with the same Node 22 as the frontend (PATH prefix below, never `nvm use`):
 
 ```powershell
-nvm use            # 22.12.0
+$env:PATH = "$env:APPDATA
+vm22.12.0;$env:PATH"   # Node 22.12.0 (never `nvm use`: UAC dialog)
 cd e2e
 npm install
 npx playwright install chromium

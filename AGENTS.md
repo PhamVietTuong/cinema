@@ -31,7 +31,6 @@ Full-stack cinema booking platform. Monorepo: `cinemabe/` (.NET 9 Web API + EF C
 - Angular 21 apps are zoneless (no zone.js) — data set in a `subscribe()` callback needs `ChangeDetectorRef.markForCheck()` to render.
 - NSwag regen must run from its own `Generator/` directory with the Web API host stopped, or it fails with path/lock errors.
 - Seeding Vietnamese text via `sqlcmd -i` mangles `N'...'` literals unless run with `-f 65001`; verify with `-o file -u` + a PowerShell Unicode read, not bash terminal output.
-- E2E tests: `QA-tests/playwright/` (CinemaUser :4202, CinemaAdmin :4201) — `npm test`, HTML report via `npm run report`.
 
 ## Conventions that differ from defaults
 
@@ -57,3 +56,7 @@ Full-stack cinema booking platform. Monorepo: `cinemabe/` (.NET 9 Web API + EF C
 ## Responsive layout (kept outside the managed block)
 
 - Every new or changed UI feature must be responsive (hand-typed queries still in CinemaUser/CinemaStaff are migrated when those files are touched) at phone (<=480), small tablet (<=768) and tablet (<=1024) widths: use the shared CinemaLib mixins `phone` / `tablet-small` / `tablet` from `lib/theme/mixins` (`@use 'lib/theme/mixins' as m;` then `@include m.tablet-small { }`) — never a hand-typed `@media (max-width: …px)`. No page-level horizontal scroll at 360px, touch targets >= 44px on <=768px, list pages use the `.ad-desktop-only` / `.ad-mobile-only` card pattern.
+
+## E2E (kept outside the managed block)
+
+- E2E tests live in `e2e/` (API + CinemaUser :4202, CinemaAdmin :4201, CinemaStaff :4203; real stack, serial) — `cd e2e && npm test`; HTML report: `npx playwright test --reporter=list,html` then `npx playwright show-report`. There is no `QA-tests/playwright/` (that folder is git-ignored scratch). Prerequisites and the CI-equivalent setup (auth rate limit, sandbox gateway, SQL seed order) are in `e2e/README.md`; CI runs the same suite in the `E2E (Playwright)` job.

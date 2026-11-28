@@ -7,9 +7,9 @@
 
 - `SandboxPaymentGateway` approves unsigned callbacks and synchronous confirms. It exists so a developer can book without a real merchant account.
 - Until `0f83416` the gateway was registered in every environment (introduced by `3c92257`, 2026-07-19). An unsigned Sandbox callback could therefore reach a production host, and a callback or confirm was not required to come from the gateway that owns the invoice.
-- Now `Program.cs` registers it only when `builder.Environment.IsDevelopment()` or the setting `Payments:EnableSandbox` is `true` (`cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/Program.cs:54-62`). `docs/03-technical/configuration.md` documents the setting (default `false`).
+- Now `Program.cs` registers it only when `builder.Environment.IsDevelopment()` or the setting `Payments:EnableSandbox` is `true` (`Program.cs`, symbol `sandboxPaymentsEnabled`). `docs/03-technical/configuration.md` documents the setting (default `false`).
 - `HandlePaymentCallbackAsync` and `ConfirmPaymentAsync` require the resolved gateway to own the invoice, so an unsigned Sandbox callback can never finalize a VNPay invoice.
-- Two places turn it on outside Development on purpose: the CI e2e job (`.github/workflows/ci.yml:198`) and the docker-compose demo stack (`Payments__EnableSandbox: "true"`).
+- Two places turn it on outside Development on purpose: the CI e2e job (`.github/workflows/ci.yml`, e2e job, step "Start the Web API") and the docker-compose demo stack (`Payments__EnableSandbox: "true"`).
 
 ## Decision
 

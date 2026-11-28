@@ -8,7 +8,7 @@
 - The customer's browser is redirected back from the gateway, but the browser is not trusted: a redirect URL can be forged or replayed.
 - `AGENTS.md` states the rule: VNPay (and other gateways) are callback-authoritative; only the signed IPN or webhook can mark an invoice Paid, never the browser redirect. The IPN response must be exactly `{"RspCode": "..", "Message": ".."}` or VNPay retries for 50 minutes.
 - In code: `VnPayGateway.VerifyPaymentAsync` always answers "not confirmed" (`cinemabe/Cinema/2-Business/Cinema.Business/Payments/VnPayGateway.cs:85-86`). `PaymentController.PaymentCallback` is `[AllowAnonymous]` and trusts only the HMAC-SHA512 signature, the order reference and the amount (`BookingManager.HandlePaymentCallbackAsync`, `business-rules.md` section 3).
-- The frontend return page polls `GetInvoice` (2 seconds, 15 attempts) and shows "payment pending" if the IPN has not arrived (`payment-return.component.ts:18-19`).
+- The frontend return page polls `GetInvoice` (2 seconds, 15 attempts) and shows "payment pending" if the IPN has not arrived (`POLL_INTERVAL_MS` and `MAX_ATTEMPTS` in `payment-return.component.ts`).
 - Before `2df415b` the IPN returned a generic body, so VNPay never saw success and retried, and the amount was not compared with the invoice.
 
 ## Decision
@@ -20,7 +20,7 @@ Author to confirm: why this rule was adopted (for example VNPay's own requiremen
 ## Consequences
 
 - A customer can see "payment pending" for a paid booking if VNPay cannot reach the server (the sandbox needs a public tunnel, `ngrok http 5102`, set in the VNPay portal each time it restarts).
-- A payment confirmed after the invoice was cancelled by the reaper gets `RspCode` 02 and no ticket, which is why the reaper adds a 15-minute grace once a payment has started (`BookingManager.cs:1831`).
+- A payment confirmed after the invoice was cancelled by the reaper gets `RspCode` 02 and no ticket, which is why the reaper adds a 15-minute grace once a payment has started (`BookingManager.cs:2032`).
 - Tests pin the contract: `PaymentControllerCallbackTests`, `VnPayGatewayTests.BuildIpnResponse_PinsTheExactRspCodeForEveryOutcome`, and the committed e2e spec `api-payment-callback.spec.ts` (`docs/05-process/testing.md`, rule BR-PAY-02).
 - Idempotency and concurrency are handled by ADR-0008.
 

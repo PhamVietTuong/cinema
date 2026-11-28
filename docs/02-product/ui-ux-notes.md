@@ -67,11 +67,11 @@ Current roles are exactly `Admin`, `Customer`, `TheaterStaff` (see business doc)
 4. **Seat selection** (`booking/booking-selection`) — shared `seat-map` component + `seat-lock-session.service.ts`, live via SignalR (`/hubs/booking`).
 5. **Checkout** (`booking/booking-checkout`) — discounts, loyalty points, food/drink combos; surfaces out-of-stock errors for food/combo items.
 6. **Payment** — redirect to VNPay sandbox; **payment-return** page polls `GetInvoice` for ~30s (IPN-authoritative, not redirect-authoritative — see root `CLAUDE.md`).
-7. **Profile** — booking history, ticket view (QR rendered inline, not via the CinemaLib `ticket-card`/`qr-code` components), notification preferences.
+7. **Profile** — booking history, ticket view (QR via the shared `cl-qr-code`), notification preferences.
 
 ### CinemaAdmin — catalog & operations management
 - **Catalog**: Movies / Theaters (with nested tabs: rooms, room types, seat types, food, combos, time slots, ticket prices, loyalty, patron categories, holidays) / Showtimes / Users — standard list + dialog CRUD pattern, each with its own list component + `*.dialog.ts`.
-- **Operations**: comment moderation, discounts, invoices, promotion programs (with banner upload), splash banners, audit log — all admin-only.
+- **Operations**: comment moderation, invoices, promotion programs (with banner upload), splash banners, audit log — all admin-only.
 - **Reports**: sales/occupancy/KPI charts; CSV export is generated client-side from the JSON response (no backend file endpoint).
 
 ### CinemaStaff — box office / gate flows
@@ -87,13 +87,18 @@ Per root `CLAUDE.md`'s rule ("menus/shell/topbar/pills/dialogs/tables/seat map u
 | Component | Path | Used by |
 |---|---|---|
 | Seat map | `seat-map/` (`seat-map.component.ts`, `seat-selection.ts`) | CinemaUser (customer booking) and CinemaStaff (`room-seat-picker` wraps it for counter sales) |
-| App shell | `shell/app-shell.component.ts` | Admin + Staff (and User) shells/topbar |
+| App shell | `shell/app-shell.component.ts` | Admin + Staff root shells (CinemaUser has its own topbar) |
+| Login form / snackbar | `components/auth` (`login-form`), `snackbar` | Shared across apps |
 | Dialogs | `dialogs/` — `confirm.dialog`, `reason.dialog`, `trailer.dialog`, `dialog.service.ts` | Shared across apps |
 | Table base | `table/base-table.component.ts`, `base-reactive.component.ts` | CinemaAdmin + CinemaStaff list pages |
-| Filter bar | `filter-bar/filter-bar.component.ts` (+ `audit-log-filter-fields.ts`) | Admin audit-log + Staff audit-log views |
+| Filter bar | `filter-bar/filter-bar.component.ts` (+ `audit-log-filter-fields.ts`) | Admin audit-log; Staff audit-log, incident list and sales reports |
 | Filter pills | `filter-pills/filter-pills.component.ts` (same `FilterBarField[]` + FormGroup as the filter bar; popover on desktop, bottom sheet <=768px; adds `html.cfp-sheet-open`) | CinemaUser movie list |
 | Status pill | `status-pill/status-pill.component.ts` | Admin + Staff status badges (invoice/incident states) |
-| Ticket card / QR | `ticket/ticket-card.component.ts`, `qr/qr-code.component.ts` | CinemaUser (e-ticket display) and CinemaStaff (gate scan reference) |
+| Ticket card | `ticket/ticket-card.component.ts` | CinemaStaff POS receipt (`core/pos-receipt.component`) only |
+| QR code | `qr/qr-code.component.ts` | CinemaUser `booking-checkout`, `payment-return` and `profile` (the gate pages use neither) |
+| KPI card | `kpi-card/` (default, stub and compact variants) | Admin dashboard + reports, Staff sales-reports |
+| Directives | `directives/drag-scroll.directive.ts` (`cinemaDragScroll`), `directives/thousands-input.directive.ts` | Shared input/scroll helpers |
+| Pipes | `pipes/vnd.pipe.ts` (VND formatting), `pipes/server-utc.pipe.ts` | All apps |
 | Price formatting | `price/` | Admin + User currency display |
 | Empty state | `empty-state/` | Admin + Staff + User list/empty views |
 | Forbidden page | `forbidden/` | Admin + Staff `/forbidden` routes |

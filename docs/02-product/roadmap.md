@@ -46,7 +46,7 @@ Size: S (~half day) · M (1-2 days) · L (3+ days / infra)
 | Real-time seat availability | Done | - | SignalR `BookingHub`. |
 | Order food/drink combos with tickets | Done | - | `InvoiceFoodAndDrink` is wired into `booking-checkout.component.ts` end-to-end (out-of-stock handling included). |
 | View booked tickets | Done | - | Booking history in `profile.component.ts`; customers cannot cancel (only the 15-minute reaper clears a Pending invoice). |
-| E-tickets + QR codes | Done | - | Rendered inline in `profile.component.ts` (`qrMap`/`_buildQrCodes`), not via the `CinemaLib` ticket-card/qr-code components (those are dead code in CinemaUser, used only by CinemaStaff's POS receipt). |
+| E-tickets + QR codes | Done | - | Rendered with the shared `cl-qr-code` in `profile`, `booking-checkout` and `payment-return`; `cl-ticket-card` is used only by CinemaStaff's POS receipt. |
 | Payment gateway (VNPay) | Done | L | VNPay is the only real gateway and the only checkout option. |
 | Order confirmation email/SMS | New | M | Overlaps with reminders — see messaging infra below. |
 
@@ -56,7 +56,7 @@ Size: S (~half day) · M (1-2 days) · L (3+ days / infra)
 |---|---|---|---|
 | Ratings & reviews | Done | - | Score is validated 1-10 (400), comments are 1-2000 chars, replies attach one level deep to an approved top-level comment of the same movie, and each user has one rating per movie. A star click keeps the saved review. CinemaUser shows "No ratings yet" (no ring), the viewer's own rating and private review (`myRating`/`myReview`), a reply form, "load more" comments (`GetMovieComments`) and edit/delete of own comments (`UpdateOwnComment`/`DeleteOwnComment`). Only users who watched the movie may rate/comment/reply (403 otherwise, read-only UI). Comments go through admin moderation. |
 | Movie recommendations by preference | Done | - | `CinemaController.GetRecommendedMovies` → `MovieManager.GetRecommendedAsync`, personalized for signed-in users (top-rated for anonymous), wired into CinemaUser's home page. |
-| Search & filter movies/showtimes (theater, date, time, genre, language) | Done | M | Done: `GetMovies` filters server-side by genre (`movieTypeId`), `language`, `theaterId`, `date` and `status` (now/coming) across all pages; `SearchShowTimes` searches showtimes across movies with `theaterId`/`movieTypeId`/`language`/`date`/`timeFrom`/`timeTo`; `GetMovieLanguages` feeds the language filter. UI: `cl-filter-bar` on CinemaUser `/movies` (incl. a "Showtimes" tab). |
+| Search & filter movies/showtimes (theater, date, time, genre, language) | Done | M | Done: `GetMovies` filters server-side by genre (`movieTypeId`), `language`, `theaterId`, `date` and `status` (now/coming) across all pages; `SearchShowTimes` searches showtimes across movies with `theaterId`/`movieTypeId`/`language`/`date`/`timeFrom`/`timeTo`; `GetMovieLanguages` feeds the language filter. UI: `cl-filter-pills` on CinemaUser `/movies` (incl. a "Showtimes" tab). |
 | Nearest theater by location | Done | - | `Theater.Latitude`/`Longitude` (manually entered per theater in CinemaAdmin, no geocoding API) + browser geolocation + Haversine distance sort on CinemaUser's theaters list. |
 
 ## Membership & promotions
