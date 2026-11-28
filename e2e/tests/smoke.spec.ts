@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { ADMIN_URL, API_URL, STAFF_URL, USER_URL, ANONYMOUS, blockExternalMedia } from './helpers';
 
 // Smoke: the shortest path that proves a deployment is alive — API up, every app boots and reaches its login or

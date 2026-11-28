@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { USER_URL, blockExternalMedia, expectRouteRenders } from './helpers';
 
 test.use({ baseURL: USER_URL });

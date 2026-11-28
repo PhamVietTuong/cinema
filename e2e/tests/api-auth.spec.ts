@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { ADMIN, API_URL, CUSTOMER, PAGING, bearer, login } from './helpers';
 
 test.use({ baseURL: API_URL });

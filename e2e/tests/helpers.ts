@@ -133,3 +133,8 @@ export async function dismissSplashBanner(page: Page): Promise<void> {
   await close.click();
   await close.waitFor({ state: 'hidden' });
 }
+
+/** A unique, greppable name for anything a spec creates: `e2e-movie-<timestamp>-<rand>`. Cleanup and humans find it by the `e2e-` prefix. */
+export function uniqueName(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+}

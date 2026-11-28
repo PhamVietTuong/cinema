@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { API_URL, SESSION, USER_URL, blockExternalMedia, dismissSplashBanner, dropToken, login } from './helpers';
 
 test.use({ baseURL: USER_URL });

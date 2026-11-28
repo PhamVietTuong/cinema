@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { ADMIN_URL, STAFF_URL, USER_URL, ANONYMOUS, blockExternalMedia } from './helpers';
 
 // Usability / accessibility: axe-core (WCAG 2.1 A + AA) on the anonymous pages of each app. Only `serious` and

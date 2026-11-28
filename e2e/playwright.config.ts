@@ -27,9 +27,12 @@ export default defineConfig({
   fullyParallel: false, // shared dev DB — parallel runs would race on the same rows.
   workers: 1,
   retries: 0,
+  // The local dev API redirects http://localhost:5102 to its self-signed https endpoint; CI serves plain http.
+
   reporter: [['list']],
   globalSetup: require.resolve('./global-setup.ts'),
   use: {
+    ignoreHTTPSErrors: true,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
