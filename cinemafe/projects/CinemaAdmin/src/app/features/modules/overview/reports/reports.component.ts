@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnIn
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, finalize, forkJoin, of, switchMap } from 'rxjs';
 import { PaymentServiceAgent, toDateKey } from 'CinemaLib';
+import { inclusiveDays } from './report-range';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -68,7 +69,7 @@ export class ReportsComponent implements OnInit {
   load(): void {
     const from = new Date(this.from + 'T00:00:00');
     const to = new Date(this.to + 'T23:59:59');
-    const days = Math.max(1, Math.round((to.getTime() - from.getTime()) / 86400000) + 1);
+    const days = inclusiveDays(from, to);
     this._load$.next({ from, to, days });
   }
 
