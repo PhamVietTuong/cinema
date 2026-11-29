@@ -89,7 +89,7 @@ Rule ids (`BR-*`) are the tags used in `{ tag: ['@BR-...'] }`; `API-*` ids group
 |---|---|---|---|---|
 | API-ID-AUTH | Login, Register, ForgotPassword, ResetPassword, ConfirmEmail, ResendVerification, VerifyTwoFactor | api-spec s1 | api-identity-auth | Partial (emailed tokens/codes not observable; sign-in of an admin-created user: fixed on fix/e2e-found-bugs, PENDING a verification run against the rebuilt API) |
 | API-ID-SOCIAL | GoogleLogin, FacebookLogin input validation | api-spec s1 | api-identity-auth | Partial (input validation only; real provider tokens unavailable) |
-| API-ID-PROFILE | GetProfile, UpdateProfile, UpdateNotificationPreferences, ChangePassword, SetTwoFactor | api-spec s1 | api-identity-auth | PENDING verification run against the rebuilt API (CreateUser now creates confirmed accounts; fixme removed on fix/e2e-found-bugs) |
+| API-ID-PROFILE | GetProfile, UpdateProfile, UpdateNotificationPreferences, ChangePassword, SetTwoFactor | api-spec s1 | api-identity-auth | PENDING final run on the rebuilt API (CreateUser fix verified; UpdateProfile phone-taken 400 fixed in the same branch) |
 | API-ID-ADMIN | GetUsers, CreateUser, UpdateUser, DeleteUser | api-spec s1 | api-identity-auth | Covered |
 | API-ID-RATE | Rate-limit policies auth / auth-email | api-spec s1 | api-identity-auth, api-roles-matrix | Partial (policies not exhausted: would lock the shared suite out; 429 accepted for auth-email) |
 

@@ -38,7 +38,7 @@ No class-level `[Authorize]`; actions default to anonymous unless tagged.
 | Action | Verb | Auth | Request | Response | Notes |
 |---|---|---|---|---|---|
 | `GetProfile` | GET | `[Authorize]` | — | `UserDTO` | any authenticated role |
-| `UpdateProfile` | PUT | `[Authorize]` | `UpdateProfileRequest` | 204 | |
+| `UpdateProfile` | PUT | `[Authorize]` | `UpdateProfileRequest` | 204 | 400 `"Phone already in use."` when another account owns the phone (keeping my own phone is fine); it used to surface as a 500 from the unique index |
 | `UpdateNotificationPreferences` | POST | `[Authorize]` | `UpdateNotificationPreferencesRequest` | 204 | per-channel opt in/out (distinct from admin `Template` CRUD) |
 | `ChangePassword` | POST | `[Authorize]` | `ChangePasswordRequest` | 204 | |
 | `SetTwoFactor` | POST | `[Authorize]` | `SetTwoFactorRequest{Enabled}` | 204 | disabling clears any outstanding code |

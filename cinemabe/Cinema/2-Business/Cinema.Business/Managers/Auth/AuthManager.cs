@@ -478,6 +478,16 @@ public class AuthManager : IAuthManager
         {
             throw new KeyNotFoundException("User not found.");
         }
+        // Same rule as register and admin CreateUser: a phone another account owns is a 400, not a unique-index failure
+        // at SaveChanges (which surfaced as a 500). Keeping my own phone is fine.
+        if (request.Phone != user.Phone)
+        {
+            var owner = await _uow.UserStore.GetByPhoneAsync(request.Phone);
+            if (owner != null && owner.Id != user.Id)
+            {
+                throw new InvalidOperationException("Phone already in use.");
+            }
+        }
         user.PatchEntity<User, UpdateProfileRequest>(request);
         await _uow.UserStore.UpdateAsync(user);
         await _uow.SaveChangesAsync();
