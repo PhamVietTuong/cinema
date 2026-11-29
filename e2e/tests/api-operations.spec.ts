@@ -43,7 +43,7 @@ const banners: string[] = [];
 test.beforeAll(async ({ request }) => {
   test.setTimeout(240_000);
   admin = await auth(request, ADMIN);
-  // The seeded staff@ account (admin-created throwaways cannot sign in): its showtime must be in ITS theater.
+  // The seeded staff@ account: its showtime must be in ITS theater.
   staffHeaders = await auth(request, STAFF);
   const profile = await callOk<any>(request, 'GET', '/api/Identity/GetProfile', { headers: staffHeaders });
   st = await createShowTime(request, { minSeats: 30, theaterId: profile.theaterId });

@@ -38,7 +38,7 @@ let soon: ShowTimeFixture | null = null;
 let soonAged: ShowTimeFixture | null = null;
 let tomorrow: ShowTimeFixture;
 let admin: Record<string, string>;
-const buyer = CUSTOMER; // admin-created throwaways cannot sign in (email never confirmed)
+const buyer = CUSTOMER;
 let nearTicket: Purchase;
 let tomorrowTicket: Purchase;
 

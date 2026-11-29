@@ -106,8 +106,7 @@ test.describe('API: sign-up and sign-in', () => {
   });
 
   // ── Step 2 · Login ────────────────────────────────────────────────────────────────────────────────
-  // PRODUCT BUG (reported): admin CreateUser leaves EmailConfirmed=false and no endpoint confirms it, so an admin-created account can never sign in (401 'Please verify your email'). The expected behaviour is asserted; fixme until fixed.
-test.fixme('Login issues a JWT with the documented claims and a 24h expiry', { tag: ['@BR-AUTH-09'] }, async ({ request }) => {
+test('Login issues a JWT with the documented claims and a 24h expiry', { tag: ['@BR-AUTH-09'] }, async ({ request }) => {
     const user = await createThrowawayUser(request);
     const auth1 = await loginOk(request, user);
     expect(auth1.requiresTwoFactor).toBe(false);
@@ -164,8 +163,7 @@ test.fixme('Login issues a JWT with the documented claims and a 24h expiry', { t
   });
 
   // ── Step 4 · Token lifetime: a token dies the moment its account changes ─────────────────────────
-  // PRODUCT BUG (reported): admin CreateUser leaves EmailConfirmed=false and no endpoint confirms it, so an admin-created account can never sign in (401 'Please verify your email'). The expected behaviour is asserted; fixme until fixed.
-test.fixme('a password change kills the old token at once; the new password works', { tag: ['@BR-AUTH-09', '@BR-AUTH-04'] }, async ({ request }) => {
+test('a password change kills the old token at once; the new password works', { tag: ['@BR-AUTH-09', '@BR-AUTH-04'] }, async ({ request }) => {
     const user = await createThrowawayUser(request);
     const { token } = await loginOk(request, user);
     const headers = { Authorization: `Bearer ${token}` };
@@ -187,8 +185,7 @@ test.fixme('a password change kills the old token at once; the new password work
     expect((await login(request, user.email, 'New@123456')).status(), 'new password').toBe(200);
   });
 
-  // PRODUCT BUG (reported): admin CreateUser leaves EmailConfirmed=false and no endpoint confirms it, so an admin-created account can never sign in (401 'Please verify your email'). The expected behaviour is asserted; fixme until fixed.
-test.fixme('changing a role or deactivating the account invalidates the token immediately', { tag: ['@BR-AUTH-02', '@BR-AUTH-09'] }, async ({ request }) => {
+test('changing a role or deactivating the account invalidates the token immediately', { tag: ['@BR-AUTH-02', '@BR-AUTH-09'] }, async ({ request }) => {
     const admin = await auth(request, ADMIN);
     const user = await createThrowawayUser(request);
     const { token } = await loginOk(request, user);
@@ -253,8 +250,7 @@ test.fixme('changing a role or deactivating the account invalidates the token im
   });
 
   // ── Step 6 · 2FA ──────────────────────────────────────────────────────────────────────────────────
-  // PRODUCT BUG (reported): admin CreateUser leaves EmailConfirmed=false and no endpoint confirms it, so an admin-created account can never sign in (401 'Please verify your email'). The expected behaviour is asserted; fixme until fixed.
-test.fixme('2FA: enabling it makes password login return RequiresTwoFactor and no token; the code is validated', { tag: ['@BR-AUTH-08'] }, async ({ request }) => {
+test('2FA: enabling it makes password login return RequiresTwoFactor and no token; the code is validated', { tag: ['@BR-AUTH-08'] }, async ({ request }) => {
     const user = await createThrowawayUser(request);
     const { token } = await loginOk(request, user);
     const headers = { Authorization: `Bearer ${token}` };
@@ -301,7 +297,7 @@ test.fixme('2FA: enabling it makes password login return RequiresTwoFactor and n
   });
 });
 
-test.describe.fixme('API: profile', () => {
+test.describe('API: profile', () => {
   // PRODUCT BUG (see above): the throwaway cannot sign in, so its profile cannot be read.
   let user: Throwaway;
   let headers: Record<string, string>;

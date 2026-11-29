@@ -48,7 +48,7 @@ test.beforeAll(async ({ request }) => {
   });
   movieId = movie.id;
   st = await createShowTime(request, { movieId, minSeats: 20 });
-  // khach01@ is the watcher; admin@ is the stranger (no ticket for this brand-new e2e movie). Admin-created throwaways cannot sign in.
+  // khach01@ is the watcher; admin@ is the stranger (no ticket for this brand-new e2e movie).
   wHeaders = await auth(request, CUSTOMER);
   sHeaders = admin;
 });

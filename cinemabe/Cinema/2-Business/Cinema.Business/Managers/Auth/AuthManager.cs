@@ -633,6 +633,9 @@ public class AuthManager : IAuthManager
             UserTypeId   = userTypeId,
             TheaterId    = theaterId,
             Status       = request.Status,
+            // An admin vouches for the address and no confirmation e-mail is sent here, so an account left unconfirmed
+            // could never sign in (Login refuses unconfirmed accounts).
+            EmailConfirmed = true,
         };
         await _uow.UserStore.CreateAsync(user);
         return ToUserDTO(await _uow.UserStore.GetByIdAsync(user.Id) ?? user);
