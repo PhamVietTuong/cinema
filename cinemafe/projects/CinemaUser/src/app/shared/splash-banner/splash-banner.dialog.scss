@@ -64,6 +64,14 @@
   }
 }
 
+// The icon button is 40px by default; the responsive rule wants touch targets >= 44px up to the small tablet.
+@include m.tablet-small {
+  .sb-close.sb-close {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 @include m.motion-reduce {
   .sb-image, .sb-close {
     animation: none;

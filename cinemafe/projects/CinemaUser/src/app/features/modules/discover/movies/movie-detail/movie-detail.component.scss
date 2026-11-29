@@ -178,6 +178,10 @@
   padding: 9px 20px; cursor: pointer; text-decoration: none; display: inline-block;
   &:disabled { opacity: 0.5; cursor: default; }
 }
+// Touch target >= 44px up to the small tablet (it was ~35px high).
+@include m.tablet-small {
+  .composer-btn { min-height: 44px; }
+}
 .composer-hint { font-size: 0.8rem; color: var(--ml-muted); font-style: italic; }
 
 .comment-list { display: flex; flex-direction: column; gap: 14px; margin-top: 22px; }
