@@ -101,7 +101,7 @@ Overlap: `PaymentController`'s `GetRevenue*`/`GetInvoices` family overlaps in pu
 | `GetNowShowingMovies` | POST | anonymous | `PagingSearchDTO` | same — `IsNowShowing` filter | |
 | `GetComingSoonMovies` | POST | anonymous | `PagingSearchDTO` | same — `IsComingSoon` filter | |
 | `GetMovie` | GET | anonymous | `id` query | `MovieDetailDTO` (personalized `CanReview` if signed in) | |
-| `GetMovieBySlug` | GET | anonymous | `slug` query | `MovieDetailDTO` | |
+| `GetMovieBySlug` | GET | anonymous | `slug` query | `MovieDetailDTO` | 404 for an unknown slug **and for a deactivated (deleted) movie**, matching the listing, which only shows active movies |
 | `SearchImdbMatches` | POST | Admin | `PagingSearchDTO` (filters `title` required, `year` optional) | `DefaultSearchResults<ImdbMatchDTO>` — up to 10 OMDb title matches (`imdbId`, `title`, `year`, `posterUrl`); empty when OMDb key is blank/unreachable | Powers the movie dialog's "Find IMDb ID" button |
 | `CreateMovie` | POST | Admin | `CreateMovieRequest` | `MovieDetailDTO` | |
 | `UpdateMovie` | PUT | Admin | `UpdateMovieRequest` | `MovieDetailDTO` (slug never regenerated) | |
