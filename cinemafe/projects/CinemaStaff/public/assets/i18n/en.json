@@ -173,7 +173,9 @@
       "empty": "No food is available at this theater.",
       "combo": "Combo",
       "soldOut": "Sold out",
-      "left": "{{count}} left"
+      "left": "{{count}} left",
+      "decrease": "Decrease quantity",
+      "increase": "Increase quantity"
     },
     "member": {
       "title": "Member",
