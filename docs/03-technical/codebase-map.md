@@ -35,7 +35,7 @@
 
 ## E2E (`e2e/`)
 
-Tracked Playwright suite (API + CinemaUser/Admin/Staff, real stack, serial): `e2e/tests/*.spec.ts`, `global-setup.ts`, `playwright.config.ts`, `sql/seed-future-showtime.sql`. See `e2e/README.md` and `docs/05-process/testing.md`.
+Tracked Playwright suite (API + CinemaUser/Admin/Staff, real stack, serial): `e2e/tests/*.spec.ts` (one file per feature, 83 files), `tests/{fixtures,helpers,data}.ts`, `global-setup.ts`, `playwright.config.ts`, `scripts/{run-locked,coverage}.mjs`, `coverage/*.md` (feature, rule and story matrix), `AUTHORING.md`. See `e2e/README.md` and `docs/05-process/testing.md`.
 
 ## Frontend (`cinemafe/`)
 

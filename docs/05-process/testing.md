@@ -157,11 +157,22 @@ uploading `e2e/playwright-report` and `e2e/test-results` as a build artifact. Th
 
 ## Committed E2E suite — `e2e/`
 
-`e2e/` is the tracked Playwright suite (139 tests in 12 files in `e2e/tests/` as of 2026-11-29, counted with `npx playwright test --list` from `e2e/`; the number changes whenever specs or their route arrays change, one chromium project, files prefixed
-`api-` / `user-` / `admin-` / `staff-`; same layout as `augure-fe/e2e`) covering the Web API plus
-CinemaUser/CinemaAdmin/CinemaStaff: auth + route guards, every routed screen, and the VNPay callback
-contract. See `e2e/README.md` for prerequisites and env overrides. It runs serially against a seeded DB;
-the customer account `khach01@cinema.vn` comes from `sql/insert_db.sql`.
+`e2e/` is the tracked Playwright suite: **1,034 tests in 83 files** in `e2e/tests/` as of 2026-11-29 (counted with `npx playwright test --list`
+from `e2e/`; the number changes whenever a spec is added). One chromium project (plus Firefox/WebKit/mobile when `E2E_COMPAT=1`), one
+feature per file, file prefix = area: `api-` (17 files), `user-` (18), `admin-` (34), `staff-` (12), plus `smoke` and `a11y-axe`. It runs the
+real stack, no mocks, serially against one database, and every spec that needs data creates it through the real API or UI and removes
+it again (`tests/data.ts`). The contract for writing a spec is `e2e/AUTHORING.md`; prerequisites and the commands are in `e2e/README.md`.
+
+Traceability is kept by hand, one table per area (`e2e/coverage/{api,user,admin,staff}.md`: feature, business rule or user story ->
+spec -> `Covered` / `Partial` / `Gap` with the reason), and mechanically: `npm run coverage` lists the API actions and app routes that no
+run touched. `scripts/run-locked.mjs` takes a machine-wide lock so parallel authors never run the suite on the shared database at once.
+
+Defects the suite found are fixed with a red/green pair (the failing test is shown first) and are listed in the commits of
+`fix/e2e-found-bugs`: admin-created users could not sign in, `GetMovieBySlug` served deactivated movies, `GetMyInvoices` tickets had no
+theater or room, the campaign name filter did nothing, `UpdateProfile` answered 500 for a taken phone, the checkout summary showed a
+price different from what VNPay charges (now the server's `QuoteBooking`), the incident list did not update live, plus several UI
+details (reports day count, percent validation, gate-scan date, POS accessible names, touch targets).
+The customer account `khach01@cinema.vn` comes from `sql/insert_db.sql`.
 
 Two specs cannot pass by skipping:
 
@@ -170,10 +181,9 @@ Two specs cannot pass by skipping:
   URL-encoded params). Bad signature must answer 200 + `97`; a signed IPN for an unknown order must answer 200 + `01`.
   Locally it is skipped when the variable is absent; with `CI` set it fails instead. The CI e2e job sets a
   throw-away merchant for both sides.
-- `user-profile-booking.spec.ts` asks `SearchShowTimes` for a movie that has an upcoming showtime, opens it, picks
-  a slot and expects the seat map. With no upcoming showtime it fails, naming `e2e/sql/seed-future-showtime.sql`.
-  That idempotent script moves every showtime that has already started to the same time tomorrow; CI runs it after
-  `insert_db.sql`. Run it by hand on a throw-away e2e database only, it rewrites showtime history.
+- Specs that need a showtime create their own through the real admin API (`e2e/tests/data.ts`: `createShowTime`, `buyTicketsViaApi`)
+  and remove it afterwards, so no seed script is needed and no upcoming showtime has to exist beforehand (the old
+  `seed-future-showtime.sql`, which rewrote showtime history, is gone).
 
 ## What's not covered (only stated where verifiable)
 

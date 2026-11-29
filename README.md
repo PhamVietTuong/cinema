@@ -52,7 +52,7 @@ dotnet test  Cinema/1-Service/Cinema.Service.WebApiHost.Tests    # controller ar
 
 Never re-run `create_db.sql` on a database that holds data: it drops and recreates the tables. To bring an existing database up to date, run only `upgrade_db.sql` (idempotent). `docker compose up` does this for you.
 
-`insert_db.sql` builds its showtime grid relative to the day it was authored, so a fresh database may have no upcoming showtime. `e2e/sql/seed-future-showtime.sql` moves past showtimes to tomorrow; run it on throw-away databases only, because it rewrites showtime history.
+`insert_db.sql` builds its showtime grid relative to the day it was authored, so a fresh database may have no upcoming showtime. The e2e suite does not depend on one: its specs create their own showtime through the admin API and remove it again. To browse the apps by hand, create a showtime in the Admin app.
 
 - Swagger UI: `http://localhost:5102/swagger` · ReDoc: `/redoc`
 - Health check: `http://localhost:5102/health`
@@ -130,6 +130,6 @@ GitHub Actions (`.github/workflows/ci.yml`) runs backend build + tests, frontend
 - **`nvm use` asks for admin (UAC) on Windows** — instead put Node 22 on PATH: `$env:PATH = "$env:APPDATA\nvm\v22.12.0;$env:PATH"` then check `node -v`.
 - **Angular app shows stale shared UI** — run `ng build CinemaLib` first; apps consume the built library.
 - **Vietnamese text is garbled after seeding** — run `sqlcmd` with `-f 65001`.
-- **No upcoming showtime on a fresh DB** — see `e2e/sql/seed-future-showtime.sql` above (throw-away DBs only).
-- **NSwag client regeneration fails** — stop the Web API first and run `Generator/GenerateNswag.ps1` from its own directory (`cinemabe/Cinema/1-Service/Cinema.Service.Clients/Generator`). Never hand-edit generated clients.
+- **No upcoming showtime on a fresh DB** — expected: create one in the Admin app (the e2e suite creates and removes its own).
+- **NSwag client regeneration fails** — stop the Web API first, set `ASPNETCORE_ENVIRONMENT=Development` (without it NSwag cannot build the host and reports "requires the assembly ... BuildWebHost") and run `Generator/GenerateNswag.ps1` from its own directory (`cinemabe/Cinema/1-Service/Cinema.Service.Clients/Generator`). Never hand-edit generated clients.
 - **Seat locks are process-local** — they live in memory in the API process, so a restart clears them and running multiple API instances is not supported yet.
