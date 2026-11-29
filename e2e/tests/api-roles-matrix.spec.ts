@@ -222,6 +222,7 @@ const ROWS: Row[] = [
   ['Payment', 'GetSeats', 'POST', 'public'],
   ['Payment', 'GetShowTimePrices', 'POST', 'public'],
   ['Payment', 'CreateBooking', 'POST', 'auth'],
+  ['Payment', 'QuoteBooking', 'POST', 'auth'],
   ['Payment', 'ConfirmPayment', 'POST', 'auth'],
   ['Payment', 'InitiatePayment', 'POST', 'auth'],
   ['Payment', 'PaymentCallback', 'POST', 'public'],

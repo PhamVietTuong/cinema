@@ -67,7 +67,11 @@ test.beforeAll(async ({ request }) => {
   const prices = await getPrices(request, show.showTimeId, show.roomId);
   const body = { theaterId, showTimeId: show.showTimeId, roomId: show.roomId, seats: [{ seatId: seats[0].id, patronCategoryId: patronFor(prices, seats[0]).patronCategoryId }], foods: [], pointsToRedeem: 0 };
   const quote = await post<{ finalAmount: number }>(request, staffAuth(), 'Quote', { ...body, tenders: [] });
+  // Pay what the quote asks (the net amount). The report books the GROSS ticket revenue and the discount separately, so keep both:
+  // a time-of-day promotion (e.g. late evening) makes them differ, and the first version of this spec silently assumed they did not.
   ticketPrice = quote.body.finalAmount;
+  const ticketGross = (quote.body as unknown as { totalAmount: number }).totalAmount;
+  const ticketDiscount = (quote.body as unknown as { discountAmount: number }).discountAmount;
   const before = await salesOf(request, today(), today());
   const ticketSale = await post<{ invoiceId: string }>(request, staffAuth(), 'Sell', { ...body, tenders: [{ method: 0, amount: ticketPrice }] });
   expect(ticketSale.status).toBe(200);
@@ -77,12 +81,12 @@ test.beforeAll(async ({ request }) => {
   });
   expect(foodSale.status).toBe(200);
   trackInvoice(foodSale.body.invoiceId);
-  expectedDelta = { invoices: 2, tickets: ticketPrice, food: comboPrice };
+  expectedDelta = { invoices: 2, tickets: ticketGross, food: comboPrice, discount: ticketDiscount };
   baseline = before.totals;
 });
 
 let baseline: Totals;
-let expectedDelta: { invoices: number; tickets: number; food: number };
+let expectedDelta: { invoices: number; tickets: number; food: number; discount: number };
 
 test.afterAll(async ({ request }) => {
   expect(await cleanupAll(request), 'counter invoices and the showtime are removed').toEqual([]);
@@ -175,7 +179,7 @@ test.describe('CinemaStaff: sales reports as Admin', () => {
     await expect.poll(async () => digits(await cell(1).innerText())).toBe(baseline.invoiceCount + expectedDelta.invoices);
     expect(digits(await cell(2).innerText()), 'ticket revenue').toBe(baseline.ticketRevenue + expectedDelta.tickets);
     expect(digits(await cell(3).innerText()), 'food revenue').toBe(baseline.foodRevenue + expectedDelta.food);
-    expect(digits(await cell(5).innerText()), 'net = tickets + food - discount').toBe(baseline.netRevenue + expectedDelta.tickets + expectedDelta.food);
+    expect(digits(await cell(5).innerText()), 'net = tickets + food - discount').toBe(baseline.netRevenue + expectedDelta.tickets + expectedDelta.food - expectedDelta.discount);
 
     // KPI tiles: paid invoices equals the totals row, tickets sold counts our seat.
     await expect(page.locator('cl-kpi-card')).toHaveCount(4);

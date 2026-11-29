@@ -165,15 +165,22 @@ test.describe('API: gate scan', () => {
   });
 
   test('a ticket for a finished showtime is Expired', { tag: ['@BR-BOOK-10'] }, async ({ request }) => {
-    // Edit tomorrow's showtime into the past (the same trick the review spec uses): its end is behind us.
-    const ago = new Date(Date.now() - 3 * 3_600_000);
+    // Edit tomorrow's showtime into the past (the same trick the review spec uses): its end is behind us. A room refuses two
+    // screenings closer than its turnover time, and other specs leave showtimes in the same room, so try a few hours back until one fits.
     const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 19);
     const movie = await callOk<any>(request, 'GET', '/api/Cinema/GetMovie', { params: { id: tomorrow.movieId } });
-    const moved = await call(request, 'PUT', '/api/Cinema/UpdateShowTime', {
-      headers: admin,
-      data: { id: tomorrow.showTimeId, movieId: tomorrow.movieId, roomId: tomorrow.roomId, startTime: iso(ago), endTime: iso(new Date(ago.getTime() + (movie.duration + 5) * 60_000)), projectionForm: 1, showTimeType: 0, isActive: true, basePrice: 0 },
-    });
-    expect(moved.status(), await moved.text()).toBe(200);
+    let moved: Awaited<ReturnType<typeof call>> | undefined;
+    for (const hoursBack of [3, 5, 7, 9, 11, 13]) {
+      const ago = new Date(Date.now() - hoursBack * 3_600_000);
+      moved = await call(request, 'PUT', '/api/Cinema/UpdateShowTime', {
+        headers: admin,
+        data: { id: tomorrow.showTimeId, movieId: tomorrow.movieId, roomId: tomorrow.roomId, startTime: iso(ago), endTime: iso(new Date(ago.getTime() + (movie.duration + 5) * 60_000)), projectionForm: 1, showTimeType: 0, isActive: true, basePrice: 0 },
+      });
+      if (moved.status() !== 400 || !(await moved.text()).includes('turnover')) {
+        break;
+      }
+    }
+    expect(moved!.status(), await moved!.text()).toBe(200);
     const res = await (await scan(request, tomorrowTicket.tickets[0].qrCode!, tomorrow.theaterId)).json();
     expect(res.outcome, 'Expired').toBe(7);
   });
