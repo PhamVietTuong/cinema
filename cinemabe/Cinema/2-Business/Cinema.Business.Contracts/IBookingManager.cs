@@ -12,6 +12,9 @@ public interface IBookingManager
     /// theater, with all pricing factors applied. Drives the booking UI's quantity picker directly.</summary>
     Task<List<ShowTimePriceDTO>>        GetShowTimePricesAsync(Guid showTimeId, Guid roomId);
     Task<BookingResultDTO>              CreateBookingAsync(Guid userId, CreateBookingRequest request);
+    /// <summary>The price <see cref="CreateBookingAsync"/> would commit for the same request, without creating or reserving
+    /// anything (no invoice, stock, promotion use or points are touched).</summary>
+    Task<BookingQuoteDTO>               QuoteBookingAsync(Guid userId, CreateBookingRequest request);
     /// <summary>Counter sale core (called by <c>IBoxOfficeManager</c>): same seat checks, pricing, stock and points
     /// as <see cref="CreateBookingAsync"/>, but the invoice is created Paid with its tenders, in one transaction.</summary>
     Task<CounterSaleResultDTO>          SellAtCounterAsync(CounterSaleContext context);

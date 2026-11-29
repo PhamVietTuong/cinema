@@ -1978,7 +1978,15 @@ public class BookingServiceTests
 
     /// <summary>Books one Adult-category standard seat at the given list price, with the given
     /// auto-apply PromotionProgram candidates in scope. Monday 2026-03-02 19:00 (see SetupBaselineBookingMocks).</summary>
-    private async Task<BookingResultDTO> BookOneSeatWithProgramsAsync(
+    private Task<BookingResultDTO> BookOneSeatWithProgramsAsync(
+        double listPrice, List<PromotionProgram> candidates, Guid? customerId = null, User? customer = null,
+        List<Holiday>? holidays = null, string? code = null, int pointsToRedeem = 0)
+    {
+        var request = ArrangeOneSeatWithPrograms(listPrice, candidates, customerId, customer, holidays, code, pointsToRedeem);
+        return _sut.CreateBookingAsync(customerId ?? Guid.NewGuid(), request);
+    }
+
+    private CreateBookingRequest ArrangeOneSeatWithPrograms(
         double listPrice, List<PromotionProgram> candidates, Guid? customerId = null, User? customer = null,
         List<Holiday>? holidays = null, string? code = null, int pointsToRedeem = 0)
     {
@@ -2022,7 +2030,7 @@ public class BookingServiceTests
             PointsToRedeem = pointsToRedeem,
         };
 
-        return await _sut.CreateBookingAsync(customerId ?? Guid.NewGuid(), request);
+        return request;
     }
 
     private static PromotionProgram FixedPriceProgram(double price, int displayOrder = 0, PromotionEligibility eligibility = PromotionEligibility.Everyone, Guid? minMemberShipId = null) => new()
@@ -2349,6 +2357,43 @@ public class BookingServiceTests
 
         result.FinalAmount.Should().Be(80000);
         result.AppliedPromotionTitle.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task QuoteBookingAsync_PricesLikeCreateBooking_WithTheAutoApplyProgram_AndWritesNothing()
+    {
+        // Found by the e2e checkout spec: the checkout summary showed the list price while VNPay charged the invoice amount
+        // after an auto-apply program. The quote is the very composition CreateBooking commits, minus every write.
+        var customerId = Guid.NewGuid();
+        var program = FixedPriceProgram(price: 45000);
+        var request = ArrangeOneSeatWithPrograms(listPrice: 80000, candidates: new List<PromotionProgram> { program }, customerId: customerId);
+
+        var quote = await _sut.QuoteBookingAsync(customerId, request);
+
+        quote.TotalAmount.Should().Be(80000);
+        quote.FinalAmount.Should().Be(45000);
+        quote.DiscountAmount.Should().Be(35000);
+        quote.AppliedPromotionTitle.Should().Be("Happy Hour");
+        _uowMock.Verify(u => u.InvoiceStore.CreateAsync(It.IsAny<Invoice>()), Times.Never);
+        _uowMock.Verify(u => u.PromotionProgramStore.TryReserveUseAsync(It.IsAny<Guid>()), Times.Never);
+        _uowMock.Verify(u => u.SaveChangesAsync(), Times.Never);
+
+        // And it is exactly what booking then charges.
+        var booked = await _sut.CreateBookingAsync(customerId, request);
+        booked.FinalAmount.Should().Be(quote.FinalAmount);
+        booked.DiscountAmount.Should().Be(quote.DiscountAmount);
+    }
+
+    [Fact]
+    public async Task QuoteBookingAsync_WithoutAnyProgram_IsTheListPrice()
+    {
+        var request = ArrangeOneSeatWithPrograms(listPrice: 80000, candidates: new List<PromotionProgram>());
+
+        var quote = await _sut.QuoteBookingAsync(Guid.NewGuid(), request);
+
+        quote.FinalAmount.Should().Be(80000);
+        quote.DiscountAmount.Should().Be(0);
+        quote.AppliedPromotionTitle.Should().BeNull();
     }
 
     [Fact]
