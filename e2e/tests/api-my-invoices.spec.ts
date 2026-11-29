@@ -27,6 +27,8 @@ test.describe('API: my invoices', () => {
   let purchase: Purchase;
 
   test.beforeAll(async ({ request }) => {
+    // Creating a showtime and paying for tickets (two logins, booking, IPN) can exceed the 30 s default hook budget.
+    test.setTimeout(120_000);
     showTime = await createShowTime(request);
     purchase = await buyTicketsViaApi(request, { showTimeId: showTime.showTimeId, roomId: showTime.roomId, seatCount: 2 });
   });
