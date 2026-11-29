@@ -276,9 +276,9 @@ jobs:
         run: |
           npm ci --legacy-peer-deps
           npx ng build CinemaLib
-          npx ng serve CinemaUser  --port 4202 --configuration development > "$RUNNER_TEMP/user.log" 2>&1 &
-          npx ng serve CinemaAdmin --port 4201 --configuration development > "$RUNNER_TEMP/admin.log" 2>&1 &
-          npx ng serve CinemaStaff --port 4203 --configuration development > "$RUNNER_TEMP/staff.log" 2>&1 &
+          npx ng serve CinemaUser  --port 4202 --configuration development --live-reload=false > "$RUNNER_TEMP/user.log" 2>&1 &
+          npx ng serve CinemaAdmin --port 4201 --configuration development --live-reload=false > "$RUNNER_TEMP/admin.log" 2>&1 &
+          npx ng serve CinemaStaff --port 4203 --configuration development --live-reload=false > "$RUNNER_TEMP/staff.log" 2>&1 &
           for port in 4202 4201 4203; do
             for i in $(seq 1 60); do
               if curl -fsS "http://localhost:$port" > /dev/null; then echo "port $port up"; break; fi

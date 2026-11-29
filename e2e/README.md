@@ -37,13 +37,16 @@ export Payments__VnPay__HashSecret=ci-only-vnpay-hash-secret-0123456789
 dotnet run --project Cinema/1-Service/Cinema.Service.WebApiHost
 ```
 
-**3. Apps** (from `cinemafe/`) — all three, because `global-setup.ts` checks and signs in to each:
+**3. Apps** (from `cinemafe/`) — all three, because `global-setup.ts` checks and signs in to each. `--live-reload=false` (which also
+turns HMR off) matters: with live reload on, the dev server's websocket occasionally drops under a long run and the Vite client reloads the
+page again and again (about twice a second, seen in the browser console), so a click never finds a stable element and unrelated tests
+fail at random:
 
 ```bash
 npx ng build CinemaLib
-npx ng serve CinemaAdmin --port 4201
-npx ng serve CinemaUser  --port 4202
-npx ng serve CinemaStaff --port 4203
+npx ng serve CinemaAdmin --port 4201 --live-reload=false
+npx ng serve CinemaUser  --port 4202 --live-reload=false
+npx ng serve CinemaStaff --port 4203 --live-reload=false
 ```
 
 **4. Environment for the suite** — export the same VNPay secret the API runs with (the local wrapper

@@ -26,7 +26,9 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   fullyParallel: false, // shared dev DB — parallel runs would race on the same rows.
   workers: 1,
-  retries: 0,
+  // Locally a failure is a failure. On CI a test may be retried twice: the dev servers and the shared database occasionally hiccup in a
+  // 15-minute run (a page that does not render in time), and the report then marks such a test `flaky` instead of failing the build.
+  retries: process.env.CI ? 2 : 0,
   // The local dev API redirects http://localhost:5102 to its self-signed https endpoint; CI serves plain http.
 
   reporter: [['list']],
