@@ -41,8 +41,6 @@ h2.tk-title {
 }
 
 .tk-btn {
-  // flex: none — in the dialog's short column the buttons were squeezed to ~40px on a phone (touch targets must stay >= 44px).
-  flex: none; min-height: 44px;
   height: 44px; padding: 0 18px; border-radius: var(--ml-r-lg); border: 0; cursor: pointer;
   background: var(--ml-action); color: var(--ml-on-action);
   font-family: var(--ml-font-body); font-size: 0.9rem; font-weight: 600;
