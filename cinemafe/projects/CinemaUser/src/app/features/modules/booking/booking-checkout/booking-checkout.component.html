@@ -148,7 +148,13 @@
           <div class="info-value">{{ foodSummary }}</div>
         </div>
 
-        @if (discountValid && discountAmount > 0) {
+        @if (quote?.appliedPromotionTitle && (quote?.discountAmount ?? 0) > 0) {
+          <!-- An auto-apply promotion program the customer did not type in: the server priced it, so show it. -->
+          <div class="summary-row">
+            <span>{{ 'booking.summary.autoPromotion' | translate:{ title: quote?.appliedPromotionTitle } }}</span>
+            <span>−{{ quote?.discountAmount | vnd }}</span>
+          </div>
+        } @else if (discountValid && discountAmount > 0) {
           <div class="summary-row">
             <span>{{ 'booking.summary.promoDiscount' | translate }}</span>
             <span>−{{ discountAmount | vnd }}</span>

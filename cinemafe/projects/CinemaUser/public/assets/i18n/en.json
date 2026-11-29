@@ -250,6 +250,7 @@
       "pointsPlaceholder": "Points to redeem",
       "pointsHint": "Max {{max}} points (1 point = {{value}}đ)",
       "promoDiscount": "Promotion discount",
+      "autoPromotion": "Promotion: {{title}}",
       "pointsDiscount": "Points discount ({{points}} pts)",
       "pointsRate": "{{spend}}đ spent = 1 point · {{points}} points = {{amount}}đ at this theater",
       "pointsToEarn": "You could earn up to {{points}} points from this payment"

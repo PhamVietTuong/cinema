@@ -250,6 +250,7 @@
       "pointsPlaceholder": "Số điểm muốn đổi",
       "pointsHint": "Tối đa {{max}} điểm (1 điểm = {{value}}đ)",
       "promoDiscount": "Giảm giá khuyến mãi",
+      "autoPromotion": "Khuyến mãi: {{title}}",
       "pointsDiscount": "Giảm giá từ điểm ({{points}} điểm)",
       "pointsRate": "{{spend}}đ chi tiêu = 1 điểm · {{points}} điểm = {{amount}}đ tại rạp này",
       "pointsToEarn": "Bạn có thể nhận tối đa {{points}} điểm từ lần thanh toán này"
