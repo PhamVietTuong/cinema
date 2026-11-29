@@ -71,9 +71,9 @@
               </td>
               <td class="pos-row-actions">
                 @if (cart.isApprover()) {
-                  <button mat-icon-button type="button" (click)="cart.overrideTicket(t)" [matTooltip]="'pos.override.action' | translate"><mat-icon>price_change</mat-icon></button>
+                  <button mat-icon-button type="button" (click)="cart.overrideTicket(t)" [matTooltip]="'pos.override.action' | translate" [attr.aria-label]="'pos.override.action' | translate"><mat-icon>price_change</mat-icon></button>
                 }
-                <button mat-icon-button type="button" (click)="cart.toggleSeatByTicket(t)" [matTooltip]="'common.remove' | translate"><mat-icon>close</mat-icon></button>
+                <button mat-icon-button type="button" (click)="cart.toggleSeatByTicket(t)" [matTooltip]="'common.remove' | translate" [attr.aria-label]="'common.remove' | translate"><mat-icon>close</mat-icon></button>
               </td>
             </tr>
           }
@@ -115,9 +115,9 @@
           <small class="pos-muted">{{ 'pos.food.left' | translate: { count: cart.cap(f) } }}</small>
         }
         <div class="pos-qty">
-          <button mat-icon-button type="button" (click)="cart.decFood(f)" [disabled]="cart.qtyOf(f) === 0"><mat-icon>remove</mat-icon></button>
+          <button mat-icon-button type="button" (click)="cart.decFood(f)" [disabled]="cart.qtyOf(f) === 0" [attr.aria-label]="'pos.food.decrease' | translate"><mat-icon>remove</mat-icon></button>
           <span>{{ cart.qtyOf(f) }}</span>
-          <button mat-icon-button type="button" (click)="cart.incFood(f)" [disabled]="!cart.canIncFood(f)"><mat-icon>add</mat-icon></button>
+          <button mat-icon-button type="button" (click)="cart.incFood(f)" [disabled]="!cart.canIncFood(f)" [attr.aria-label]="'pos.food.increase' | translate"><mat-icon>add</mat-icon></button>
         </div>
       </div>
     }
@@ -136,7 +136,7 @@
               <mat-icon class="pos-flag" [matTooltip]="'pos.override.active' | translate">edit</mat-icon>
             }
             @if (cart.isApprover()) {
-              <button mat-icon-button type="button" (click)="cart.overrideFood(l)" [matTooltip]="'pos.override.action' | translate"><mat-icon>price_change</mat-icon></button>
+              <button mat-icon-button type="button" (click)="cart.overrideFood(l)" [matTooltip]="'pos.override.action' | translate" [attr.aria-label]="'pos.override.action' | translate"><mat-icon>price_change</mat-icon></button>
             }
           </span>
         </div>

@@ -688,9 +688,8 @@ const throwaways = new Set<string>();
 
 /**
  * Creates an account through the admin API (`CreateUser`), unique
- * by `uniqueName`. Password is `E2e@12345`. WARNING: CreateUser leaves EmailConfirmed=false and no API confirms it (the token is
- * emailed), so this account can NOT sign in (401 'Please verify your email'). Use it for admin-side checks, lockout and
- * disabled-account checks only; buy/sign in with the seeded khach01@/staff@ accounts. Deleted (soft: status Inactive, the API has no hard delete) by
+ * by `uniqueName`. Password is `E2e@12345`. The account is created e-mail-confirmed (an admin vouches for it), so it can sign in
+ * straight away: use it for lockout, password-change and demotion checks instead of the seeded accounts. Deleted (soft: status Inactive, the API has no hard delete) by
  * `cleanupThrowaways`. Never reuse the seeded accounts for destructive checks (lockout, password change, demotion).
  */
 export async function createThrowawayUser(

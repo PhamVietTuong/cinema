@@ -108,6 +108,22 @@ public class AuthUserTheaterTests
         _created!.TheaterId.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData(RoleNames.Customer)]
+    [InlineData(RoleNames.TheaterStaff)]
+    [InlineData(RoleNames.Admin)]
+    public async Task CreateUser_ByAdmin_IsEmailConfirmed_SoTheAccountCanSignIn(string role)
+    {
+        // Login refuses unconfirmed accounts and an admin-created account gets no confirmation e-mail, so it must be
+        // created already confirmed (found by the e2e api-identity-auth spec).
+        var typeId = SetupRole(role);
+
+        await _sut.CreateUserAsync(NewCreate(typeId, role == RoleNames.TheaterStaff ? _theaterId : null));
+
+        _created.Should().NotBeNull();
+        _created!.EmailConfirmed.Should().BeTrue();
+    }
+
     private User ExistingUser(Guid typeId, Guid? theaterId)
     {
         var user = new User { Id = Guid.NewGuid(), Name = "Old", UserTypeId = typeId, TheaterId = theaterId };

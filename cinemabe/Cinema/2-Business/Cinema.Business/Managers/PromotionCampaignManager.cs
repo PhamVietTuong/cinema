@@ -25,7 +25,13 @@ public class PromotionCampaignManager : IPromotionCampaignManager
     private IQueryable<PromotionCampaign> GetFilteredQuery(Dictionary<string, string>? filters)
     {
         var query = _uow.PromotionCampaignStore.GetQuery();
-        var keyword = filters.GetString("keyword");
+        // The admin screen sends the search box as the entity field (`name`), like every other reference list;
+        // `keyword` stays accepted for API callers that already use it.
+        var keyword = filters.GetString("name");
+        if (string.IsNullOrWhiteSpace(keyword))
+        {
+            keyword = filters.GetString("keyword");
+        }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             query = _uow.PromotionCampaignStore.FilterQuery(query, e => e.Name.Contains(keyword));

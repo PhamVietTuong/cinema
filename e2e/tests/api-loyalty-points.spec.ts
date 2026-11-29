@@ -31,7 +31,7 @@ test.use({ baseURL: API_URL });
 test.describe.configure({ mode: 'serial', timeout: 120_000 });
 
 let st: ShowTimeFixture;
-const user = CUSTOMER; // admin-created throwaways cannot sign in (email never confirmed); points earned stay on khach01@
+const user = CUSTOMER; // points earned stay on khach01@
 let previous: { pointsPerUnit: number; pointValueVnd: number; isCustom: boolean };
 
 const rate = (request: any) => callOk<any>(request, 'GET', '/api/Cinema/GetEffectiveLoyaltyRate', { params: { theaterId: st.theaterId } });

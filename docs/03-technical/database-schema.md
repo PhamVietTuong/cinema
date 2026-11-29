@@ -45,7 +45,7 @@ Schema changes are hand-written into `cinemabe/sql/create_db.sql` / `upgrade_db.
 | PasswordResetExpiresAt | DateTime? | |
 | FailedLoginCount | int | default 0 |
 | LockoutEndUtc | DateTime? | account lockout until |
-| EmailConfirmed | bool | default false |
+| EmailConfirmed | bool | default false (C# initializer only); true for Admin-created, Google and Facebook accounts |
 | EmailVerificationTokenHash / EmailVerificationExpiresAt | string? / DateTime? | |
 | TwoFactorEnabled | bool | default false |
 | TwoFactorCodeHash / TwoFactorCodeExpiresAt | string? / DateTime? | emailed OTP |

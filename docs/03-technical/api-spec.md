@@ -38,7 +38,7 @@ No class-level `[Authorize]`; actions default to anonymous unless tagged.
 | Action | Verb | Auth | Request | Response | Notes |
 |---|---|---|---|---|---|
 | `GetProfile` | GET | `[Authorize]` | — | `UserDTO` | any authenticated role |
-| `UpdateProfile` | PUT | `[Authorize]` | `UpdateProfileRequest` | 204 | |
+| `UpdateProfile` | PUT | `[Authorize]` | `UpdateProfileRequest` | 204 | 400 `"Phone already in use."` when another account owns the phone (keeping my own phone is fine); it used to surface as a 500 from the unique index |
 | `UpdateNotificationPreferences` | POST | `[Authorize]` | `UpdateNotificationPreferencesRequest` | 204 | per-channel opt in/out (distinct from admin `Template` CRUD) |
 | `ChangePassword` | POST | `[Authorize]` | `ChangePasswordRequest` | 204 | |
 | `SetTwoFactor` | POST | `[Authorize]` | `SetTwoFactorRequest{Enabled}` | 204 | disabling clears any outstanding code |
@@ -48,7 +48,7 @@ No class-level `[Authorize]`; actions default to anonymous unless tagged.
 | Action | Verb | Auth | Request | Response |
 |---|---|---|---|---|
 | `GetUsers` | POST | Admin | `PagingSearchDTO` | `DefaultSearchResults<UserDTO>` — `UserDTO.TheaterName` is batch-resolved from `TheaterId` (null if unset or stale); `Filters["theaterId"]` scopes results to one theater (e.g. a cinema's Staff tab) |
-| `CreateUser` | POST | Admin | `CreateUserRequest` | `UserDTO` — theater-scoped roles require valid `TheaterId` (400 otherwise) |
+| `CreateUser` | POST | Admin | `CreateUserRequest` | `UserDTO` — theater-scoped roles require valid `TheaterId` (400 otherwise); the account is created e-mail-confirmed, so it can sign in at once |
 | `UpdateUser` | POST | Admin | `UpdateUserRequest` | `UserDTO` |
 | `DeleteUser` | POST | Admin | `[FromQuery] Guid id` | 204 |
 
@@ -75,7 +75,7 @@ Class-level `[Authorize]` — every action requires a JWT unless marked `[AllowA
 
 | Action | Verb | Auth | Request | Response |
 |---|---|---|---|---|
-| `GetMyInvoices` | POST | `[Authorize]` (self) | `PagingSearchDTO` | `DefaultSearchResults<InvoiceDTO>` scoped to caller |
+| `GetMyInvoices` | POST | `[Authorize]` (self) | `PagingSearchDTO` | `DefaultSearchResults<InvoiceDTO>` scoped to caller; every ticket carries movie, theater, room, show time, seat and QR token (the same as `GetInvoice`) |
 | `GetInvoice` | GET | `[Authorize]` (self) | `[FromQuery] Guid id` | `InvoiceDTO` |
 | `GetInvoices` | POST | Admin | `PagingSearchDTO` | `DefaultSearchResults<InvoiceAdminDTO>` — admin-wide list (separate from `CinemaController`'s `Invoice (admin)` region, which also exposes status update/delete) |
 | `GetRevenue` | GET | Admin | `from`, `to` (query) | revenue summary |
@@ -101,7 +101,7 @@ Overlap: `PaymentController`'s `GetRevenue*`/`GetInvoices` family overlaps in pu
 | `GetNowShowingMovies` | POST | anonymous | `PagingSearchDTO` | same — `IsNowShowing` filter | |
 | `GetComingSoonMovies` | POST | anonymous | `PagingSearchDTO` | same — `IsComingSoon` filter | |
 | `GetMovie` | GET | anonymous | `id` query | `MovieDetailDTO` (personalized `CanReview` if signed in) | |
-| `GetMovieBySlug` | GET | anonymous | `slug` query | `MovieDetailDTO` | |
+| `GetMovieBySlug` | GET | anonymous | `slug` query | `MovieDetailDTO` | 404 for an unknown slug **and for a deactivated (deleted) movie**, matching the listing, which only shows active movies |
 | `SearchImdbMatches` | POST | Admin | `PagingSearchDTO` (filters `title` required, `year` optional) | `DefaultSearchResults<ImdbMatchDTO>` — up to 10 OMDb title matches (`imdbId`, `title`, `year`, `posterUrl`); empty when OMDb key is blank/unreachable | Powers the movie dialog's "Find IMDb ID" button |
 | `CreateMovie` | POST | Admin | `CreateMovieRequest` | `MovieDetailDTO` | |
 | `UpdateMovie` | PUT | Admin | `UpdateMovieRequest` | `MovieDetailDTO` (slug never regenerated) | |
@@ -143,7 +143,7 @@ Overlap: `PaymentController`'s `GetRevenue*`/`GetInvoices` family overlaps in pu
 | `Holiday` | anonymous | Admin | + `GetHolidayTimeSlotPrices` (`[HttpPost]` `PagingSearchDTO`, filters `holidayId` / `theaterId`) and `UpsertHolidayTimeSlotPrices` (batch for one holiday + theater; an item with a `null` `priceMultiplier` removes that slot's override). **Both Admin-only**, including the read. Rejects non-positive factors, duplicate slots in one request, and slots of another theater |
 | `News` | anonymous (`GetNewsList`, `GetNews`) — **published articles only**: a caller who is not an Admin never receives drafts, whatever `isPublished` filter they send (`GetNews` of a draft is 404); an Admin sees drafts too | Admin | |
 | `Person` | **Admin-only** for CRUD; `GetPeopleByNames` is `[AllowAnonymous]` | Admin | |
-| `PromotionCampaign` | `GetPromotionCampaigns` / `GetPromotionCampaign` (list is `[HttpPost]`) | `GetPromotionCampaigns`/`GetPromotionCampaign` anonymous; Admin for `Create`/`Update`/`Delete` | Campaign grouping for promotions (`#region PromotionCampaign`); standard CRUD, no extra actions |
+| `PromotionCampaign` | `GetPromotionCampaigns` / `GetPromotionCampaign` (list is `[HttpPost]`) | `GetPromotionCampaigns`/`GetPromotionCampaign` anonymous; Admin for `Create`/`Update`/`Delete` | Campaign grouping for promotions; the list filters by name text via `filters.name` (the admin screen's key) or the older `filters.keyword` (`#region PromotionCampaign`); standard CRUD, no extra actions |
 | `PromotionProgram` | `GetPublishedPromotionPrograms` `[AllowAnonymous]`; `GetPromotionPrograms`/`GetPromotionProgram` Admin | Admin | Single promotion/pricing entity; triggered by `Code` xor `AutoApply` |
 | `SplashBanner` | `GetActiveSplashBanner` `[AllowAnonymous]` (returns `List<SplashBannerDTO>`, 0 or 1 items); rest Admin | Admin | |
 | `FoodAndDrink` | anonymous | Admin | |
