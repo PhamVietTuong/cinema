@@ -66,7 +66,7 @@ export class PromotionProgramDialog implements OnInit {
    * offending step instead of leaving the admin stuck on whichever step they happened to be on. */
   private readonly _stepControlNames = [
     ['title'],
-    [],
+    ['percentOff'],
     [],
     ['startDate', 'endDate'],
     ['code'],
@@ -102,7 +102,8 @@ export class PromotionProgramDialog implements OnInit {
       isPublished: [item?.isPublished ?? false],
 
       mechanic: [item?.mechanic ?? CinemaServiceAgent.PromotionMechanic.Info],
-      percentOff: [item?.percentOff ?? null],
+      // Explicit validators: the `max` attribute alone made the form invalid without any step or message pointing at it.
+      percentOff: [item?.percentOff ?? null, [Validators.min(0), Validators.max(100)]],
 
       eligibility: [item?.eligibility ?? CinemaServiceAgent.PromotionEligibility.Everyone],
       minMemberShipId: [item?.minMemberShipId ?? null],
