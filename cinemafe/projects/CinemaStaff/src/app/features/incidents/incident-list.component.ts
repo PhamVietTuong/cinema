@@ -5,10 +5,10 @@ import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { Store } from '@ngrx/store';
 import { Subject } from 'rxjs';
-import { debounceTime } from 'rxjs/operators';
+import { debounceTime, distinctUntilChanged, filter, pairwise } from 'rxjs/operators';
 import {
   EmptyStateComponent, FilterBarComponent, FilterBarField, IncidentCategoryValues, IncidentStatusValues,
-  SharedModule, CinemaServiceAgent, StatusPillComponent, incidentCategoryLabel, hideLoading, showException, showLoading,
+  SharedModule, CinemaServiceAgent, StaffHubService, StatusPillComponent, incidentCategoryLabel, hideLoading, showException, showLoading,
 } from 'CinemaLib';
 import { TheaterContextService } from '../../core/theater-context.service';
 import { ReportIncidentDialog } from './report-incident.dialog';
@@ -40,6 +40,7 @@ export class IncidentListComponent implements OnInit {
 
   private readonly _ops = inject(CinemaServiceAgent.HttpService);
   private readonly _theaterContext = inject(TheaterContextService);
+  private readonly _hub = inject(StaffHubService);
   private readonly _store = inject(Store);
   private readonly _router = inject(Router);
   private readonly _dialog = inject(MatDialog);
@@ -50,9 +51,13 @@ export class IncidentListComponent implements OnInit {
   constructor(fb: FormBuilder) {
     this.searchForm = fb.group({ status: [''], category: [''], from: [''], to: [''] });
     effect(() => {
-      this._theaterContext.currentTheaterId();
+      const theaterId = this._theaterContext.currentTheaterId();
       this.pageIndex = 0;
       this.load();
+      // An Admin has no theater claim: tell the hub which theater's incidents to push (pinned staff join their own on connect).
+      if (this._theaterContext.isAdmin()) {
+        this._hub.setTheater(theaterId).catch(() => undefined);
+      }
     });
   }
 
@@ -61,6 +66,23 @@ export class IncidentListComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    // Live updates: the list refreshes itself when an incident is raised for this theater (IncidentRaised) and after a
+    // reconnect (events may have been missed). It still works without the hub: a failed connect only means no push.
+    this._hub.start().catch(() => undefined);
+    this._hub.incidentRaised$.pipe(takeUntilDestroyed(this._destroyRef)).subscribe(incident => {
+      if (!incident.theaterId || incident.theaterId === this.theaterId) {
+        this.load();
+      }
+    });
+    this._hub.reconnected$.pipe(takeUntilDestroyed(this._destroyRef)).subscribe(() => this.load());
+    // The list loads as soon as the screen opens but the hub connects a moment later: an incident raised in that gap would
+    // be missed forever. When the connection comes up (false -> true) refetch once; if it was already up, nothing is missed.
+    this._hub.connected$.pipe(
+      distinctUntilChanged(),
+      pairwise(),
+      filter(([wasUp, isUp]) => !wasUp && isUp),
+      takeUntilDestroyed(this._destroyRef),
+    ).subscribe(() => this.load());
     this._filterChange$.pipe(debounceTime(300), takeUntilDestroyed(this._destroyRef)).subscribe(() => {
       this.pageIndex = 0;
       this.load();
