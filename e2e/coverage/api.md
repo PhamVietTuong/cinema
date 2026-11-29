@@ -145,3 +145,19 @@ Rule ids (`BR-*`) are the tags used in `{ tag: ['@BR-...'] }`; `API-*` ids group
 | API-HUB-STAFF | /hubs/staff: auth and JoinTheater scoping | api-spec s4 | api-seat-hub | Partial (access gate; JoinTheater scoping runs when staff@ is seeded) |
 | API-ROLES | Role matrix: anonymous 401, Customer 403, TheaterStaff vs Admin on every gated action | roles-permissions | api-roles-matrix | Covered |
 | API-PAGING | PagingSearchDTO in, DefaultSearchResults out; PageSize range | api-spec conventions | api-catalog-reference-data | Covered |
+
+## Endpoints no run touched (`npm run coverage`, 2026-11-29: 164 of 197 actions touched, 29 of 30 routes visited)
+
+This list is generated, not hand-written; the reason column is the author's reading of it and is a `Gap`, not a claim of coverage.
+
+| Group | Actions | Why not covered yet |
+|---|---|---|
+| Read-by-id of reference data | `GetAgeRestriction`, `GetMovieType`, `GetSeatType`, `GetPatronCategory`, `GetTimeSlot`, `GetTicketPrice`, `GetUserType`, `GetMemberShip`, `GetHoliday`, `GetPromotionCampaign`, `GetSplashBanner`, `GetFoodAndDrink`, `GetRoomType` | The list endpoints and the create/update/delete round trips are covered; the screens never call the single-record read. Cheap to add to `api-catalog-reference-data`. |
+| Person management | `GetPerson`, `CreatePerson`, `UpdatePerson`, `DeletePerson` | The cast page creates people through the movie dialog; no spec drives the person endpoints directly. |
+| Ticket price writes | `CreateTicketPrice`, `UpdateTicketPrice` | The admin ticket-prices tab is covered through the UI's own save endpoint; these two are not called by any screen. |
+| Movie type details | `GetMovieTypeDetails`, `CreateMovieTypeDetail`, `DeleteMovieTypeDetail` | Genres are set through `CreateMovie`/`UpdateMovie`; the detail endpoints look unused by the apps. |
+| Lists with no screen | `GetShowTimes`, `GetShowTimeList`, `GetTheatersByMovie` | Superseded by `SearchShowTimes` and the schedule endpoints; confirm they are still needed before testing them. |
+| Writes that cannot be undone | `DeleteTheater` | The API has no way to restore a theater and the shared database must keep its theaters. |
+| External services | `SearchImdbMatches`, `GoogleLogin`, `FacebookLogin` | Need the OMDb service or a real provider token; only input validation is driven elsewhere. |
+| Other | `UpdatePromotionProgram`, `UpdateRoomType`, `SaveRoomTypePatronCategoryPrices` | The UI dialogs that call them are covered but their save step stayed open in the dev run (see `admin.md`); the endpoint itself is untested. |
+| Route | `CinemaAdmin /forbidden` | The page a signed-in non-admin is sent to; not visited by a spec. |
