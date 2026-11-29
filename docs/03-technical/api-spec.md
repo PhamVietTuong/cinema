@@ -138,7 +138,7 @@ Overlap: `PaymentController`'s `GetRevenue*`/`GetInvoices` family overlaps in pu
 | `PatronCategory` | anonymous (+`GetPatronCategoriesByTheater`) | Admin | |
 | `TimeSlot` | anonymous | Admin | |
 | `TicketPrice` | anonymous | Admin | + `UpsertTicketPrices` (batch, one multiplier across several days) |
-| `UserType` | **Admin-only even to list/get** | Admin | |
+| `UserType` | `GetUserTypes` / `GetUserType` are **anonymous** (no `[Authorize]`, both on the `AnonymousAllowList` of `ControllerAuthorizationCoverageTests`); `Create`/`Update`/`Delete` are Admin | Admin (writes) | The read endpoints expose the three role names; confirm that is intended. Found by the e2e `api-roles-matrix` spec, 2026-11-29 |
 | `MemberShip` | anonymous | Admin | |
 | `Holiday` | anonymous | Admin | + `GetHolidayTimeSlotPrices` (`[HttpPost]` `PagingSearchDTO`, filters `holidayId` / `theaterId`) and `UpsertHolidayTimeSlotPrices` (batch for one holiday + theater; an item with a `null` `priceMultiplier` removes that slot's override). **Both Admin-only**, including the read. Rejects non-positive factors, duplicate slots in one request, and slots of another theater |
 | `News` | anonymous (`GetNewsList`, `GetNews`) — **published articles only**: a caller who is not an Admin never receives drafts, whatever `isPublished` filter they send (`GetNews` of a draft is 404); an Admin sees drafts too | Admin | |

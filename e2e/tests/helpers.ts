@@ -105,7 +105,7 @@ export const PAGING = { pageIndex: 1, pageSize: 5 };
 
 /** Logs in over the API and returns an Authorization header. */
 export async function bearer(request: APIRequestContext, credentials: Credentials): Promise<Record<string, string>> {
-  const res = await request.post('/api/Identity/Login', {
+  const res = await request.post(`${API_URL}/api/Identity/Login`, {
     data: { emailOrPhone: credentials.email, password: credentials.password },
   });
   if (!res.ok()) {
