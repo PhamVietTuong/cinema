@@ -12,6 +12,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const lock = path.join(root, '.run.lock');
+// Run another checkout's specs (e.g. a git worktree with a fix) while still sharing THIS checkout's lock.
+const testRoot = process.env.E2E_TEST_ROOT ? path.resolve(process.env.E2E_TEST_ROOT) : root;
 const STALE_MS = 2 * 60 * 1000;
 
 function ownerAlive() {
@@ -84,5 +86,5 @@ const heartbeat = globalThis.__heartbeat = setInterval(() => {
 }, 60_000);
 loadVnPaySecret();
 process.on('SIGINT', () => { release(); process.exit(130); });
-const child = spawn('npx', ['playwright', 'test', ...process.argv.slice(2)], { cwd: root, stdio: 'inherit', shell: true });
+const child = spawn('npx', ['playwright', 'test', ...process.argv.slice(2)], { cwd: testRoot, stdio: 'inherit', shell: true });
 child.on('exit', (code) => { release(); process.exit(code ?? 1); });
