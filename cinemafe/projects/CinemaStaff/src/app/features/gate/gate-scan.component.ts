@@ -7,6 +7,7 @@ import {
   StatusPillComponent,
   scanOutcomeSpec,
   showException,
+  toWallClockUtc,
 } from 'CinemaLib';
 import { TheaterContextService } from '../../core/theater-context.service';
 import {
@@ -182,7 +183,9 @@ export class GateScanComponent implements AfterViewInit, OnDestroy {
       this.showTimes.set([]);
       return;
     }
-    this._gate.getScheduleBoard(CinemaServiceAgent.ScheduleBoardRequest.fromJS({ theaterId, date: new Date() })).subscribe({
+    // toWallClockUtc: the API stores wall-clock times and the client serialises a Date with toISOString(), so a plain
+    // `new Date()` between local midnight and 07:00 asked for yesterday's board (the schedule screen already does this).
+    this._gate.getScheduleBoard(CinemaServiceAgent.ScheduleBoardRequest.fromJS({ theaterId, date: toWallClockUtc(new Date()) })).subscribe({
       next: board => {
         const options: { id: string; label: string; start: number }[] = [];
         for (const room of board.rooms ?? []) {

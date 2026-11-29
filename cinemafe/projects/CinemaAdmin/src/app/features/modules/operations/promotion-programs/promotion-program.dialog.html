@@ -104,6 +104,7 @@
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <input matInput id="pp-percent" type="number" min="0" max="100" formControlName="percentOff">
               <span matTextSuffix>%</span>
+              <mat-error *ngIf="form.controls['percentOff'].invalid">{{ 'promotionPrograms.percentOffInvalid' | translate }}</mat-error>
             </mat-form-field>
           </div>
         </div>

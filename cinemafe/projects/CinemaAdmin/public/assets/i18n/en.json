@@ -614,6 +614,7 @@
     "displayOrderLabel": "Display order",
     "publishedLabel": "Published",
     "percentOffLabel": "Percent off",
+    "percentOffInvalid": "Enter a percentage from 0 to 100.",
     "priceRowsLabel": "Fixed prices",
     "priceRowsHint": "Final all-in ticket price for matching tickets. Leave format/seat kind blank to match any. Never raises a price above the normal list price.",
     "addPriceRow": "Add price row",

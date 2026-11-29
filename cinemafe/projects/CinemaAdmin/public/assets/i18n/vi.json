@@ -614,6 +614,7 @@
     "displayOrderLabel": "Thứ Tự Hiển Thị",
     "publishedLabel": "Đăng Công Khai",
     "percentOffLabel": "Phần Trăm Giảm",
+    "percentOffInvalid": "Nhập phần trăm từ 0 đến 100.",
     "priceRowsLabel": "Giá Cố Định",
     "priceRowsHint": "Giá vé trọn gói cho vé phù hợp. Để trống định dạng/loại ghế để áp dụng cho mọi loại. Không bao giờ cao hơn giá niêm yết.",
     "addPriceRow": "Thêm Dòng Giá",

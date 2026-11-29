@@ -22,6 +22,7 @@ export const PAYMENT_BASE_URL = new InjectionToken<string>('PAYMENT_BASE_URL');
 export interface IHttpService {
     getSeats(search: PagingSearchDTO): Observable<DefaultSearchResultsOfSeatDTO>;
     getShowTimePrices(showTimeId?: string | undefined, roomId?: string | undefined): Observable<ShowTimePriceDTO[]>;
+    quoteBooking(request: CreateBookingRequest): Observable<BookingQuoteDTO>;
     createBooking(request: CreateBookingRequest): Observable<BookingResultDTO>;
     confirmPayment(request: ConfirmPaymentRequest): Observable<void>;
     initiatePayment(request: InitiatePaymentRequest): Observable<PaymentInitiationDTO>;
@@ -154,6 +155,58 @@ export class HttpService implements IHttpService {
             else {
                 result200 = <any>null;
             }
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    quoteBooking(request: CreateBookingRequest): Observable<BookingQuoteDTO> {
+        let url_ = this.baseUrl + "/api/Payment/QuoteBooking";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(request);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processQuoteBooking(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processQuoteBooking(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<BookingQuoteDTO>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<BookingQuoteDTO>;
+        }));
+    }
+
+    protected processQuoteBooking(response: HttpResponseBase): Observable<BookingQuoteDTO> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = BookingQuoteDTO.fromJS(resultData200);
             return _observableOf(result200);
             }));
         } else if (status !== 200 && status !== 204) {
@@ -1272,19 +1325,15 @@ export enum SeatKind {
     Aisle = 2,
 }
 
-export class BookingResultDTO implements IBookingResultDTO {
-    invoiceId?: string;
-    invoiceCode?: string;
+export class BookingQuoteDTO implements IBookingQuoteDTO {
     totalAmount?: number;
     discountAmount?: number;
-    finalAmount?: number;
+    pointsValue?: number;
     pointsRedeemed?: number;
-    status?: InvoiceStatus;
-    paymentUrl?: string | undefined;
+    finalAmount?: number;
     appliedPromotionTitle?: string | undefined;
-    tickets?: TicketItemDTO[];
 
-    constructor(data?: IBookingResultDTO) {
+    constructor(data?: IBookingQuoteDTO) {
         if (data) {
             for (var property in data) {
                 if (data.hasOwnProperty(property))
@@ -1295,120 +1344,41 @@ export class BookingResultDTO implements IBookingResultDTO {
 
     init(_data?: any) {
         if (_data) {
-            this.invoiceId = _data["invoiceId"];
-            this.invoiceCode = _data["invoiceCode"];
             this.totalAmount = _data["totalAmount"];
             this.discountAmount = _data["discountAmount"];
-            this.finalAmount = _data["finalAmount"];
+            this.pointsValue = _data["pointsValue"];
             this.pointsRedeemed = _data["pointsRedeemed"];
-            this.status = _data["status"];
-            this.paymentUrl = _data["paymentUrl"];
+            this.finalAmount = _data["finalAmount"];
             this.appliedPromotionTitle = _data["appliedPromotionTitle"];
-            if (Array.isArray(_data["tickets"])) {
-                this.tickets = [] as any;
-                for (let item of _data["tickets"])
-                    this.tickets!.push(TicketItemDTO.fromJS(item));
-            }
         }
     }
 
-    static fromJS(data: any): BookingResultDTO {
+    static fromJS(data: any): BookingQuoteDTO {
         data = typeof data === 'object' ? data : {};
-        let result = new BookingResultDTO();
+        let result = new BookingQuoteDTO();
         result.init(data);
         return result;
     }
 
     toJSON(data?: any) {
         data = typeof data === 'object' ? data : {};
-        data["invoiceId"] = this.invoiceId;
-        data["invoiceCode"] = this.invoiceCode;
         data["totalAmount"] = this.totalAmount;
         data["discountAmount"] = this.discountAmount;
-        data["finalAmount"] = this.finalAmount;
+        data["pointsValue"] = this.pointsValue;
         data["pointsRedeemed"] = this.pointsRedeemed;
-        data["status"] = this.status;
-        data["paymentUrl"] = this.paymentUrl;
+        data["finalAmount"] = this.finalAmount;
         data["appliedPromotionTitle"] = this.appliedPromotionTitle;
-        if (Array.isArray(this.tickets)) {
-            data["tickets"] = [];
-            for (let item of this.tickets)
-                data["tickets"].push(item.toJSON());
-        }
         return data;
     }
 }
 
-export interface IBookingResultDTO {
-    invoiceId?: string;
-    invoiceCode?: string;
+export interface IBookingQuoteDTO {
     totalAmount?: number;
     discountAmount?: number;
-    finalAmount?: number;
+    pointsValue?: number;
     pointsRedeemed?: number;
-    status?: InvoiceStatus;
-    paymentUrl?: string | undefined;
+    finalAmount?: number;
     appliedPromotionTitle?: string | undefined;
-    tickets?: TicketItemDTO[];
-}
-
-export enum InvoiceStatus {
-    Pending = 0,
-    Paid = 1,
-    Cancelled = 2,
-    Failed = 3,
-}
-
-export class TicketItemDTO implements ITicketItemDTO {
-    seatLabel?: string;
-    seatType?: string;
-    price?: number;
-    patronCategory?: string;
-    qrCode?: string | undefined;
-
-    constructor(data?: ITicketItemDTO) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (<any>this)[property] = (<any>data)[property];
-            }
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            this.seatLabel = _data["seatLabel"];
-            this.seatType = _data["seatType"];
-            this.price = _data["price"];
-            this.patronCategory = _data["patronCategory"];
-            this.qrCode = _data["qrCode"];
-        }
-    }
-
-    static fromJS(data: any): TicketItemDTO {
-        data = typeof data === 'object' ? data : {};
-        let result = new TicketItemDTO();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        data["seatLabel"] = this.seatLabel;
-        data["seatType"] = this.seatType;
-        data["price"] = this.price;
-        data["patronCategory"] = this.patronCategory;
-        data["qrCode"] = this.qrCode;
-        return data;
-    }
-}
-
-export interface ITicketItemDTO {
-    seatLabel?: string;
-    seatType?: string;
-    price?: number;
-    patronCategory?: string;
-    qrCode?: string | undefined;
 }
 
 export class CreateBookingRequest implements ICreateBookingRequest {
@@ -1576,6 +1546,145 @@ export class BookingFoodItem implements IBookingFoodItem {
 export interface IBookingFoodItem {
     foodAndDrinkId?: string;
     quantity?: number;
+}
+
+export class BookingResultDTO implements IBookingResultDTO {
+    invoiceId?: string;
+    invoiceCode?: string;
+    totalAmount?: number;
+    discountAmount?: number;
+    finalAmount?: number;
+    pointsRedeemed?: number;
+    status?: InvoiceStatus;
+    paymentUrl?: string | undefined;
+    appliedPromotionTitle?: string | undefined;
+    tickets?: TicketItemDTO[];
+
+    constructor(data?: IBookingResultDTO) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.invoiceId = _data["invoiceId"];
+            this.invoiceCode = _data["invoiceCode"];
+            this.totalAmount = _data["totalAmount"];
+            this.discountAmount = _data["discountAmount"];
+            this.finalAmount = _data["finalAmount"];
+            this.pointsRedeemed = _data["pointsRedeemed"];
+            this.status = _data["status"];
+            this.paymentUrl = _data["paymentUrl"];
+            this.appliedPromotionTitle = _data["appliedPromotionTitle"];
+            if (Array.isArray(_data["tickets"])) {
+                this.tickets = [] as any;
+                for (let item of _data["tickets"])
+                    this.tickets!.push(TicketItemDTO.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): BookingResultDTO {
+        data = typeof data === 'object' ? data : {};
+        let result = new BookingResultDTO();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["invoiceId"] = this.invoiceId;
+        data["invoiceCode"] = this.invoiceCode;
+        data["totalAmount"] = this.totalAmount;
+        data["discountAmount"] = this.discountAmount;
+        data["finalAmount"] = this.finalAmount;
+        data["pointsRedeemed"] = this.pointsRedeemed;
+        data["status"] = this.status;
+        data["paymentUrl"] = this.paymentUrl;
+        data["appliedPromotionTitle"] = this.appliedPromotionTitle;
+        if (Array.isArray(this.tickets)) {
+            data["tickets"] = [];
+            for (let item of this.tickets)
+                data["tickets"].push(item.toJSON());
+        }
+        return data;
+    }
+}
+
+export interface IBookingResultDTO {
+    invoiceId?: string;
+    invoiceCode?: string;
+    totalAmount?: number;
+    discountAmount?: number;
+    finalAmount?: number;
+    pointsRedeemed?: number;
+    status?: InvoiceStatus;
+    paymentUrl?: string | undefined;
+    appliedPromotionTitle?: string | undefined;
+    tickets?: TicketItemDTO[];
+}
+
+export enum InvoiceStatus {
+    Pending = 0,
+    Paid = 1,
+    Cancelled = 2,
+    Failed = 3,
+}
+
+export class TicketItemDTO implements ITicketItemDTO {
+    seatLabel?: string;
+    seatType?: string;
+    price?: number;
+    patronCategory?: string;
+    qrCode?: string | undefined;
+
+    constructor(data?: ITicketItemDTO) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.seatLabel = _data["seatLabel"];
+            this.seatType = _data["seatType"];
+            this.price = _data["price"];
+            this.patronCategory = _data["patronCategory"];
+            this.qrCode = _data["qrCode"];
+        }
+    }
+
+    static fromJS(data: any): TicketItemDTO {
+        data = typeof data === 'object' ? data : {};
+        let result = new TicketItemDTO();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["seatLabel"] = this.seatLabel;
+        data["seatType"] = this.seatType;
+        data["price"] = this.price;
+        data["patronCategory"] = this.patronCategory;
+        data["qrCode"] = this.qrCode;
+        return data;
+    }
+}
+
+export interface ITicketItemDTO {
+    seatLabel?: string;
+    seatType?: string;
+    price?: number;
+    patronCategory?: string;
+    qrCode?: string | undefined;
 }
 
 export class ProblemDetails implements IProblemDetails {
