@@ -4,7 +4,7 @@ import { BookingCheckoutState } from './booking-checkout.state';
 
 describe('BookingCheckoutComponent', () => {
   let router: { navigate: ReturnType<typeof vi.fn>; navigateByUrl: ReturnType<typeof vi.fn> };
-  let payment: { createBooking: ReturnType<typeof vi.fn>; initiatePayment: ReturnType<typeof vi.fn>; confirmPayment: ReturnType<typeof vi.fn>; getInvoice: ReturnType<typeof vi.fn>; validateDiscountCode: ReturnType<typeof vi.fn> };
+  let payment: { createBooking: ReturnType<typeof vi.fn>; initiatePayment: ReturnType<typeof vi.fn>; confirmPayment: ReturnType<typeof vi.fn>; getInvoice: ReturnType<typeof vi.fn>; validateDiscountCode: ReturnType<typeof vi.fn>; quoteBooking: ReturnType<typeof vi.fn> };
   let identity: { getProfile: ReturnType<typeof vi.fn> };
   let hub: { connectionId: string; stopConnection: ReturnType<typeof vi.fn> };
   let cdr: { markForCheck: ReturnType<typeof vi.fn> };
@@ -30,6 +30,9 @@ describe('BookingCheckoutComponent', () => {
       confirmPayment: vi.fn(),
       getInvoice: vi.fn().mockReturnValue(of({ tickets: [{ seatLabel: 'A3', qrCode: 'qr-a3' }, { seatLabel: 'A4' }] })),
       validateDiscountCode: vi.fn(),
+      // The summary asks the server for the price on init. By default the quote fails, so the screen falls back to its own arithmetic
+      // (which the older tests below rely on); the 'server quote' tests set a real answer before building.
+      quoteBooking: vi.fn().mockReturnValue(throwError(() => ({ status: 400 }))),
     };
     dialog = { open: vi.fn() };
     identity = { getProfile: vi.fn().mockReturnValue(of({ points: 10 })) };
@@ -119,6 +122,75 @@ describe('BookingCheckoutComponent', () => {
 
       expect(c.discountCode).toBe('');
       expect(c.discountAmount).toBe(0);
+    });
+  });
+
+  describe('server quote (QuoteBooking)', () => {
+    const quote = { totalAmount: 250000, discountAmount: 105000, pointsValue: 0, pointsRedeemed: 0, finalAmount: 145000, appliedPromotionTitle: 'Happy Hour' };
+
+    // build() creates the payment mock itself, so a quote answer is set after building and applied with refreshQuote().
+    const withQuote = (answer: unknown) => {
+      const c = build(state);
+      payment.quoteBooking.mockReturnValue(of(answer));
+      c.refreshQuote();
+      return c;
+    };
+
+    it('asks the server for the price when it opens, with the same order CreateBooking takes', () => {
+      const c = withQuote(quote);
+
+      expect(payment.quoteBooking).toHaveBeenCalledTimes(2); // once on init (failed by default), once more on refresh
+      const sent = payment.quoteBooking.mock.calls[0][0];
+      expect(sent.showTimeId).toBe('st-1');
+      expect(sent.seats.map((x: { seatId: string }) => x.seatId)).toEqual(['s1', 's2']);
+      expect(sent.foods[0].quantity).toBe(2);
+      expect(sent.connectionId).toBe('my-connection');
+      // A quote never records the age confirmation, so it must not be refused for a missing tick.
+      expect(sent.ageConfirmed).toBe(true);
+      expect(c.quote).toEqual(quote);
+    });
+
+    it('shows the amount the server will charge, including an auto-apply promotion, not the list price', () => {
+      const c = withQuote(quote);
+
+      // The list price of the order is 100,000 + 75,000 + 2 x 50,000 = 275,000, which is NOT what VNPay is asked for.
+      expect(c.grandTotal).toBe(275000);
+      expect(c.finalTotal).toBe(145000);
+      expect(c.afterPromotion).toBe(145000);
+      expect(c.pointsDiscount).toBe(0);
+      expect(c.quote?.appliedPromotionTitle).toBe('Happy Hour');
+    });
+
+    it('can show MORE than the list price when the server adds a surcharge the screen does not know', () => {
+      const c = withQuote({ ...quote, totalAmount: 117000, discountAmount: 0, finalAmount: 117000, appliedPromotionTitle: undefined });
+
+      expect(c.finalTotal).toBe(117000);
+    });
+
+    it('falls back to its own arithmetic while the quote is missing or failed, and keeps CreateBooking as the authority', () => {
+      const c = build(state); // default mock: the quote call fails
+
+      expect(c.quote).toBeNull();
+      expect(c.finalTotal).toBe(c.grandTotal);
+    });
+
+    it('asks again when a code is applied or removed and when points change', () => {
+      payment.quoteBooking.mockReturnValue(of(quote));
+      const c = build(state);
+      expect(payment.quoteBooking).toHaveBeenCalledTimes(1);
+
+      dialog.open.mockReturnValue({ afterClosed: () => of({ code: 'SUMMER', valid: true, message: 'ok', discountAmount: 40000 }) });
+      c.openDiscountDialog();
+
+      expect(payment.quoteBooking).toHaveBeenCalledTimes(2);
+      expect(payment.quoteBooking.mock.calls[1][0].discountCode).toBe('SUMMER');
+
+      dialog.open.mockReturnValue({ afterClosed: () => of(5) });
+      c.pointsBalance = 10;
+      c.pointValue = 10;
+      c.openPointsDialog();
+
+      expect(payment.quoteBooking).toHaveBeenCalledTimes(3);
     });
   });
 
