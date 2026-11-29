@@ -1,0 +1,94 @@
+# Coverage: CinemaUser (customer app, :4202)
+
+Hand-kept table (see `AUTHORING.md` section 7). Status: `Covered`, `Partial (why)`, `Gap (why)`.
+Sources: `docs/02-product/features.md` (F), `docs/01-business/business-rules.md` (BR), `docs/01-business/user-stories.md` (US), the app route table (R).
+
+## Features (features.md, CinemaUser)
+
+| Item | Source | Spec | Status |
+|---|---|---|---|
+| Home / discover (hero, now-showing, recommended, theaters grid, stats, quick-booking) | F | user-home-discover | Partial (quick-booking end-to-end skips without an upcoming showtime; theaters grid and stats strip not asserted) |
+| Splash banner popup (once per session) | F | user-splash-banner | Partial (close button 40px: test.fixme) |
+| Movie browse and filters (genre, language, theater, date, status, tabs, search, paging) | F | user-movie-browse-filter | Covered |
+| Movie detail + ratings and reviews | F | user-movie-detail-reviews | Covered |
+| Theaters listing | F | user-theaters | Covered |
+| Promotions | F | user-promotions | Partial (copy-code test skips: no customer code program in dev DB) |
+| Membership / tiers (partial in docs) | F | user-membership | Covered |
+| Showtime selection | F | user-showtime-seat-selection | Covered |
+| Seat selection (live seat map) | F | user-showtime-seat-selection | Covered |
+| Checkout (discounts, points, combos) | F | user-booking-checkout, user-checkout-discount-points | Partial (points path skipped without theater loyalty setting) |
+| Payment (VNPay sandbox) + payment-return | F | user-booking-checkout | Covered |
+| Booking history / my tickets | F | user-booking-history-tickets | Partial (e-ticket theater/room blank: test.fixme) |
+| E-tickets + QR codes | F | user-booking-history-tickets, user-booking-checkout | Covered |
+| Notification preferences | F | user-notification-preferences | Covered |
+| Auth (login, register, forgot, reset, verify, Google, Facebook) | F | user-auth-register-verify-reset | Covered |
+| Support chatbot | F | user-chatbot | Covered |
+| Responsive CinemaUser | F | user-responsive-and-motion | Partial (home "view all" links 23px: test.fixme) |
+| Motion polish / reduced motion | F | user-responsive-and-motion | Covered |
+| UX polish (search box, back-to-top, watchlist, similar movies) | F | user-home-discover, user-movie-detail-reviews | Covered |
+
+## Routes (R)
+
+| Item | Source | Spec | Status |
+|---|---|---|---|
+| `/` | R | user-home-discover | Covered |
+| `/movies` | R | user-movie-browse-filter | Covered |
+| `/movies/:slug` (+ legacy `:id/:slug` redirect) | R | user-movie-detail-reviews | Covered |
+| `/theaters` | R | user-theaters | Covered |
+| `/promotions` | R | user-promotions | Covered |
+| `/membership` | R | user-membership | Covered |
+| `/auth/login`, `/login` alias | R | user-auth-register-verify-reset | Covered |
+| `/auth/register` | R | user-auth-register-verify-reset | Covered |
+| `/auth/forgot-password` | R | user-auth-register-verify-reset | Covered |
+| `/auth/reset-password` | R | user-auth-register-verify-reset | Covered |
+| `/auth/verify-email` | R | user-auth-register-verify-reset | Covered |
+| `/booking/seats` | R | user-showtime-seat-selection | Covered |
+| `/booking/checkout` | R | user-booking-checkout | Covered |
+| `/booking/payment-return` | R | user-booking-checkout | Covered |
+| `/profile` | R | user-booking-history-tickets, user-notification-preferences | Covered |
+| `**` falls back to home | R | user-discover (thin) | Covered |
+
+## Business rules (BR)
+
+| Item | Source | Spec | Status |
+|---|---|---|---|
+| Seat lock 5 min advisory, shown locked to other viewers (SignalR) | BR booking | user-showtime-seat-selection | Covered |
+| Aisle cells are not bookable | BR booking | user-showtime-seat-selection | Partial (test skips: no dev room with aisles and doubles)|
+| Double seats booked together | BR booking | user-showtime-seat-selection | Partial (test skips: no dev room with aisles and doubles) |
+| Seat-kind gating by patron category | BR pricing | user-showtime-seat-selection | Covered |
+| Max seats per booking | BR (theater setting) | user-showtime-seat-selection | Covered |
+| Online booking starts Pending; only Pending can be paid | BR booking | user-booking-checkout | Covered |
+| Pending hold 15 min / hold timer; Pay disabled on expiry | BR booking | user-booking-checkout | Covered |
+| Callback-authoritative payment (redirect never marks Paid) | BR payment | user-booking-checkout | Covered |
+| VNPay amount x100, IPN contract | BR payment | user-booking-checkout (+ api-payment-callback) | Covered |
+| Age attestation (MinAge >= 13) required at checkout | BR consent | user-booking-checkout | Covered |
+| Out-of-stock combo | BR booking | user-booking-checkout | Partial (sold-out UI covered; server stock text never reaches the banner: product bug) |
+| One promotion per invoice, no tier percentage | BR promotions | user-checkout-discount-points, user-membership | Covered |
+| Loyalty points redeem limits (min of request, balance, amount) | BR promotions | user-checkout-discount-points | Partial (loyalty-point stepper skipped: needs a theater with a loyalty setting; code validity stubbed, no customer code in dev DB) |
+| Zero-amount checkout skips gateway | BR payment | none | Gap (needs a 100% code or full points) |
+| Account lockout 5 failures / 15 min | BR auth | user-auth-register-verify-reset | Covered |
+| Same error for unknown account and wrong password | BR auth | user-auth-register-verify-reset | Covered |
+| Social login present | BR auth | user-auth-register-verify-reset | Partial (button presence only; no real Google/Facebook round trip) |
+| Promotional-email consent default off | BR consent | user-notification-preferences | Covered |
+| Splash banner active rule | BR | user-splash-banner | Covered |
+| Reviews watch-gated (403 read-only UI) | BR reviews | user-movie-detail-reviews | Covered |
+| Score 1-10, comment 1-2000, replies one level, own edit/delete | BR reviews | user-movie-detail-reviews | Covered |
+| Customers cannot cancel a Pending booking | US-09 AC-09.4 | user-booking-history-tickets | Covered |
+
+## User stories (US)
+
+| Item | Source | Spec | Status |
+|---|---|---|---|
+| US-01 Register or sign in | US | user-auth-register-verify-reset | Covered |
+| US-02 Two-factor | US | none: needs a mailbox for the code | Gap (out of reach for UI e2e) |
+| US-03 Browse movies | US | user-movie-browse-filter, user-movie-detail-reviews | Covered |
+| US-04 Find theaters and showtimes | US | user-theaters, user-showtime-seat-selection | Covered |
+| US-05 Live seat map | US | user-showtime-seat-selection | Covered |
+| US-06 Discounts and loyalty points | US | user-checkout-discount-points | Partial (loyalty-point stepper skipped: needs a theater with a loyalty setting; code validity stubbed, no customer code in dev DB) |
+| US-07 Pay through the gateway | US | user-booking-checkout | Covered |
+| US-08 Honest pending state after redirect | US | user-booking-checkout | Covered |
+| US-09 Seat hold expiry | US | user-booking-checkout | Covered |
+| US-10 Rate and review | US | user-movie-detail-reviews | Covered |
+| US-11 Splash banner | US | user-splash-banner | Covered |
+| US-12 Booking history and e-tickets | US | user-booking-history-tickets | Covered |
+| US-13 Notification preferences | US | user-notification-preferences | Covered |

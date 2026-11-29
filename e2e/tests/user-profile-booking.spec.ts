@@ -1,5 +1,7 @@
-import { test, expect } from './fixtures';
-import { API_URL, SESSION, USER_URL, blockExternalMedia, dismissSplashBanner, dropToken, login } from './helpers';
+import { expect } from './fixtures';
+import { SESSION, USER_URL, blockExternalMedia, dismissSplashBanner, dropToken } from './helpers';
+import { cleanupAll, createShowTime } from './data';
+import { apiTest as test } from './user-support';
 
 test.use({ baseURL: USER_URL });
 
@@ -24,32 +26,29 @@ test.describe('CinemaUser: signed-in customer', () => {
   });
 
   test('booking seat map opens from a movie showtime', { tag: ['@BR-SEAT-01'] }, async ({ page, request }) => {
-    // Pick a movie that really has an upcoming showtime: most seeded movies have none, so "the first movie" is not
-    // a stable choice. Never skip: no showtime means the seed is stale, and a skipped booking test hides a broken flow.
-    const res = await request.post(`${API_URL}/api/Cinema/SearchShowTimes`, { data: { pageIndex: 1, pageSize: 1 } });
-    expect(res.ok(), 'SearchShowTimes should answer').toBeTruthy();
-    const upcoming = (await res.json()).results as { movieSlug: string }[];
-    expect(
-      upcoming.length,
-      'No upcoming showtime: run e2e/sql/seed-future-showtime.sql against the Cinema database (CI does this after insert_db).'
-    ).toBeGreaterThan(0);
-
-    await page.goto(`/movies/${upcoming[0].movieSlug}`);
-    await dismissSplashBanner(page);
-    // The movie page embeds the seat panel inline: pick a date that has a slot, then the slot.
-    const slots = page.locator('button.time-slot');
-    const dateTabs = page.locator('button.date-tab');
-    await expect(dateTabs.first(), 'The movie page should show its date strip').toBeVisible({ timeout: 15_000 });
-    for (let i = 0; i < (await dateTabs.count()); i++) {
-      await dateTabs.nth(i).click();
-      const hasSlot = await slots.first().waitFor({ state: 'visible', timeout: 2_000 }).then(() => true, () => false);
-      if (hasSlot) {
-        break;
+    // The dev DB holds no upcoming showtime, so this spec creates its own through the real admin API (tests/data.ts)
+    // and removes it afterwards: no seed script and no leftover data. `request` talks to the API origin (apiTest).
+    const showTime = await createShowTime(request);
+    try {
+      await page.goto(`/movies/${showTime.movieSlug}`);
+      await dismissSplashBanner(page);
+      // The movie page embeds the seat panel inline: pick a date that has a slot, then the slot.
+      const slots = page.locator('button.time-slot');
+      const dateTabs = page.locator('button.date-tab');
+      await expect(dateTabs.first(), 'The movie page should show its date strip').toBeVisible({ timeout: 15_000 });
+      for (let i = 0; i < (await dateTabs.count()); i++) {
+        await dateTabs.nth(i).click();
+        const hasSlot = await slots.first().waitFor({ state: 'visible', timeout: 2_000 }).then(() => true, () => false);
+        if (hasSlot) {
+          break;
+        }
       }
+      await expect(slots.first(), 'The movie page should list its upcoming showtime').toBeVisible();
+      await slots.first().click();
+      await expect(page.locator('cl-seat-map')).toBeVisible();
+    } finally {
+      await cleanupAll(request);
     }
-    await expect(slots.first(), 'The movie page should list its upcoming showtime').toBeVisible();
-    await slots.first().click();
-    await expect(page.locator('cl-seat-map')).toBeVisible();
   });
 
   test('removing the token sends the next protected visit to login', async ({ page }) => {

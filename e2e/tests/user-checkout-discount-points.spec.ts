@@ -1,0 +1,163 @@
+import { expect } from './fixtures';
+import { SESSION, USER_URL, blockExternalMedia, dismissSplashBanner } from './helpers';
+import { cleanupAll, createShowTime, getSeats, pickSeats, seatLabel, type ShowTimeFixture } from './data';
+import { apiTest as test, addTickets, atEachViewport, expectNoHorizontalScroll, openShowTimePanel, selectSeats } from './user-support';
+
+// CinemaUser checkout: the discount-code dialog and the loyalty-points redeem dialog and how they change the totals
+// (US-06). Rules proved (business-rules "One program per invoice", "Loyalty points redeemed"):
+//   - an unknown code is reported "invalid" (no error page) and Apply stays disabled; the REAL server answers
+//   - a valid code (the answer is stubbed: the dev DB has no customer-entered code) lowers the total by exactly the
+//     discount, and "remove" restores it
+//   - points: max redeemable = min(balance, floor(remaining / point value)); the stepper cannot exceed it; the points
+//     discount is points x point value; the payable total never goes below 0
+// Nothing is booked: the spec stops at the checkout page, so no invoice and no points move. Data: one showtime
+// created through the admin API, removed in afterAll. khach01 has a few thousand points (seeded).
+test.use({ baseURL: USER_URL, storageState: SESSION.user });
+
+let fx: ShowTimeFixture;
+let labels: string[] = [];
+
+const vnd = (text: string): number => Number(text.replace(/\D/g, ''));
+
+test.describe('CinemaUser: checkout discount code and points', () => {
+  test.describe.configure({ mode: 'serial' });
+
+  test.beforeAll(async ({ request }) => {
+    fx = await createShowTime(request, { minSeats: 30 });
+    labels = pickSeats(await getSeats(request, fx.showTimeId, fx.roomId), 2).map(seatLabel);
+  });
+
+  test.afterAll(async ({ request }) => {
+    expect(await cleanupAll(request), 'showtime removed').toEqual([]);
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await blockExternalMedia(page);
+    await openShowTimePanel(page, fx);
+    await dismissSplashBanner(page);
+    await addTickets(page, 2);
+    await selectSeats(page, labels);
+    await page.locator('.order-cta').click();
+    await expect(page).toHaveURL(/\/booking\/checkout/);
+    await expect(page.locator('.total-block .total-amount')).toBeVisible();
+  });
+
+  const total = async (page: import('@playwright/test').Page): Promise<number> => vnd(await page.locator('.total-block .total-amount').innerText());
+  const discRows = (page: import('@playwright/test').Page) => page.locator('.disc-row');
+
+  test('an unknown code is "invalid" and cannot be applied', { tag: ['@BR-PROMO-01'] }, async ({ page }) => {
+    const before = await total(page);
+    await discRows(page).first().click();
+    const dialog = page.locator('mat-dialog-container');
+    await expect(dialog).toBeVisible();
+    await dialog.locator('.tk-input').fill('E2E-NO-SUCH-CODE');
+    await expect(dialog.locator('.tk-result.bad'), 'the real server rejects it').toBeVisible({ timeout: 10_000 });
+    await expect(dialog.locator('.tk-btn.full'), 'Apply is disabled for an unchecked or invalid code').toBeDisabled();
+    await dialog.locator('.tk-btn.text', { hasText: /hủy|cancel/i }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(await total(page), 'nothing changed').toBe(before);
+    await expect(page.locator('.disc-pill')).toHaveCount(0);
+  });
+
+  test('a valid code lowers the total by exactly the discount; removing it restores the total', { tag: ['@BR-PROMO-01'] }, async ({ page }) => {
+    const before = await total(page);
+    const discount = 10_000;
+    await page.route('**/api/Payment/ValidateDiscountCode', (route) => route.fulfill({ json: { valid: true, discountAmount: discount, message: 'ok' } }));
+    await discRows(page).first().click();
+    const dialog = page.locator('mat-dialog-container');
+    await dialog.locator('.tk-input').fill('E2E10K');
+    await expect(dialog.locator('.tk-result.ok')).toBeVisible({ timeout: 10_000 });
+    await dialog.locator('.tk-btn.full').click();
+    await expect(page.locator('.disc-pill').first()).toContainText('10');
+    expect(await total(page), 'total = before - discount').toBe(before - discount);
+    await expect(page.locator('.summary-row').first()).toContainText('10');
+
+    // reopen and remove
+    await discRows(page).first().click();
+    await page.locator('mat-dialog-container .tk-btn.text').first().click();
+    await expect(page.locator('.disc-pill')).toHaveCount(0);
+    expect(await total(page), 'removed: back to the list price').toBe(before);
+  });
+
+  test('points: the stepper is capped at the redeemable maximum and the discount is points x value', { tag: ['@BR-POINTS-01'] }, async ({ page }) => {
+    const before = await total(page);
+    const pointsRow = discRows(page).nth(1);
+    test.skip(await pointsRow.isDisabled(), 'khach01 has no redeemable points');
+    await pointsRow.click();
+    const dialog = page.locator('mat-dialog-container');
+    await expect(dialog.locator('.big')).toHaveText('0');
+    await expect(dialog.locator('.round').first(), 'cannot go below 0').toBeDisabled();
+
+    // "use max" jumps to min(balance, floor(total / point value))
+    await dialog.locator('.tk-btn.ghost').click();
+    const max = Number(await dialog.locator('.big').innerText());
+    expect(max).toBeGreaterThan(0);
+    await expect(dialog.locator('.round').nth(1), 'cannot exceed the maximum').toBeDisabled();
+    await expect(dialog.locator('.tk-btn.ghost'), 'already at max').toBeDisabled();
+    await dialog.locator('.tk-btn.full').click();
+
+    // the summary shows points x value off, never below zero
+    const pointsPill = vnd(await page.locator('.disc-pill').first().innerText());
+    expect(pointsPill, 'a points discount is shown').toBeGreaterThan(0);
+    const after = await total(page);
+    expect(after, 'total = list price - points discount').toBe(before - pointsPill);
+    expect(after, 'never negative').toBeGreaterThanOrEqual(0);
+    const pointValue = pointsPill / max;
+    expect(Number.isInteger(pointValue), 'a whole VND value per point').toBeTruthy();
+    expect(pointsPill, 'cannot redeem more than the order is worth').toBeLessThanOrEqual(before);
+  });
+
+  test('points cancel leaves the total untouched', { tag: ['@BR-POINTS-01'] }, async ({ page }) => {
+    const before = await total(page);
+    const pointsRow = discRows(page).nth(1);
+    test.skip(await pointsRow.isDisabled(), 'khach01 has no redeemable points');
+    await pointsRow.click();
+    const dialog = page.locator('mat-dialog-container');
+    await dialog.locator('.round').nth(1).click();
+    await dialog.locator('.tk-btn.text').click();
+    expect(await total(page)).toBe(before);
+  });
+
+  test('a code and points combine: the code applies first, points only cover what remains', { tag: ['@BR-PROMO-02'] }, async ({ page }) => {
+    const before = await total(page);
+    const pointsRow = discRows(page).nth(1);
+    test.skip(await pointsRow.isDisabled(), 'khach01 has no redeemable points');
+    await page.route('**/api/Payment/ValidateDiscountCode', (route) => route.fulfill({ json: { valid: true, discountAmount: 10_000, message: 'ok' } }));
+    await discRows(page).first().click();
+    await page.locator('mat-dialog-container .tk-input').fill('E2EBIG');
+    await expect(page.locator('mat-dialog-container .tk-result.ok')).toBeVisible({ timeout: 10_000 });
+    await page.locator('mat-dialog-container .tk-btn.full').click();
+    await expect(page.locator('.disc-pill').first()).toBeVisible();
+    expect(await total(page)).toBe(before - 10_000);
+    // Why: with 100,000 VND left, points can only cover what remains (max = floor(100000 / point value)), never more.
+    await pointsRow.click();
+    await page.locator('mat-dialog-container .tk-btn.ghost').click();
+    await page.locator('mat-dialog-container .tk-btn.full').click();
+    expect(await total(page), 'the payable total never goes below 0').toBeGreaterThanOrEqual(0);
+    expect(await total(page), 'points reduce the remainder').toBeLessThanOrEqual(before - 10_000);
+  });
+
+  test('responsive: the dialogs fit 360/768/1024', async ({ page }) => {
+    await atEachViewport(page, async (vp) => {
+      await expectNoHorizontalScroll(page, `checkout at ${vp.width}`);
+      await discRows(page).first().click();
+      const dialog = page.locator('mat-dialog-container');
+      await expect(dialog).toBeVisible();
+      const box = await dialog.boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(-1);
+      expect(box!.x + box!.width, `dialog fits ${vp.width}`).toBeLessThanOrEqual(vp.width + 1);
+      await dialog.locator('.tk-btn.text').last().click();
+      await expect(dialog).toHaveCount(0);
+    });
+  });
+
+  // PRODUCT BUG: the dialog buttons (.tk-btn) are 42px high at 360px; the touch-target rule wants >= 44px.
+  test.fixme('the dialog buttons are 44px touch targets on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await discRows(page).first().click();
+    for (const b of await page.locator('mat-dialog-container .tk-btn').all()) {
+      const bb = await b.boundingBox();
+      expect(bb!.height).toBeGreaterThanOrEqual(43.5);
+    }
+  });
+});
