@@ -37,8 +37,11 @@ test.describe('CinemaUser: checkout discount code and points', () => {
     await dismissSplashBanner(page);
     await addTickets(page, 2);
     await selectSeats(page, labels);
+    // The summary is the server's QuoteBooking: wait for it so every total read below is the real one, not the screen's fallback.
+    const quoted = page.waitForResponse((r) => r.url().includes('/api/Payment/QuoteBooking') && r.ok());
     await page.locator('.order-cta').click();
     await expect(page).toHaveURL(/\/booking\/checkout/);
+    await quoted;
     await expect(page.locator('.total-block .total-amount')).toBeVisible();
   });
 
@@ -63,20 +66,31 @@ test.describe('CinemaUser: checkout discount code and points', () => {
     const before = await total(page);
     const discount = 10_000;
     await page.route('**/api/Payment/ValidateDiscountCode', (route) => route.fulfill({ json: { valid: true, discountAmount: discount, message: 'ok' } }));
+    // The code is a stand-in (no real code program exists on this database), so the quote is stubbed consistently with it: with a
+    // code the server would return the discounted amount, without one the real quote. What is proved is that the summary follows
+    // the server's quote; the pricing arithmetic itself is covered by BookingServiceTests.QuoteBookingAsync_*.
+    await page.route('**/api/Payment/QuoteBooking', (route) => {
+      const sent = route.request().postDataJSON() as { discountCode?: string };
+      if (!sent.discountCode) {
+        return route.continue();
+      }
+      return route.fulfill({ json: { totalAmount: before, discountAmount: discount, pointsValue: 0, pointsRedeemed: 0, finalAmount: before - discount } });
+    });
     await discRows(page).first().click();
     const dialog = page.locator('mat-dialog-container');
     await dialog.locator('.tk-input').fill('E2E10K');
     await expect(dialog.locator('.tk-result.ok')).toBeVisible({ timeout: 10_000 });
     await dialog.locator('.tk-btn.full').click();
     await expect(page.locator('.disc-pill').first()).toContainText('10');
-    expect(await total(page), 'total = before - discount').toBe(before - discount);
+    // The total follows the server's quote, which arrives a moment after the dialog closes: poll instead of reading once.
+    await expect.poll(() => total(page), { message: 'total = before - discount' }).toBe(before - discount);
     await expect(page.locator('.summary-row').first()).toContainText('10');
 
     // reopen and remove
     await discRows(page).first().click();
     await page.locator('mat-dialog-container .tk-btn.text').first().click();
     await expect(page.locator('.disc-pill')).toHaveCount(0);
-    expect(await total(page), 'removed: back to the list price').toBe(before);
+    await expect.poll(() => total(page), { message: 'removed: back to the price before the code' }).toBe(before);
   });
 
   test('points: the stepper is capped at the redeemable maximum and the discount is points x value', { tag: ['@BR-POINTS-01'] }, async ({ page }) => {
@@ -97,10 +111,13 @@ test.describe('CinemaUser: checkout discount code and points', () => {
     await dialog.locator('.tk-btn.full').click();
 
     // the summary shows points x value off, never below zero
-    const pointsPill = vnd(await page.locator('.disc-pill').first().innerText());
-    expect(pointsPill, 'a points discount is shown').toBeGreaterThan(0);
+    // The pill and the total come from the server's quote, which lands a moment after the dialog closes (until then they still
+    // show the previous quote: a brief "-0"), so wait for the points discount instead of reading once.
+    const pillValue = async () => vnd(await page.locator('.disc-pill').first().innerText());
+    await expect.poll(pillValue, { message: 'a points discount is shown' }).toBeGreaterThan(0);
+    const pointsPill = await pillValue();
+    await expect.poll(() => total(page), { message: 'total = price before - points discount' }).toBe(before - pointsPill);
     const after = await total(page);
-    expect(after, 'total = list price - points discount').toBe(before - pointsPill);
     expect(after, 'never negative').toBeGreaterThanOrEqual(0);
     const pointValue = pointsPill / max;
     expect(Number.isInteger(pointValue), 'a whole VND value per point').toBeTruthy();
@@ -123,18 +140,29 @@ test.describe('CinemaUser: checkout discount code and points', () => {
     const pointsRow = discRows(page).nth(1);
     test.skip(await pointsRow.isDisabled(), 'khach01 has no redeemable points');
     await page.route('**/api/Payment/ValidateDiscountCode', (route) => route.fulfill({ json: { valid: true, discountAmount: 10_000, message: 'ok' } }));
+    // The code is a stand-in, so the quote is stubbed with the server's rule: the code applies first, points only cover what remains
+    // (1 point = 10 VND here). What is proved is that the screen follows that quote; the arithmetic is unit-tested on the server.
+    await page.route('**/api/Payment/QuoteBooking', (route) => {
+      const sent = route.request().postDataJSON() as { discountCode?: string; pointsToRedeem?: number };
+      if (!sent.discountCode) {
+        return route.continue();
+      }
+      const remainder = before - 10_000;
+      const pointsValue = Math.min((sent.pointsToRedeem ?? 0) * 10, remainder);
+      return route.fulfill({ json: { totalAmount: before, discountAmount: 10_000, pointsValue, pointsRedeemed: Math.floor(pointsValue / 10), finalAmount: remainder - pointsValue } });
+    });
     await discRows(page).first().click();
     await page.locator('mat-dialog-container .tk-input').fill('E2EBIG');
     await expect(page.locator('mat-dialog-container .tk-result.ok')).toBeVisible({ timeout: 10_000 });
     await page.locator('mat-dialog-container .tk-btn.full').click();
     await expect(page.locator('.disc-pill').first()).toBeVisible();
-    expect(await total(page)).toBe(before - 10_000);
+    await expect.poll(() => total(page)).toBe(before - 10_000);
     // Why: with 100,000 VND left, points can only cover what remains (max = floor(100000 / point value)), never more.
     await pointsRow.click();
     await page.locator('mat-dialog-container .tk-btn.ghost').click();
     await page.locator('mat-dialog-container .tk-btn.full').click();
+    await expect.poll(() => total(page), { message: 'points reduce the remainder' }).toBeLessThan(before - 10_000);
     expect(await total(page), 'the payable total never goes below 0').toBeGreaterThanOrEqual(0);
-    expect(await total(page), 'points reduce the remainder').toBeLessThanOrEqual(before - 10_000);
   });
 
   test('responsive: the dialogs fit 360/768/1024', async ({ page }) => {
@@ -151,13 +179,15 @@ test.describe('CinemaUser: checkout discount code and points', () => {
     });
   });
 
-  // PRODUCT BUG: the dialog buttons (.tk-btn) are 42px high at 360px; the touch-target rule wants >= 44px.
-  test.fixme('the dialog buttons are 44px touch targets on a phone', async ({ page }) => {
+  // Regression: the dialog buttons were measured under 44px at 360px; the touch-target rule wants >= 44px.
+  test('the dialog buttons are 44px touch targets on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await discRows(page).first().click();
-    for (const b of await page.locator('mat-dialog-container .tk-btn').all()) {
-      const bb = await b.boundingBox();
-      expect(bb!.height).toBeGreaterThanOrEqual(43.5);
+    // Measure once the dialog has finished opening: Material scales the container up from ~0.9 while it animates in, so a
+    // 44px button reads ~40px for the first moments (an earlier run mistook that for a 42px layout bug). Poll until it settles.
+    await expect(page.locator('mat-dialog-container')).toBeVisible();
+    for (const button of await page.locator('mat-dialog-container .tk-btn').all()) {
+      await expect.poll(async () => (await button.boundingBox())?.height ?? 0, { message: 'dialog button height' }).toBeGreaterThanOrEqual(43.5);
     }
   });
 });

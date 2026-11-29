@@ -119,8 +119,8 @@ test.describe('CinemaUser: splash banner popup', () => {
     });
   });
 
-  // PRODUCT BUG: the close icon button is 40x40 at <=768px; the responsive rule (AGENTS.md) wants touch targets >= 44px.
-  test.fixme('responsive: the close button is a 44px touch target at <=768px', async ({ page }) => {
+  // Regression: the close icon button was 40x40 at <=768px; the responsive rule (AGENTS.md) wants touch targets >= 44px.
+  test('responsive: the close button is a 44px touch target at <=768px', async ({ page }) => {
     await stubBanners(page, [banner('00000000-0000-0000-0000-00000000e2e7', null)]);
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto('/');

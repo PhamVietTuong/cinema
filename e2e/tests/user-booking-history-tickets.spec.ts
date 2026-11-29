@@ -78,9 +78,9 @@ test.describe('CinemaUser: booking history and e-tickets', () => {
     await expect(page.locator('.pl-eticket')).toHaveCount(0);
   });
 
-  // PRODUCT BUG: GetMyInvoices returns theaterName "" and roomName "" on every ticket, so the e-ticket reads
+  // Regression: GetMyInvoices used to return theaterName "" and roomName "" on every ticket, so the e-ticket read
   // "The Lion King ·  · 30/11 08:55" with no cinema or room. A customer needs both to find the screening.
-  test.fixme('the e-ticket names the theater and the room', async ({ page }) => {
+  test('the e-ticket names the theater and the room', async ({ page }) => {
     await openBookings(page);
     const row = page.locator('.pl-table tbody tr:not(.pl-eticket-row)').filter({ hasText: paidSeats[0] }).first();
     await row.click();

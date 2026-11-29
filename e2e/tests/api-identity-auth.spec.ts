@@ -298,7 +298,6 @@ test('2FA: enabling it makes password login return RequiresTwoFactor and no toke
 });
 
 test.describe('API: profile', () => {
-  // PRODUCT BUG (see above): the throwaway cannot sign in, so its profile cannot be read.
   let user: Throwaway;
   let headers: Record<string, string>;
 

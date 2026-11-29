@@ -45,9 +45,8 @@ test.describe('CinemaUser: responsive sweep', () => {
   });
 
   for (const route of ROUTES) {
-    // PRODUCT BUG: the "view all" (a.section-more) links on the home page are 23px high at <=768px; the rule wants >= 44px.
-    const known = route === '/';
-    (known ? test.fixme : test)(`${route}: touch targets are at least 44px high at 360 and 768`, async ({ page }) => {
+    // Regression: the "view all" (a.section-more) links on the home page were 23px high at <=768px; the rule wants >= 44px.
+    test(`${route}: touch targets are at least 44px high at 360 and 768`, async ({ page }) => {
       await page.goto(route);
       await dismissSplashBanner(page);
       await page.waitForLoadState('networkidle');

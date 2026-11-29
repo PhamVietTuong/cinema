@@ -253,11 +253,11 @@ test.describe('CinemaUser: movie detail and reviews', () => {
   });
 });
 
-test.describe('CinemaUser: movie detail known layout bugs', () => {
+test.describe('CinemaUser: movie detail touch targets', () => {
   test.use({ storageState: SESSION.user, viewport: { width: 360, height: 740 } });
 
-  // PRODUCT BUG: the "Save review" (.composer-btn) button is under 44px high at <=768px; the touch-target rule wants >= 44px.
-  test.fixme('the save-review button is a 44px touch target on a phone', async ({ page }) => {
+  // Regression: the "Save review" (.composer-btn) button was under 44px high at <=768px; the touch-target rule wants >= 44px.
+  test('the save-review button is a 44px touch target on a phone', async ({ page }) => {
     await page.goto(`/movies/${watched.slug}`);
     await dismissSplashBanner(page);
     const save = await page.locator('.review-card .composer-btn').boundingBox();

@@ -98,8 +98,11 @@ test.describe('CinemaUser: booking checkout and payment', () => {
     }
 
     // ── Step 3 · Checkout summary ───────────────────────────────────────────
+    // The summary is the server's quote (QuoteBooking, the same composition CreateBooking commits): wait for it before reading.
+    const quoted = page.waitForResponse((r) => r.url().includes('/api/Payment/QuoteBooking') && r.ok());
     await page.locator('.order-cta').click();
     await expect(page).toHaveURL(/\/booking\/checkout/);
+    const quote = (await (await quoted).json()) as { finalAmount: number; totalAmount: number; discountAmount: number; appliedPromotionTitle?: string };
     await expect(page.locator('.seat-codes')).toContainText(seatsA[0]);
     await expect(page.locator('.seat-codes')).toContainText(seatsA[1]);
     await expect(page.locator('.summary-title')).toContainText(fx.movieTitle);
@@ -118,8 +121,14 @@ test.describe('CinemaUser: booking checkout and payment', () => {
     const inv = await callOk<{ totalAmount: number; discountAmount: number; finalAmount: number; foods?: unknown[] }>(request, 'GET', '/api/Payment/GetInvoice', { headers: await auth(request, CUSTOMER), params: { id: redirect.invoiceId } });
     test.info().annotations.push({ type: 'invoice', description: JSON.stringify({ shownTotal, total: inv.totalAmount, discount: inv.discountAmount, final: inv.finalAmount, foods: inv.foods?.length, hasFood }) });
     expect(Number(params.get('vnp_Amount')), 'vnp_Amount is the invoice final amount x 100').toBe(inv.finalAmount * 100);
-    // Why: a customer is never charged MORE than the summary showed. The server may apply an auto-apply promotion the summary does not list (finding: summary shows list price, VNPay charges the discounted amount), hence <= not ==.
-    expect(shownTotal, `summary must not understate the charge (invoice: total ${inv.totalAmount}, discount ${inv.discountAmount}, final ${inv.finalAmount})`).toBeGreaterThanOrEqual(inv.finalAmount);
+    // Why (AC-06.9): the summary IS the amount the gateway is asked for. It used to show the list price while VNPay charged the
+    // invoice amount after an auto-apply promotion (seen: summary 249,400, VNPay 145,000). Now they are equal, and the quote
+    // that produced the summary names the promotion when one applied.
+    expect(shownTotal, `summary equals the charge (invoice: total ${inv.totalAmount}, discount ${inv.discountAmount}, final ${inv.finalAmount})`).toBe(inv.finalAmount);
+    expect(quote.finalAmount, 'the quote equals the invoice the booking created').toBe(inv.finalAmount);
+    if (quote.appliedPromotionTitle) {
+      expect(quote.discountAmount, 'a named promotion has a discount').toBeGreaterThan(0);
+    }
     expect(redirect.txnRef, 'vnp_TxnRef = invoice id (N format, 32 chars) + attempt suffix').toMatch(/^[0-9a-f]{32}.+/i);
     expect(redirect.txnRef.slice(0, 32)).toBe(redirect.invoiceId.replace(/-/g, '').toLowerCase());
 
@@ -267,8 +276,10 @@ test.describe('CinemaUser: booking checkout and payment', () => {
     await page.locator('.order-cta').click();
     await page.locator('.confirm-btn').click();
     await expect(page.locator('.error-banner').first()).toBeVisible();
-    // PRODUCT BUG (not asserted): the server's text never reaches the banner (the customer sees the generic "please try again"), so the out-of-stock variant (inventory_2 icon, stockProblem) cannot show for a real server 400.
-    test.info().annotations.push({ type: 'product-bug', description: 'checkout swallows the server stock error text; stockProblem banner unreachable' });
+    // NOT REPRODUCED: an earlier note claimed the server's stock text never reaches the banner, but no stock error can be produced on
+    // this database (TrackInventory is off for every theater), so the out-of-stock variant (inventory_2 icon, stockProblem) is a
+    // coverage gap here, not a confirmed bug. Revisit when a theater tracks inventory.
+    test.info().annotations.push({ type: 'coverage-gap', description: 'stock error banner needs a theater with TrackInventory on' });
     await expect(page.locator('.confirm-btn'), 'the customer can retry after fixing the cart').toBeEnabled();
   });
 

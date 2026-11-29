@@ -8,7 +8,7 @@ Sources: `docs/02-product/features.md` (F), `docs/01-business/business-rules.md`
 | Item | Source | Spec | Status |
 |---|---|---|---|
 | Home / discover (hero, now-showing, recommended, theaters grid, stats, quick-booking) | F | user-home-discover | Partial (quick-booking end-to-end skips without an upcoming showtime; theaters grid and stats strip not asserted) |
-| Splash banner popup (once per session) | F | user-splash-banner | Partial (close button 40px: test.fixme) |
+| Splash banner popup (once per session) | F | user-splash-banner | Covered (the close button is a 44px target up to 768px: fixed, verified) |
 | Movie browse and filters (genre, language, theater, date, status, tabs, search, paging) | F | user-movie-browse-filter | Covered |
 | Movie detail + ratings and reviews | F | user-movie-detail-reviews | Covered |
 | Theaters listing | F | user-theaters | Covered |
@@ -18,12 +18,12 @@ Sources: `docs/02-product/features.md` (F), `docs/01-business/business-rules.md`
 | Seat selection (live seat map) | F | user-showtime-seat-selection | Covered |
 | Checkout (discounts, points, combos) | F | user-booking-checkout, user-checkout-discount-points | Partial (points path skipped without theater loyalty setting) |
 | Payment (VNPay sandbox) + payment-return | F | user-booking-checkout | Covered |
-| Booking history / my tickets | F | user-booking-history-tickets | Partial (e-ticket theater/room blank: test.fixme) |
+| Booking history / my tickets | F | user-booking-history-tickets | Covered (the e-ticket names theater and room: fixed, verified) |
 | E-tickets + QR codes | F | user-booking-history-tickets, user-booking-checkout | Covered |
 | Notification preferences | F | user-notification-preferences | Covered |
 | Auth (login, register, forgot, reset, verify, Google, Facebook) | F | user-auth-register-verify-reset | Covered |
 | Support chatbot | F | user-chatbot | Covered |
-| Responsive CinemaUser | F | user-responsive-and-motion | Partial (home "view all" links 23px: test.fixme) |
+| Responsive CinemaUser | F | user-responsive-and-motion | Covered (home "view all" links are 44px up to 768px: fixed, verified) |
 | Motion polish / reduced motion | F | user-responsive-and-motion | Covered |
 | UX polish (search box, back-to-top, watchlist, similar movies) | F | user-home-discover, user-movie-detail-reviews | Covered |
 
@@ -62,7 +62,7 @@ Sources: `docs/02-product/features.md` (F), `docs/01-business/business-rules.md`
 | Callback-authoritative payment (redirect never marks Paid) | BR payment | user-booking-checkout | Covered |
 | VNPay amount x100, IPN contract | BR payment | user-booking-checkout (+ api-payment-callback) | Covered |
 | Age attestation (MinAge >= 13) required at checkout | BR consent | user-booking-checkout | Covered |
-| Out-of-stock combo | BR booking | user-booking-checkout | Partial (sold-out UI covered; server stock text never reaches the banner: product bug) |
+| Out-of-stock combo | BR booking | user-booking-checkout | Partial (sold-out UI covered; the server stock-error banner is a coverage gap: no theater tracks inventory on this database, so the case cannot be produced) |
 | One promotion per invoice, no tier percentage | BR promotions | user-checkout-discount-points, user-membership | Covered |
 | Loyalty points redeem limits (min of request, balance, amount) | BR promotions | user-checkout-discount-points | Partial (loyalty-point stepper skipped: needs a theater with a loyalty setting; code validity stubbed, no customer code in dev DB) |
 | Zero-amount checkout skips gateway | BR payment | none | Gap (needs a 100% code or full points) |
