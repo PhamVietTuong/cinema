@@ -238,6 +238,7 @@ public class BookingServiceTests
         }
         _uowMock.Setup(u => u.HolidayStore.FindAsync(It.IsAny<Expression<Func<Holiday, bool>>>()))
             .ReturnsAsync(holidays ?? new List<Holiday>());
+        SetupHolidayExists(holidays ?? new List<Holiday>());
         _uowMock.Setup(u => u.TimeSlotStore.FindAsync(It.IsAny<Expression<Func<TimeSlot, bool>>>()))
             .ReturnsAsync(timeSlots ?? new List<TimeSlot>());
         _uowMock.Setup(u => u.TicketPriceStore.FindAsync(It.IsAny<Expression<Func<TicketPrice, bool>>>()))
@@ -1535,11 +1536,11 @@ public class BookingServiceTests
     // The lock store is a private static dictionary; reach into it to read/age a lock without sleeping 5 minutes.
     private static System.Collections.Concurrent.ConcurrentDictionary<string, (string ConnectionId, Guid? UserId, DateTime LockedAt)> LockStore()
         => (System.Collections.Concurrent.ConcurrentDictionary<string, (string ConnectionId, Guid? UserId, DateTime LockedAt)>)
-            typeof(BookingManager).GetField("_lockedSeats", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+            typeof(SeatLockRegistry).GetField("_lockedSeats", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
                 .GetValue(null)!;
 
     private static string KeyFor(Guid showTimeId, Guid roomId, Guid seatId)
-        => (string)typeof(BookingManager).GetMethod("SeatKey", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+        => (string)typeof(SeatLockRegistry).GetMethod("SeatKey", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
             .Invoke(null, new object[] { showTimeId, roomId, seatId })!;
 
     private static DateTime LockedAtOf(Guid showTimeId, Guid roomId, Guid seatId)
@@ -2054,6 +2055,14 @@ public class BookingServiceTests
     {
         _uowMock.Setup(u => u.HolidayStore.FindAsync(It.IsAny<Expression<Func<Holiday, bool>>>()))
             .ReturnsAsync((Expression<Func<Holiday, bool>> predicate) => holidays.Where(predicate.Compile()).ToList());
+        SetupHolidayExists(holidays);
+    }
+
+    // Existence lookup used by the program-eligibility checks; evaluates the same predicate against the same rows.
+    private void SetupHolidayExists(IReadOnlyList<Holiday> holidays)
+    {
+        _uowMock.Setup(u => u.HolidayStore.ExistsAsync(It.IsAny<Expression<Func<Holiday, bool>>>()))
+            .ReturnsAsync((Expression<Func<Holiday, bool>> predicate) => holidays.Any(predicate.Compile()));
     }
 
     // ── Promotion saving is not limited by the theater ──────────────────────────

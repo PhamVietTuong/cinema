@@ -27,7 +27,7 @@
 
 **To change X (backend):**
 - Pricing formula → `Cinema.Business/Managers/` (catalog/showtime managers), specifically `BookingManager.BuildSeatPricingContextAsync` — see `01-business/business-rules.md` for the exact `price = roomTypePrice * priceFactor + threeDSurcharge + showTimeRoom.BasePrice` formula and precedence.
-- Seat-lock behavior → `BookingManager` (static `ConcurrentDictionary`) + `BookingHub` + `PendingBookingReaper` — see `01-business/business-rules.md` for the seat-lock state machine (5-min advisory lock vs. 15-min pending-invoice hold).
+- Seat-lock behavior → `SeatLockRegistry` (static `ConcurrentDictionary`, behind `BookingManager`) + `BookingHub` + `PendingBookingReaper` — see `01-business/business-rules.md` for the seat-lock state machine (5-min advisory lock vs. 15-min pending-invoice hold).
 - Payment callback handling → `PaymentController.PaymentCallback` + `Cinema.Business/Payments/*Gateway.cs` — see `integrations.md` §1 and `01-business/business-rules.md` for the callback-authoritative rule.
 - Auth/roles → `Cinema.Business/Managers/Auth/`, `RoleNames.cs`, `IdentityController` — see `01-business/roles-permissions.md`.
 - A new endpoint → `CinemaController` only, in the matching `#region`. Never a new controller.

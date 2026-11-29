@@ -27,10 +27,10 @@ public class PromotionCampaignManager : IPromotionCampaignManager
         var query = _uow.PromotionCampaignStore.GetQuery();
         // The admin screen sends the search box as the entity field (`name`), like every other reference list;
         // `keyword` stays accepted for API callers that already use it.
-        var keyword = filters.GetString("name");
+        var keyword = filters.GetString(FilterKeys.Name);
         if (string.IsNullOrWhiteSpace(keyword))
         {
-            keyword = filters.GetString("keyword");
+            keyword = filters.GetString(FilterKeys.Keyword);
         }
         if (!string.IsNullOrWhiteSpace(keyword))
         {

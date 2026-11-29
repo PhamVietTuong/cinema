@@ -1,3 +1,4 @@
+using Cinema.Business.Helpers;
 using System.Linq.Expressions;
 using Cinema.Business.Contracts.Exceptions;
 using Cinema.Business.DTO.Auth;
@@ -109,7 +110,7 @@ public class OperationsBoardAndIncidentTests
     public async Task BlockSeat_ByApprover_DeactivatesSeat_ReturnsAffectedTickets_CancelsNothing_AndAudits()
     {
         var seat = GivenSeat();
-        var ticket = new AffectedTicketRow(Guid.NewGuid(), "INV-1", "Lan", "0900000000", Guid.NewGuid(), _room.Id, "Room 1", "Dune", DateTime.Now.AddHours(3), seat.Id, "A", 1);
+        var ticket = new AffectedTicketRow(Guid.NewGuid(), "INV-1", "Lan", "0900000000", Guid.NewGuid(), _room.Id, "Room 1", "Dune", BusinessCalendar.LocalNow().AddHours(3), seat.Id, "A", 1);
         _uowMock.Setup(u => u.IncidentStore.GetUpcomingTicketsAsync(_room.Id, It.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(seat.Id)), It.IsAny<DateTime>()))
             .ReturnsAsync(new List<AffectedTicketRow> { ticket });
 
@@ -173,7 +174,7 @@ public class OperationsBoardAndIncidentTests
     [Fact]
     public async Task BlockRoom_ByApprover_SetsMaintenance_ReturnsTickets_AndAudits()
     {
-        var ticket = new AffectedTicketRow(Guid.NewGuid(), "INV-2", "Minh", "0911111111", Guid.NewGuid(), _room.Id, "Room 1", "Dune", DateTime.Now.AddHours(2), Guid.NewGuid(), "C", 5);
+        var ticket = new AffectedTicketRow(Guid.NewGuid(), "INV-2", "Minh", "0911111111", Guid.NewGuid(), _room.Id, "Room 1", "Dune", BusinessCalendar.LocalNow().AddHours(2), Guid.NewGuid(), "C", 5);
         _uowMock.Setup(u => u.IncidentStore.GetUpcomingTicketsAsync(_room.Id, null, It.IsAny<DateTime>()))
             .ReturnsAsync(new List<AffectedTicketRow> { ticket });
 

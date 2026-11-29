@@ -1,3 +1,4 @@
+using Cinema.Business.Helpers;
 using Cinema.Business.DTO.Catalog;
 using Cinema.Business.DTO.Requests;
 using Cinema.Business.Managers;
@@ -48,7 +49,7 @@ public class ShowTimeServiceTests
                 It.IsAny<System.Linq.Expressions.Expression<Func<Movie, bool>>>(),
                 It.IsAny<System.Linq.Expressions.Expression<Func<Movie, object>>>()))
             .ReturnsAsync(new MovieRuntimeInfo(
-                title, duration, isActive, releaseDate ?? DateOnly.FromDateTime(DateTime.Now.AddYears(-1)), endDate));
+                title, duration, isActive, releaseDate ?? DateOnly.FromDateTime(BusinessCalendar.LocalNow().AddYears(-1)), endDate));
     }
 
     private static CreateShowTimeRequest Request(ProjectionForm form, DateTime? start = null, DateTime? end = null)
@@ -56,8 +57,8 @@ public class ShowTimeServiceTests
         return new CreateShowTimeRequest
         {
             MovieId        = MovieId,
-            StartTime      = start ?? DateTime.Now.AddDays(1),
-            EndTime        = end ?? (start ?? DateTime.Now.AddDays(1)).AddHours(2),
+            StartTime      = start ?? BusinessCalendar.LocalNow().AddDays(1),
+            EndTime        = end ?? (start ?? BusinessCalendar.LocalNow().AddDays(1)).AddHours(2),
             ProjectionForm = form,
             RoomId         = RoomId,
             BasePrice      = 100,
@@ -195,8 +196,8 @@ public class ShowTimeServiceTests
         {
             Id             = showTimeId,
             MovieId        = MovieId,
-            StartTime      = DateTime.Now.AddDays(1),
-            EndTime        = DateTime.Now.AddDays(1).AddHours(2),
+            StartTime      = BusinessCalendar.LocalNow().AddDays(1),
+            EndTime        = BusinessCalendar.LocalNow().AddDays(1).AddHours(2),
             ProjectionForm = ProjectionForm.TwoD,
         };
         _uowMock.Setup(u => u.ShowTimeStore.GetByIdWithRoomsAsync(showTimeId)).ReturnsAsync(existing);
@@ -225,7 +226,7 @@ public class ShowTimeServiceTests
     {
         GivenMovie("Long Movie", duration: 150);
         GivenRoomClass("Standard", supportsThreeD: false);
-        var start = DateTime.Now.AddDays(1);
+        var start = BusinessCalendar.LocalNow().AddDays(1);
 
         var act = async () => await _sut.CreateAsync(Request(ProjectionForm.TwoD, start, start.AddHours(2)));
 
@@ -240,7 +241,7 @@ public class ShowTimeServiceTests
         GivenMovie("Padded Movie", duration: 100);
         GivenRoomClass("Standard", supportsThreeD: false);
         _uowMock.Setup(u => u.ShowTimeStore.CreateAsync(It.IsAny<ShowTime>())).ReturnsAsync((ShowTime s) => s);
-        var start = DateTime.Now.AddDays(1);
+        var start = BusinessCalendar.LocalNow().AddDays(1);
 
         // 2-hour window, 100-min runtime: 20 minutes of trailers/ads stays legal.
         await _sut.CreateAsync(Request(ProjectionForm.TwoD, start, start.AddHours(2)));
@@ -254,7 +255,7 @@ public class ShowTimeServiceTests
         GivenMovie("Unset Duration Movie", duration: 0);
         GivenRoomClass("Standard", supportsThreeD: false);
         _uowMock.Setup(u => u.ShowTimeStore.CreateAsync(It.IsAny<ShowTime>())).ReturnsAsync((ShowTime s) => s);
-        var start = DateTime.Now.AddDays(1);
+        var start = BusinessCalendar.LocalNow().AddDays(1);
 
         // Window shorter than any real runtime, but a 0 duration is a data gap the runtime floor
         // must not enforce against.
@@ -267,7 +268,7 @@ public class ShowTimeServiceTests
     public async Task UpdateAsync_RejectsWindowShorterThanMovieRuntime()
     {
         var showTimeId = Guid.NewGuid();
-        var start = DateTime.Now.AddDays(1);
+        var start = BusinessCalendar.LocalNow().AddDays(1);
         var existing = new ShowTime
         {
             Id             = showTimeId,
@@ -315,7 +316,7 @@ public class ShowTimeServiceTests
     [Fact]
     public async Task CreateAsync_RejectsShowTime_BeforeMovieReleaseDate()
     {
-        var start = DateTime.Now.AddDays(1);
+        var start = BusinessCalendar.LocalNow().AddDays(1);
         GivenMovie("Future Movie", duration: 120, releaseDate: DateOnly.FromDateTime(start.AddDays(7)));
         GivenRoomClass("Standard", supportsThreeD: false);
 
@@ -329,7 +330,7 @@ public class ShowTimeServiceTests
     [Fact]
     public async Task CreateAsync_AllowsShowTime_OnTheReleaseDateItself()
     {
-        var start = DateTime.Now.AddDays(1);
+        var start = BusinessCalendar.LocalNow().AddDays(1);
         GivenMovie("Opening Day Movie", duration: 120, releaseDate: DateOnly.FromDateTime(start));
         GivenRoomClass("Standard", supportsThreeD: false);
         _uowMock.Setup(u => u.ShowTimeStore.CreateAsync(It.IsAny<ShowTime>())).ReturnsAsync((ShowTime s) => s);
@@ -342,7 +343,7 @@ public class ShowTimeServiceTests
     [Fact]
     public async Task CreateAsync_RejectsShowTime_AfterMovieEndDate()
     {
-        var start = DateTime.Now.AddDays(1);
+        var start = BusinessCalendar.LocalNow().AddDays(1);
         GivenMovie("Finished Movie", duration: 120, endDate: DateOnly.FromDateTime(start.AddDays(-1)));
         GivenRoomClass("Standard", supportsThreeD: false);
 
@@ -356,7 +357,7 @@ public class ShowTimeServiceTests
     [Fact]
     public async Task CreateAsync_AllowsShowTime_OnTheEndDateItself()
     {
-        var start = DateTime.Now.AddDays(1);
+        var start = BusinessCalendar.LocalNow().AddDays(1);
         GivenMovie("Closing Day Movie", duration: 120, endDate: DateOnly.FromDateTime(start));
         GivenRoomClass("Standard", supportsThreeD: false);
         _uowMock.Setup(u => u.ShowTimeStore.CreateAsync(It.IsAny<ShowTime>())).ReturnsAsync((ShowTime s) => s);
@@ -369,7 +370,7 @@ public class ShowTimeServiceTests
     [Fact]
     public async Task CreateAsync_AllowsShowTime_WhenMovieHasNoEndDate()
     {
-        var start = DateTime.Now.AddDays(400);
+        var start = BusinessCalendar.LocalNow().AddDays(400);
         GivenMovie("Evergreen Movie", duration: 120, endDate: null);
         GivenRoomClass("Standard", supportsThreeD: false);
         _uowMock.Setup(u => u.ShowTimeStore.CreateAsync(It.IsAny<ShowTime>())).ReturnsAsync((ShowTime s) => s);
@@ -383,7 +384,7 @@ public class ShowTimeServiceTests
     public async Task UpdateAsync_SkipsMovieAvailability_ForAPastShowTime()
     {
         var showTimeId = Guid.NewGuid();
-        var start = DateTime.Now.AddDays(-30);
+        var start = BusinessCalendar.LocalNow().AddDays(-30);
         var existing = new ShowTime
         {
             Id             = showTimeId,
@@ -415,7 +416,7 @@ public class ShowTimeServiceTests
     public async Task UpdateAsync_RejectsInactiveMovie_ForAFutureShowTime()
     {
         var showTimeId = Guid.NewGuid();
-        var start = DateTime.Now.AddDays(2);
+        var start = BusinessCalendar.LocalNow().AddDays(2);
         var existing = new ShowTime
         {
             Id             = showTimeId,
@@ -502,7 +503,7 @@ public class ShowTimeServiceTests
     public async Task UpdateAsync_SkipsRoomAvailability_ForAPastShowTime()
     {
         var showTimeId = Guid.NewGuid();
-        var start = DateTime.Now.AddDays(-30);
+        var start = BusinessCalendar.LocalNow().AddDays(-30);
         var existing = new ShowTime
         {
             Id             = showTimeId,

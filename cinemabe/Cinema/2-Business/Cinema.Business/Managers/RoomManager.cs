@@ -40,12 +40,12 @@ public class RoomManager : IRoomManager
 
             switch (key)
             {
-                case "keyword":
+                case FilterKeys.Keyword:
                     var keyword = filters[key];
                     query = _uow.RoomStore.FilterQuery(query, e => e.Name.Contains(keyword));
                     break;
 
-                case "theaterId":
+                case FilterKeys.TheaterId:
                     if (Guid.TryParse(filters[key], out var theaterId))
                     {
                         query = _uow.RoomStore.FilterQuery(query, e => e.TheaterId == theaterId);
@@ -261,7 +261,7 @@ public class RoomManager : IRoomManager
             .ToList();
         if (turningIntoAisle.Count > 0)
         {
-            var affected = await _uow.IncidentStore.GetUpcomingTicketsAsync(request.RoomId, turningIntoAisle, DateTime.Now);
+            var affected = await _uow.IncidentStore.GetUpcomingTicketsAsync(request.RoomId, turningIntoAisle, BusinessCalendar.LocalNow());
             if (affected.Count > 0)
             {
                 throw new InvalidOperationException("Cannot turn a seat with upcoming tickets into an aisle.");
@@ -373,7 +373,7 @@ public class RoomManager : IRoomManager
         }
 
         var hasUpcomingShowTime = await _uow.ShowTimeStore.ExistsAsync(
-            s => s.IsActive && s.EndTime > DateTime.Now && s.ShowTimeRooms.Any(r => r.RoomId == request.RoomId));
+            s => s.IsActive && s.EndTime > BusinessCalendar.LocalNow() && s.ShowTimeRooms.Any(r => r.RoomId == request.RoomId));
         if (hasUpcomingShowTime)
         {
             throw new InvalidOperationException("Cannot remove a seat while the room has upcoming showtimes.");

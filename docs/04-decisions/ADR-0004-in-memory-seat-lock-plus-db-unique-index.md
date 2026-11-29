@@ -5,7 +5,7 @@
 
 ## Context
 
-- While a customer chooses seats, the other viewers of the same showtime must see which seats are held. `BookingHub` (`/hubs/booking`) broadcasts `SeatLocked` and `SeatUnlocked`, backed by static `ConcurrentDictionary` fields in `BookingManager` (`business-rules.md` section 1). No Redis, distributed cache or distributed lock exists anywhere in the backend.
+- While a customer chooses seats, the other viewers of the same showtime must see which seats are held. `BookingHub` (`/hubs/booking`) broadcasts `SeatLocked` and `SeatUnlocked`, backed by static `ConcurrentDictionary` fields in `SeatLockRegistry`, called via `BookingManager` (`business-rules.md` section 1). No Redis, distributed cache or distributed lock exists anywhere in the backend.
 - That state is lost on restart and not shared between server instances.
 - `333e8d8` states the reason for the second mechanism: "so two server instances can't double-sell a seat (the in-memory semaphore only guards one process)". It added `InvoiceTicket.IsActive` and a filtered unique index over active `(ShowTimeId, RoomId, SeatId)` rows (`IX_InvoiceTicket_ActiveSeat`, `cinemabe/sql/create_db.sql:721`).
 - A violation of the index is translated to `SeatUnavailableException` and shown as "One or more selected seats were just booked by someone else." after the transaction rolls back.

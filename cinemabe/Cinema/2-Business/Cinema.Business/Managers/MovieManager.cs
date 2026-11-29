@@ -69,18 +69,18 @@ public class MovieManager : IMovieManager
         // Date alone means "any theater showing it that day"; theater alone means "from now on".
         // Screenings that already started never count, so today (or a past date) is clamped to now.
         var date = search.Filters.GetDateOnly("date");
-        var theaterId = search.Filters.GetGuid("theaterId");
+        var theaterId = search.Filters.GetGuid(FilterKeys.TheaterId);
         DateTime? showFrom = null;
         DateTime? showTo = null;
         if (date is DateOnly d)
         {
             var dayStart = d.ToDateTime(TimeOnly.MinValue);
-            showFrom = dayStart > DateTime.Now ? dayStart : DateTime.Now;
+            showFrom = dayStart > BusinessCalendar.LocalNow() ? dayStart : BusinessCalendar.LocalNow();
             showTo = dayStart.AddDays(1);
         }
         else if (theaterId.HasValue)
         {
-            showFrom = DateTime.Now;
+            showFrom = BusinessCalendar.LocalNow();
         }
 
         var status = search.Filters.GetString("status");
@@ -153,8 +153,8 @@ public class MovieManager : IMovieManager
     public async Task<DefaultSearchResults<ShowTimeListDTO>> GetShowTimesAsync(PagingSearchDTO search)
     {
         var movieId   = search.Filters.GetGuid("movieId")   ?? Guid.Empty;
-        var theaterId = search.Filters.GetGuid("theaterId") ?? Guid.Empty;
-        var date      = search.Filters.GetDateOnly("date")  ?? DateOnly.FromDateTime(DateTime.Today);
+        var theaterId = search.Filters.GetGuid(FilterKeys.TheaterId) ?? Guid.Empty;
+        var date      = search.Filters.GetDateOnly("date")  ?? DateOnly.FromDateTime(BusinessCalendar.LocalNow().Date);
 
         var showTimes = await _uow.ShowTimeStore.GetByMovieAndDateAsync(movieId, theaterId, date);
         var dtos = showTimes.Select(s => new ShowTimeListDTO
@@ -198,13 +198,13 @@ public class MovieManager : IMovieManager
 
         // A given date covers that day, but only screenings that have not started yet: today (or a past
         // date) is clamped to now, so a past date yields nothing.
-        var dayStart = date.HasValue ? date.Value.ToDateTime(TimeOnly.MinValue) : DateTime.Now;
-        var from = dayStart > DateTime.Now ? dayStart : DateTime.Now;
+        var dayStart = date.HasValue ? date.Value.ToDateTime(TimeOnly.MinValue) : BusinessCalendar.LocalNow();
+        var from = dayStart > BusinessCalendar.LocalNow() ? dayStart : BusinessCalendar.LocalNow();
         DateTime? to = date.HasValue ? dayStart.AddDays(1) : null;
 
         var filter = new ShowTimeSearchFilter(
             MovieId: search.Filters.GetGuid("movieId"),
-            TheaterId: search.Filters.GetGuid("theaterId"),
+            TheaterId: search.Filters.GetGuid(FilterKeys.TheaterId),
             MovieTypeId: search.Filters.GetGuid("movieTypeId"),
             Language: search.Filters.GetString("language"),
             From: from,
@@ -292,9 +292,9 @@ public class MovieManager : IMovieManager
         // date tabs slice this client-side with no further requests, and "now" (not just "today")
         // excludes screenings that have already started — the detail page's showtimes are booking
         // links, so a screening that already started must not be clickable.
-        var now  = DateTime.Now;
+        var now  = BusinessCalendar.LocalNow();
         var from = now;
-        var to   = DateTime.Today.AddDays(ScheduleWindowDays);
+        var to   = BusinessCalendar.LocalNow().Date.AddDays(ScheduleWindowDays);
         var scheduleRows = await _uow.ShowTimeStore.GetMovieScheduleAsync(id, from, to);
 
         // AvailableSeats = room capacity minus seats already booked (Pending/Paid) for that showtime.
@@ -926,7 +926,7 @@ public class MovieManager : IMovieManager
 
     private Task<bool> CanReviewAsync(Guid movieId, Guid userId)
     {
-        return _uow.InvoiceStore.HasWatchedMovieAsync(userId, movieId, DateTime.Now);
+        return _uow.InvoiceStore.HasWatchedMovieAsync(userId, movieId, BusinessCalendar.LocalNow());
     }
 
     private async Task EnsureCanReviewAsync(Guid movieId, Guid userId)
@@ -973,7 +973,7 @@ public class MovieManager : IMovieManager
 
     private static void ApplyMovieComputedFields(Movie movie, MovieDTO dto)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = DateOnly.FromDateTime(BusinessCalendar.LocalNow().Date);
         dto.AgeRestrictionCode = movie.AgeRestriction?.Code ?? string.Empty;
         dto.MovieTypeIds       = movie.MovieTypeDetails?.Select(mt => mt.MovieTypeId).ToList() ?? [];
         dto.Genres             = movie.MovieTypeDetails?.Select(mt => mt.MovieType?.Name ?? string.Empty).ToList() ?? [];

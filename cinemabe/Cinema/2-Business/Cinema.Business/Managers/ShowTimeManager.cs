@@ -1,3 +1,4 @@
+using Cinema.Business.Helpers;
 using Cinema.Business.Contracts;
 using Cinema.Business.DTO.Catalog;
 using Cinema.Business.DTO.Requests;
@@ -57,7 +58,7 @@ public class ShowTimeManager : IShowTimeManager
 
         var (items, total) = await _uow.ShowTimeStore.SearchCalendarAsync(
             search.Filters.GetGuid("movieId"),
-            search.Filters.GetGuid("theaterId"),
+            search.Filters.GetGuid(FilterKeys.TheaterId),
             search.Filters.GetEnum<ProjectionForm>("projectionForm"),
             search.Filters.GetDateTime("from"),
             search.Filters.GetDateTime("to"),
@@ -135,7 +136,7 @@ public class ShowTimeManager : IShowTimeManager
         // still in the future. An admin fixing a typo on a historical record isn't blocked by a
         // movie or room that has since gone inactive; moving a past showtime into the future
         // re-arms both checks.
-        var enforceAvailability = entity.StartTime > DateTime.Now;
+        var enforceAvailability = entity.StartTime > BusinessCalendar.LocalNow();
         var movie = await LoadMovieRuntimeAsync(entity.MovieId);
         ValidateAgainstRuntime(entity.StartTime, entity.EndTime, movie);
         if (enforceAvailability)
@@ -177,7 +178,7 @@ public class ShowTimeManager : IShowTimeManager
         {
             throw new InvalidOperationException("A showtime must end after it starts.");
         }
-        if (mustBeFuture && startTime <= DateTime.Now)
+        if (mustBeFuture && startTime <= BusinessCalendar.LocalNow())
         {
             throw new InvalidOperationException("A showtime cannot be scheduled in the past.");
         }

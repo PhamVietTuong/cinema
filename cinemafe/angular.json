@@ -101,7 +101,8 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "tsConfig": "projects/CinemaLib/tsconfig.spec.json",
-            "runnerConfig": "vitest.config.ts"
+            "runnerConfig": "vitest.config.ts",
+            "coverageThresholds": { "statements": 52, "branches": 47, "functions": 56, "lines": 49 }
           }
         }
       }
