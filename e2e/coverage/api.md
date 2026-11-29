@@ -87,7 +87,7 @@ Rule ids (`BR-*`) are the tags used in `{ tag: ['@BR-...'] }`; `API-*` ids group
 
 | Id | Item | Source | Spec | Status |
 |---|---|---|---|---|
-| API-ID-AUTH | Login, Register, ForgotPassword, ResetPassword, ConfirmEmail, ResendVerification, VerifyTwoFactor | api-spec s1 | api-identity-auth | Partial (emailed tokens/codes not observable; sign-in of an admin-created user: fixed on fix/e2e-found-bugs, PENDING a verification run against the rebuilt API|
+| API-ID-AUTH | Login, Register, ForgotPassword, ResetPassword, ConfirmEmail, ResendVerification, VerifyTwoFactor | api-spec s1 | api-identity-auth | Partial (emailed tokens/codes not observable; sign-in of an admin-created user: fixed on fix/e2e-found-bugs, PENDING a verification run against the rebuilt API) |
 | API-ID-SOCIAL | GoogleLogin, FacebookLogin input validation | api-spec s1 | api-identity-auth | Partial (input validation only; real provider tokens unavailable) |
 | API-ID-PROFILE | GetProfile, UpdateProfile, UpdateNotificationPreferences, ChangePassword, SetTwoFactor | api-spec s1 | api-identity-auth | PENDING verification run against the rebuilt API (CreateUser now creates confirmed accounts; fixme removed on fix/e2e-found-bugs) |
 | API-ID-ADMIN | GetUsers, CreateUser, UpdateUser, DeleteUser | api-spec s1 | api-identity-auth | Covered |
