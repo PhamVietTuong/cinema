@@ -78,6 +78,8 @@ public class InvoiceStore : GenericStore<Invoice>, IInvoiceStore
         var q = DbSet
             .AsNoTracking()
             .Include(i => i.InvoiceTickets).ThenInclude(it => it.ShowTimeRoom).ThenInclude(sr => sr.ShowTime).ThenInclude(s => s.Movie)
+            // Room -> Theater: the e-ticket shows the cinema and the room (InvoiceManager maps them from here).
+            .Include(i => i.InvoiceTickets).ThenInclude(it => it.ShowTimeRoom).ThenInclude(sr => sr.Room).ThenInclude(r => r.Theater)
             .Include(i => i.InvoiceTickets).ThenInclude(it => it.Seat)
             .Include(i => i.InvoiceFoodAndDrinks).ThenInclude(f => f.FoodAndDrink)
             .AsSplitQuery()

@@ -143,6 +143,7 @@ Format: `As a <role>, I want to <capability>, so that <value>.` Each story maps 
 - As a Customer, I want to view my booking history and e-tickets, so that I can find my QR code at the gate.
 
 - **AC-12.1** (success) Given I am signed in, when I list my invoices, then I get my own invoices, paged. Source: `PaymentController.cs:302` (`GetMyInvoicesAsync(User.GetUserId(), search)`).
+- **AC-12.1a** (success) Given an invoice in my list, then each ticket shows the movie, theater, room, show time, seat and QR token, identical to the single invoice read. Source: e2e `api-my-invoices` (regression: theater and room used to be empty).
 - **AC-12.2** (error) Given an invoice id that is not mine, when I open it as a Customer, then the answer is 403. Source: `PaymentController.cs:318`, `:323` (`GetByIdAsync(id, userId, isAdmin)`, `Forbid()` on `UnauthorizedAccessException`).
 - **AC-12.3** (success) Given my invoice is Paid, when it is finalized, then an e-ticket confirmation is sent by email, and by SMS if I have a phone number, on a best-effort basis: a failed notification never fails the payment. Source: `business-rules.md` section 2 "Paid side effects"; `BookingConfirmationTemplateTests`.
 

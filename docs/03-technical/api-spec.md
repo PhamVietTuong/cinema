@@ -75,7 +75,7 @@ Class-level `[Authorize]` — every action requires a JWT unless marked `[AllowA
 
 | Action | Verb | Auth | Request | Response |
 |---|---|---|---|---|
-| `GetMyInvoices` | POST | `[Authorize]` (self) | `PagingSearchDTO` | `DefaultSearchResults<InvoiceDTO>` scoped to caller |
+| `GetMyInvoices` | POST | `[Authorize]` (self) | `PagingSearchDTO` | `DefaultSearchResults<InvoiceDTO>` scoped to caller; every ticket carries movie, theater, room, show time, seat and QR token (the same as `GetInvoice`) |
 | `GetInvoice` | GET | `[Authorize]` (self) | `[FromQuery] Guid id` | `InvoiceDTO` |
 | `GetInvoices` | POST | Admin | `PagingSearchDTO` | `DefaultSearchResults<InvoiceAdminDTO>` — admin-wide list (separate from `CinemaController`'s `Invoice (admin)` region, which also exposes status update/delete) |
 | `GetRevenue` | GET | Admin | `from`, `to` (query) | revenue summary |
