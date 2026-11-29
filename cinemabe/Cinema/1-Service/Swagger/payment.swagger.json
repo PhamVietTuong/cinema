@@ -91,6 +91,43 @@
         ]
       }
     },
+    "/api/Payment/QuoteBooking": {
+      "post": {
+        "tags": [
+          "Payment"
+        ],
+        "operationId": "Payment_QuoteBooking",
+        "requestBody": {
+          "x-name": "request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBookingRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingQuoteDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/api/Payment/CreateBooking": {
       "post": {
         "tags": [
@@ -852,17 +889,10 @@
           2
         ]
       },
-      "BookingResultDTO": {
+      "BookingQuoteDTO": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "invoiceId": {
-            "type": "string",
-            "format": "guid"
-          },
-          "invoiceCode": {
-            "type": "string"
-          },
           "totalAmount": {
             "type": "number",
             "format": "double"
@@ -871,7 +901,7 @@
             "type": "number",
             "format": "double"
           },
-          "finalAmount": {
+          "pointsValue": {
             "type": "number",
             "format": "double"
           },
@@ -879,59 +909,11 @@
             "type": "integer",
             "format": "int32"
           },
-          "status": {
-            "$ref": "#/components/schemas/InvoiceStatus"
-          },
-          "paymentUrl": {
-            "type": "string",
-            "nullable": true
-          },
-          "appliedPromotionTitle": {
-            "type": "string",
-            "nullable": true
-          },
-          "tickets": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TicketItemDTO"
-            }
-          }
-        }
-      },
-      "InvoiceStatus": {
-        "type": "integer",
-        "description": "",
-        "x-enumNames": [
-          "Pending",
-          "Paid",
-          "Cancelled",
-          "Failed"
-        ],
-        "enum": [
-          0,
-          1,
-          2,
-          3
-        ]
-      },
-      "TicketItemDTO": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "seatLabel": {
-            "type": "string"
-          },
-          "seatType": {
-            "type": "string"
-          },
-          "price": {
+          "finalAmount": {
             "type": "number",
             "format": "double"
           },
-          "patronCategory": {
-            "type": "string"
-          },
-          "qrCode": {
+          "appliedPromotionTitle": {
             "type": "string",
             "nullable": true
           }
@@ -1022,6 +1004,91 @@
             "format": "int32",
             "maximum": 100.0,
             "minimum": 1.0
+          }
+        }
+      },
+      "BookingResultDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "invoiceId": {
+            "type": "string",
+            "format": "guid"
+          },
+          "invoiceCode": {
+            "type": "string"
+          },
+          "totalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "discountAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "finalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "pointsRedeemed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "$ref": "#/components/schemas/InvoiceStatus"
+          },
+          "paymentUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "appliedPromotionTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "tickets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TicketItemDTO"
+            }
+          }
+        }
+      },
+      "InvoiceStatus": {
+        "type": "integer",
+        "description": "",
+        "x-enumNames": [
+          "Pending",
+          "Paid",
+          "Cancelled",
+          "Failed"
+        ],
+        "enum": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "TicketItemDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "seatLabel": {
+            "type": "string"
+          },
+          "seatType": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "patronCategory": {
+            "type": "string"
+          },
+          "qrCode": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
