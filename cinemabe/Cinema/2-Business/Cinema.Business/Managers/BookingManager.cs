@@ -197,19 +197,7 @@ public class BookingManager : IBookingManager
         await _uow.BeginTransactionAsync();
         try
         {
-            var composed = await ComposeInvoiceAsync(new ComposeInput
-            {
-                CustomerUserId = userId,
-                ShowTimeId     = request.ShowTimeId,
-                RoomId         = request.RoomId,
-                Seats          = request.Seats,
-                Foods          = request.Foods,
-                DiscountCode   = request.DiscountCode,
-                PointsToRedeem = request.PointsToRedeem,
-                ConnectionId   = request.ConnectionId,
-                BookerUserId   = userId,
-                AgeConfirmed   = request.AgeConfirmed,
-            });
+            var composed = await ComposeInvoiceAsync(BuildOnlineInput(userId, request, dryRun: false));
 
             // An online booking is always created Pending; it becomes Paid only through the payment flow.
             var invoice = composed.Invoice;
@@ -276,6 +264,43 @@ public class BookingManager : IBookingManager
         {
             gate.Release();
         }
+    }
+
+    /// <summary>The composition input of an online booking; <paramref name="dryRun"/> prices it without reserving anything.</summary>
+    private static ComposeInput BuildOnlineInput(Guid userId, CreateBookingRequest request, bool dryRun)
+    {
+        return new ComposeInput
+        {
+            CustomerUserId = userId,
+            ShowTimeId     = request.ShowTimeId,
+            RoomId         = request.RoomId,
+            Seats          = request.Seats,
+            Foods          = request.Foods,
+            DiscountCode   = request.DiscountCode,
+            PointsToRedeem = request.PointsToRedeem,
+            ConnectionId   = request.ConnectionId,
+            BookerUserId   = userId,
+            AgeConfirmed   = request.AgeConfirmed,
+            DryRun         = dryRun,
+        };
+    }
+
+    public async Task<BookingQuoteDTO> QuoteBookingAsync(Guid userId, CreateBookingRequest request)
+    {
+        // Dry run of the very composition CreateBookingAsync commits: every check and price is computed (seat free, age,
+        // promotion program or code, points) but no stock, promotion use, points or invoice is written, and no gate or
+        // transaction is taken. The checkout screen shows this number, so it equals what VNPay is asked to charge.
+        var composed = await ComposeInvoiceAsync(BuildOnlineInput(userId, request, dryRun: true));
+        var invoice = composed.Invoice;
+        return new BookingQuoteDTO
+        {
+            TotalAmount           = invoice.TotalAmount,
+            DiscountAmount        = invoice.DiscountAmount - composed.PointsValue,
+            PointsValue           = composed.PointsValue,
+            PointsRedeemed        = invoice.PointsRedeemed,
+            FinalAmount           = invoice.FinalAmount,
+            AppliedPromotionTitle = composed.PromotionTitle,
+        };
     }
 
     // ── Counter (box office) sale ───────────────────────────────────────────────

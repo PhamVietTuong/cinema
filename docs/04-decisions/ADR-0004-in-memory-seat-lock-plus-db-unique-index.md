@@ -14,7 +14,7 @@
 
 Two layers with different jobs:
 
-1. An advisory lock in process memory, lifetime 5 minutes, not renewed by re-locking (`BookingManager.cs:2089`, `_seatLockTtl`), plus a per-showtime-room `SemaphoreSlim` that serializes the check-then-insert inside one process. It improves the experience but guarantees nothing across instances.
+1. An advisory lock in process memory, lifetime 5 minutes, not renewed by re-locking (`BookingManager._seatLockTtl`), plus a per-showtime-room `SemaphoreSlim` that serializes the check-then-insert inside one process. It improves the experience but guarantees nothing across instances.
 2. A database unique index on active tickets. It is the only guarantee against double booking across instances.
 
 Author to confirm: why an in-memory lock was chosen over a shared store, and whether a single server instance is the intended deployment.

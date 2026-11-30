@@ -6,6 +6,7 @@ using FluentAssertions;
 namespace Cinema.Service.WebApiHost.IntegrationTests;
 
 /// <summary>One real API + one real SQL Server database shared by every test in the class (xUnit class fixture).</summary>
+[Collection(RealApiCollection.Name)]
 public sealed class ApiIntegrationTests : IClassFixture<ApiIntegrationTests.Fixture>
 {
     public sealed class Fixture : IDisposable

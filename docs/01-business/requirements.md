@@ -89,16 +89,16 @@ Every value in the first two tables is read from code or configuration and cites
 
 | ID | Category | Requirement | Value | Source (file:line) |
 |---|---|---|---|---|
-| NFR-18 | Quality | Line coverage of the `Cinema.Business` package may not drop below the gate | 60% (raise it, never lower it) | `.github/workflows/ci.yml:49`; `.github/scripts/check-coverage.py` |
-| NFR-19 | Quality | Backend analyzer warnings may not grow past the baseline | Baseline 641 warnings, at most 5% growth | `.github/workflows/ci.yml:28`; `.github/scripts/analyzer-baseline.txt:1` |
-| NFR-20 | Quality | Frontend lint warnings may not grow past the cap | At most 1437 warnings, any error fails | `cinemafe/package.json:11` |
+| NFR-18 | Quality | Line coverage of the `Cinema.Business` package may not drop below the gate | 60% (raise it, never lower it) | `.github/workflows/ci.yml` (backend job, coverage ratchet step); `.github/scripts/check-coverage.py` |
+| NFR-19 | Quality | Backend analyzer warnings may not grow past the baseline | Baseline 632 warnings, at most 5% growth | `.github/workflows/ci.yml` (backend job, analyzer ratchet step); `.github/scripts/analyzer-baseline.txt:1` |
+| NFR-20 | Quality | Frontend lint warnings may not grow past the cap | At most 1380 warnings, any error fails | `cinemafe/package.json:11` |
 
 ### 5.3 Not measured
 
 | Quality | Figure | Status |
 |---|---|---|
 | Response time of the booking and payment endpoints (for example p95) | none | Student input needed: not measured. No load or latency test exists in the repository. |
-| Number of concurrent users or concurrent seat selections the system supports | none | Student input needed: not measured. The seat lock is process-local (`BookingManager.cs:2089`), so the one-process limit has never been tested against real load. |
+| Number of concurrent users or concurrent seat selections the system supports | none | Student input needed: not measured. The seat lock is process-local (`BookingManager._seatLockTtl`), so the one-process limit has never been tested against real load. |
 | Availability or uptime target | none | Student input needed: not measured, and no deployment pipeline exists (`docs/05-process/deployment.md`). |
 | Recovery objectives (backup frequency, restore time) | none | Student input needed: not measured, and no backup procedure is recorded in the repository. |
 | Accessibility (keyboard, screen reader, contrast) | none | Student input needed: not measured. No accessibility audit is recorded; `ci.yml` notes the frontend a11y label lint rules are kept at warning level. |

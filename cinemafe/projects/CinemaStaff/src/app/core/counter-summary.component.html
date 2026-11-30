@@ -13,7 +13,7 @@
           <span class="pos-muted">{{ 'pos.member.points' | translate: { points: c.points } }}</span>
         </div>
       </div>
-      <button mat-icon-button type="button" (click)="cart.detachMember()" [matTooltip]="'pos.member.detach' | translate"><mat-icon>close</mat-icon></button>
+      <button mat-icon-button type="button" (click)="cart.detachMember()" [matTooltip]="'pos.member.detach' | translate" [attr.aria-label]="'pos.member.detach' | translate"><mat-icon>close</mat-icon></button>
     </div>
     @if ((c.points ?? 0) > 0) {
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="pos-full">

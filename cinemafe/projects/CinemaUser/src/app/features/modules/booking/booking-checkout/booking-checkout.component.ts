@@ -2,7 +2,7 @@ import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SharedModule, QrCodeComponent, PaymentServiceAgent, IdentityServiceAgent, CinemaServiceAgent, BookingHubService, seatKindLabel, screeningFormatLabel, joinSeatLabels, translateApiError, formatVnd } from 'CinemaLib';
 import { MatDialog } from '@angular/material/dialog';
-import { Observable, catchError, map, of } from 'rxjs';
+import { Observable, Subscription, catchError, map, of } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
 import { DiscountCodeDialog, DiscountCheckResult, DiscountCodeDialogResult } from './discount-code.dialog';
 import { PointsRedeemDialog } from './points-redeem.dialog';
@@ -157,6 +157,10 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
   /** Order total after the applied promotion code, never below 0. The server applies the promotion
    * first and redeems points only against what remains, so every amount below builds on this one. */
   get afterPromotion(): number {
+    // The server's own quote wins: it also knows the auto-apply promotion program, which no screen value carries.
+    if (this.quote) {
+      return Math.round((this.quote.finalAmount ?? 0) + (this.quote.pointsValue ?? 0));
+    }
     // Whole VND, like the server, which rounds before redeeming points.
     return Math.round(Math.max(0, this.grandTotal - (this.discountValid ? this.discountAmount : 0)));
   }
@@ -169,13 +173,72 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
   }
 
   get pointsDiscount(): number {
+    if (this.quote) {
+      return this.quote.pointsValue ?? 0;
+    }
     return (this.pointsToRedeem || 0) * this.pointValue;
   }
 
   /** Amount to pay: promotion first, then points up to the remainder. The single source for the summary,
    * the success ticket and the points-to-earn estimate. */
   get finalTotal(): number {
+    if (this.quote) {
+      return Math.max(0, this.quote.finalAmount ?? 0);
+    }
     return Math.max(0, this.afterPromotion - this.pointsDiscount);
+  }
+
+  /**
+   * The price the server would charge for this order right now (QuoteBooking: the very composition CreateBooking commits),
+   * so the summary shows what VNPay is asked for, including an auto-apply promotion program. Null until the first answer or
+   * when the quote fails; the screen then falls back to its own arithmetic and CreateBooking stays the authority.
+   */
+  quote: PaymentServiceAgent.BookingQuoteDTO | null = null;
+  private _quoteSub: Subscription | null = null;
+
+  /** The order as CreateBooking and QuoteBooking both take it. */
+  private _bookingRequest(): PaymentServiceAgent.CreateBookingRequest {
+    return PaymentServiceAgent.CreateBookingRequest.fromJS({
+      showTimeId: this.showTimeId,
+      roomId: this.roomId,
+      // Price is derived server-side from each seat's type multiplier and its own patron category.
+      seats: this.seats.map(s => PaymentServiceAgent.BookingSeatItem.fromJS({
+        seatId: s.seatId,
+        patronCategoryId: s.patronCategoryId || undefined,
+      })),
+      foods: this.foods.map(f => PaymentServiceAgent.BookingFoodItem.fromJS({
+        foodAndDrinkId: f.foodAndDrinkId,
+        quantity: f.quantity,
+      })),
+      discountCode: this.discountCode.trim() || undefined,
+      paymentMethod: this.paymentMethod,
+      pointsToRedeem: this.pointsToRedeem || undefined,
+      // Pass our live hub connection id (carried over from page 1) so the server ignores our own
+      // held seats when enforcing locks.
+      connectionId: this._hub.connectionId ?? undefined,
+      ageConfirmed: this.ageConfirmed,
+    });
+  }
+
+  /** Asks the server for the current price; the latest answer wins, an older one still in flight is dropped. */
+  refreshQuote(): void {
+    if (!this.seats.length && !this.foods.length) {
+      return;
+    }
+    this._quoteSub?.unsubscribe();
+    // A quote never records the age confirmation (that is CreateBooking's job), so it must not fail on it.
+    const request = this._bookingRequest();
+    request.ageConfirmed = true;
+    this._quoteSub = this._paymentService.quoteBooking(request).subscribe({
+      next: quote => {
+        this.quote = quote ?? null;
+        this._cdr.markForCheck();
+      },
+      error: () => {
+        this.quote = null;
+        this._cdr.markForCheck();
+      },
+    });
   }
 
   /** Estimated points earned on payment: floor(amount to pay / PointsPerUnit). Only an estimate — the
@@ -213,6 +276,7 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
 
     this._startHoldCountdown();
     this._loadOrderContext();
+    this.refreshQuote();
 
     this._identityService.getProfile().subscribe({
       next: u => { this.pointsBalance = u.points ?? 0; this._cdr.markForCheck(); },
@@ -265,6 +329,7 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
         this.discountAmount = result.discountAmount;
         // A new or removed code changes the remainder points can cover — re-clamp what was entered.
         this.clampPoints();
+        this.refreshQuote();
         this._cdr.markForCheck();
       }
     });
@@ -284,6 +349,7 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
       if (points !== undefined) {
         this.pointsToRedeem = points;
         this.clampPoints();
+        this.refreshQuote();
         this._cdr.markForCheck();
       }
     });
@@ -371,6 +437,7 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this._quoteSub?.unsubscribe();
     if (this._holdTimer) {
       clearInterval(this._holdTimer);
     }
@@ -453,27 +520,7 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.error = '';
     this.stockProblem = false;
-    const foods = this.foods.map(f => PaymentServiceAgent.BookingFoodItem.fromJS({
-      foodAndDrinkId: f.foodAndDrinkId,
-      quantity: f.quantity,
-    }));
-    const request = PaymentServiceAgent.CreateBookingRequest.fromJS({
-      showTimeId: this.showTimeId,
-      roomId: this.roomId,
-      // Price is derived server-side from each seat's type multiplier and its own patron category.
-      seats: this.seats.map(s => PaymentServiceAgent.BookingSeatItem.fromJS({
-        seatId: s.seatId,
-        patronCategoryId: s.patronCategoryId || undefined,
-      })),
-      foods,
-      discountCode: this.discountCode.trim() || undefined,
-      paymentMethod: this.paymentMethod,
-      pointsToRedeem: this.pointsToRedeem || undefined,
-      // Pass our live hub connection id (carried over from page 1) so the server ignores our own
-      // held seats when enforcing locks.
-      connectionId: this._hub.connectionId ?? undefined,
-      ageConfirmed: this.ageConfirmed,
-    });
+    const request = this._bookingRequest();
     this._paymentService.createBooking(request).subscribe({
       next: res => {
         this.pointsRedeemed = res?.pointsRedeemed ?? 0;

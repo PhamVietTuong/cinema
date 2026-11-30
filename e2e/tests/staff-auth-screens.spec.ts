@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { ADMIN, ANONYMOUS, CUSTOMER, SESSION, STAFF, STAFF_URL, clearSession, expectRouteRenders, login } from './helpers';
 
 test.use({ baseURL: STAFF_URL });

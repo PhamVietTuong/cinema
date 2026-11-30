@@ -67,7 +67,7 @@ Startup validation: when `Smtp:Host` or `Sms:Twilio:AccountSid` is set, `Program
 | Key | Purpose | Required | Default |
 |---|---|---|---|
 | `RateLimiting:AuthPermitLimit` | Requests per minute per client IP on the `Auth` rate-limit policy (Login, Register, ResetPassword, ConfirmEmail, GoogleLogin, FacebookLogin, VerifyTwoFactor). Only the CI e2e job raises it (the Playwright suite signs in about 16 times from one IP within minutes); a missing, non-numeric or non-positive value keeps the default, so a typo never disables the limiter | optional | `10` |
-| _(no key)_ `AuthEmail` policy | Fixed window of 3 requests per 15 minutes per client IP on the email-sending auth endpoints (`RateLimitPolicies.cs:69-76`); not configurable | n/a | 3 / 15 min |
+| _(no key)_ `AuthEmail` policy | Fixed window of 3 requests per 15 minutes per client IP on the email-sending auth endpoints (`Helpers/RateLimitPolicies.cs`, policy `AuthEmail`); not configurable | n/a | 3 / 15 min |
 
 ### Movie metadata
 | Key | Purpose | Required | Default |
@@ -94,7 +94,7 @@ Startup validation: when `Smtp:Host` or `Sms:Twilio:AccountSid` is set, `Program
 |---|---|
 | `__` override convention | Any appsettings key can be overridden with `Section__Key` env vars (e.g. `ConnectionStrings__CinemaDatabase`, `JWT__Secret`, `AllowedOrigins__0..2`, `Payments__VnPay__*`) as in `docker-compose.yml` and the CI e2e job |
 | `ASPNETCORE_ENVIRONMENT` | Gates the Sandbox gateway, Swagger/ReDoc and HSTS/HTTPS redirect |
-| `ASPNETCORE_URLS` | `8080` inside the container (`Dockerfile`); compose maps `5102:8080` |
+| `ASPNETCORE_URLS` | `http://+:8080` inside the container (`Dockerfile`); compose maps `5102:8080` |
 | `CINEMA_PUBLIC_URL` | Public base URL used in e-ticket links (`BookingManager`); default `http://localhost:4202` |
 | `CINEMA_DB_PASSWORD` | SQL Server password for `docker-compose.yml` |
 | `CINEMA_IT_SERVER_CONNECTION` | CI-only: connection string for `WebApiHost.IntegrationTests` |

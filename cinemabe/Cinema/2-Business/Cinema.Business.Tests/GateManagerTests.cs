@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Cinema.Business.DTO.Gate;
+using Cinema.Business.Helpers;
 using Cinema.Business.Managers;
 using Cinema.Data.Contracts;
 using Cinema.Data.Entities;
@@ -52,7 +53,7 @@ public class GateManagerTests
     private GateManager Sut(Dictionary<string, string?>? settings = null)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(settings ?? new Dictionary<string, string?>()).Build();
-        return new GateManager(_uowMock.Object, new AuditLogger(_uowMock.Object), config, new FixedClock(_now));
+        return new GateManager(_uowMock.Object, new AuditLogger(_uowMock.Object), config, new FixedClock(_now.AddHours(-7))); // _now is theater time (UTC+7)
     }
 
     private Task<ScanTicketResultDTO> Scan(ScanTicketRequest? request = null, GateManager? sut = null)
@@ -76,7 +77,7 @@ public class GateManagerTests
         result.SeatLabel.Should().Be("A1");
         result.MovieTitle.Should().Be("Movie");
         _uowMock.Verify(u => u.InvoiceStore.TryAdmitTicketAsync(
-            _ticket.InvoiceId, _ticket.SeatId, _ticket.ShowTimeId, _userId, _now), Times.Once);
+            _ticket.InvoiceId, _ticket.SeatId, _ticket.ShowTimeId, _userId, _now.AddHours(-7)), Times.Once); // UsedAt is the UTC instant
     }
 
     [Fact]
@@ -174,6 +175,22 @@ public class GateManagerTests
         var result = await Scan(new ScanTicketRequest { Code = _qr, ShowTimeId = _ticket.ShowTimeId });
 
         result.Outcome.Should().Be(ScanOutcome.Admitted);
+    }
+
+    [Fact]
+    public async Task Scan_ReadsTheShowtimeAsTheaterTime_WhateverTheServerTimeZoneIs()
+    {
+        // The API server runs in UTC (Linux, CI) while showtimes are stored as theater (Asia/Ho_Chi_Minh) wall-clock time: at 11:00 UTC it is
+        // 18:00 at the theater, so a 18:10 showtime is 10 minutes away and its ticket is admitted. Comparing the showtime with the
+        // server's own local time (11:00) read it as 7 hours away: TooEarly.
+        var utcNow = new DateTime(2026, 10, 4, 11, 0, 0);
+        var theaterNow = BusinessCalendar.ToLocal(utcNow);
+        _ticket.StartTime = theaterNow.AddMinutes(10);
+        _ticket.EndTime = theaterNow.AddMinutes(130);
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>()).Build();
+        var sut = new GateManager(_uowMock.Object, new AuditLogger(_uowMock.Object), config, new FixedClock(utcNow));
+
+        (await Scan(sut: sut)).Outcome.Should().Be(ScanOutcome.Admitted);
     }
 
     [Fact]

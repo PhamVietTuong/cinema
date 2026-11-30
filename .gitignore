@@ -34,3 +34,7 @@ _bmad-output/
 **/TestResults/
 *.log
 *.csproj.user
+
+# TEA skills installed via `npx skills add` (local only)
+/.agents/
+/skills-lock.json

@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { API_URL } from './helpers';
 
 test.use({ baseURL: API_URL });

@@ -7,5 +7,6 @@ namespace Cinema.Business.DTO.Requests;
 public static class FilterKeys
 {
     public const string Keyword = "keyword";
+    public const string Name = "name";
     public const string TheaterId = "theaterId";
 }

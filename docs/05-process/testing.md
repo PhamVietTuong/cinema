@@ -23,9 +23,9 @@ dotnet test Cinema/2-Business/Cinema.Business.Tests --filter "FullyQualifiedName
 
 ### Test files present (as of this review)
 
-As of 2026-11-14 the business suite had 660 passing tests and the WebApiHost suite 46 (a static count on 2026-11-29 found 652 `[Fact]`/`[Theory]` methods in Business.Tests and 55 in WebApiHost.Tests before theory-row expansion, so re-run `dotnet test` for current numbers). The integration project adds 13 `RequiresSqlServerFact` tests.
+As of 2026-11-14 the business suite had 660 passing tests and the WebApiHost suite 46 (a static count on 2026-11-29 found 652 `[Fact]`/`[Theory]` methods in Business.Tests and 55 in WebApiHost.Tests before theory-row expansion, so re-run `dotnet test` for current numbers). The integration project adds 18 `RequiresSqlServerFact` tests.
 
-Verified by listing `cinemabe/Cinema/2-Business/Cinema.Business.Tests/*.cs`:
+Listed from `cinemabe/Cinema/2-Business/Cinema.Business.Tests/*.cs` (re-list when adding a file; `Program.cs` there is the account seeder, see above):
 
 | File | Area |
 |---|---|
@@ -58,6 +58,14 @@ Verified by listing `cinemabe/Cinema/2-Business/Cinema.Business.Tests/*.cs`:
 | `TicketPriceManagerTests.cs` | Ticket price multiplier logic |
 | `TimeSlotManagerTests.cs` | Time slot management |
 | `VnPayGatewayTests.cs` (+ `VnPayTestHelper.cs`) | VNPay gateway signature/parsing |
+| `ConsentRecordTests.cs` | Consent records |
+| `FacebookTokenValidatorTests.cs` | Facebook token validation (carries a `BR-AUTH-*` trait) |
+| `HolidayTimeSlotPriceTests.cs` | Holiday time-slot pricing |
+| `InvoiceAdminManagerTests.cs` | Admin invoice operations |
+| `LogSanitizerTests.cs` | Log sanitising |
+| `NewsManagerTests.cs` | News management |
+| `NotificationTests.cs` | Notifications |
+| `TheaterManagerTests.cs` | Theater management |
 | `FixedClock.cs` | Test helper (not a test class) |
 
 `AGENTS.md` (imported by `CLAUDE.md`) does not list test files, so the table above is the reference.
@@ -72,6 +80,9 @@ Verified by listing `cinemabe/Cinema/2-Business/Cinema.Business.Tests/*.cs`:
 | `BookingHubTests.cs` | Seat-lock hub: lock refused when held, unlock broadcasts only a real release, disconnect broadcasts every held seat |
 | `PaymentControllerCallbackTests.cs` | The exact VNPay IPN `{RspCode, Message}` per outcome |
 | `GateControllerTests.cs`, `StaffScopeTests.cs` | Gate scan and theater scoping |
+| `ImageSignatureTests.cs` | Uploaded image signature checks |
+| `RateLimitConfigurationTests.cs` | Rate-limit configuration (`RateLimiting:AuthPermitLimit`) |
+| `TokenRevalidatorTests.cs` | Token revalidation |
 
 Adding a public endpoint that is meant to be anonymous: add its `Controller.Action` to `AnonymousAllowList` in
 `ControllerAuthorizationCoverageTests.cs` in the same change, and say why in the review.
@@ -92,7 +103,7 @@ tests that prove that rule. Filter by rule: `dotnet test --filter "Req=BR-PAY-03
 | `BR-PAY-04` | Amount cross-check (VNPay amount x100) | s3 | `VnPayGatewayTests` |
 | `BR-PAY-05` | Only a Pending invoice can be paid; expiry gives back points, seats | s2 | `PaymentCallbackTests`, `BookingServiceTests` |
 | `BR-SEAT-01` | Advisory seat lock: refused while held, only the owner unlocks, disconnect releases | s1 | `BookingHubTests`, `BookingServiceTests`, e2e `user-profile-booking.spec.ts` (seat map opens only) |
-| `BR-SEAT-02` | DB anti-double-booking: a lost insert race rolls back as "just booked"; spent points roll back. Two parallel bookings of one seat, or of overlapping seat sets, leave exactly one winner and no partial booking (in-process gate only, mocked store; the DB unique index has no integration test yet) | s1, s5 | `BookingServiceTests` (`..._TwoConcurrentBookingsForSameSeat_OnlyOneSucceeds`, `..._ConcurrentBookingsWithOverlappingSeatSets_AreAllOrNothing`) |
+| `BR-SEAT-02` | DB anti-double-booking: a lost insert race rolls back as "just booked"; spent points roll back. Two parallel bookings of one seat, or of overlapping seat sets, leave exactly one winner and no partial booking (in-process gate with a mocked store, and against a real SQL Server: the unique filtered index, 20 concurrent bookings of one seat, overlapping seat sets, the hold expiry, one confirmation of concurrent payments) | s1, s5 | `BookingServiceTests` (`..._TwoConcurrentBookingsForSameSeat_OnlyOneSucceeds`, `..._ConcurrentBookingsWithOverlappingSeatSets_AreAllOrNothing`); `BookingIntegrityIntegrationTests` (real DB) |
 | `BR-AUTH-01` | Every endpoint is guarded or deliberately anonymous; role mismatch is 403 | s6 | `ControllerAuthorizationCoverageTests`, `StaffToolsetAuthorizationTests` |
 | `BR-AUTH-02` | Login lockout, account status, 2FA | s6 | `AuthServiceTests` |
 
@@ -116,6 +127,7 @@ Add a row (and the trait) when a new rule gets a test; do not reuse an ID for a 
 ng test CinemaLib
 ng test CinemaUser
 ng test CinemaAdmin
+ng test CinemaStaff
 ```
 
 - CI (`.github/workflows/ci.yml`) runs `ng test CinemaLib` with coverage (`lcovonly` +
@@ -127,7 +139,7 @@ ng test CinemaAdmin
   `Cinema.Service.WebApiHost.IntegrationTests` (against SQL Server, see below) and
   `Cinema.Service.WebApiHost.Tests` (controller architecture, role authorization, the endpoint-guard coverage
   check, the SignalR seat-lock hub contract, IPN contract). A coverage
-  ratchet, `.github/scripts/check-coverage.py 60 Cinema.Business`, fails the build when the line coverage of
+  ratchet, `.github/scripts/check-coverage.py 60 Cinema.Business <report.xml>...`, fails the build when the line coverage of
   the `Cinema.Business` package drops below 60% (it was 63.4% when the gate was added — raise the number as
   coverage grows, never lower it).
 
@@ -141,17 +153,29 @@ ng test CinemaAdmin
 `.github/workflows/ci.yml` has its own `e2e` job that is **not** the `/test-flow` flow-test system: it
 spins up SQL Server in a container, builds and seeds the database, starts the Web API and the
 `CinemaUser`/`CinemaAdmin`/`CinemaStaff` dev servers, then runs the committed `e2e/` suite
-(`npm ci && npx playwright install --with-deps chromium && npx playwright test --reporter=list,html`),
+(`npm ci && npx playwright install --with-deps chromium && npx playwright test --reporter=list,html,github`),
 uploading `e2e/playwright-report` and `e2e/test-results` as a build artifact. The git-ignored
 `QA-tests/playwright/` harness is local only and never runs in CI.
 
 ## Committed E2E suite — `e2e/`
 
-`e2e/` is the tracked Playwright suite (78 tests in 9 files in `e2e/tests/` as of 2026-11-12, counted with `npx playwright test --list` from `e2e/`; the number changes whenever specs or their route arrays change, one chromium project, files prefixed
-`api-` / `user-` / `admin-` / `staff-`; same layout as `augure-fe/e2e`) covering the Web API plus
-CinemaUser/CinemaAdmin/CinemaStaff: auth + route guards, every routed screen, and the VNPay callback
-contract. See `e2e/README.md` for prerequisites and env overrides. It runs serially against a seeded DB;
-the customer account `khach01@cinema.vn` comes from `sql/insert_db.sql`.
+`e2e/` is the tracked Playwright suite: **1,034 tests in 83 files** in `e2e/tests/` as of 2026-11-29 (counted with `npx playwright test --list`
+from `e2e/`; the number changes whenever a spec is added). One chromium project (plus Firefox/WebKit/mobile when `E2E_COMPAT=1`), one
+feature per file, file prefix = area: `api-` (17 files), `user-` (18), `admin-` (34), `staff-` (12), plus `smoke` and `a11y-axe`. It runs the
+real stack, no mocks, serially against one database, and every spec that needs data creates it through the real API or UI and removes
+it again (`tests/data.ts`). The contract for writing a spec is `e2e/AUTHORING.md`; prerequisites and the commands are in `e2e/README.md`.
+
+Traceability is kept by hand, one table per area (`e2e/coverage/{api,user,admin,staff}.md`: feature, business rule or user story ->
+spec -> `Covered` / `Partial` / `Gap` with the reason), and mechanically: `npm run coverage` lists the API actions and app routes that no
+run touched. `scripts/run-locked.mjs` takes a machine-wide lock so parallel authors never run the suite on the shared database at once.
+The CI e2e job starts from a database with no showtimes (it deletes the seeded grid, which fills every room all day), and the specs create their own; the first CI run failed on exactly that, plus a `staff-theater.json` session file that only existed on machines that had run the suite before (`global-setup.ts` now creates it). The e2e config pins the test process and the browser to `Asia/Ho_Chi_Minh`, the zone the API reads showtimes in, so a UTC CI runner and a developer laptop build the same "today at 20:00" (found when the first CI run failed with "A showtime cannot be scheduled in the past").
+
+Defects the suite found are fixed with a red/green pair (the failing test is shown first) and are listed in the commits of
+`fix/e2e-found-bugs`: admin-created users could not sign in, `GetMovieBySlug` served deactivated movies, `GetMyInvoices` tickets had no
+theater or room, the campaign name filter did nothing, `UpdateProfile` answered 500 for a taken phone, the checkout summary showed a
+price different from what VNPay charges (now the server's `QuoteBooking`), the incident list did not update live, plus several UI
+details (reports day count, percent validation, gate-scan date, POS accessible names, touch targets).
+The customer account `khach01@cinema.vn` comes from `sql/insert_db.sql`.
 
 Two specs cannot pass by skipping:
 
@@ -160,16 +184,15 @@ Two specs cannot pass by skipping:
   URL-encoded params). Bad signature must answer 200 + `97`; a signed IPN for an unknown order must answer 200 + `01`.
   Locally it is skipped when the variable is absent; with `CI` set it fails instead. The CI e2e job sets a
   throw-away merchant for both sides.
-- `user-profile-booking.spec.ts` asks `SearchShowTimes` for a movie that has an upcoming showtime, opens it, picks
-  a slot and expects the seat map. With no upcoming showtime it fails, naming `e2e/sql/seed-future-showtime.sql`.
-  That idempotent script moves every showtime that has already started to the same time tomorrow; CI runs it after
-  `insert_db.sql`. Run it by hand on a throw-away e2e database only, it rewrites showtime history.
+- Specs that need a showtime create their own through the real admin API (`e2e/tests/data.ts`: `createShowTime`, `buyTicketsViaApi`)
+  and remove it afterwards, so no seed script is needed and no upcoming showtime has to exist beforehand (the old
+  `seed-future-showtime.sql`, which rewrote showtime history, is gone).
 
 ## What's not covered (only stated where verifiable)
 
 - No architecture test checks the direction of backend project references (`1-Service` to `2-Business` to `3-Data` to `4-Foundation`, `AGENTS.md`), unlike the controller count (`ControllerArchitectureTests`). The only upward reference is `Cinema.Data` to `Cinema.Business.Contracts` (ADR-0001). Also tracked in `_bmad-output/implementation-artifacts/deferred-work.md`.
 - The CI `db-upgrade` job (`cinemabe/sql/tests/`: `run-upgrade-harness.sh`, `seed-old-schema.sql`, `assert-after-upgrade.sql`) upgrades a database built from the old `create_db.sql` (commit `3656d73`) with the current `upgrade_db.sql`, twice, and asserts the purges, drops and defaults. Run it locally with `SQL_PASSWORD` (and `SQL_SERVER`, `SQL_USER`) set; it uses the scratch database `CinemaUpgradeHarness`.
-- Business and WebApiHost unit tests use Moq and need no database; database-dependent behavior is covered by `Cinema.Service.WebApiHost.IntegrationTests` (13 `RequiresSqlServerFact` tests, run in CI) and the CI `e2e` job's Playwright run (`e2e/`). Not every table or flow has an integration test.
+- Business and WebApiHost unit tests use Moq and need no database; database-dependent behavior is covered by `Cinema.Service.WebApiHost.IntegrationTests` (18 `RequiresSqlServerFact` tests, run in CI, including the double-sale, hold-expiry and payment-consistency checks of `BookingIntegrityIntegrationTests`) and the CI `e2e` job's Playwright run (`e2e/`). Not every table or flow has an integration test.
 
 ## Integration tests against a real SQL Server
 

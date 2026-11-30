@@ -492,6 +492,10 @@
   .promo-card { width: min(320px, 82vw); }
   .hero-actions { flex-direction: column; align-items: stretch; }
   .hero-actions > * { min-height: 44px; justify-content: center; text-align: center; }
+}
+
+// Touch targets >= 44px up to the small tablet (AGENTS.md responsive rule): the "view all" links were 23px high at 768px.
+@include m.tablet-small {
   .section-more { min-height: 44px; }
 }
 

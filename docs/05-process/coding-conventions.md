@@ -86,7 +86,7 @@ Frontend formatting: `cinemafe/.editorconfig` sets UTF-8, 2-space indent, final 
     (with `argsIgnorePattern`/`varsIgnorePattern: '^_'`, `caughtErrors: 'none'`, `ignoreRestSiblings: true`
     to allow `const { secret, ...rest } = obj`).
   - The file's own comment: "Promote a rule to `error` once its backlog is cleared."
-- CI (`.github/workflows/ci.yml`) runs `npm run lint:ci` (`eslint . --max-warnings 1437`): it fails on `error`-level violations and on
+- CI (`.github/workflows/ci.yml`) runs `npm run lint:ci` (`eslint . --max-warnings 1380`): it fails on `error`-level violations and on
   any growth of the warn-level backlog above (lower the cap when the count drops).
 
 See the Frontend formatting paragraph above for `cinemafe/.editorconfig` and `cinemafe/.prettierrc`.

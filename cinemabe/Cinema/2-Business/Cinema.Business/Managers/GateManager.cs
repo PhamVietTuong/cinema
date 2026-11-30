@@ -2,6 +2,7 @@ using System.Text.Json;
 using Cinema.Business.Contracts;
 using Cinema.Business.DTO.Gate;
 using Cinema.Business.DTO.Staff;
+using Cinema.Business.Helpers;
 using Cinema.Data.Contracts;
 using Cinema.Data.Entities;
 using Cinema.Data.Enums;
@@ -85,7 +86,8 @@ public class GateManager : IGateManager
         }
 
         // Showtimes are stored in the theater's local time.
-        var now = _clock.GetLocalNow().DateTime;
+        // Showtimes are stored as theater (Asia/Ho_Chi_Minh) wall-clock time: compare with theater time, not the server's own zone (UTC on Linux/CI).
+        var now = BusinessCalendar.LocalNow(_clock);
         if (now < ticket.StartTime.AddMinutes(-_admitBeforeMinutes))
         {
             return (Result(ScanOutcome.TooEarly, ticket), ticket);
@@ -179,7 +181,7 @@ public class GateManager : IGateManager
             throw new InvalidOperationException("An invoice code or a phone number is required.");
         }
 
-        var dayStart = _clock.GetLocalNow().DateTime.Date;
+        var dayStart = BusinessCalendar.LocalNow(_clock).Date;
         var rows = await _uow.InvoiceStore.FindTicketsForLookupAsync(
             theaterId, invoiceCode, phone, dayStart, dayStart.AddDays(1));
 

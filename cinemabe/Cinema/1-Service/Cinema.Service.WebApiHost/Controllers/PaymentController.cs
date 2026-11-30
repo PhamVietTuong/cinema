@@ -67,6 +67,23 @@ public class PaymentController : ApiControllerBase
         }
     }
 
+    /// <summary>The price <c>CreateBooking</c> would commit for the same request, without creating anything (checkout summary).</summary>
+    [HttpPost]
+    [ProducesResponseType(typeof(BookingQuoteDTO), 200)]
+    public async Task<IActionResult> QuoteBooking([FromBody] CreateBookingRequest request)
+    {
+        LogProvider.Current.Information($"{GetType().Name}.{nameof(QuoteBooking)} being awakened to process request...");
+        try
+        {
+            var result = await _bookingManager.QuoteBookingAsync(User.GetUserId(), request);
+            return Ok(result);
+        }
+        catch (Exception e)
+        {
+            return HandleException(e, nameof(QuoteBooking));
+        }
+    }
+
     [HttpPost]
     [ProducesResponseType(typeof(BookingResultDTO), 200)]
     public async Task<IActionResult> CreateBooking([FromBody] CreateBookingRequest request)

@@ -2,7 +2,7 @@
 
 > Purpose: Every EF Core entity/table — fields, types, constraints, relationships, indexes, and business meaning of non-obvious fields.
 > Sources: `cinemabe/Cinema/3-Data/Cinema.Data.Entities/Entities/*.cs`, `.../Enums/*.cs`, `cinemabe/Cinema/3-Data/Cinema.Data/Configurations/*.cs`, `cinemabe/Cinema/3-Data/Cinema.Data/Contexts/CinemaContext.cs`, `cinemabe/Cinema/3-Data/Cinema.Data.Entities/Entities/AuditLog.cs`
-> Last reviewed: 2026-11-14
+> Last reviewed: 2026-11-29
 
 ## EF Core quirk — `datetime`, not `datetime2`
 
@@ -45,7 +45,7 @@ Schema changes are hand-written into `cinemabe/sql/create_db.sql` / `upgrade_db.
 | PasswordResetExpiresAt | DateTime? | |
 | FailedLoginCount | int | default 0 |
 | LockoutEndUtc | DateTime? | account lockout until |
-| EmailConfirmed | bool | default false |
+| EmailConfirmed | bool | default false (C# initializer only); true for Admin-created, Google and Facebook accounts |
 | EmailVerificationTokenHash / EmailVerificationExpiresAt | string? / DateTime? | |
 | TwoFactorEnabled | bool | default false |
 | TwoFactorCodeHash / TwoFactorCodeExpiresAt | string? / DateTime? | emailed OTP |

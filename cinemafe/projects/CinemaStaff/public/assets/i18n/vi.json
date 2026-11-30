@@ -173,7 +173,9 @@
       "empty": "Rạp chưa có món nào.",
       "combo": "Combo",
       "soldOut": "Hết hàng",
-      "left": "Còn {{count}}"
+      "left": "Còn {{count}}",
+      "decrease": "Giảm số lượng",
+      "increase": "Tăng số lượng"
     },
     "member": {
       "title": "Thành viên",

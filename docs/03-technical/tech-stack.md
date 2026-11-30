@@ -47,8 +47,7 @@ _Key libraries only. Also referenced: Newtonsoft.Json 13.0.3, Microsoft.Extensio
 | Lint/format | ESLint 9 + angular-eslint 21, Prettier | 3.8 |
 | Library build | ng-packagr | 21 |
 
-Requires Node >= 22.12.0 (see `.nvmrc`; the system default Node is v14 — put the `%APPDATA%
-vm22.12.0` folder on `PATH`; never run `nvm use` on Windows, it raises a UAC dialog).
+Requires Node >= 22.12.0 (see `.nvmrc`; the system default Node is v14 — put the `%APPDATA%\nvm\v22.12.0` folder on `PATH`; never run `nvm use` on Windows, it raises a UAC dialog).
 
 ## Cross-cutting
 

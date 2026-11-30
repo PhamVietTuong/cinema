@@ -870,6 +870,18 @@ public class MovieServiceTests
             .Should().ThrowAsync<KeyNotFoundException>();
     }
 
+    [Fact]
+    public async Task GetDetailBySlugAsync_DeactivatedMovie_IsNotFound_LikeTheListing()
+    {
+        // The public listing only shows active movies; a deleted (deactivated) movie must not stay reachable by its
+        // slug either (found by the e2e admin-movies-crud spec: GetMovieBySlug answered 200 for a deleted movie).
+        var movie = new Movie { Id = Guid.NewGuid(), Title = "Deleted", Slug = "deleted", IsActive = false, Evaluations = new List<Evaluation>() };
+        _uowMock.Setup(u => u.MovieStore.GetDetailBySlugAsync("deleted")).ReturnsAsync(movie);
+
+        await _sut.Invoking(s => s.GetDetailBySlugAsync("deleted", null))
+            .Should().ThrowAsync<KeyNotFoundException>();
+    }
+
     // ── MovieCredit ──────────────────────────────────────────────────────────
 
     private void SetupBasicDetailRead(Guid movieId, Movie movie)

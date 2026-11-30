@@ -16,7 +16,8 @@
     "test:compat": "cross-env E2E_COMPAT=1 playwright test --grep @smoke",
     "test:headed": "playwright test --headed",
     "test:ui": "playwright test --ui",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "coverage": "node scripts/coverage.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",

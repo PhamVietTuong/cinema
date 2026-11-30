@@ -271,7 +271,8 @@ public class MovieManager : IMovieManager
     {
         var normalizedSlug = slug?.Trim().ToLowerInvariant() ?? string.Empty;
         var movie = normalizedSlug.Length > 0 ? await _uow.MovieStore.GetDetailBySlugAsync(normalizedSlug) : null;
-        if (movie == null)
+        // A deactivated (deleted) movie is gone for the public, exactly as in the listing (MovieStore only lists IsActive).
+        if (movie == null || !movie.IsActive)
         {
             throw new KeyNotFoundException($"Movie '{slug}' not found.");
         }

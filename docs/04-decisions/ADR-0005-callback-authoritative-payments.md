@@ -8,7 +8,7 @@
 - The customer's browser is redirected back from the gateway, but the browser is not trusted: a redirect URL can be forged or replayed.
 - `AGENTS.md` states the rule: VNPay (and other gateways) are callback-authoritative; only the signed IPN or webhook can mark an invoice Paid, never the browser redirect. The IPN response must be exactly `{"RspCode": "..", "Message": ".."}` or VNPay retries for 50 minutes.
 - In code: `VnPayGateway.VerifyPaymentAsync` always answers "not confirmed" (`cinemabe/Cinema/2-Business/Cinema.Business/Payments/VnPayGateway.cs:85-86`). `PaymentController.PaymentCallback` is `[AllowAnonymous]` and trusts only the HMAC-SHA512 signature, the order reference and the amount (`BookingManager.HandlePaymentCallbackAsync`, `business-rules.md` section 3).
-- The frontend return page polls `GetInvoice` (2 seconds, 15 attempts) and shows "payment pending" if the IPN has not arrived (`payment-return.component.ts:18-19`).
+- The frontend return page polls `GetInvoice` (2 seconds, 15 attempts) and shows "payment pending" if the IPN has not arrived (`POLL_INTERVAL_MS` and `MAX_ATTEMPTS` in `payment-return.component.ts`).
 - Before `2df415b` the IPN returned a generic body, so VNPay never saw success and retried, and the amount was not compared with the invoice.
 
 ## Decision

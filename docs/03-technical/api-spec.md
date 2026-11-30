@@ -38,7 +38,7 @@ No class-level `[Authorize]`; actions default to anonymous unless tagged.
 | Action | Verb | Auth | Request | Response | Notes |
 |---|---|---|---|---|---|
 | `GetProfile` | GET | `[Authorize]` | — | `UserDTO` | any authenticated role |
-| `UpdateProfile` | PUT | `[Authorize]` | `UpdateProfileRequest` | 204 | |
+| `UpdateProfile` | PUT | `[Authorize]` | `UpdateProfileRequest` | 204 | 400 `"Phone already in use."` when another account owns the phone (keeping my own phone is fine); it used to surface as a 500 from the unique index |
 | `UpdateNotificationPreferences` | POST | `[Authorize]` | `UpdateNotificationPreferencesRequest` | 204 | per-channel opt in/out (distinct from admin `Template` CRUD) |
 | `ChangePassword` | POST | `[Authorize]` | `ChangePasswordRequest` | 204 | |
 | `SetTwoFactor` | POST | `[Authorize]` | `SetTwoFactorRequest{Enabled}` | 204 | disabling clears any outstanding code |
@@ -48,7 +48,7 @@ No class-level `[Authorize]`; actions default to anonymous unless tagged.
 | Action | Verb | Auth | Request | Response |
 |---|---|---|---|---|
 | `GetUsers` | POST | Admin | `PagingSearchDTO` | `DefaultSearchResults<UserDTO>` — `UserDTO.TheaterName` is batch-resolved from `TheaterId` (null if unset or stale); `Filters["theaterId"]` scopes results to one theater (e.g. a cinema's Staff tab) |
-| `CreateUser` | POST | Admin | `CreateUserRequest` | `UserDTO` — theater-scoped roles require valid `TheaterId` (400 otherwise) |
+| `CreateUser` | POST | Admin | `CreateUserRequest` | `UserDTO` — theater-scoped roles require valid `TheaterId` (400 otherwise); the account is created e-mail-confirmed, so it can sign in at once |
 | `UpdateUser` | POST | Admin | `UpdateUserRequest` | `UserDTO` |
 | `DeleteUser` | POST | Admin | `[FromQuery] Guid id` | 204 |
 
@@ -65,6 +65,7 @@ Class-level `[Authorize]` — every action requires a JWT unless marked `[AllowA
 | `GetSeats` | POST | `[AllowAnonymous]` | `PagingSearchDTO` (filters: showTimeId, roomId) | `DefaultSearchResults<SeatDTO>` — `Status` Available/Reserved/Occupied | |
 | `GetShowTimePrices` | POST | `[AllowAnonymous]` | `showTimeId`, `roomId` (query) | per-PatronCategory resolved price list | |
 | `CreateBooking` | POST | `[Authorize]` (owner = caller) | `CreateBookingRequest{ShowTimeId, RoomId, Seats[], ConnectionId?, DiscountCode?, PointsToRedeem?, Foods[], AgeConfirmed, PaymentMethod?}` | invoice/pricing result | 400 with strings that include (not exhaustive; also `"ShowTime/Room combination not found."`, `"This room is not open for booking."`, `"Seat {row}{col} does not belong to this room."`, `"Seat {row}{col} is blocked and cannot be booked."`, `"Seat {row}{col} is an aisle and cannot be booked."`, `"Selected patron category is invalid or unavailable."`, `"Not enough loyalty points."`, food errors such as `"'{name}' is out of stock or has insufficient quantity."`, and `KeyNotFoundException` for `"Seat {id} not found."` / `"Food item {id} not found."`): `"Seat {id} is already booked."`, `"Seat {id} is being held by another user."` (checked unconditionally; without a `ConnectionId` any live lock blocks the booking), `"A double seat must be booked together with its partner."`, `"A patron category is required for every seat."` / `"Seat {id} is not available for the selected patron category."`, `"This showtime is not open for sale."` (inactive showtime/movie/theater, or now >= start + `Booking:OnlineSalesCloseMinutesAfterStart`), `"You can book at most {n} seats per order at this theater."` (`Theater.MaxSeatsPerBooking`, checked on the requested seat count before dedupe), `"Please confirm that every viewer meets this film's age rating ({n}+) before booking."` (film MinAge >= 13, `AgeConfirmed=false`), `"The '{category}' ticket requires an ID check and can only be bought at the counter."`, `"Discount code is invalid or no longer available."`; a DB unique-index race surfaces as `"One or more selected seats were just booked by someone else."` |
+| `QuoteBooking` | POST | `[Authorize]` | `CreateBookingRequest` (same as `CreateBooking`; `ageConfirmed` is not required) | `BookingQuoteDTO{TotalAmount, DiscountAmount (promotion or code, without points), PointsValue, PointsRedeemed, FinalAmount, AppliedPromotionTitle?}` | The price `CreateBooking` would commit, from the same `ComposeInvoiceAsync` in dry-run mode: every check and price (seat free, age, auto-apply program or code, points) but **no** invoice, stock, promotion use or points are written. Same errors as `CreateBooking` (e.g. a seat taken). The checkout screen shows this number so it equals the VNPay `vnp_Amount` |
 | `ConfirmPayment` | POST | `[Authorize]` (owner) | `ConfirmPaymentRequest{InvoiceId, PaymentReference}` | 200 `{message:"Payment confirmed."}` or 400 `{error:"Failed to confirm payment."}` | only succeeds for Sandbox gateway — VNPay always returns false (callback-authoritative) |
 | `InitiatePayment` | POST | `[Authorize]` (owner) | `InitiatePaymentRequest{InvoiceId, Provider?, ReturnUrl?}` | `PaymentInitiationDTO{Provider, PaymentReference, RedirectUrl?}` | `FinalAmount<=0` (reachable with a 100% promotion or when points cover the whole remainder) finalizes immediately, no gateway call, `Provider="None"`, `PaymentReference="ZERO-AMOUNT"`, `AlreadyPaid=true`; a missing/unowned/non-Pending invoice returns 400 `{error:"Cannot start payment for this invoice."}` |
 | `PaymentCallback` | GET/POST | `[AllowAnonymous]` | `provider` query + gateway-specific query/form/raw-body fields | VNPay: `{"RspCode","Message"}`; others: generic `{message:"Payment processed."}` on Confirmed/AlreadyConfirmed or `{error}` | signature-verified per gateway; idempotent; amount cross-checked; `[AllowAnonymous]` by design (called by the gateway's servers); a rejected non-VNPay callback returns 400 `{error:"Callback rejected."}`; a VNPay exception still returns HTTP 200 with an error `RspCode` body (so VNPay does not retry) |
@@ -75,7 +76,7 @@ Class-level `[Authorize]` — every action requires a JWT unless marked `[AllowA
 
 | Action | Verb | Auth | Request | Response |
 |---|---|---|---|---|
-| `GetMyInvoices` | POST | `[Authorize]` (self) | `PagingSearchDTO` | `DefaultSearchResults<InvoiceDTO>` scoped to caller |
+| `GetMyInvoices` | POST | `[Authorize]` (self) | `PagingSearchDTO` | `DefaultSearchResults<InvoiceDTO>` scoped to caller; every ticket carries movie, theater, room, show time, seat and QR token (the same as `GetInvoice`) |
 | `GetInvoice` | GET | `[Authorize]` (self) | `[FromQuery] Guid id` | `InvoiceDTO` |
 | `GetInvoices` | POST | Admin | `PagingSearchDTO` | `DefaultSearchResults<InvoiceAdminDTO>` — admin-wide list (separate from `CinemaController`'s `Invoice (admin)` region, which also exposes status update/delete) |
 | `GetRevenue` | GET | Admin | `from`, `to` (query) | revenue summary |
@@ -91,7 +92,7 @@ Overlap: `PaymentController`'s `GetRevenue*`/`GetInvoices` family overlaps in pu
 
 ~2370 lines (as of 2026-11-29), organized by `#region`. Reads are public unless noted; writes are `[Authorize(Roles="Admin")]` (local `_adminRole` const) unless a `RoleNames.*` composite is shown.
 
-### Movies / Theaters / ShowTimes (no `#region`, top of file)
+### Movies / Theaters / ShowTimes (top of file; comments are in `#region Reviews`, `SearchShowTimes`/`GetMovieLanguages` in `#region Search`)
 
 | Action | Verb | Auth | Request | Response | Notes |
 |---|---|---|---|---|---|
@@ -101,7 +102,7 @@ Overlap: `PaymentController`'s `GetRevenue*`/`GetInvoices` family overlaps in pu
 | `GetNowShowingMovies` | POST | anonymous | `PagingSearchDTO` | same — `IsNowShowing` filter | |
 | `GetComingSoonMovies` | POST | anonymous | `PagingSearchDTO` | same — `IsComingSoon` filter | |
 | `GetMovie` | GET | anonymous | `id` query | `MovieDetailDTO` (personalized `CanReview` if signed in) | |
-| `GetMovieBySlug` | GET | anonymous | `slug` query | `MovieDetailDTO` | |
+| `GetMovieBySlug` | GET | anonymous | `slug` query | `MovieDetailDTO` | 404 for an unknown slug **and for a deactivated (deleted) movie**, matching the listing, which only shows active movies |
 | `SearchImdbMatches` | POST | Admin | `PagingSearchDTO` (filters `title` required, `year` optional) | `DefaultSearchResults<ImdbMatchDTO>` — up to 10 OMDb title matches (`imdbId`, `title`, `year`, `posterUrl`); empty when OMDb key is blank/unreachable | Powers the movie dialog's "Find IMDb ID" button |
 | `CreateMovie` | POST | Admin | `CreateMovieRequest` | `MovieDetailDTO` | |
 | `UpdateMovie` | PUT | Admin | `UpdateMovieRequest` | `MovieDetailDTO` (slug never regenerated) | |
@@ -138,12 +139,12 @@ Overlap: `PaymentController`'s `GetRevenue*`/`GetInvoices` family overlaps in pu
 | `PatronCategory` | anonymous (+`GetPatronCategoriesByTheater`) | Admin | |
 | `TimeSlot` | anonymous | Admin | |
 | `TicketPrice` | anonymous | Admin | + `UpsertTicketPrices` (batch, one multiplier across several days) |
-| `UserType` | **Admin-only even to list/get** | Admin | |
+| `UserType` | `GetUserTypes` / `GetUserType` are **anonymous** (no `[Authorize]`, both on the `AnonymousAllowList` of `ControllerAuthorizationCoverageTests`); `Create`/`Update`/`Delete` are Admin | Admin (writes) | The read endpoints expose the three role names; confirm that is intended. Found by the e2e `api-roles-matrix` spec, 2026-11-29 |
 | `MemberShip` | anonymous | Admin | |
 | `Holiday` | anonymous | Admin | + `GetHolidayTimeSlotPrices` (`[HttpPost]` `PagingSearchDTO`, filters `holidayId` / `theaterId`) and `UpsertHolidayTimeSlotPrices` (batch for one holiday + theater; an item with a `null` `priceMultiplier` removes that slot's override). **Both Admin-only**, including the read. Rejects non-positive factors, duplicate slots in one request, and slots of another theater |
 | `News` | anonymous (`GetNewsList`, `GetNews`) — **published articles only**: a caller who is not an Admin never receives drafts, whatever `isPublished` filter they send (`GetNews` of a draft is 404); an Admin sees drafts too | Admin | |
 | `Person` | **Admin-only** for CRUD; `GetPeopleByNames` is `[AllowAnonymous]` | Admin | |
-| `PromotionCampaign` | `GetPromotionCampaigns` / `GetPromotionCampaign` (list is `[HttpPost]`) | Admin (`Create`/`Update`/`Delete`) | Campaign grouping for promotions (`#region PromotionCampaign`); standard CRUD, no extra actions |
+| `PromotionCampaign` | `GetPromotionCampaigns` / `GetPromotionCampaign` (list is `[HttpPost]`) | Admin (`Create`/`Update`/`Delete`) | Campaign grouping for promotions; the list filters by name text via `filters.name` (the admin screen's key) or the older `filters.keyword` (`#region PromotionCampaign`); standard CRUD, no extra actions |
 | `PromotionProgram` | `GetPublishedPromotionPrograms` `[AllowAnonymous]`; `GetPromotionPrograms`/`GetPromotionProgram` Admin | Admin | Single promotion/pricing entity; triggered by `Code` xor `AutoApply` |
 | `SplashBanner` | `GetActiveSplashBanner` `[AllowAnonymous]` (returns `List<SplashBannerDTO>`, 0 or 1 items); rest Admin | Admin | |
 | `FoodAndDrink` | anonymous | Admin | |
