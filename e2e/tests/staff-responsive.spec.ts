@@ -133,11 +133,19 @@ test.describe('CinemaStaff: list pages swap table and cards, touch targets', () 
   test('the sidebar becomes an off-canvas menu on phones: the toggle is shown and opens the navigation', async ({ page }) => {
     await prepare(page, 360);
     await page.goto('/home');
+    // Let the shell finish starting (session, theater picker, first requests): on a slow runner the shell re-rendered after the menu had
+    // been opened and closed it again, so the link was gone by the time the test clicked it (seen on CI, never on a fast machine).
+    await page.waitForLoadState('networkidle');
     const toggle = page.locator('.menu-toggle');
+    const gate = page.locator('nav.nav a[href="/gate"]');
     await expect(toggle).toBeVisible();
-    await toggle.click();
-    await expect(page.locator('nav.nav a[href="/gate"]')).toBeVisible();
-    await page.locator('nav.nav a[href="/gate"]').click();
+    await expect(async () => {
+      if (!(await gate.isVisible())) {
+        await toggle.click();
+      }
+      await expect(gate).toBeVisible({ timeout: 2_000 });
+      await gate.click({ timeout: 2_000 });
+    }, 'the toggle opens the navigation and a link in it can be used').toPass({ timeout: 20_000 });
     await expect(page).toHaveURL(/\/gate$/);
   });
 

@@ -1,6 +1,7 @@
 import { expect } from './fixtures';
 import { SESSION, USER_URL, blockExternalMedia, dismissSplashBanner } from './helpers';
-import { cleanupAll, createShowTime, getSeats, pickSeats, seatLabel, type ShowTimeFixture } from './data';
+import { CUSTOMER } from './helpers';
+import { auth, buyTicketsViaApi, callOk, cleanupAll, createShowTime, getSeats, pickSeats, seatLabel, type ShowTimeFixture } from './data';
 import { apiTest as test, addTickets, atEachViewport, expectNoHorizontalScroll, openShowTimePanel, selectSeats } from './user-support';
 
 // CinemaUser checkout: the discount-code dialog and the loyalty-points redeem dialog and how they change the totals
@@ -11,7 +12,8 @@ import { apiTest as test, addTickets, atEachViewport, expectNoHorizontalScroll, 
 //   - points: max redeemable = min(balance, floor(remaining / point value)); the stepper cannot exceed it; the points
 //     discount is points x point value; the payable total never goes below 0
 // Nothing is booked: the spec stops at the checkout page, so no invoice and no points move. Data: one showtime
-// created through the admin API, removed in afterAll. khach01 has a few thousand points (seeded).
+// created through the admin API, removed in afterAll. A fresh database gives khach01 no points, so beforeAll earns some the real way
+// (a paid booking of two other seats of that showtime) when the balance is low; the booking is removed with the showtime.
 test.use({ baseURL: USER_URL, storageState: SESSION.user });
 
 let fx: ShowTimeFixture;
@@ -24,6 +26,10 @@ test.describe('CinemaUser: checkout discount code and points', () => {
 
   test.beforeAll(async ({ request }) => {
     fx = await createShowTime(request, { minSeats: 30 });
+    const profile = await callOk<{ points?: number }>(request, 'GET', '/api/Identity/GetProfile', { headers: await auth(request, CUSTOMER) });
+    if ((profile.points ?? 0) < 50) {
+      await buyTicketsViaApi(request, { showTimeId: fx.showTimeId, roomId: fx.roomId, seatCount: 2 });
+    }
     labels = pickSeats(await getSeats(request, fx.showTimeId, fx.roomId), 2).map(seatLabel);
   });
 
