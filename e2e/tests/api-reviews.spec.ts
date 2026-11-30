@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures';
 import { ADMIN, API_URL, CUSTOMER, uniqueName } from './helpers';
-import { auth, buyTicketsViaApi, call, callOk, cleanupAll, createShowTime, type ShowTimeFixture } from './data';
+import { auth, buyTicketsViaApi, call, callOk, cleanupAll, createShowTime, moveShowTimeIntoPast, type ShowTimeFixture } from './data';
 
 // API: ratings, private reviews and comments — the watch gate and the content rules.
 //
@@ -77,13 +77,8 @@ test.describe('API: ratings and comments', () => {
     expect((await call(request, 'POST', '/api/Cinema/AddComment', { params: { movieId }, data: { content: 'x' } })).status()).toBe(401);
 
     // Make the showtime "finished": edit it into the past (Update allows it; Create would not).
-    const startedAgo = new Date(Date.now() - 3 * 3_600_000);
-    const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 19);
-    const moved = await call(request, 'PUT', '/api/Cinema/UpdateShowTime', {
-      headers: admin,
-      data: { id: st.showTimeId, movieId, roomId: st.roomId, startTime: iso(startedAgo), endTime: iso(new Date(startedAgo.getTime() + 2 * 3_600_000)), projectionForm: 1, showTimeType: 0, isActive: true, basePrice: 0 },
-    });
-    expect(moved.status(), await moved.text()).toBe(200);
+    const moved = await moveShowTimeIntoPast(request, { showTimeId: st.showTimeId, movieId, roomId: st.roomId }, { endedByNow: true, minutesAgo: 5 });
+    expect(moved.response.status(), await moved.response.text()).toBe(200);
     expect((await detail(request, wHeaders)).canReview, 'now the watcher may review').toBe(true);
     expect((await detail(request, sHeaders)).canReview, 'the stranger still may not').toBe(false);
   });

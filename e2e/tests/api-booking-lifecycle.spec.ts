@@ -7,6 +7,7 @@ import {
   cleanupAll,
   createBooking,
   createShowTime,
+  moveShowTimeIntoPast,
   deleteShowTime,
   getPrices,
   getSeats,
@@ -352,41 +353,21 @@ test.describe('API: booking lifecycle', () => {
     const admin = await auth(request, ADMIN);
     const closed = await createShowTime(request, { needs: [] });
     const seats = pickSeats(await getSeats(request, closed.showTimeId, closed.roomId), 1);
-    const movie = await callOk<any>(request, 'GET', '/api/Cinema/GetMovie', { params: { id: closed.movieId } });
-
     // Why: booking is allowed only while now < StartTime (+ Booking:OnlineSalesCloseMinutesAfterStart, default 0).
     const open = await createBooking(request, { showTimeId: closed.showTimeId, roomId: closed.roomId, seats });
     expect(open.status(), 'control: the future showtime is open').toBe(200);
     await call(request, 'DELETE', '/api/Cinema/DeleteInvoice', { headers: admin, params: { id: (await open.json()).invoiceId } });
 
-    const started = new Date(Date.now() - 10 * 60_000);
-    const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 19);
-    const update = (extra: Record<string, unknown>) =>
-      call(request, 'PUT', '/api/Cinema/UpdateShowTime', {
-        headers: admin,
-        data: {
-          id: closed.showTimeId,
-          movieId: closed.movieId,
-          roomId: closed.roomId,
-          startTime: iso(started),
-          endTime: iso(new Date(started.getTime() + (movie.duration + 5) * 60_000)),
-          projectionForm: 1,
-          showTimeType: 0,
-          isActive: true,
-          basePrice: 0,
-          ...extra,
-        },
-      });
-
-    const moved = await update({});
-    expect(moved.status(), await body(moved)).toBe(200);
+    // Edit the showtime into the past at a time its room is free (a seeded database has five screenings a day in every room).
+    const moved = await moveShowTimeIntoPast(request, closed);
+    expect(moved.response.status(), await body(moved.response)).toBe(200);
     const late = await createBooking(request, { showTimeId: closed.showTimeId, roomId: closed.roomId, seats });
     expect(late.status()).toBe(400);
     expect(await body(late)).toContain('This showtime is not open for sale.');
 
     // Deactivated: also closed (a started showtime that is inactive stays closed either way).
-    const inactive = await update({ isActive: false });
-    expect(inactive.status(), await body(inactive)).toBe(200);
+    const inactive = await moveShowTimeIntoPast(request, closed, { extra: { isActive: false } });
+    expect(inactive.response.status(), await body(inactive.response)).toBe(200);
     const off = await createBooking(request, { showTimeId: closed.showTimeId, roomId: closed.roomId, seats });
     expect(off.status()).toBe(400);
     expect(await body(off)).toContain('This showtime is not open for sale.');

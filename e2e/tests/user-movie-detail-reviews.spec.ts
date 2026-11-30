@@ -1,6 +1,6 @@
 import { expect } from './fixtures';
 import { ANONYMOUS, CUSTOMER, SESSION, USER_URL, blockExternalMedia, dismissSplashBanner } from './helpers';
-import { auth, call, callOk } from './data';
+import { auth, buyTicketsViaApi, call, callOk, cleanupAll, createShowTime, moveShowTimeIntoPast } from './data';
 import { apiTest as test, atEachViewport, expectNoHorizontalScroll, postList } from './user-support';
 
 // CinemaUser movie detail: hero, synopsis, showtime strip, cast, similar movies and the review area (rating, private
@@ -9,8 +9,9 @@ import { apiTest as test, atEachViewport, expectNoHorizontalScroll, postList } f
 //     a read-only UI ("watch first") and the API answers 403
 //   - score 1-10 (400 outside), comment 1-2000 chars (400 otherwise), replies one level deep, own comment edit/delete,
 //     deleting a comment removes its replies
-// Data: khach01 (seeded) has Paid tickets for showtimes that already finished, so those movies are "watched"; a movie
-// khach01 never booked is the "not watched" case. Comments the spec posts are deleted through the UI/API. The 1-10
+// Data: a movie is "watched" when khach01 has a Paid ticket for a showtime that already finished. A fresh database has none, so the spec
+// buys one ticket for a showtime it creates and edits that showtime into the past (and removes both afterwards); a movie khach01 never
+// booked is the "not watched" case. Comments the spec posts are deleted through the UI/API. The 1-10
 // rating cannot be deleted: the spec restores the previous score, and when there was none it leaves ONE rating of 8
 // on one seeded movie (documented, minimal).
 test.use({ baseURL: USER_URL, storageState: SESSION.user });
@@ -45,7 +46,15 @@ test.describe('CinemaUser: movie detail and reviews', () => {
         break;
       }
     }
-    const w = movies.find((m) => watchedTitles.has(m.title));
+    let w = movies.find((m) => watchedTitles.has(m.title));
+    if (!w) {
+      const made = await createShowTime(request, { maxMinAge: 12 });
+      await buyTicketsViaApi(request, { showTimeId: made.showTimeId, roomId: made.roomId, seatCount: 1 });
+      const moved = await moveShowTimeIntoPast(request, made, { endedByNow: true, minutesAgo: 5 });
+      expect(moved.response.status(), await moved.response.text()).toBe(200);
+      watchedTitles.add(made.movieTitle);
+      w = movies.find((m) => m.id === made.movieId);
+    }
     const nw = movies.find((m) => !invoices.some((i) => i.tickets.some((t) => t.movieTitle === m.title)));
     if (!w || !nw) {
       test.info().annotations.push({ type: 'debug', description: JSON.stringify(invoices.slice(0, 2)) });
@@ -263,4 +272,9 @@ test.describe('CinemaUser: movie detail touch targets', () => {
     const save = await page.locator('.review-card .composer-btn').boundingBox();
     expect(save!.height).toBeGreaterThanOrEqual(43.5);
   });
+});
+
+// Last, after the touch-target describe too: that one still needs the watched ticket made in the first describe's beforeAll.
+test.afterAll(async ({ request }) => {
+  expect(await cleanupAll(request), 'cleanup of the showtime and invoice made for the watched movie').toEqual([]);
 });

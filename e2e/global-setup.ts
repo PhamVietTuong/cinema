@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, type FullConfig } from '@playwright/test';
 import { ADMIN, ADMIN_URL, API_URL, CUSTOMER, SESSION, STAFF_URL, USER_URL } from './tests/helpers';
+import { ensureStaffTheaterSession } from './tests/staff-helpers';
 
 function causeChainMessage(error: unknown): string {
   const parts: string[] = [];
@@ -87,4 +88,7 @@ export default async function globalSetup(_config: FullConfig): Promise<void> {
   await saveSession(USER_URL, CUSTOMER, SESSION.user);
   await saveSession(ADMIN_URL, ADMIN, SESSION.admin);
   await saveSession(STAFF_URL, ADMIN, SESSION.staff);
+  // The theater-staff specs read this file through `test.use({ storageState })`, which Playwright opens before any `beforeAll` runs (the
+  // `request` fixture is built from it too). On a clean checkout, such as CI, it must therefore exist before the first test starts.
+  await ensureStaffTheaterSession();
 }

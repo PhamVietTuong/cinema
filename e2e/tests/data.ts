@@ -214,6 +214,107 @@ export async function deleteShowTime(request: APIRequestContext, showTimeId: str
   created.showTimes.delete(showTimeId);
 }
 
+// ───────────────────────────── moving a showtime into the past ─────────────────────────────
+// The API refuses to CREATE a showtime in the past but allows editing one into it, which is how specs get a "started" or "finished"
+// showtime. A freshly seeded database (CI) has five showtimes a day in every room, and a room needs a turnover gap (10-25 minutes)
+// around each screening, so the edit only works at a time the room is actually free: look for one instead of assuming it.
+
+interface RoomSlot {
+  start: number;
+  end: number;
+}
+
+async function showTimesOfRoom(request: APIRequestContext, roomId: string, from: Date, to: Date, ignoreId?: string): Promise<RoomSlot[]> {
+  const admin = await auth(request, ADMIN);
+  const slots: RoomSlot[] = [];
+  for (let pageIndex = 1; pageIndex <= 10; pageIndex++) {
+    const res = await callOk<{ results: Array<{ id: string; startTime: string; endTime: string }> }>(request, 'POST', '/api/Cinema/GetShowTimeList', {
+      headers: admin,
+      data: { pageIndex, pageSize: 200, filters: { roomId, from: localIso(from), to: localIso(to) } },
+    });
+    for (const r of res.results) {
+      if (r.id !== ignoreId) {
+        slots.push({ start: new Date(r.startTime).getTime(), end: new Date(r.endTime).getTime() });
+      }
+    }
+    if (res.results.length < 200) {
+      break;
+    }
+  }
+  return slots;
+}
+
+export interface PastSlotOptions {
+  /** The showtime being moved (its own current slot does not count as busy). */
+  ignoreId?: string;
+  /** The slot starts (or, with `endedByNow`, ends) at least this long ago. Default 10. */
+  minutesAgo?: number;
+  /** The whole screening is over, not just started. */
+  endedByNow?: boolean;
+  /** How far back to look. Default 20 hours. */
+  lookbackHours?: number;
+  /** Free time wanted on each side of the screening (the largest room turnover is 25 minutes). Default 30. */
+  gapMinutes?: number;
+}
+
+/** Start times in the past, latest first on a 5-minute grid, at which a screening of `durationMinutes` fits in the room. */
+export async function freePastStarts(request: APIRequestContext, roomId: string, durationMinutes: number, o: PastSlotOptions = {}): Promise<Date[]> {
+  const minute = 60_000;
+  const now = Date.now();
+  const gap = (o.gapMinutes ?? 30) * minute;
+  const length = durationMinutes * minute;
+  const latest = now - (o.minutesAgo ?? 10) * minute - (o.endedByNow ? length : 0);
+  const earliest = now - (o.lookbackHours ?? 20) * 60 * minute;
+  const busy = await showTimesOfRoom(request, roomId, new Date(earliest - 24 * 60 * minute), new Date(now + 60 * minute), o.ignoreId);
+  const free: Date[] = [];
+  let start = Math.floor(latest / (5 * minute)) * 5 * minute;
+  while (start >= earliest && free.length < 12) {
+    const clash = busy.some((b) => start - gap < b.end && start + length + gap > b.start);
+    if (clash) {
+      start -= 5 * minute;
+    } else {
+      free.push(new Date(start));
+      start -= 30 * minute; // a spare candidate is only useful if it is a different slot
+    }
+  }
+  return free;
+}
+
+/**
+ * Edits a showtime into the past at a time its room is free (see above) and returns the answer of the edit that was accepted.
+ * `extra` overrides fields of the update (for example `{ isActive: false }`). Throws when the room has no free past slot at all.
+ */
+export async function moveShowTimeIntoPast(
+  request: APIRequestContext,
+  st: { showTimeId: string; movieId: string; roomId: string },
+  o: PastSlotOptions & { extra?: Record<string, unknown> } = {},
+): Promise<{ response: APIResponse; start: Date; end: Date }> {
+  const admin = await auth(request, ADMIN);
+  const movie = await callOk<{ duration: number }>(request, 'GET', '/api/Cinema/GetMovie', { params: { id: st.movieId } });
+  const length = (movie.duration + 5) * 60_000;
+  const starts = await freePastStarts(request, st.roomId, movie.duration + 5, { ...o, ignoreId: st.showTimeId });
+  if (starts.length === 0) {
+    throw new Error(`moveShowTimeIntoPast: room ${st.roomId} has no free ${movie.duration + 5}-minute slot in the last ${o.lookbackHours ?? 20} hours`);
+  }
+  let last: { response: APIResponse; start: Date; end: Date } | undefined;
+  for (const start of starts) {
+    const end = new Date(start.getTime() + length);
+    const response = await call(request, 'PUT', '/api/Cinema/UpdateShowTime', {
+      headers: admin,
+      data: {
+        id: st.showTimeId, movieId: st.movieId, roomId: st.roomId, startTime: localIso(start), endTime: localIso(end),
+        projectionForm: 1, showTimeType: 0, isActive: true, basePrice: 0, ...o.extra,
+      },
+    });
+    last = { response, start, end };
+    // 400 = a rule such as "the film is not released yet on that day": try the next, earlier or later, free slot.
+    if (response.status() !== 400) {
+      return last;
+    }
+  }
+  return last!;
+}
+
 /**
  * Deletes every invoice and showtime this worker created through the helpers (invoices first). Never throws: a
  * failure is returned so the spec can assert on it or just log it. Call it in `test.afterAll`.
@@ -376,17 +477,47 @@ export async function createShowTime(request: APIRequestContext, opts: CreateSho
   }
 
   let lastError = '';
-  for (let attempt = 0; attempt < 40; attempt++) {
+  // One attempt per room at least: a precheck is a single read, and on a seeded database most rooms are busy at any given time.
+  const attempts = Math.max(40, roomCandidates.length * 2);
+  for (let attempt = 0; attempt < attempts; attempt++) {
     const movie = movieCandidates[attempt % movieCandidates.length];
     const room = roomCandidates[attempt % roomCandidates.length];
-    let start: Date;
-    if (opts.startAt) {
-      const [h, m] = opts.startAt.split(':').map(Number);
-      start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
-    } else {
-      // Random 5-minute grid between 08:00 and 21:00 so parallel runs rarely collide.
-      const minutes = 8 * 60 + Math.floor(Math.random() * (13 * 12)) * 5;
-      start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(minutes / 60), minutes % 60);
+    // A seeded database (CI) has five screenings a day in every room, so a blind random time almost always hits one: read what the
+    // room has that day and pick a time with room to breathe on both sides (turnover is at most 25 minutes).
+    const length = (movie.duration + 5) * 60_000;
+    const gap = 25 * 60_000;
+    // The seeded grid covers about two weeks. A spec that does not care which day it is (no `dayOffset`) may fall back to a day after it
+    // when this room is full on the requested day; one that names its day (today, +3, ...) keeps it and tries another room.
+    const shifts = opts.dayOffset === undefined ? [0, 15, 16, 17] : [0];
+    let start: Date | undefined;
+    for (const shift of shifts) {
+      const attemptDay = new Date(day.getFullYear(), day.getMonth(), day.getDate() + shift);
+      const busy = await showTimesOfRoom(request, room.id, new Date(attemptDay.getFullYear(), attemptDay.getMonth(), attemptDay.getDate() - 1, 12), new Date(attemptDay.getFullYear(), attemptDay.getMonth(), attemptDay.getDate() + 1, 1));
+      const fits = (candidate: Date) => !busy.some((b) => candidate.getTime() - gap < b.end && candidate.getTime() + length + gap > b.start);
+      const at = (minutes: number) => new Date(attemptDay.getFullYear(), attemptDay.getMonth(), attemptDay.getDate(), Math.floor(minutes / 60), minutes % 60);
+      if (opts.startAt) {
+        const [h, m] = opts.startAt.split(':').map(Number);
+        if (fits(at(h * 60 + m))) {
+          start = at(h * 60 + m);
+          break;
+        }
+        continue;
+      }
+      // Every 5 minutes between 08:00 and 21:00 where the screening fits; random so parallel runs rarely collide.
+      const options: Date[] = [];
+      for (let minutes = 8 * 60; minutes <= 21 * 60; minutes += 5) {
+        if (fits(at(minutes))) {
+          options.push(at(minutes));
+        }
+      }
+      if (options.length > 0) {
+        start = options[Math.floor(Math.random() * options.length)];
+        break;
+      }
+    }
+    if (!start) {
+      lastError = `room ${room.name} has no free slot${opts.startAt ? ` at ${opts.startAt}` : ''} on ${dayIso}`;
+      continue;
     }
     const end = new Date(start.getTime() + (movie.duration + 5) * 60_000);
     const res = await call(request, 'POST', '/api/Cinema/CreateShowTime', {
@@ -441,7 +572,7 @@ export async function createShowTime(request: APIRequestContext, opts: CreateSho
       seatCount: room.seatCount,
     };
   }
-  throw new Error(`createShowTime: gave up after 40 attempts, last error: ${lastError}`);
+  throw new Error(`createShowTime: gave up after ${attempts} attempts, last error: ${lastError}`);
 }
 
 // ───────────────────────────── seats and prices ─────────────────────────────
