@@ -106,7 +106,8 @@ test.describe('CinemaUser: checkout discount code and points', () => {
   test('points: the stepper is capped at the redeemable maximum and the discount is points x value', { tag: ['@BR-POINTS-01'] }, async ({ page }) => {
     const before = await total(page);
     const pointsRow = discRows(page).nth(1);
-    test.skip(await pointsRow.isDisabled(), 'khach01 has no redeemable points');
+    // beforeAll made sure khach01 has points; the row stays disabled until the balance and the point value have loaded, so wait instead of skipping.
+    await expect(pointsRow, 'khach01 has redeemable points').toBeEnabled();
     await pointsRow.click();
     const dialog = page.locator('mat-dialog-container');
     await expect(dialog.locator('.big')).toHaveText('0');
@@ -139,7 +140,7 @@ test.describe('CinemaUser: checkout discount code and points', () => {
   test('points cancel leaves the total untouched', { tag: ['@BR-POINTS-01'] }, async ({ page }) => {
     const before = await total(page);
     const pointsRow = discRows(page).nth(1);
-    test.skip(await pointsRow.isDisabled(), 'khach01 has no redeemable points');
+    await expect(pointsRow, 'khach01 has redeemable points').toBeEnabled();
     await pointsRow.click();
     const dialog = page.locator('mat-dialog-container');
     await dialog.locator('.round').nth(1).click();
@@ -150,7 +151,7 @@ test.describe('CinemaUser: checkout discount code and points', () => {
   test('a code and points combine: the code applies first, points only cover what remains', { tag: ['@BR-PROMO-02'] }, async ({ page }) => {
     const before = await total(page);
     const pointsRow = discRows(page).nth(1);
-    test.skip(await pointsRow.isDisabled(), 'khach01 has no redeemable points');
+    await expect(pointsRow, 'khach01 has redeemable points').toBeEnabled();
     await page.route('**/api/Payment/ValidateDiscountCode', (route) => route.fulfill({ json: { valid: true, discountAmount: 10_000, message: 'ok' } }));
     // The code is a stand-in, so the quote is stubbed with the server's rule: the code applies first, points only cover what remains
     // (1 point = 10 VND here). What is proved is that the screen follows that quote; the arithmetic is unit-tested on the server.
