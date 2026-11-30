@@ -112,6 +112,7 @@ track every feature, business rule and user story by hand with a `Covered` / `Pa
 ## Notes
 
 - Serial (`workers: 1`): specs share one dev DB.
+- Clock: `playwright.config.ts` pins the test process and the browser to `Asia/Ho_Chi_Minh`, the zone the API uses for showtimes (`BusinessCalendar`). Without it, a UTC CI runner (or a laptop in another zone) builds "today 20:00" on a different clock than the API and showtime creation fails with "cannot be scheduled in the past" late in the Vietnamese evening. Build dates with `new Date()` local getters; do not hard-code the zone in a spec.
 - `/api/Identity/Login` allows 10 requests/min per IP unless `RateLimiting__AuthPermitLimit` is raised (above), so
   specs that only need "a signed-in user" reuse the sessions saved by `global-setup.ts` and `data.ts` caches API tokens.
 - Specs create their own data with an `e2e-` prefix and remove it. What the API cannot delete (invoices' audit rows,

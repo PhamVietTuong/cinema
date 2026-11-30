@@ -168,6 +168,7 @@ it again (`tests/data.ts`). The contract for writing a spec is `e2e/AUTHORING.md
 Traceability is kept by hand, one table per area (`e2e/coverage/{api,user,admin,staff}.md`: feature, business rule or user story ->
 spec -> `Covered` / `Partial` / `Gap` with the reason), and mechanically: `npm run coverage` lists the API actions and app routes that no
 run touched. `scripts/run-locked.mjs` takes a machine-wide lock so parallel authors never run the suite on the shared database at once.
+The e2e config pins the test process and the browser to `Asia/Ho_Chi_Minh`, the zone the API reads showtimes in, so a UTC CI runner and a developer laptop build the same "today at 20:00" (found when the first CI run failed with "A showtime cannot be scheduled in the past").
 
 Defects the suite found are fixed with a red/green pair (the failing test is shown first) and are listed in the commits of
 `fix/e2e-found-bugs`: admin-created users could not sign in, `GetMovieBySlug` served deactivated movies, `GetMyInvoices` tickets had no

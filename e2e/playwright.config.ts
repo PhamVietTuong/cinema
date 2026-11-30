@@ -1,5 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// The API reads every showtime date as theater time (BusinessCalendar: Asia/Ho_Chi_Minh), whatever zone the server is in. The specs build
+// "today at 20:00" with the JavaScript Date of the machine running them, so that machine must use the same clock: on a UTC CI runner a
+// slot meant as 20:00 was 03:00 the next day for the API ("A showtime cannot be scheduled in the past", and the board showing another day).
+// Set before any spec loads, in the main process and in every worker; the browser gets the same zone through `timezoneId` below.
+export const THEATER_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+process.env.TZ = THEATER_TIME_ZONE;
+
 // Real stack, no mocks. Prereqs (see e2e/README.md): SQL Server DB, cinema API on :5102,
 // CinemaUser :4202, CinemaAdmin :4201, CinemaStaff :4203, all on the same dev DB.
 //
@@ -35,6 +42,7 @@ export default defineConfig({
   globalSetup: require.resolve('./global-setup.ts'),
   use: {
     ignoreHTTPSErrors: true,
+    timezoneId: THEATER_TIME_ZONE,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
