@@ -29,6 +29,9 @@ public sealed class CinemaApiFactory : WebApplicationFactory<Program>
         InitialCatalog = _databaseName,
     }.ConnectionString;
 
+    /// <summary>Connection string of this factory's throw-away database, for tests that assert on the rows themselves.</summary>
+    public string ConnectionString => DatabaseConnection;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");

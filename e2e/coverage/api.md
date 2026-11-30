@@ -10,8 +10,8 @@ Rule ids (`BR-*`) are the tags used in `{ tag: ['@BR-...'] }`; `API-*` ids group
 |---|---|---|---|---|
 | BR-SEAT-01 | Advisory seat lock is process-local | br s1 | api-seat-hub | Partial (locks observed through GetSeats/booking; process-locality itself is architectural) |
 | BR-SEAT-02 | Lock duration 5 min, lazy expiry | br s1 | api-seat-hub | Partial (fresh lock live; the 5-min expiry is not waited for, unit tests cover it) |
-| BR-SEAT-03 | Pending-invoice hold 15 min (reaper) | br s1 | api-booking-lifecycle | Gap (15-min reaper is a timer with no endpoint; admin cancel proves the side effect) |
-| BR-SEAT-04 | DB unique index prevents double booking | br s1 | api-booking-lifecycle | Covered |
+| BR-SEAT-03 | Pending-invoice hold 15 min (reaper) | br s1 | api-booking-lifecycle; `BookingIntegrityIntegrationTests` (real SQL Server) | Covered (the reaper is a timer with no endpoint, so the integration test ages the invoice in the DB and calls `ExpireStalePendingBookingsAsync`: held at 14 min, released at 16, extra 15 min once payment started; e2e proves the admin-cancel side effect) |
+| BR-SEAT-04 | DB unique index prevents double booking | br s1 | api-booking-lifecycle; `BookingIntegrityIntegrationTests` | Covered (the index itself is exercised by writing a second active ticket straight into the table) |
 | BR-SEAT-05 | In-process booking gate, all-or-nothing seat sets | br s1 | api-booking-lifecycle | Covered |
 | BR-SEAT-06 | Double (paired) seats booked together | br s1 | api-booking-lifecycle | Covered |
 | BR-SEAT-07 | Aisle cells are not bookable | br s1 | api-booking-lifecycle, api-operations | Partial (booking an aisle needs a room with aisles: skipped with a reason when none exists; BlockSeat on an aisle not driven) |
@@ -22,7 +22,7 @@ Rule ids (`BR-*`) are the tags used in `{ tag: ['@BR-...'] }`; `API-*` ids group
 | BR-BOOK-03 | Online checks: sale window, max seats, age gate, ID-check category | br s2 | api-booking-lifecycle, api-operations | Partial (OnlineSalesCloseMinutesAfterStart config not changeable at runtime) |
 | BR-BOOK-04 | Counter sale is Paid at creation | br s2 | api-operations | Covered |
 | BR-BOOK-05 | Only Pending can be paid; customers cannot cancel | br s2 | api-payment-flow | Covered |
-| BR-BOOK-06 | Stale-Pending auto-expiry (reaper) | br s2 | api-payment-flow | Gap (reaper timer, same as BR-SEAT-03) |
+| BR-BOOK-06 | Stale-Pending auto-expiry (reaper) | br s2 | api-payment-flow; `BookingIntegrityIntegrationTests` | Covered (same as BR-SEAT-03) |
 | BR-BOOK-07 | Expiry side effects (seats, points, promo use, stock) | br s2 | api-booking-lifecycle, api-promotions, api-loyalty-points | Partial (side effects proven via admin cancel; food stock restore not driven) |
 | BR-BOOK-08 | Paid side effects (payment row, loyalty, e-ticket) | br s2 | api-payment-flow, api-loyalty-points | Partial (payment row and e-ticket mail are not observable through the API) |
 | BR-BOOK-09 | Gate age check, guardian and ID-check flags | br s2 | api-gate | Partial (K guardian flag and ID-check flag on scan not driven) |
@@ -31,7 +31,7 @@ Rule ids (`BR-*`) are the tags used in `{ tag: ['@BR-...'] }`; `API-*` ids group
 | BR-BOOK-12 | InvoiceStatus.Failed is never set by flows | br s2 | api-payment-flow | Covered |
 | BR-BOOK-13 | Admin status override is constrained | br s2 | api-payment-flow | Covered |
 | BR-PAY-01 | Callback-authoritative, not redirect-authoritative (Sandbox vs VNPay) | br s3 | api-payment-flow | Covered |
-| BR-PAY-02 | VNPay IPN response contract (RspCode mapping) | br s3 | api-payment-flow, api-payment-callback | Covered |
+| BR-PAY-02 | VNPay IPN response contract (RspCode mapping) | br s3 | api-payment-flow, api-payment-callback | Covered (including a failure IPN that arrives after the success: answered 02, invoice stays Paid) |
 | BR-PAY-03 | VNPay amount is x100, HMAC-SHA512 signing | br s3 | api-payment-flow | Covered |
 | BR-PAY-04 | Callback idempotency (replay, concurrent deliveries) | br s3 | api-payment-flow | Covered |
 | BR-PAY-05 | Amount cross-check before status checks | br s3 | api-payment-flow | Covered |

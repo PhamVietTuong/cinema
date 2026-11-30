@@ -221,6 +221,34 @@ test.describe('API: payment flow', () => {
     expect((await invoiceOf(request, booking.invoiceId)).status).toBe(1);
   });
 
+  test('a failure that arrives after the payment succeeded never downgrades the invoice (out-of-order IPNs)', { tag: ['@BR-PAY-02', '@BR-PAY-04', '@BR-BOOK-12'] }, async ({ request }) => {
+    // Why: the gateway delivers per attempt and not in order. The customer abandons attempt 1 (its failure IPN is delayed), pays on
+    // attempt 2, and attempt 1's failure then lands on an invoice that is already Paid. It must not cancel, fail or re-open anything.
+    const { booking } = await pending(request);
+    const first = await startVnPay(request, booking.invoiceId);
+    const second = await startVnPay(request, booking.invoiceId);
+    expect(second.txnRef, 'each attempt has its own reference').not.toBe(first.txnRef);
+
+    expect(await ipnCode(await deliverIpn(request, { txnRef: second.txnRef, amount: second.amount }))).toBe('00');
+    const paid = await invoiceOf(request, booking.invoiceId);
+    expect(paid.status).toBe(1);
+    const pointsAfterPaid = await pointsOf(request);
+
+    // The late failure of attempt 1 (24 = cancelled by the customer) and a "00 with a failed transaction status": both are answered
+    // 02 ("already confirmed", so the gateway stops retrying) and change nothing.
+    const lateCancel = await deliverIpn(request, { txnRef: first.txnRef, amount: first.amount, responseCode: '24' });
+    expect(await ipnCode(lateCancel)).toBe('02');
+    const lateStatus = await deliverIpn(request, { txnRef: first.txnRef, amount: first.amount, responseCode: '00', transactionStatus: '02' });
+    expect(await ipnCode(lateStatus)).toBe('02');
+
+    const after = await invoiceOf(request, booking.invoiceId);
+    expect(after.status, 'still Paid').toBe(1);
+    expect(after.paidAt, 'the payment time is untouched').toBe(paid.paidAt);
+    expect(after.tickets, 'the tickets stay and stay valid').toHaveLength(paid.tickets.length);
+    expect(after.tickets[0].qrCode).toBe(paid.tickets[0].qrCode);
+    expect(await pointsOf(request), 'nothing is accrued or taken back').toBe(pointsAfterPaid);
+  });
+
   test('unknown order is 01; malformed reference is not a server error', { tag: ['@BR-PAY-02', '@BR-PAY-06'] }, async ({ request }) => {
     const unknown = await deliverIpn(request, { txnRef: '0'.repeat(32) + '120000000', amount: 100000 });
     expect(await ipnCode(unknown)).toBe('01');

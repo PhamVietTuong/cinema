@@ -23,7 +23,7 @@ dotnet test Cinema/2-Business/Cinema.Business.Tests --filter "FullyQualifiedName
 
 ### Test files present (as of this review)
 
-As of 2026-11-14 the business suite had 660 passing tests and the WebApiHost suite 46 (a static count on 2026-11-29 found 652 `[Fact]`/`[Theory]` methods in Business.Tests and 55 in WebApiHost.Tests before theory-row expansion, so re-run `dotnet test` for current numbers). The integration project adds 13 `RequiresSqlServerFact` tests.
+As of 2026-11-14 the business suite had 660 passing tests and the WebApiHost suite 46 (a static count on 2026-11-29 found 652 `[Fact]`/`[Theory]` methods in Business.Tests and 55 in WebApiHost.Tests before theory-row expansion, so re-run `dotnet test` for current numbers). The integration project adds 18 `RequiresSqlServerFact` tests.
 
 Listed from `cinemabe/Cinema/2-Business/Cinema.Business.Tests/*.cs` (re-list when adding a file; `Program.cs` there is the account seeder, see above):
 
@@ -103,7 +103,7 @@ tests that prove that rule. Filter by rule: `dotnet test --filter "Req=BR-PAY-03
 | `BR-PAY-04` | Amount cross-check (VNPay amount x100) | s3 | `VnPayGatewayTests` |
 | `BR-PAY-05` | Only a Pending invoice can be paid; expiry gives back points, seats | s2 | `PaymentCallbackTests`, `BookingServiceTests` |
 | `BR-SEAT-01` | Advisory seat lock: refused while held, only the owner unlocks, disconnect releases | s1 | `BookingHubTests`, `BookingServiceTests`, e2e `user-profile-booking.spec.ts` (seat map opens only) |
-| `BR-SEAT-02` | DB anti-double-booking: a lost insert race rolls back as "just booked"; spent points roll back. Two parallel bookings of one seat, or of overlapping seat sets, leave exactly one winner and no partial booking (in-process gate only, mocked store; the DB unique index has no integration test yet) | s1, s5 | `BookingServiceTests` (`..._TwoConcurrentBookingsForSameSeat_OnlyOneSucceeds`, `..._ConcurrentBookingsWithOverlappingSeatSets_AreAllOrNothing`) |
+| `BR-SEAT-02` | DB anti-double-booking: a lost insert race rolls back as "just booked"; spent points roll back. Two parallel bookings of one seat, or of overlapping seat sets, leave exactly one winner and no partial booking (in-process gate with a mocked store, and against a real SQL Server: the unique filtered index, 20 concurrent bookings of one seat, overlapping seat sets, the hold expiry, one confirmation of concurrent payments) | s1, s5 | `BookingServiceTests` (`..._TwoConcurrentBookingsForSameSeat_OnlyOneSucceeds`, `..._ConcurrentBookingsWithOverlappingSeatSets_AreAllOrNothing`); `BookingIntegrityIntegrationTests` (real DB) |
 | `BR-AUTH-01` | Every endpoint is guarded or deliberately anonymous; role mismatch is 403 | s6 | `ControllerAuthorizationCoverageTests`, `StaffToolsetAuthorizationTests` |
 | `BR-AUTH-02` | Login lockout, account status, 2FA | s6 | `AuthServiceTests` |
 
@@ -192,7 +192,7 @@ Two specs cannot pass by skipping:
 
 - No architecture test checks the direction of backend project references (`1-Service` to `2-Business` to `3-Data` to `4-Foundation`, `AGENTS.md`), unlike the controller count (`ControllerArchitectureTests`). The only upward reference is `Cinema.Data` to `Cinema.Business.Contracts` (ADR-0001). Also tracked in `_bmad-output/implementation-artifacts/deferred-work.md`.
 - The CI `db-upgrade` job (`cinemabe/sql/tests/`: `run-upgrade-harness.sh`, `seed-old-schema.sql`, `assert-after-upgrade.sql`) upgrades a database built from the old `create_db.sql` (commit `3656d73`) with the current `upgrade_db.sql`, twice, and asserts the purges, drops and defaults. Run it locally with `SQL_PASSWORD` (and `SQL_SERVER`, `SQL_USER`) set; it uses the scratch database `CinemaUpgradeHarness`.
-- Business and WebApiHost unit tests use Moq and need no database; database-dependent behavior is covered by `Cinema.Service.WebApiHost.IntegrationTests` (13 `RequiresSqlServerFact` tests, run in CI) and the CI `e2e` job's Playwright run (`e2e/`). Not every table or flow has an integration test.
+- Business and WebApiHost unit tests use Moq and need no database; database-dependent behavior is covered by `Cinema.Service.WebApiHost.IntegrationTests` (18 `RequiresSqlServerFact` tests, run in CI, including the double-sale, hold-expiry and payment-consistency checks of `BookingIntegrityIntegrationTests`) and the CI `e2e` job's Playwright run (`e2e/`). Not every table or flow has an integration test.
 
 ## Integration tests against a real SQL Server
 
