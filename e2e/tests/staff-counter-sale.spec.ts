@@ -369,13 +369,15 @@ test.describe('CinemaStaff: counter sale API rules (Quote / Sell)', () => {
 
   test('a price override is Approvers only: theater staff get 403 and nothing is saved; an Admin may only LOWER the price', { tag: ['@BR-STAFF-07'] }, async ({ request }) => {
     const seats = freshSeats(2);
-    const quote = await post<{ finalAmount: number }>(request, staffAuth(), 'Quote', saleBody([seats[0]]));
+    // The list price is the total BEFORE any promotion: an automatic program (late evening, for one) can lower finalAmount by more than the
+    // 50,000 added below, and an override up to the list price is allowed.
+    const quote = await post<{ totalAmount: number; finalAmount: number }>(request, staffAuth(), 'Quote', saleBody([seats[0]]));
     const cheaper = { ...item(seats[0]), overrideUnitPrice: 1000 };
     const staffTry = await post(request, staffAuth(), 'Sell', saleBody([seats[0]], { seats: [cheaper], tenders: [{ method: 0, amount: 500000 }] }));
     expect(staffTry.status).toBe(403);
     expect((await getSeats(request, show.showTimeId, show.roomId)).find((s) => s.id === seats[0].id)?.status).toBe(0);
 
-    const higher = await post(request, adminAuth(), 'Sell', saleBody([seats[0]], { seats: [{ ...item(seats[0]), overrideUnitPrice: quote.body.finalAmount + 50000 }], tenders: [{ method: 0, amount: 900000 }] }));
+    const higher = await post(request, adminAuth(), 'Sell', saleBody([seats[0]], { seats: [{ ...item(seats[0]), overrideUnitPrice: quote.body.totalAmount + 50000 }], tenders: [{ method: 0, amount: 900000 }] }));
     expect(higher.status, 'raising the price above the list is rejected').toBe(400);
 
     const adminSale = await post<{ invoiceId: string; finalAmount: number }>(request, adminAuth(), 'Sell', saleBody([seats[0]], { seats: [cheaper], tenders: [{ method: 0, amount: 1000 }] }));

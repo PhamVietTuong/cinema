@@ -94,7 +94,11 @@ test.describe('CinemaUser: checkout discount code and points', () => {
 
     // reopen and remove
     await discRows(page).first().click();
-    await page.locator('mat-dialog-container .tk-btn.text').first().click();
+    // With a code applied the dialog offers Remove first and Cancel second; wait for both, or the first match is Cancel while the
+    // dialog is still opening (seen on a slow CI runner: the pill stayed).
+    const dialogButtons = page.locator('mat-dialog-container .tk-btn.text');
+    await expect(dialogButtons).toHaveCount(2);
+    await dialogButtons.first().click();
     await expect(page.locator('.disc-pill')).toHaveCount(0);
     await expect.poll(() => total(page), { message: 'removed: back to the price before the code' }).toBe(before);
   });
