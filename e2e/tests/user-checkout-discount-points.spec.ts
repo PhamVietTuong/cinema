@@ -114,6 +114,8 @@ test.describe('CinemaUser: checkout discount code and points', () => {
 
     // "use max" jumps to min(balance, floor(total / point value))
     await dialog.locator('.tk-btn.ghost').click();
+    // The app is zoneless: the number changes a moment after the click, so wait for it instead of reading the 0 that is still on screen.
+    await expect(dialog.locator('.big')).not.toHaveText('0');
     const max = Number(await dialog.locator('.big').innerText());
     expect(max).toBeGreaterThan(0);
     await expect(dialog.locator('.round').nth(1), 'cannot exceed the maximum').toBeDisabled();
