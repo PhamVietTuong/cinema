@@ -1,11 +1,12 @@
 import { test, expect } from './fixtures';
 import { ANONYMOUS, USER_URL, blockExternalMedia, dismissSplashBanner } from './helpers';
+import { callOk, cleanupAll, createShowTime } from './data';
 import { atEachViewport, expectNoHorizontalScroll, postList } from './user-support';
 
 // CinemaUser home (`/`): hero, quick-booking bar, now-showing / coming-soon rows, promotions, theaters grid and the
 // topbar search box. Rules proved: rows never render more than 12 cards (perf commit db55f4d6), search needs >= 2
 // characters, the quick-booking submit stays disabled until a showtime is chosen, an unknown URL falls back to home.
-// Data: read-only, uses the seeded catalog. Leaves nothing behind.
+// Data: reads the seeded catalog; the quick-booking test creates its own showtime and removes it. Leaves nothing behind.
 test.use({ baseURL: USER_URL, storageState: ANONYMOUS });
 
 test.beforeEach(async ({ page }) => {
@@ -61,18 +62,27 @@ test.describe('CinemaUser: home discover', () => {
   });
 
   test('quick-booking walks movie, theater, date, time and enables the submit', async ({ page, request }) => {
-    const showtimes = await postList<{ movieSlug: string }>(request, 'SearchShowTimes', { pageIndex: 1, pageSize: 1 });
-    test.skip(showtimes.length === 0, 'No upcoming showtime in the dev DB (user-booking-checkout creates its own showtime and covers the bar end to end).');
+    // The bar lists the movies of the home page and, per movie, its upcoming showtimes; a database may have none (CI clears the seeded
+    // grid). So: take a movie the bar offers, give it a showtime of its own, and remove that afterwards.
+    test.setTimeout(90_000);
     await page.goto('/');
     await dismissSplashBanner(page);
     const selects = page.locator('app-quick-booking select');
-    await selects.nth(0).selectOption(showtimes[0].movieSlug);
-    await expect(selects.nth(1)).toBeEnabled({ timeout: 10_000 });
-    await selects.nth(1).selectOption({ index: 1 });
-    await expect(selects.nth(2)).toBeEnabled();
-    await selects.nth(2).selectOption({ index: 1 });
-    await selects.nth(3).selectOption({ index: 1 });
-    await expect(page.locator('app-quick-booking .qb-submit')).toBeEnabled();
+    await expect(selects.nth(0).locator('option:not([value=""])').first()).toBeAttached({ timeout: 15_000 });
+    const slug = (await selects.nth(0).locator('option:not([value=""])').first().getAttribute('value')) as string;
+    const movie = await callOk<{ id: string }>(request, 'GET', '/api/Cinema/GetMovieBySlug', { params: { slug } });
+    await createShowTime(request, { movieId: movie.id, maxMinAge: 18 });
+    try {
+      await selects.nth(0).selectOption(slug);
+      await expect(selects.nth(1)).toBeEnabled({ timeout: 10_000 });
+      await selects.nth(1).selectOption({ index: 1 });
+      await expect(selects.nth(2)).toBeEnabled();
+      await selects.nth(2).selectOption({ index: 1 });
+      await selects.nth(3).selectOption({ index: 1 });
+      await expect(page.locator('app-quick-booking .qb-submit')).toBeEnabled();
+    } finally {
+      expect(await cleanupAll(request), 'cleanup of the showtime made for the bar').toEqual([]);
+    }
   });
 
   test('topbar search: 1 character searches nothing, 2+ show suggestions, Enter opens a result', async ({ page, request }) => {

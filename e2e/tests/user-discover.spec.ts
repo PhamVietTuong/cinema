@@ -30,7 +30,7 @@ test.describe('CinemaUser: movies browse and detail', () => {
   test('opening a movie navigates to its slug detail page', async ({ page }) => {
     await page.goto('/movies');
     const link = page.locator('a[href^="/movies/"]').first();
-    test.skip((await link.count()) === 0, 'No movies seeded');
+    await expect(link, 'the seeded movies are listed').toBeVisible();
     await link.click();
     await expect(page).toHaveURL(/\/movies\/[^/]+$/);
     await expect(page.locator('h1').first()).toBeVisible();

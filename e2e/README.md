@@ -124,8 +124,9 @@ track every feature, business rule and user story by hand with a `Covered` / `Pa
   specs that only need "a signed-in user" reuse the sessions saved by `global-setup.ts` and `data.ts` caches API tokens.
 - Specs create their own data with an `e2e-` prefix and remove it. What the API cannot delete (invoices' audit rows,
   incidents, theaters, movies, accounts) stays as inactive or resolved `e2e-*` rows; see each spec's header.
-- A few specs skip when the data they browse is not seeded (admin theater/movie detail, user movie detail, rooms with
-  no aisle or double seats). The booking and VNPay specs fail instead of skipping, so a broken flow is never hidden.
+- A few specs skip when the room they need does not exist in the database (rooms with no aisle or double seats, a category that can book every
+  seat kind) and the rate-limit specs skip when the limit is raised, as in CI. The seeded catalog (movies, theaters) is a precondition, not a skip: a
+  list that shows nothing fails. The booking and VNPay specs fail instead of skipping, so a broken flow is never hidden.
 - A spec asserts documented behaviour. A confirmed product bug is kept as `test.fixme` with the finding in a comment
   and in the area's `coverage/*.md`; it is un-fixme'd in the same change that fixes the product.
 - Out of scope: real payment-gateway round trips (VNPay needs a public callback URL); the browser is never driven

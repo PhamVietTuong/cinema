@@ -33,8 +33,9 @@ test.describe('CinemaAdmin: theater management', () => {
 
   test('theater list opens a detail page with tabs', async ({ page }) => {
     await page.goto('/theaters');
-    const link = page.locator('a[href^="/theaters/"]').first();
-    test.skip((await link.count()) === 0, 'No theater detail links (or none seeded)');
+    // The row's detail button (chevron), not a link: the list navigates in code.
+    const link = page.locator('button').filter({ has: page.locator('mat-icon:text-is("chevron_right")') }).first();
+    await expect(link, 'the seeded theaters are listed').toBeVisible();
     await link.click();
     await expect(page).toHaveURL(/\/theaters\/[^/]+/);
     await expect(page.locator('[role="tab"]').first()).toBeVisible();
@@ -43,8 +44,7 @@ test.describe('CinemaAdmin: theater management', () => {
   test('movie list opens the cast page with a save bar', async ({ page }) => {
     await page.goto('/movies');
     const link = page.locator('a[href^="/movies/"][href$="/cast"]').first();
-    await link.waitFor({ state: 'attached', timeout: 10000 }).catch(() => undefined);
-    test.skip((await link.count()) === 0, 'No movies seeded');
+    await expect(link, 'the seeded movies are listed').toBeAttached({ timeout: 10_000 });
     const href = await link.getAttribute('href');
     await link.click();
     await expect(page).toHaveURL(new RegExp(`${href}$`));
