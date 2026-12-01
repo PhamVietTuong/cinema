@@ -10,6 +10,12 @@
   background: var(--ml-paper);
   display: flex;
   align-items: center;
+  // Reserve the tallest slide so the default hero, the first slide and the 5 s rotation never move the page (CLS). Measured
+  // on the production build: slides reach 587px at desktop widths, 529px at <=1024, 540px at <=768 and 565px on phones.
+  min-height: 590px;
+  @include m.tablet { min-height: 535px; }
+  @include m.tablet-small { min-height: 540px; }
+  @include m.phone { min-height: 570px; }
 }
 
 .hero-inner {

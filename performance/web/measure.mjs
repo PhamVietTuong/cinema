@@ -4,6 +4,7 @@
 //   node performance/web/measure.mjs --admin-email admin@cinema.vn --admin-password '...'
 //     --apps user,admin,staff   which sites (default all)       --runs 3    cold loads per route, the MEDIAN is reported
 //     --profiles desktop,mobile (default both)                  --strict    exit 1 when any budget is exceeded
+//     --routes home,"seat map"  only pages with these names (see routesFor)
 //     --api http://localhost:5102   --dist cinemafe/dist        --out logs
 //
 // Why a production build behind serve-dist.mjs: `ng serve` is unminified and uncompressed, so its numbers say nothing about
@@ -33,6 +34,7 @@ const API = arg('api', 'http://localhost:5102');
 const APPS = arg('apps', 'user,admin,staff').split(',');
 const PROFILES = arg('profiles', 'desktop,mobile').split(',');
 const RUNS = Number(arg('runs', '3'));
+const ROUTE_FILTER = arg('routes', '') ? arg('routes', '').split(',') : null; // page names, e.g. --routes home,"seat map"
 const DIST = path.resolve(repo, arg('dist', 'cinemafe/dist'));
 const OUT = path.resolve(repo, arg('out', 'logs'));
 const ADMIN_EMAIL = arg('admin-email', process.env.ADMIN_EMAIL);
@@ -172,7 +174,8 @@ const median = (xs) => {
 };
 
 const OBSERVERS = () => {
-  window.__perf = { fcp: 0, lcp: 0, cls: 0, longtasks: [] };
+  window.__perf = { fcp: 0, lcp: 0, cls: 0, longtasks: [], shifts: [] };
+  const describe = (n) => (n && n.nodeType === 1 ? `${n.tagName.toLowerCase()}${n.id ? `#${n.id}` : ''}${typeof n.className === 'string' && n.className.trim() ? `.${n.className.trim().split(/\s+/).slice(0, 3).join('.')}` : ''}` : '(text)');
   const watch = (type, onEntry) => {
     try {
       new PerformanceObserver((list) => list.getEntries().forEach(onEntry)).observe({ type, buffered: true });
@@ -180,7 +183,16 @@ const OBSERVERS = () => {
   };
   watch('paint', (e) => { if (e.name === 'first-contentful-paint') { window.__perf.fcp = e.startTime; } });
   watch('largest-contentful-paint', (e) => { window.__perf.lcp = e.startTime; });
-  watch('layout-shift', (e) => { if (!e.hadRecentInput) { window.__perf.cls += e.value; } });
+  watch('layout-shift', (e) => {
+    if (!e.hadRecentInput) {
+      window.__perf.cls += e.value;
+      // Which elements moved, and by how much: this is what turns "CLS 0.24" into a fixable line of CSS.
+      window.__perf.shifts.push({
+        value: e.value, at: Math.round(e.startTime),
+        sources: (e.sources ?? []).slice(0, 3).map((s) => ({ node: describe(s.node), from: [Math.round(s.previousRect.y), Math.round(s.previousRect.height)], to: [Math.round(s.currentRect.y), Math.round(s.currentRect.height)] })),
+      });
+    }
+  });
   watch('longtask', (e) => window.__perf.longtasks.push({ start: e.startTime, duration: e.duration }));
 };
 
@@ -272,6 +284,7 @@ async function measureOnce(browser, profile, app, route, session) {
       totalKB: resources.total / 1024, jsKB: resources.js / 1024, cssKB: resources.css / 1024, imgKB: resources.img / 1024,
       apiKB: resources.api / 1024, requests: resources.count, heapMB: heap / 1048576, errors: consoleErrors.length, failedApi: failed.length,
       errorSample: [...consoleErrors, ...failed].slice(0, 3),
+      shifts: [...raw.perf.shifts].sort((a, b) => b.value - a.value).slice(0, 4),
     });
 
     if (route.seatMap) {
@@ -318,6 +331,7 @@ function summarize(samples) {
     totalKB: m('totalKB'), jsKB: m('jsKB'), cssKB: m('cssKB'), imgKB: m('imgKB'), apiKB: m('apiKB'), requests: m('requests'), heapMB: m('heapMB'),
     errors: Math.max(...ok.map((s) => s.errors)), failedApi: Math.max(...ok.map((s) => s.failedApi)),
     errorSample: ok.find((s) => s.errors || s.failedApi)?.errorSample ?? [],
+    shifts: ok.reduce((worst, s) => (s.cls > (worst?.cls ?? -1) ? s : worst), null)?.shifts ?? [],
     seatMapDrawnMs: m('seatMapDrawnMs'), seatSelectMs: m('seatSelectMs'), seatCount: m('seatCount'), seatMapError: ok.find((s) => s.seatMapError)?.seatMapError,
   };
 }
@@ -363,6 +377,9 @@ try {
     }
     for (const profile of PROFILES) {
       for (const route of routesFor(app, data)) {
+        if (ROUTE_FILTER && !ROUTE_FILTER.includes(route.name)) {
+          continue;
+        }
         const samples = [];
         for (let i = 0; i < RUNS; i++) {
           samples.push(await measureOnce(browser, profile, app, route, session));
@@ -371,6 +388,11 @@ try {
         const verdict = judge(profile, summary);
         rows.push({ app, route: route.name, path: route.path, profile, ...summary, ...verdict });
         console.log(`${verdict.verdict.padEnd(10)} ${app}/${route.name} [${profile}] ${summary.ok ? `LCP ${Math.round(summary.lcp)}ms FCP ${Math.round(summary.fcp)}ms TBT ${Math.round(summary.tbt)}ms CLS ${summary.cls.toFixed(3)} JS ${Math.round(summary.jsKB)}kB` : summary.error}${verdict.reasons.length ? `  <- ${verdict.reasons.join('; ')}` : ''}`);
+        if (summary.ok && summary.cls > BUDGET[profile].cls) {
+          for (const s of summary.shifts) {
+            console.log(`             shift ${s.value.toFixed(3)} at ${s.at}ms: ${s.sources.map((x) => `${x.node} y ${x.from[0]}->${x.to[0]}, h ${x.from[1]}->${x.to[1]}`).join(' | ')}`);
+          }
+        }
       }
     }
   }

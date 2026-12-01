@@ -11,7 +11,24 @@
   <div class="form-card">
     <h3 class="card-title"><i class="fas fa-ticket-alt"></i> {{ 'booking.tickets.title' | translate }}</h3>
     <p class="card-hint">{{ 'booking.tickets.hint' | translate }}</p>
-    <div class="option-grid ticket-grid">
+    <div class="option-grid ticket-grid" [attr.aria-busy]="!pricesLoaded">
+      <!-- Same markup (so the same height) as a real tile: reserves the row until the prices arrive. -->
+      <ng-container *ngIf="!pricesLoaded">
+        <div class="option-card mag-card option-card--placeholder" *ngFor="let s of priceSkeletons" aria-hidden="true">
+          <div class="mag-card-stripe"></div>
+          <div class="mag-card-chip"></div>
+          <div class="option-info">
+            <span class="option-name">&nbsp;</span>
+            <span class="option-kind-badge">&nbsp;</span>
+            <span class="option-price">&nbsp;</span>
+          </div>
+          <div class="option-qty">
+            <button type="button" disabled tabindex="-1">−</button>
+            <span>0</span>
+            <button type="button" disabled tabindex="-1">+</button>
+          </div>
+        </div>
+      </ng-container>
       <div class="option-card mag-card" *ngFor="let row of priceRows" [class.active]="ticketQty[row.patronCategoryId!] > 0">
         <div class="mag-card-stripe"></div>
         <div class="mag-card-chip"></div>

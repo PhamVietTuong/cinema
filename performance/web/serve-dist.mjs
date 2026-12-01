@@ -52,9 +52,14 @@ export function startServer(distDir, port, apiTarget = 'http://localhost:5102') 
     fs.createReadStream(file).pipe(res);
   }
 
+  // The production environment files set apiUrl to '/api' and the generated clients append '/api/<Controller>/<Action>', so the
+  // browser asks for '/api/api/...'. The repo ships no reverse-proxy config, so this server plays that role the way an
+  // `location /api/ { proxy_pass http://api/; }` would: one leading '/api' is stripped before the request reaches the API.
+  const upstreamPath = (url) => (url.startsWith('/api/api/') ? url.slice(4) : url);
+
   function proxy(req, res) {
     const upstream = http.request(
-      { host: target.hostname, port: target.port || 80, method: req.method, path: req.url, headers: { ...req.headers, host: target.host } },
+      { host: target.hostname, port: target.port || 80, method: req.method, path: upstreamPath(req.url), headers: { ...req.headers, host: target.host } },
       (up) => {
         res.writeHead(up.statusCode ?? 502, up.headers);
         up.pipe(res);
@@ -94,7 +99,7 @@ export function startServer(distDir, port, apiTarget = 'http://localhost:5102') 
   server.on('upgrade', (req, socket, head) => {
     const upstream = net.connect(Number(target.port || 80), target.hostname, () => {
       const lines = Object.entries(req.headers).map(([k, v]) => `${k}: ${k.toLowerCase() === 'host' ? target.host : v}`);
-      upstream.write(`${req.method} ${req.url} HTTP/1.1\r\n${lines.join('\r\n')}\r\n\r\n`);
+      upstream.write(`${req.method} ${upstreamPath(req.url)} HTTP/1.1\r\n${lines.join('\r\n')}\r\n\r\n`);
       if (head?.length) {
         upstream.write(head);
       }

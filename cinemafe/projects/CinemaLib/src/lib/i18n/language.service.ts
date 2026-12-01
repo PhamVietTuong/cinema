@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
+import { firstValueFrom } from 'rxjs';
 
 export type AppLanguage = 'vi' | 'en';
 
@@ -29,21 +30,33 @@ export class LanguageService {
   readonly current = signal<AppLanguage>(DEFAULT_LANG);
   readonly languages = SUPPORTED_LANGUAGES;
 
-  /** Called once at startup (via APP_INITIALIZER) to apply the saved locale. */
-  init(): void {
+  /**
+   * Called once at startup (via provideAppInitializer) to apply the saved locale. The returned promise settles when the
+   * dictionary has been loaded, and Angular holds the first render until then: without it the app painted raw keys
+   * ("promotionCampaigns.subtitle") for a few hundred ms and the real text replaced them, shifting the layout (CLS 0.4 on
+   * the admin campaign page, where the long key wrapped the header's action button onto a second line).
+   */
+  init(): Promise<unknown> {
     this.translate.addLangs(SUPPORTED_LANGUAGES.map((l) => l.code));
     this.translate.setFallbackLang(DEFAULT_LANG);
-    this.use(this.read());
+    return this.load(this.read());
   }
 
   use(lang: AppLanguage): void {
+    void this.load(lang);
+  }
+
+  private load(lang: AppLanguage): Promise<unknown> {
     const next = this.isSupported(lang) ? lang : DEFAULT_LANG;
-    this.translate.use(next);
+    // The loader already falls back to the bundled base dictionary on an HTTP error, so this does not reject in practice;
+    // the catch keeps a failure from ever blocking the application from starting.
+    const loaded = firstValueFrom(this.translate.use(next)).catch(() => undefined);
     this.current.set(next);
     this.persist(next);
     if (typeof document !== 'undefined') {
       document.documentElement.lang = next;
     }
+    return loaded;
   }
 
   toggle(): void {

@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Observable, combineLatest, of, timer } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { map, startWith } from 'rxjs/operators';
 import { Store } from '@ngrx/store';
 import {
   SharedModule, CinemaServiceAgent, DialogService, PromotionEligibilityValues,
@@ -60,7 +60,9 @@ export class HomeComponent implements OnInit {
     // Cycles through the first four now-showing movies; reduced-motion visitors keep the first one.
     const rotate = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       ? of(0)
-      : timer(HomeComponent.HERO_INTERVAL_MS, HomeComponent.HERO_INTERVAL_MS).pipe(map(n => n + 1));
+      // startWith(0): combineLatest emits only once BOTH sources have, and the timer's first tick is HERO_INTERVAL_MS away, so
+      // without it the real hero slide appeared 5 s after the page, replacing the default hero and shifting everything below.
+      : timer(HomeComponent.HERO_INTERVAL_MS, HomeComponent.HERO_INTERVAL_MS).pipe(map(n => n + 1), startWith(0));
     this.featuredMovie$ = combineLatest([this.nowShowing$, rotate]).pipe(
       map(([movies, tick]) => {
         const slides = (movies ?? []).slice(0, 4);

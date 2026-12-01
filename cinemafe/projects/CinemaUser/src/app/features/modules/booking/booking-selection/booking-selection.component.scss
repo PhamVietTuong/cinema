@@ -175,6 +175,8 @@
     box-shadow: 0 0 0 2px var(--ml-action-soft);
   }
 }
+// Placeholder tile shown while the price list loads: same box as a real tile, content hidden.
+.option-card--placeholder { opacity: 0.55; pointer-events: none; .option-info > *, .option-qty { visibility: hidden; } }
 .mag-card-stripe {
   position: absolute; top: 22px; left: 0; right: 0; height: 16px;
   background: repeating-linear-gradient(180deg, var(--ml-panel-4) 0px, var(--ml-panel-4) 3px, var(--ml-panel-2) 3px, var(--ml-panel-2) 4px);
