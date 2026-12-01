@@ -55,7 +55,8 @@ every invoice those customers own, the users, and the showtime it created.
 | `staff-ops.js` | Incident log (report, list, open, resolve), schedule board, room seat map, staff hub negotiate |
 | `admin-reports.js` | KPIs, occupancy, sales by all 6 groupings, invoices, audit log; use a DB with realistic volume |
 | `admin-lists.js` | Every admin list and reference-data read in one sweep |
-| `admin-crud.js` | Create, update, delete cycles for news, person, movie type, holiday, food and drink (`perf-` rows, swept in teardown) |
+| `admin-crud.js` | Create, update, delete cycles for news, person, movie type, holiday, food and drink, age restriction, splash banner, user type, membership, promotion campaign, time slot, notification template (`perf-`/`pf` rows, swept in teardown) |
+| `admin-users-showtimes.js` | The two heaviest admin writes: showtime create/update/delete (overlap, turnover and price checks) and user create/update/deactivate |
 
 Notes:
 
@@ -69,6 +70,26 @@ Notes:
 - Deliberately not run: `BlockSeat` and `BlockRoom` (they take real inventory out of sale) and the 15-minute
   `PendingBookingReaper` (a timer, not an endpoint). Incidents have no delete endpoint: `staff-ops.js` leaves resolved
   `perf-incident-*` rows; remove them in SQL when they get noisy.
+
+## Front-end performance (the three sites in a real browser)
+
+k6 measures the API. `performance/web/measure.mjs` measures what a visitor feels on CinemaUser, CinemaAdmin and CinemaStaff,
+using the Playwright already in `e2e/` (no new dependency):
+
+```powershell
+$env:PATH = "$env:APPDATA\nvm\v22.12.0;$env:PATH"
+cd cinemafe; npx ng build CinemaUser; npx ng build CinemaAdmin; npx ng build CinemaStaff; cd ..   # production builds
+# API running as in "API start-up" above, then:
+node performance/web/measure.mjs --admin-email admin@cinema.vn --admin-password '...'
+#   --apps user,admin,staff   --profiles desktop,mobile   --runs 3 (median of cold loads)   --strict (exit 1 on a budget miss)
+```
+
+It serves each production build with `serve-dist.mjs` (gzip, cache headers, SPA fallback, `/api` and `/hubs` proxied to the API),
+creates a throwaway customer and showtime, and removes them afterwards. For every page, on desktop (1280x800) and mobile
+(360x740, 4x CPU slowdown, Slow 4G): TTFB, FCP, LCP, CLS, TBT, JS/total kB, request count, JS heap, console errors and failed API
+calls, plus on the seat map the time until the map is drawn and until a click shows the seat as selected. Output:
+`logs/web-perf.md` and `logs/web-perf.json`. Budgets (Web Vitals "good": LCP 2.5 s desktop / 4 s mobile, CLS 0.1, TBT 200 / 600 ms,
+JS 800 kB) are the `BUDGET` constant at the top of the script; a page redirected away by an auth guard is flagged, not judged.
 
 ## What these tests found (and the fixes)
 

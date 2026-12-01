@@ -31,6 +31,7 @@ $suite = @(
     @{ Name = 'admin-reports';      Args = @() },
     @{ Name = 'admin-lists';        Args = @() },
     @{ Name = 'admin-crud';         Args = @() },
+    @{ Name = 'admin-users-showtimes'; Args = @() },
     @{ Name = 'staff-ops';          Args = @() },
     @{ Name = 'seat-hub';           Args = @('-e', 'MODE=spread') },
     @{ Name = 'seat-hub';           Args = @('-e', 'MODE=contend'); Label = 'seat-hub-contend' }
@@ -42,6 +43,7 @@ if ($Heavy) {
     $suite += @(
         @{ Name = 'stress'; Args = @() },
         @{ Name = 'spike-endurance'; Args = @(); Label = 'spike' },
+        @{ Name = 'spike-endurance'; Args = @('-e', 'SCENARIO=soak'); Label = 'soak' },   # 32 minutes
         @{ Name = 'breakpoint'; Args = @() }
     )
 }
