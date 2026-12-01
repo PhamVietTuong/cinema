@@ -1539,6 +1539,21 @@ END
 -- ===== end list-page sort indexes =====
 
 -- ============================================================
+-- Row-versioned reads: readers must not block on, or deadlock with, writers
+-- ============================================================
+-- The booked-seat read (SELECT DISTINCT SeatId FROM InvoiceTicket JOIN Invoice ...) takes shared locks under the default
+-- READ COMMITTED, while DeleteInvoice (cascade into InvoiceTicket) and invoice inserts take exclusive locks in the opposite
+-- order. Under concurrent booking that produced SQL error 1205 (deadlock victim) on Quote and CreateBooking. With
+-- READ_COMMITTED_SNAPSHOT readers use row versions and take no shared locks. Double-booking is still prevented by the
+-- per-showtime/room booking gate plus the InvoiceTicket unique filtered index, neither of which relies on reader locks.
+-- WITH ROLLBACK IMMEDIATE disconnects other sessions once; run it outside peak hours.
+IF EXISTS (SELECT 1 FROM sys.databases WHERE name = DB_NAME() AND is_read_committed_snapshot_on = 0)
+BEGIN
+    DECLARE @rcsi nvarchar(max) = N'ALTER DATABASE ' + QUOTENAME(DB_NAME()) + N' SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;';
+    EXEC (@rcsi);
+END
+
+-- ============================================================
 -- EF Core migrations baseline
 -- ============================================================
 -- Stamping the history table here marks a database upgraded via this script as already

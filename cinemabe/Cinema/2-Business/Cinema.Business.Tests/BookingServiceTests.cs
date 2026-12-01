@@ -1365,6 +1365,39 @@ public class BookingServiceTests
     }
 
     [Fact]
+    public void LockSeat_WhenAnotherConnectionHoldsIt_IsRefusedAndTheHolderKeepsIt()
+    {
+        var seat = Guid.NewGuid();
+        _sut.LockSeat(ShowTimeId1, RoomId1, seat, "first", Guid.NewGuid()).Should().BeTrue();
+
+        _sut.LockSeat(ShowTimeId1, RoomId1, seat, "second", Guid.NewGuid()).Should().BeFalse("a live hold is not stolen");
+
+        _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat, excludeConnectionId: "second").Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task LockSeat_ManyConnectionsAtOnce_ExactlyOneWins()
+    {
+        // Regression (found by performance/k6/seat-hub.js): check-then-take let several viewers all "win" one seat.
+        var seat = Guid.NewGuid();
+        using var start = new ManualResetEventSlim(false);
+        var winners = 0;
+
+        var tasks = Enumerable.Range(0, 64).Select(i => Task.Run(() =>
+        {
+            start.Wait();
+            if (_sut.LockSeat(ShowTimeId1, RoomId1, seat, $"conn-{i}", Guid.NewGuid()))
+            {
+                Interlocked.Increment(ref winners);
+            }
+        })).ToArray();
+        start.Set();
+        await Task.WhenAll(tasks);
+
+        winners.Should().Be(1);
+    }
+
+    [Fact]
     public void UnlockSeat_SeatBecomesUnlocked()
     {
         _sut.LockSeat(ShowTimeId1, RoomId1, SeatId11, "conn-xyz");

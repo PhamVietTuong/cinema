@@ -28,14 +28,39 @@ internal static class SeatLockRegistry
             return false;
         }
 
-        _lockedSeats.AddOrUpdate(
-            key,
-            _ => (connectionId, userId, DateTime.UtcNow),
-            // Re-locking a seat the connection already holds must not renew it: otherwise one client could keep a
-            // seat for as long as it keeps clicking, instead of the fixed hold window.
-            (_, existing) => existing.ConnectionId == connectionId && existing.UserId == userId && DateTime.UtcNow - existing.LockedAt <= _seatLockTtl
-                ? existing
-                : (connectionId, userId, DateTime.UtcNow));
+        // Check and take are ONE atomic dictionary operation (TryAdd / TryUpdate against the exact value read), so two
+        // viewers clicking the same seat at the same instant cannot both succeed. The loop only repeats when another
+        // thread changed the entry between our read and our write.
+        var claim = (ConnectionId: connectionId, UserId: userId, LockedAt: DateTime.UtcNow);
+        while (true)
+        {
+            if (!_lockedSeats.TryGetValue(key, out var existing))
+            {
+                if (_lockedSeats.TryAdd(key, claim))
+                {
+                    break;
+                }
+                continue;
+            }
+
+            if (DateTime.UtcNow - existing.LockedAt <= _seatLockTtl)
+            {
+                if (existing.ConnectionId == connectionId && existing.UserId == userId)
+                {
+                    // Re-locking a seat the connection already holds must not renew it: otherwise one client could
+                    // keep a seat for as long as it keeps clicking, instead of the fixed hold window.
+                    break;
+                }
+                // Held by someone else and still live: the seat is not ours to take.
+                return false;
+            }
+
+            // The previous hold expired: take the seat over, but only if nobody replaced it since we read it.
+            if (_lockedSeats.TryUpdate(key, claim, existing))
+            {
+                break;
+            }
+        }
         mine[key] = 0;
         return true;
     }

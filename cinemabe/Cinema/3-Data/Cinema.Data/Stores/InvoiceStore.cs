@@ -18,10 +18,17 @@ public class InvoiceStore : GenericStore<Invoice>, IInvoiceStore
         {
             return await base.CreateAsync(entity);
         }
-        catch (DbUpdateException ex) when (ex.Entries.Any(e => e.Entity is InvoiceTicket))
+        catch (DbUpdateException ex) when (ex.Entries.Any(e => e.Entity is InvoiceTicket) && !IsInvoiceCodeCollision(ex))
         {
             throw new SeatUnavailableException("One or more selected seats are no longer available.", ex);
         }
+    }
+
+    // A duplicate Invoice.Code is not a seat conflict even though the failed batch also carries the tickets: it must not be
+    // reported to the customer as "someone else took your seat".
+    private static bool IsInvoiceCodeCollision(DbUpdateException ex)
+    {
+        return ex.InnerException?.Message.Contains("IX_Invoice_Code", StringComparison.Ordinal) == true;
     }
 
     // Read paths below load the customer through this slim projection instead of Include(User): the full User row

@@ -37,7 +37,10 @@ public class BookingHub : Hub
 
         if (!_bookingManager.LockSeat(showTimeId, roomId, seatId, Context.ConnectionId, userId))
         {
-            await Clients.Caller.SendAsync("SeatLockFailed", seatId, "Too many seats are held on this connection.");
+            // The pre-check above is only a fast path: another viewer may have taken the seat between it and the lock
+            // (the lock itself is atomic), so tell the two refusals apart by asking again.
+            var heldByOther = _bookingManager.IsSeatLocked(showTimeId, roomId, seatId, Context.ConnectionId, userId);
+            await Clients.Caller.SendAsync("SeatLockFailed", seatId, heldByOther ? "Seat is already locked." : "Too many seats are held on this connection.");
             return;
         }
         await Groups.AddToGroupAsync(Context.ConnectionId, RoomGroup(showTimeId, roomId));
