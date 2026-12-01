@@ -84,7 +84,7 @@ export function provisionFixture(userCount) {
       teardownFixture({ admin, users });
       fail(`CreateUser ${i} failed: ${created.status} ${created.body}`);
     }
-    users.push({ id: created.json('id'), token: login(email, USER_PASSWORD) });
+    users.push({ id: created.json('id'), email, password: USER_PASSWORD, token: login(email, USER_PASSWORD) });
   }
 
   const seatRes = post('/api/Payment/GetSeats', { pageIndex: 1, pageSize: 200, filters: { showTimeId, roomId } });

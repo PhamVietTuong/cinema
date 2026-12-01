@@ -35,6 +35,25 @@ Prerequisites:
 | Contention | `k6 run -e ADMIN_EMAIL=… -e ADMIN_PASSWORD=… -e SHOWTIME_ID=… -e ROOM_ID=… -e USERS=50 performance/k6/booking-contention.js` | 50 buyers fire at one seat at the same instant: exactly one 200, the rest 400 "already booked", no 5xx, one invoice holds the seat |
 | Booking flow | same env, `performance/k6/booking-flow.js` | Latency of GetSeats, QuoteBooking, CreateBooking, GetInvoice with every VU on its own seat; any non-200 is a failure |
 
+## More feature coverage
+
+Same prerequisites as the booking scripts (rate limit raised, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SHOWTIME_ID`, `ROOM_ID`,
+optional `USERS`). `THEATER_ID` is the theater that owns the showtime.
+
+| Feature | Command | Extra needs |
+|---|---|---|
+| Public browsing (movie page, comments, showtime search, news, promos, food) | `k6 run performance/k6/catalog-browse.js` | none, anonymous and read-only |
+| Sign-in under load + wrong passwords | `k6 run ... performance/k6/auth.js` (`-e RATE=20`) | none |
+| Customer account (my tickets, rate, comment add/edit/delete, loyalty rate) | `k6 run ... performance/k6/customer-account.js` | `THEATER_ID` optional |
+| Payment (book, InitiatePayment, ConfirmPayment, Paid) | `k6 run ... performance/k6/payment-flow.js` | `Payments__EnableSandbox=true` on the API |
+| Box office + gate (Quote, Sell cash, Lookup, Scan) | `k6 run ... performance/k6/counter-sale.js` | `THEATER_ID` required |
+| Admin reports and lists (KPIs, occupancy, sales by 6 groupings, invoices, audit log) | `k6 run ... performance/k6/admin-reports.js` | `THEATER_ID` optional; use a DB with realistic volume |
+| Seat-lock hub, one seat per VU | `k6 run ... performance/k6/seat-hub.js` | none |
+| Seat-lock hub, everyone on one seat | `k6 run -e MODE=contend ... performance/k6/seat-hub.js` | exactly one lock may win |
+
+Still out of scope: the signed VNPay IPN (needs the merchant secret; its signature, tamper and replay cases are in e2e
+`api-payment-flow`), admin CRUD screens (low traffic), and the PendingBookingReaper (a timer, not an endpoint).
+
 Notes:
 
 - A seat conflict returns **400** (`InvalidOperationException` mapped by `ApiControllerBase.HandleException`), not 409, so the
