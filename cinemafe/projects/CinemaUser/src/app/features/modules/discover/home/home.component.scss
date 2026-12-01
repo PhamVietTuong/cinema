@@ -29,6 +29,15 @@
   gap: 72px;
 }
 
+// Card rows (recommended, now showing, coming soon) keep their LOADED height from the first paint, so skeleton -> cards never
+// moves what is below. Measured on the production build: 474px at desktop widths, 482px at <=768, 529px on phones.
+app-scroll-row.row-cards {
+  display: block;
+  min-height: 480px;
+  @include m.tablet-small { min-height: 490px; }
+  @include m.phone { min-height: 535px; }
+}
+
 // Age/genre pills in the hero's top-right corner (distinct from the IMAX/age pair in .hero-badges).
 .hero-corner-badges {
   position: absolute;

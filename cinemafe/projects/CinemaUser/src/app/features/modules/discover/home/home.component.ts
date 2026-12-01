@@ -45,6 +45,8 @@ export class HomeComponent implements OnInit {
 
   /** Personalised picks (top-rated for anonymous visitors). */
   recommended: any[] = [];
+  /** True until the picks answered: the section shows skeletons meanwhile instead of appearing late and shifting the page. */
+  recommendedLoading = true;
   /** Cards rendered per horizontal row on the home page; the rest is one "view all" click away (keeps the DOM small). */
   readonly rowLimit = 12;
   promotions: CinemaServiceAgent.PromotionProgramDTO[] = [];
@@ -77,8 +79,8 @@ export class HomeComponent implements OnInit {
     this._store.dispatch(loadNowShowing({ page: 1, pageSize: 50 }));
     this._store.dispatch(loadComingSoon({ page: 1, pageSize: 50 }));
     this._cinema.getRecommendedMovies(8).subscribe({
-      next: r => { this.recommended = r ?? []; this._cdr.markForCheck(); },
-      error: () => this._cdr.markForCheck(),
+      next: r => { this.recommended = r ?? []; this.recommendedLoading = false; this._cdr.markForCheck(); },
+      error: () => { this.recommendedLoading = false; this._cdr.markForCheck(); },
     });
     this._cinema.getPublishedPromotionPrograms(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 8 }))
       .subscribe({
