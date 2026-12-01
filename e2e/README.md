@@ -41,6 +41,8 @@ export RateLimiting__AuthPermitLimit=1000            # the suite signs in many t
 export Payments__EnableSandbox=true                  # Sandbox gateway is off outside Development by default
 export Payments__VnPay__TmnCode=CIE2ETMN             # throw-away merchant for the IPN contract specs
 export Payments__VnPay__HashSecret=ci-only-vnpay-hash-secret-0123456789
+export Smtp__Host=                                   # no real e-mail: the suite creates many accounts and bookings; against a dev
+export Sms__Twilio__AccountSid=                      # config with Smtp:Host set each one would send a real message (dev-log sender instead)
 dotnet run --project Cinema/1-Service/Cinema.Service.WebApiHost
 ```
 

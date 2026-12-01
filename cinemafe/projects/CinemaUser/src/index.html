@@ -15,8 +15,17 @@
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <!-- Google Identity Services (Sign in with Google). No-op unless environment.googleClientId is set. -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <!-- Boot splash: the app is a client-rendered SPA, so nothing paints until ~450 kB of JS has downloaded and run (3+ s on a
+         slow phone). This static markup sits INSIDE <app-root>, paints with the HTML, and Angular replaces it on bootstrap. -->
+    <style>
+      .boot { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; font: 600 18px/1.2 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #2a2118; background: #f5f0e8; }
+      .boot i { display: block; width: 120px; height: 3px; background: #d9922b; transform-origin: left; animation: boot 1.2s ease-in-out infinite; }
+      @keyframes boot { 0% { transform: scaleX(.1); } 50% { transform: scaleX(1); } 100% { transform: scaleX(.1); } }
+      @media (prefers-color-scheme: dark) { .boot { color: #efe6d8; background: #17130e; } }
+      @media (prefers-reduced-motion: reduce) { .boot i { animation: none; } }
+    </style>
   </head>
   <body>
-    <app-root></app-root>
+    <app-root><div class="boot" role="status"><span>Rạp Chiếu Phim</span><i></i></div></app-root>
   </body>
 </html>

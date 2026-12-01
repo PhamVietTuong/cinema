@@ -13,8 +13,17 @@
          Work Sans reads body copy; IBM Plex Mono aligns money, IDs and timestamps. -->
     <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Bebas+Neue&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <!-- Boot splash: static markup inside <app-root> that paints with the HTML; Angular replaces it on bootstrap (the SPA
+         paints nothing until its JS has downloaded and run). -->
+    <style>
+      .boot { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; font: 600 18px/1.2 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #2a2118; background: #f5f0e8; }
+      .boot i { display: block; width: 120px; height: 3px; background: #d9922b; transform-origin: left; animation: boot 1.2s ease-in-out infinite; }
+      @keyframes boot { 0% { transform: scaleX(.1); } 50% { transform: scaleX(1); } 100% { transform: scaleX(.1); } }
+      @media (prefers-color-scheme: dark) { .boot { color: #efe6d8; background: #17130e; } }
+      @media (prefers-reduced-motion: reduce) { .boot i { animation: none; } }
+    </style>
   </head>
   <body>
-    <app-root></app-root>
+    <app-root><div class="boot" role="status"><span>Quản Trị Rạp Chiếu Phim</span><i></i></div></app-root>
   </body>
 </html>

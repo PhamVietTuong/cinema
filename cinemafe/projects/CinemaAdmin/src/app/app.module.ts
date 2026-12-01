@@ -1,4 +1,4 @@
-import { NgModule, inject, provideAppInitializer } from '@angular/core';
+import { NgModule, inject, isDevMode, provideAppInitializer } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
@@ -35,7 +35,7 @@ import { App } from './app';
     // Animations engine loads lazily (a separate chunk) instead of in the initial bundle.
     provideAnimationsAsync(),
     // Devtools instrumentation only in dev builds — it keeps 25 state snapshots in memory.
-    ...(environment.production ? [] : [provideStoreDevtools({ maxAge: 25 })]),
+    ...(isDevMode() ? [provideStoreDevtools({ maxAge: 25 })] : []),
     // The root no longer pulls the whole SharedModule (and its MatNativeDateModule) in, so provide the date adapter
     // that dialogs opened from root-level services and the lazy datepickers rely on.
     provideNativeDateAdapter(),

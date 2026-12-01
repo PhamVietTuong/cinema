@@ -17,6 +17,11 @@ pwsh performance/run-all.ps1 -AdminEmail admin@cinema.vn -AdminPassword '...' -U
 ```powershell
 $env:RateLimiting__AuthPermitLimit = '1000'      # k6 is ONE IP; the default is 10 sign-ins/min per IP
 $env:Payments__EnableSandbox = 'true'            # payment-flow uses the Sandbox gateway
+# MANDATORY: switch real e-mail and SMS off. The write scripts create hundreds of users and bookings; with Smtp:Host set (the
+# dev appsettings point at a real mailbox) every one of them sends a REAL e-mail to a perf-...@perf.test address and burns the
+# account's daily sending quota ("5.4.5 Daily user sending limit exceeded"). An empty value falls back to the dev-log sender.
+$env:Smtp__Host = ''
+$env:Sms__Twilio__AccountSid = ''
 # only for vnpay-ipn: a THROWAWAY merchant, never real credentials; pass the same secret to k6
 $env:Payments__VnPay__TmnCode = 'PERFTMN'
 $env:Payments__VnPay__HashSecret = 'perf-only-vnpay-hash-secret-0123456789'
