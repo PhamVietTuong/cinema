@@ -273,7 +273,6 @@ flowchart TB
         J2["secrets: gitleaks scan"]
         J3["docker: image build only, no push"]
         J4["frontend: lint ratchet, unit tests, production builds"]
-        J5["e2e: SQL Server service, API and apps, Playwright, Payments__EnableSandbox=true"]
         J6["db-upgrade: old schema, upgrade_db.sql twice, assert result"]
     end
 

@@ -5,9 +5,10 @@ Playwright tests against a **real** stack — API + DB + the three Angular apps,
 `tests/helpers.ts`, a `global-setup.ts` that fails fast when something is down, one chromium project (plus
 Firefox/WebKit/mobile when `E2E_COMPAT=1`).
 
-CI runs exactly this suite in the `E2E (Playwright)` job of `.github/workflows/ci.yml`. The steps below mirror that
-job; if the two ever disagree, the workflow is the truth. Run `npx playwright test --list` for the current count
-(83 spec files and about 1,000 tests when this was written).
+**CI does not run this suite.** The `E2E (Playwright)` job was removed from `.github/workflows/ci.yml` on 2026-12-02 at the owner's
+request (its failures, including flaky ones, sent a notification e-mail on every push). Run the suite locally before pushing a
+change that touches booking, payment, staff or admin screens. The steps below are the set-up the removed job used. Run
+`npx playwright test --list` for the current count (84 spec files and about 1,040 tests when this was written).
 
 ## Prerequisites (mirror of the CI job)
 
