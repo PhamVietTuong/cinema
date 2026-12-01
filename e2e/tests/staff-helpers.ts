@@ -220,6 +220,16 @@ export function dayString(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/**
+ * The BUSINESS date of an instant, in theater time (the worker's TZ is pinned to Asia/Ho_Chi_Minh): a business day starts at
+ * the cut-off hour (`Business:DayCutoffHour`, default 06:00, decision D4) so a late show still counts toward the previous day.
+ * At 03:00 on the 2nd the business date is still the 1st. Use it for the sales and KPI reports; `dayString(new Date())` is the
+ * CALENDAR date and is only right for filters that work on calendar days (the audit log).
+ */
+export function businessDayString(date: Date = new Date(), cutoffHour = 6): string {
+  return dayString(new Date(date.getTime() - cutoffHour * 3_600_000));
+}
+
 /** Asserts the page has no horizontal scroll (the layout rule for every route). */
 export async function expectNoHorizontalScroll(page: Page, label: string): Promise<void> {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

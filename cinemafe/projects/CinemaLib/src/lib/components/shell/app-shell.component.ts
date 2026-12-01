@@ -99,9 +99,15 @@ export class AppShellComponent {
   });
 
   constructor() {
-    // Close the mobile drawer whenever navigation completes.
-    this._router.events.pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => {
-      this.menuOpen.set(false);
+    // Close the mobile drawer when a navigation to ANOTHER page completes (a link tapped inside it). The first NavigationEnd
+    // belongs to the page load, not to the drawer: closing on it undid a menu tap made while the page was still loading, so the
+    // drawer opened and shut again. The menu button is visible as soon as the shell renders, which is before that first end.
+    let lastUrl: string | null = null;
+    this._router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe(end => {
+      if (lastUrl !== null && lastUrl !== end.urlAfterRedirects) {
+        this.menuOpen.set(false);
+      }
+      lastUrl = end.urlAfterRedirects;
     });
   }
 

@@ -1,5 +1,6 @@
 using Cinema.Business.Contracts.Exceptions;
 using Cinema.Business.DTO.Auth;
+using Cinema.Business.DTO.Requests;
 using Cinema.Business.DTO.Staff;
 using Cinema.Business.Managers;
 using Cinema.Business.Security;
@@ -45,6 +46,47 @@ public class StaffReportTests
         _uowMock.Setup(u => u.StaffReportStore.GetSalesAsync(It.IsAny<SalesQuery>()))
             .Callback<SalesQuery>(q => _lastQuery = q)
             .ReturnsAsync(aggregates);
+    }
+
+    private AuditLogSearchCriteria? _lastAuditCriteria;
+
+    private void SetupAuditLog()
+    {
+        _uowMock.Setup(u => u.AuditLogStore.SearchAsync(It.IsAny<AuditLogSearchCriteria>()))
+            .Callback<AuditLogSearchCriteria>(c => _lastAuditCriteria = c)
+            .ReturnsAsync((new List<AuditLog>(), 0));
+        _uowMock.Setup(u => u.UserStore.GetNamesByIdsAsync(It.IsAny<IReadOnlyCollection<Guid>>()))
+            .ReturnsAsync(new Dictionary<Guid, string>());
+    }
+
+    [Fact]
+    public async Task AuditLog_BareDates_AreDaysOnTheTheaterClock_NotUtcDays()
+    {
+        // Regression (found by e2e staff-audit-log at 03:00 local): CreationTime is UTC, but "2026-12-02" means the 2nd on the
+        // theater's clock (UTC+7), i.e. 2026-12-01 17:00 UTC through 2026-12-02 16:59:59.997 UTC. Compared as UTC days, an
+        // action taken at 03:00 local (20:00 UTC on the 1st) was filed under the 1st and "today" showed nothing.
+        SetupAuditLog();
+
+        await Sut().GetAuditLogAsync(new PagingSearchDTO
+        {
+            Filters = new Dictionary<string, string> { ["from"] = "2026-12-02", ["to"] = "2026-12-02" },
+        }, theaterIds: null);
+
+        _lastAuditCriteria!.From.Should().Be(new DateTime(2026, 12, 1, 17, 0, 0));
+        _lastAuditCriteria.To.Should().Be(new DateTime(2026, 12, 2, 16, 59, 59, 997));
+    }
+
+    [Fact]
+    public async Task AuditLog_FilterWithATimeOfDay_IsPassedThroughUnchanged()
+    {
+        SetupAuditLog();
+
+        await Sut().GetAuditLogAsync(new PagingSearchDTO
+        {
+            Filters = new Dictionary<string, string> { ["from"] = "2026-12-02 08:30:00" },
+        }, theaterIds: null);
+
+        _lastAuditCriteria!.From.Should().Be(new DateTime(2026, 12, 2, 8, 30, 0));
     }
 
     [Fact]

@@ -37,6 +37,12 @@ public static class BusinessCalendar
         return TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), _zone.Value);
     }
 
+    /// <summary>A theater local (Asia/Ho_Chi_Minh) wall-clock time as the UTC instant it denotes: the inverse of <see cref="ToLocal"/>.</summary>
+    public static DateTime ToUtc(DateTime local)
+    {
+        return TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), _zone.Value);
+    }
+
     /// <summary>Theater local (Asia/Ho_Chi_Minh) wall-clock time now, independent of the server's own time zone.</summary>
     public static DateTime LocalNow()
     {
