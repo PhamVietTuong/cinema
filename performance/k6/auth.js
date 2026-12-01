@@ -13,7 +13,9 @@ export const options = {
   scenarios: {
     signin: {
       executor: 'constant-arrival-rate',
-      rate: parseInt(__ENV.RATE || '20', 10),
+      // Per IP the Auth limiter allows RateLimiting__AuthPermitLimit per minute (1000 in the documented setup), and k6 is
+      // ONE IP, so keep RATE * 60 below it (10/s = 600/min); a higher rate measures the limiter, not the sign-in.
+      rate: parseInt(__ENV.RATE || '10', 10),
       timeUnit: '1s',
       duration: '1m',
       preAllocatedVUs: 20,

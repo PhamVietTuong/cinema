@@ -86,7 +86,8 @@ export default function (fixture) {
           if (msg.error) {
             hubError.add(1);
           } else if (sent && sent.target === 'JoinRoom') {
-            const wait = MODE === 'contend' ? Math.max(0, fixture.startAt - Date.now()) : 0;
+            // setTimeout rejects 0, so the minimum is 1 ms.
+            const wait = MODE === 'contend' ? Math.max(1, fixture.startAt - Date.now()) : 1;
             socket.setTimeout(() => {
               invoke(socket, 'LockSeat', fixture.showTimeId, fixture.roomId, seatId);
               // No SeatLockFailed within the window means this connection holds the seat.

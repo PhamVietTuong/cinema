@@ -5,8 +5,8 @@
 // account; check the movie's rating count afterwards if that matters.
 import http from 'k6/http';
 import { group, sleep } from 'k6';
-import { API, USERS, checkStatus, jsonParams, provisionFixture, summaryTo, teardownFixture } from './booking-lib.js';
-import { THEATER_ID, firstMovieId, getJson, postJson } from './ops-lib.js';
+import { API, USERS, checkStatus, jsonParams, login, provisionFixture, summaryTo, teardownFixture } from './booking-lib.js';
+import { firstMovieId, getJson, postJson } from './ops-lib.js';
 
 export const options = {
   scenarios: {
@@ -31,6 +31,9 @@ export const options = {
 export function setup() {
   const fixture = provisionFixture(USERS);
   fixture.movieId = firstMovieId();
+  if (__ENV.WATCHER_EMAIL) {
+    fixture.watcherToken = login(__ENV.WATCHER_EMAIL, __ENV.WATCHER_PASSWORD);
+  }
   return fixture;
 }
 
@@ -44,22 +47,29 @@ export default function (fixture) {
   sleep(1);
 
   group('review a movie', () => {
-    const rated = http.post(`${API}/api/Cinema/RateMovie?movieId=${movieId}`, JSON.stringify({ score: 4 }), jsonParams(me.token, { tags: { name: 'rate_movie' } }));
-    checkStatus(rated, 204, 'RateMovie');
+    // Business rule: only a customer who has watched the movie may rate or comment. A fresh throwaway customer has not, so
+    // the default path measures the refusal (403) that every such request takes. With WATCHER_EMAIL/WATCHER_PASSWORD (an
+    // account that has a watched ticket for the first catalog movie) the full add/edit/delete path runs instead.
+    const reviewer = fixture.watcherToken || me.token;
+    const watched = Boolean(fixture.watcherToken);
+    const callback = { responseCallback: http.expectedStatuses(watched ? { min: 200, max: 399 } : 403) };
+    const rated = http.post(`${API}/api/Cinema/RateMovie?movieId=${movieId}`, JSON.stringify({ score: 4 }), jsonParams(reviewer, { tags: { name: 'rate_movie' }, ...callback }));
+    checkStatus(rated, watched ? 204 : 403, 'RateMovie');
 
-    const added = postJson(`/api/Cinema/AddComment?movieId=${movieId}`, { content: `perf ${__VU}-${__ITER}`, parentId: null }, me.token, 'add_comment');
-    if (checkStatus(added, 200, 'AddComment')) {
+    const added = http.post(`${API}/api/Cinema/AddComment?movieId=${movieId}`, JSON.stringify({ content: `perf ${__VU}-${__ITER}`, parentId: null }), jsonParams(reviewer, { tags: { name: 'add_comment' }, ...callback }));
+    checkStatus(added, watched ? 200 : 403, 'AddComment');
+    if (watched && added.status === 200) {
       const commentId = added.json('id');
-      const edited = http.put(`${API}/api/Cinema/UpdateOwnComment?commentId=${commentId}`, JSON.stringify({ content: `perf edited ${__ITER}` }), jsonParams(me.token, { tags: { name: 'edit_comment' } }));
+      const edited = http.put(`${API}/api/Cinema/UpdateOwnComment?commentId=${commentId}`, JSON.stringify({ content: `perf edited ${__ITER}` }), jsonParams(reviewer, { tags: { name: 'edit_comment' } }));
       checkStatus(edited, 200, 'UpdateOwnComment');
-      checkStatus(http.del(`${API}/api/Cinema/DeleteOwnComment?commentId=${commentId}`, null, jsonParams(me.token, { tags: { name: 'delete_comment' } })), 204, 'DeleteOwnComment');
+      checkStatus(http.del(`${API}/api/Cinema/DeleteOwnComment?commentId=${commentId}`, null, jsonParams(reviewer, { tags: { name: 'delete_comment' } })), 204, 'DeleteOwnComment');
     }
     checkStatus(postJson(`/api/Cinema/GetMovieComments?movieId=${movieId}`, { pageIndex: 1, pageSize: 20 }, me.token, 'comments'), 200, 'GetMovieComments');
   });
   sleep(1);
 
-  if (THEATER_ID) {
-    checkStatus(getJson(`/api/Cinema/GetEffectiveLoyaltyRate?theaterId=${THEATER_ID}`, me.token, 'loyalty_rate'), 200, 'GetEffectiveLoyaltyRate');
+  if (fixture.theaterId) {
+    checkStatus(getJson(`/api/Cinema/GetEffectiveLoyaltyRate?theaterId=${fixture.theaterId}`, me.token, 'loyalty_rate'), 200, 'GetEffectiveLoyaltyRate');
   }
   sleep(1);
 }

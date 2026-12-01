@@ -60,11 +60,76 @@ export function login(email, password) {
   return res.json('token');
 }
 
+function pageAll(path, token) {
+  const out = [];
+  for (let pageIndex = 1; pageIndex < 20; pageIndex++) {
+    const res = post(path, { pageIndex, pageSize: 200 }, token).json();
+    out.push(...(res.results || []));
+    if (out.length >= res.totalCount || !(res.results || []).length) {
+      break;
+    }
+  }
+  return out;
+}
+
+function localIso(d) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00`;
+}
+
+/**
+ * The showtime the write scripts book on. With SHOWTIME_ID + ROOM_ID it uses that one; otherwise it creates a throwaway
+ * showtime (admin API) on a room with enough seats, a few days ahead, trying slots until the overlap rules accept one.
+ * `createdShowTime` tells teardownFixture to delete it again.
+ */
+function ensureShowtime(admin) {
+  if (__ENV.SHOWTIME_ID && __ENV.ROOM_ID) {
+    return { showTimeId: __ENV.SHOWTIME_ID, roomId: __ENV.ROOM_ID, theaterId: __ENV.THEATER_ID, createdShowTime: false };
+  }
+  const movies = pageAll('/api/Cinema/GetMovies', admin).filter((m) => m.isActive && m.duration > 0 && (parseInt(/(\d+)/.exec(m.ageRestrictionCode || '') ? /(\d+)/.exec(m.ageRestrictionCode)[1] : '0', 10) <= 12));
+  const theaters = pageAll('/api/Cinema/GetTheaters', admin);
+  const theaterById = {};
+  theaters.forEach((t) => { theaterById[t.id] = t; });
+  const rooms = pageAll('/api/Cinema/GetRooms', admin).filter((r) => r.status === 0 && theaterById[r.theaterId] && theaterById[r.theaterId].isActive && r.seatCount >= 40);
+  if (!movies.length || !rooms.length) {
+    fail(`Cannot create a showtime: ${movies.length} usable movies, ${rooms.length} usable rooms. Pass SHOWTIME_ID and ROOM_ID instead.`);
+  }
+
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const movie = movies[attempt % movies.length];
+    const room = rooms[attempt % rooms.length];
+    const dayOffset = 2 + (attempt % 5);
+    const start = new Date();
+    start.setDate(start.getDate() + dayOffset);
+    start.setHours(8 + (attempt % 13), (attempt % 2) * 30, 0, 0);
+    const end = new Date(start.getTime() + (movie.duration + 5) * 60000);
+    const dayIso = localIso(start).slice(0, 10);
+    if ((movie.releaseDate && movie.releaseDate.slice(0, 10) > dayIso) || (movie.endDate && movie.endDate.slice(0, 10) < dayIso)) {
+      continue; // not showing that day; asking the server would only produce a 400
+    }
+    // A refused slot (overlap, availability) is part of the search, not a failure of the system under test.
+    const res = post('/api/Cinema/CreateShowTime', {
+      movieId: movie.id, roomId: room.id, startTime: localIso(start), endTime: localIso(end),
+      projectionForm: 1, showTimeType: 0, isActive: true, basePrice: 0,
+    }, admin, { responseCallback: http.expectedStatuses(200, 400), tags: { name: 'setup_create_showtime' } });
+    if (res.status !== 200) {
+      continue;
+    }
+    const showTimeId = res.json('id');
+    const prices = http.post(`${API}/api/Payment/GetShowTimePrices?showTimeId=${showTimeId}&roomId=${room.id}`, null, jsonParams(null)).json();
+    if (prices && prices.length) {
+      return { showTimeId, roomId: room.id, theaterId: room.theaterId, createdShowTime: true };
+    }
+    http.del(`${API}/api/Cinema/DeleteShowTime?id=${showTimeId}`, null, jsonParams(admin));
+  }
+  fail('Could not create a showtime in 80 attempts. Pass SHOWTIME_ID and ROOM_ID instead.');
+}
+
 /** Everything the write-path scripts need: admin token, N logged-in customers, free seats and a patron category. */
 export function provisionFixture(userCount) {
-  const showTimeId = need('SHOWTIME_ID');
-  const roomId = need('ROOM_ID');
   const admin = login(need('ADMIN_EMAIL'), need('ADMIN_PASSWORD'));
+  const slot = ensureShowtime(admin);
+  const { showTimeId, roomId } = slot;
 
   const types = post('/api/Cinema/GetUserTypes', { pageIndex: 1, pageSize: 50 }, admin).json('results');
   const customerType = (types || []).find((t) => t.name === 'Customer');
@@ -81,7 +146,7 @@ export function provisionFixture(userCount) {
       name: `perf-${stamp}-${i}`, email, phone, password: USER_PASSWORD, userTypeId: customerType.id, theaterId: null, status: 0,
     }, admin);
     if (created.status !== 200) {
-      teardownFixture({ admin, users });
+      teardownFixture({ admin, users, showTimeId, createdShowTime: slot.createdShowTime });
       fail(`CreateUser ${i} failed: ${created.status} ${created.body}`);
     }
     users.push({ id: created.json('id'), email, password: USER_PASSWORD, token: login(email, USER_PASSWORD) });
@@ -97,11 +162,14 @@ export function provisionFixture(userCount) {
     .filter((p) => !p.requiresIdCheck && !p.isDouble)
     .sort((a, b) => a.price - b.price)[0];
   if (!category) {
-    teardownFixture({ admin, users });
+    teardownFixture({ admin, users, showTimeId, createdShowTime: slot.createdShowTime });
     fail('No Standard patron category without an ID check is priced for this showtime.');
   }
 
-  return { admin, users, seatIds, patronCategoryId: category.patronCategoryId, showTimeId, roomId };
+  return {
+    admin, users, seatIds, patronCategoryId: category.patronCategoryId, showTimeId, roomId,
+    theaterId: slot.theaterId, createdShowTime: slot.createdShowTime,
+  };
 }
 
 export function bookingBody(fixture, seatId) {
@@ -124,6 +192,9 @@ export function teardownFixture(fixture) {
       http.del(`${API}/api/Cinema/DeleteInvoice?id=${invoice.id}`, null, jsonParams(fixture.admin, { tags: { name: 'cleanup' } }));
     }
     http.post(`${API}/api/Identity/DeleteUser?id=${user.id}`, null, jsonParams(fixture.admin, { tags: { name: 'cleanup' } }));
+  }
+  if (fixture.createdShowTime) {
+    http.del(`${API}/api/Cinema/DeleteShowTime?id=${fixture.showTimeId}`, null, jsonParams(fixture.admin, { tags: { name: 'cleanup' } }));
   }
 }
 

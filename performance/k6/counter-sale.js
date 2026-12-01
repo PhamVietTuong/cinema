@@ -6,7 +6,7 @@
 import http from 'k6/http';
 import { group, sleep } from 'k6';
 import { API, USERS, checkStatus, jsonParams, provisionFixture, summaryTo, teardownFixture } from './booking-lib.js';
-import { THEATER_ID, postJson, requireEnv } from './ops-lib.js';
+import { postJson } from './ops-lib.js';
 
 export const options = {
   scenarios: {
@@ -30,7 +30,7 @@ export const options = {
 };
 
 export function setup() {
-  requireEnv('THEATER_ID');
+  
   // Only the seats, the price category and the admin token are used; the throwaway users are not needed (USERS=1 is enough
   // for them), so seat count is checked against USERS here.
   const fixture = provisionFixture(1);
@@ -44,7 +44,7 @@ export function setup() {
 export default function (fixture) {
   const seatId = fixture.seatIds[(__VU - 1) % fixture.seatIds.length];
   const sale = {
-    theaterId: THEATER_ID,
+    theaterId: fixture.theaterId,
     showTimeId: fixture.showTimeId,
     roomId: fixture.roomId,
     seats: [{ seatId, patronCategoryId: fixture.patronCategoryId }],
@@ -52,7 +52,7 @@ export default function (fixture) {
   };
 
   group('ring up', () => {
-    checkStatus(postJson('/api/Cinema/GetShowtimesToday', { theaterId: THEATER_ID }, fixture.admin, 'showtimes_today'), 200, 'GetShowtimesToday');
+    checkStatus(postJson('/api/Cinema/GetShowtimesToday', { theaterId: fixture.theaterId }, fixture.admin, 'showtimes_today'), 200, 'GetShowtimesToday');
     const quote = postJson('/api/Cinema/Quote', sale, fixture.admin, 'quote');
     if (!checkStatus(quote, 200, 'Quote')) {
       return;
@@ -65,10 +65,10 @@ export default function (fixture) {
 
     const invoiceId = sold.json('invoiceId');
     group('gate', () => {
-      checkStatus(postJson('/api/Cinema/Lookup', { theaterId: THEATER_ID, invoiceCode: sold.json('invoiceCode') }, fixture.admin, 'lookup'), 200, 'Lookup');
+      checkStatus(postJson('/api/Cinema/Lookup', { theaterId: fixture.theaterId, invoiceCode: sold.json('invoiceCode') }, fixture.admin, 'lookup'), 200, 'Lookup');
       const qr = sold.json('tickets.0.qrCode');
       if (qr) {
-        checkStatus(postJson('/api/Cinema/Scan', { theaterId: THEATER_ID, showTimeId: fixture.showTimeId, code: qr, ageConfirmed: true }, fixture.admin, 'scan'), 200, 'Scan');
+        checkStatus(postJson('/api/Cinema/Scan', { theaterId: fixture.theaterId, showTimeId: fixture.showTimeId, code: qr, ageConfirmed: true }, fixture.admin, 'scan'), 200, 'Scan');
       }
     });
 
