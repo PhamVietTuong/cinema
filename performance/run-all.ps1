@@ -1,7 +1,8 @@
 # Runs the k6 performance suite one script after another and prints a pass/fail table.
 #   pwsh performance/run-all.ps1 -AdminEmail admin@cinema.vn -AdminPassword '...' [-Users 10] [-Only smoke,load]
 # The API must already be running (Release build) with RateLimiting__AuthPermitLimit=1000 and Payments__EnableSandbox=true,
-# AND with real e-mail/SMS off (Smtp__Host='' and Sms__Twilio__AccountSid=''): these scripts create hundreds of users and
+# AND with real e-mail off (Smtp__Host, Smtp__User, Smtp__Password and Smtp__From each set to ' ', a single space: in PowerShell
+# '' deletes the variable and changes nothing): these scripts create hundreds of users and
 # bookings, and with SMTP configured each one sends a real e-mail and exhausts the mailbox's daily quota (see README.md).
 # Write-path scripts create their own throwaway showtime and users and remove them again (see performance/README.md).
 # Logs and summaries go to E:\cinema\logs (git-ignored). Stress, spike, soak and breakpoint push the API to its limits

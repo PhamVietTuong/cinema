@@ -20,8 +20,10 @@ $env:Payments__EnableSandbox = 'true'            # payment-flow uses the Sandbox
 # MANDATORY: switch real e-mail and SMS off. The write scripts create hundreds of users and bookings; with Smtp:Host set (the
 # dev appsettings point at a real mailbox) every one of them sends a REAL e-mail to a perf-...@perf.test address and burns the
 # account's daily sending quota ("5.4.5 Daily user sending limit exceeded"). An empty value falls back to the dev-log sender.
-$env:Smtp__Host = ''
-$env:Sms__Twilio__AccountSid = ''
+# All four, with a SINGLE SPACE: in PowerShell '' deletes the variable (so the dev appsettings stay in force and mail IS sent), and
+# startup refuses Host blank while User/Password/From are still set. Verify: the API log must show "[Notification] To=..." lines
+# (dev-log sender) and no SmtpNotificationService line.
+foreach ($k in 'Smtp__Host','Smtp__User','Smtp__Password','Smtp__From') { Set-Item -Path "Env:$k" -Value ' ' }
 # only for vnpay-ipn: a THROWAWAY merchant, never real credentials; pass the same secret to k6
 $env:Payments__VnPay__TmnCode = 'PERFTMN'
 $env:Payments__VnPay__HashSecret = 'perf-only-vnpay-hash-secret-0123456789'
