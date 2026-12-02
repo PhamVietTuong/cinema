@@ -10,6 +10,12 @@
   background: var(--ml-paper);
   display: flex;
   align-items: center;
+  // Reserve the tallest slide so the default hero, the first slide and the 5 s rotation never move the page (CLS). Measured
+  // on the production build: slides reach 587px at desktop widths, 529px at <=1024, 540px at <=768 and 565px on phones.
+  min-height: 590px;
+  @include m.tablet { min-height: 535px; }
+  @include m.tablet-small { min-height: 540px; }
+  @include m.phone { min-height: 570px; }
 }
 
 .hero-inner {
@@ -21,6 +27,15 @@
   display: flex;
   align-items: center;
   gap: 72px;
+}
+
+// Card rows (recommended, now showing, coming soon) keep their LOADED height from the first paint, so skeleton -> cards never
+// moves what is below. Measured on the production build: 474px at desktop widths, 482px at <=768, 529px on phones.
+app-scroll-row.row-cards {
+  display: block;
+  min-height: 480px;
+  @include m.tablet-small { min-height: 490px; }
+  @include m.phone { min-height: 535px; }
 }
 
 // Age/genre pills in the hero's top-right corner (distinct from the IMAX/age pair in .hero-badges).

@@ -73,19 +73,29 @@
 <app-quick-booking [movies]="nowShowing$ | async"></app-quick-booking>
 
 <!-- ── RECOMMENDED FOR YOU ─────────────────────────────────────────────────── -->
-<section class="section" *ngIf="recommended.length">
+@if (recommendedLoading || recommended.length) {
+<section class="section">
   <div class="section-header cu-reveal" appRevealOnScroll>
     <div class="section-titlewrap">
       <span class="marquee-rule"><i class="bulb"></i><i class="bulb"></i><i class="bulb"></i><i class="bulb"></i><i class="bulb"></i></span>
       <h2 class="section-title">{{ 'home.sections.recommended' | translate }}</h2>
     </div>
   </div>
-  <app-scroll-row>
-    @for (movie of recommended.slice(0, rowLimit); track movie.id) {
-      <app-movie-card [movie]="movie" [fixedWidth]="true" [actions]="true"></app-movie-card>
+  <!-- The slot exists from the first paint (skeletons while the picks load): inserting a whole section above "Now showing"
+       once the request answered pushed everything below it down by ~675px. -->
+  <app-scroll-row class="row-cards" [attr.aria-busy]="recommendedLoading">
+    @if (recommendedLoading) {
+      @for (s of skeletons; track s) {
+        <div class="cu-skeleton-card"><i class="cu-sk cu-sk--poster"></i><i class="cu-sk cu-sk--line"></i><i class="cu-sk cu-sk--line cu-sk--short"></i></div>
+      }
+    } @else {
+      @for (movie of recommended.slice(0, rowLimit); track movie.id) {
+        <app-movie-card [movie]="movie" [fixedWidth]="true" [actions]="true"></app-movie-card>
+      }
     }
   </app-scroll-row>
 </section>
+}
 
 <!-- ── NOW SHOWING ─────────────────────────────────────────────────────────── -->
 <section class="section">
@@ -97,13 +107,13 @@
     <a routerLink="/movies" class="section-more">{{ 'home.sections.viewAll' | translate }} <mat-icon>chevron_right</mat-icon></a>
   </div>
   @if ((loading$ | async) && !(nowShowing$ | async)?.length) {
-    <app-scroll-row aria-busy="true">
+    <app-scroll-row class="row-cards" aria-busy="true">
       @for (s of skeletons; track s) {
         <div class="cu-skeleton-card"><i class="cu-sk cu-sk--poster"></i><i class="cu-sk cu-sk--line"></i><i class="cu-sk cu-sk--line cu-sk--short"></i></div>
       }
     </app-scroll-row>
   } @else {
-    <app-scroll-row>
+    <app-scroll-row class="row-cards">
       @for (movie of (nowShowing$ | async)?.slice(0, rowLimit) ?? []; track movie.id) {
         <app-movie-card [movie]="movie" [fixedWidth]="true" [actions]="true"></app-movie-card>
       }
@@ -120,7 +130,7 @@
     </div>
     <a routerLink="/movies" class="section-more">{{ 'home.sections.viewAll' | translate }} <mat-icon>chevron_right</mat-icon></a>
   </div>
-  <app-scroll-row>
+  <app-scroll-row class="row-cards">
     @for (movie of (comingSoon$ | async)?.slice(0, rowLimit) ?? []; track movie.id) {
       <app-movie-card [movie]="movie" variant="coming" [fixedWidth]="true" [actions]="true"></app-movie-card>
     }

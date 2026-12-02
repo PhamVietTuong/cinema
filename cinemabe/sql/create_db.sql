@@ -1285,3 +1285,10 @@ BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
     VALUES (N'20260726064153_InitialBaseline', N'9.0.0');
 END
+
+-- Row-versioned reads: readers must not block on, or deadlock with, writers (see upgrade_db.sql for the full reason).
+IF EXISTS (SELECT 1 FROM sys.databases WHERE name = DB_NAME() AND is_read_committed_snapshot_on = 0)
+BEGIN
+    DECLARE @rcsi nvarchar(max) = N'ALTER DATABASE ' + QUOTENAME(DB_NAME()) + N' SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;';
+    EXEC (@rcsi);
+END

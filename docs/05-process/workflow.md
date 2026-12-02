@@ -22,8 +22,9 @@ Ratchets only go down: when a PR reduces the ESLint or analyzer warning count, l
 ## Recommended branch protection for `master` (a GitHub setting, not applied by the repo)
 
 - Require a pull request before merging, with **1 approving review**.
-- Require status checks to pass: `Backend (build + test)`, `Frontend (lint + test + build)`, `E2E (Playwright)`,
-  `Docker image (build only, no push)`. Add `Secret scan (gitleaks)` once it is blocking.
+- Require status checks to pass: `Backend (build + test)`, `Frontend (lint + test + build)`,
+  `Docker image (build only, no push)`. The `E2E (Playwright)` check no longer exists (job removed 2026-12-02): **remove it from the
+  branch's required checks in GitHub**, otherwise every pull request waits forever for a status that is never reported. Add `Secret scan (gitleaks)` once it is blocking.
 - Require branches to be up to date before merging; disallow force pushes and deletion.
 
 ## Not covered

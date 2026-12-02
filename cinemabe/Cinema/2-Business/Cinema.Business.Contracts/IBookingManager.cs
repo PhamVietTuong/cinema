@@ -38,7 +38,8 @@ public interface IBookingManager
     Task<int>                           ExpireStalePendingBookingsAsync(TimeSpan age);
     /// <summary>Takes an advisory hold. The hold belongs to the (connection, user) pair: a connection id alone is not
     /// proof of ownership, because other clients can learn it and the booking API accepts it from the caller.</summary>
-    /// <summary>Returns false when the connection already holds the maximum number of locks.</summary>
+    /// <summary>Atomic: of several simultaneous callers for the same seat exactly one gets true. Returns false when the seat is
+    /// held (unexpired) by another connection or user, or when this connection already holds the maximum number of locks.</summary>
     bool LockSeat(Guid showTimeId, Guid roomId, Guid seatId, string connectionId, Guid? userId = null);
     /// <summary>True when a lock held by <paramref name="connectionId"/> and <paramref name="userId"/> was removed; false if there was none or it belongs to someone else.</summary>
     bool UnlockSeat(Guid showTimeId, Guid roomId, Guid seatId, string connectionId, Guid? userId = null);

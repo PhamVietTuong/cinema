@@ -126,7 +126,10 @@
 }
 
 // ── Main column ─────────────────────────────────────────────────────────────
-.main { display: flex; flex-direction: column; min-height: 100%; }
+// scrollbar-gutter: reserve the scrollbar's width from the first paint. Without it the page is 15px wider until the data
+// table renders and the page outgrows the viewport; the scrollbar then takes that width back and a page header that was
+// exactly full wraps its action button onto a second line (CLS 0.42 on the admin campaign page).
+.main { display: flex; flex-direction: column; min-height: 100%; scrollbar-gutter: stable; }
 
 // The topbar shares the fixed dark chrome — the boundary between "always
 // marquee" and "switchable content" sits at the topbar's bottom edge.

@@ -2144,8 +2144,11 @@ public class BookingManager : IBookingManager
         return SeatLockRegistry.SweepExpiredLocks();
     }
 
+    // CIN + UTC second + 6 random digits. With only 4 digits (9,000 values) two bookings in the same second collided about
+    // once per 20 seconds at 30 bookings/s, and the unique-index violation on Invoice.Code was reported to the customer as
+    // "seats were just booked by someone else". 6 digits (a million values) makes that negligible at cinema scale.
     private static string GenerateCode()
     {
-        return $"CIN{DateTime.UtcNow:yyyyMMddHHmmss}{Random.Shared.Next(1000, 9999)}";
+        return $"CIN{DateTime.UtcNow:yyyyMMddHHmmss}{Random.Shared.Next(0, 1_000_000):D6}";
     }
 }

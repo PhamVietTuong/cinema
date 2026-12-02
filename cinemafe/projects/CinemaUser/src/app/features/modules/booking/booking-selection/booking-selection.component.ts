@@ -99,6 +99,10 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
    * `slots` — one entry per ticket, in category-declared order — each filled by exactly one seat
    * click. */
   showTimePrices: ShowTimePriceDTO[] = [];
+  /** False until the price list answered (or failed): the ticket grid shows placeholder tiles meanwhile so the seat map
+   * below does not jump down by a tile row when the prices arrive (CLS 0.10 on the seat page). */
+  pricesLoaded = false;
+  readonly priceSkeletons = [0, 1];
   ticketQty: Record<string, number> = {};
   slots: TicketSlot[] = [];
   categoryWarning = '';
@@ -378,6 +382,7 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
     this._loadedRoomId = this.roomId;
     const seq = ++this._loadSeq;
     this.loadingSeats = true;
+    this.pricesLoaded = false;
 
     this._paymentService.getSeats(
       PaymentServiceAgent.PagingSearchDTO.fromJS({ filters: { showTimeId: this.showTimeId, roomId: this.roomId } })
@@ -438,6 +443,7 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
         if (seq !== this._loadSeq) { return; }
         // ID-check categories (student, senior...) are counter-only: the server rejects them online, so they are not offered.
         this.showTimePrices = (rows ?? []).filter(row => !row.requiresIdCheck);
+        this.pricesLoaded = true;
         for (const row of this.showTimePrices) {
           this.ticketQty[row.patronCategoryId!] = 0;
         }
@@ -446,6 +452,7 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
       },
       error: () => {
         if (seq !== this._loadSeq) { return; }
+        this.pricesLoaded = true;
         this._cdr.markForCheck();
       },
     });

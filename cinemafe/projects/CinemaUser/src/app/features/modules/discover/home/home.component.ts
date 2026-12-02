@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Observable, combineLatest, of, timer } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { map, startWith } from 'rxjs/operators';
 import { Store } from '@ngrx/store';
 import {
   SharedModule, CinemaServiceAgent, DialogService, PromotionEligibilityValues,
@@ -45,6 +45,8 @@ export class HomeComponent implements OnInit {
 
   /** Personalised picks (top-rated for anonymous visitors). */
   recommended: any[] = [];
+  /** True until the picks answered: the section shows skeletons meanwhile instead of appearing late and shifting the page. */
+  recommendedLoading = true;
   /** Cards rendered per horizontal row on the home page; the rest is one "view all" click away (keeps the DOM small). */
   readonly rowLimit = 12;
   promotions: CinemaServiceAgent.PromotionProgramDTO[] = [];
@@ -60,7 +62,9 @@ export class HomeComponent implements OnInit {
     // Cycles through the first four now-showing movies; reduced-motion visitors keep the first one.
     const rotate = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       ? of(0)
-      : timer(HomeComponent.HERO_INTERVAL_MS, HomeComponent.HERO_INTERVAL_MS).pipe(map(n => n + 1));
+      // startWith(0): combineLatest emits only once BOTH sources have, and the timer's first tick is HERO_INTERVAL_MS away, so
+      // without it the real hero slide appeared 5 s after the page, replacing the default hero and shifting everything below.
+      : timer(HomeComponent.HERO_INTERVAL_MS, HomeComponent.HERO_INTERVAL_MS).pipe(map(n => n + 1), startWith(0));
     this.featuredMovie$ = combineLatest([this.nowShowing$, rotate]).pipe(
       map(([movies, tick]) => {
         const slides = (movies ?? []).slice(0, 4);
@@ -75,8 +79,8 @@ export class HomeComponent implements OnInit {
     this._store.dispatch(loadNowShowing({ page: 1, pageSize: 50 }));
     this._store.dispatch(loadComingSoon({ page: 1, pageSize: 50 }));
     this._cinema.getRecommendedMovies(8).subscribe({
-      next: r => { this.recommended = r ?? []; this._cdr.markForCheck(); },
-      error: () => this._cdr.markForCheck(),
+      next: r => { this.recommended = r ?? []; this.recommendedLoading = false; this._cdr.markForCheck(); },
+      error: () => { this.recommendedLoading = false; this._cdr.markForCheck(); },
     });
     this._cinema.getPublishedPromotionPrograms(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 8 }))
       .subscribe({

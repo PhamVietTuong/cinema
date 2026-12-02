@@ -2,7 +2,7 @@ import { test, expect, type Page } from './fixtures';
 import { API_URL, SESSION, STAFF_URL, blockExternalMedia } from './helpers';
 import { cleanupAll, createShowTime, getPrices, getSeats, patronFor, pickSeats, trackInvoice, type ShowTimeFixture } from './data';
 import {
-  STAFF_THEATER_SESSION, adminAuth, customerAuth, dayString, ensureStaffTheaterSession, filterDate, filterSelect, forceEnglish, forgetTheater, movieWithRating,
+  STAFF_THEATER_SESSION, adminAuth, businessDayString, customerAuth, dayString, ensureStaffTheaterSession, filterDate, filterSelect, forceEnglish, forgetTheater, movieWithRating,
   nearNowStart, post, roomsOf, staffAuth, staffUser, theatersOf,
 } from './staff-helpers';
 
@@ -34,9 +34,11 @@ interface Totals { invoiceCount: number; ticketRevenue: number; foodRevenue: num
 interface SalesBody { rows: { key: string; label: string; invoiceCount: number; ticketRevenue: number; foodRevenue: number }[]; totals: Totals }
 
 const utc = (day: string): string => `${day}T00:00:00.000Z`;
-const today = (): string => dayString(new Date());
+// The reports group by BUSINESS day (starts 06:00 theater time), so "today" is the business date: at 03:00 on the 2nd the
+// sales we just rang up belong to the 1st. The calendar date made these specs fail between 00:00 and 06:00.
+const today = (): string => businessDayString();
 const daysAgo = (n: number): string => {
-  const t = new Date();
+  const t = new Date(Date.now() - 6 * 3_600_000);
   return dayString(new Date(t.getFullYear(), t.getMonth(), t.getDate() - n));
 };
 const digits = (text: string | null): number => Number((text ?? '').replace(/[^\d]/g, ''));
@@ -119,8 +121,13 @@ test.describe('CinemaStaff: sales reports as Admin', () => {
 
   test('before the first run the page shows the filters (last 7 days by default) and the "choose a range" empty state', async ({ page }) => {
     await openReports(page);
-    await expect(filterDate(page, /^from$/i)).toHaveValue(daysAgo(6));
-    await expect(filterDate(page, /^to$/i)).toHaveValue(today());
+    // The page's own default is the CALENDAR range (localDayString(new Date())), not the business range the data is grouped by.
+    const calendarDay = (back: number): string => {
+      const t = new Date();
+      return dayString(new Date(t.getFullYear(), t.getMonth(), t.getDate() - back));
+    };
+    await expect(filterDate(page, /^from$/i)).toHaveValue(calendarDay(6));
+    await expect(filterDate(page, /^to$/i)).toHaveValue(calendarDay(0));
     await expect(filterSelect(page, /^group by$/i)).toBeVisible();
     await expect(filterSelect(page, /^theaters/i)).toBeVisible();
     await expect(page.getByText(/choose a range and run the report/i)).toBeVisible();

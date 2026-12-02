@@ -176,6 +176,11 @@ h1, h2, h3, h4 {
   padding-bottom: var(--cx-space-4);
   margin-bottom: var(--cx-space-5);
   border-bottom: 1px dashed var(--ml-rule);
+
+  // The title block may shrink and wrap its own text instead of pushing the toolbar onto a second line. Before, a long
+  // subtitle made the final layout wrap the action button (header 57px -> 135px tall) while the first paint, with the text not
+  // there yet, did not: the whole page jumped (CLS 0.42 on the admin campaign page).
+  > :first-child { flex: 1 1 20rem; min-width: 0; }
 }
 
 .ad-h1 {
@@ -818,6 +823,10 @@ select.ad-filter-input { appearance: none; cursor: pointer; }
     padding-inline: 16px;
   }
   .datatable-body { background: var(--ml-panel); }
+  // While a page of rows is loading the body only holds the progress bar (~50px); the rows then push the footer, and anything
+  // below the table, down by several hundred px (CLS 0.30 on the admin campaign list: footer y 407 -> 868). Reserve a typical
+  // page of rows during the load; it applies only while the progress bar is shown, so loaded and empty tables keep their natural height.
+  .datatable-body:has(.progress-linear) { min-height: 320px; }
   .datatable-body-row {
     background: transparent;
     // The vendor also draws its own hardcoded #d9d8d9 border directly on the

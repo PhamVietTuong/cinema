@@ -23,23 +23,37 @@ public partial class StaffReportManager : IStaffReportManager
         _clock = clock;
     }
 
+    private static bool IsBareDate(DateTime value)
+    {
+        return value.TimeOfDay == TimeSpan.Zero && value.Kind == DateTimeKind.Unspecified;
+    }
+
     public async Task<DefaultSearchResults<AuditLogDTO>> GetAuditLogAsync(PagingSearchDTO search, IReadOnlyCollection<Guid>? theaterIds)
     {
         search ??= new PagingSearchDTO();
         var (page, pageSize) = PagingHelper.ResolvePaging(search);
         var filters = search.Filters;
 
-        var to = filters.GetDateTime("to");
-        if (to.HasValue && to.Value.TimeOfDay == TimeSpan.Zero)
+        // A bare date ("2026-12-02", what the date pickers send) is a day on the THEATER's clock, while AuditLog.CreationTime
+        // is stored in UTC. Comparing them directly put every action taken between 00:00 and 07:00 local on the previous
+        // date, so "today" showed nothing in the small hours. Convert the day's local bounds to UTC first.
+        var from = filters.GetDateTime("from");
+        if (from.HasValue && IsBareDate(from.Value))
         {
-            // A bare date means "through the end of that day" (SQL datetime resolution is ~3 ms).
-            to = to.Value.AddDays(1).AddMilliseconds(-3);
+            from = BusinessCalendar.ToUtc(from.Value);
+        }
+
+        var to = filters.GetDateTime("to");
+        if (to.HasValue && IsBareDate(to.Value))
+        {
+            // Through the end of that local day (SQL datetime resolution is ~3 ms).
+            to = BusinessCalendar.ToUtc(to.Value.AddDays(1)).AddMilliseconds(-3);
         }
 
         var criteria = new AuditLogSearchCriteria(
             TheaterIds: theaterIds,
             Action: filters.GetEnum<AuditAction>("action"),
-            From: filters.GetDateTime("from"),
+            From: from,
             To: to,
             ActorUserId: filters.GetGuid("actorId"),
             PageIndex: page - 1,
