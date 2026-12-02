@@ -85,6 +85,9 @@ export const dialog = (page: Page): Locator => page.locator('mat-dialog-containe
 export async function clickAdd(page: Page): Promise<void> {
   await page.locator('.ad-page-header .ad-toolbar button').first().click();
   await expect(dialog(page)).toBeVisible();
+  // Wait for the open animation to finish before typing: a dialog still opening has been seen to lose the first values typed
+  // into it (the banner dialog saved with an empty image URL in about one full run in four). No-op once it is open.
+  await expect(dialog(page)).not.toHaveClass(/mdc-dialog--opening/);
 }
 
 /** Fill a text/number/date input of the page or of the open dialog by `formcontrolname`. */
