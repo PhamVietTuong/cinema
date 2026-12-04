@@ -7,10 +7,11 @@
       </a>
       <p>{{ 'home.footer.tagline' | translate }}</p>
       <div class="sf-social">
-        <a mat-icon-button href="#"><svg-icon key="facebook"></svg-icon></a>
-        <a mat-icon-button href="#"><svg-icon key="instagram"></svg-icon></a>
-        <a mat-icon-button href="#"><svg-icon key="youtube"></svg-icon></a>
-        <a mat-icon-button href="#"><svg-icon key="tiktok"></svg-icon></a>
+        @for (s of socials; track s.key) {
+          <a mat-icon-button [href]="s.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="s.label">
+            <svg-icon [key]="s.key"></svg-icon>
+          </a>
+        }
       </div>
     </div>
     <div class="sf-col">
@@ -29,10 +30,17 @@
     </div>
     <div class="sf-col">
       <h4>{{ 'home.footer.support.title' | translate }}</h4>
-      <a href="#">{{ 'home.footer.support.center' | translate }}</a>
-      <a href="#">{{ 'home.footer.support.contact' | translate }}</a>
-      <a href="#">{{ 'home.footer.support.privacy' | translate }}</a>
-      <a href="#">{{ 'home.footer.support.terms' | translate }}</a>
+      <a routerLink="/faq">{{ 'home.footer.support.center' | translate }}</a>
+      <a routerLink="/contact">{{ 'home.footer.support.contact' | translate }}</a>
+      <a routerLink="/privacy">{{ 'home.footer.support.privacy' | translate }}</a>
+      <a routerLink="/terms">{{ 'home.footer.support.terms' | translate }}</a>
+    </div>
+  </div>
+  <div class="sf-pay">
+    <div class="sf-pay-inner">
+      <span class="sf-pay-title"><mat-icon>lock</mat-icon>{{ 'info.footer.payments' | translate }}</span>
+      <span class="sf-pay-badge">{{ 'info.footer.vnpay' | translate }}</span>
+      <span class="sf-pay-methods">{{ 'info.footer.methods' | translate }}</span>
     </div>
   </div>
   <div class="sf-bottom">
