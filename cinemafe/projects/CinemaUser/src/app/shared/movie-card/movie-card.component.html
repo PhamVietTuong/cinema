@@ -1,5 +1,5 @@
 <ng-container *ngIf="!actions; else actionsCard">
-  <div class="mc-card" [class.mc-card--fixed]="fixedWidth" [routerLink]="variant === 'showing' ? detailCommands : null">
+  <div class="mc-card" [class.mc-card--fixed]="fixedWidth" [routerLink]="variant === 'showing' ? detailCommands : null" (click)="variant === 'showing' && markPoster($event)">
     <div class="mc-poster">
       <img loading="lazy" decoding="async" [src]="movie.posterUrl || 'assets/no-poster.jpg'" [alt]="movie.title" (error)="onImgError($event)">
       <ng-container *ngIf="variant === 'showing'">
@@ -25,7 +25,7 @@
 
 <ng-template #actionsCard>
   <div class="mc-card mc-card--actions" [class.mc-card--fixed]="fixedWidth" appRevealOnScroll>
-    <div class="mc-poster" (click)="openTrailer($event)" [routerLink]="!hasTrailer ? detailCommands : null">
+    <div class="mc-poster" (click)="hasTrailer ? openTrailer($event) : markPoster($event)" [routerLink]="!hasTrailer ? detailCommands : null">
       <img loading="lazy" decoding="async" [src]="movie.posterUrl || 'assets/no-poster.jpg'" [alt]="movie.title" (error)="onImgError($event)">
       <span class="mc-badge mc-badge--age badge-fade" *ngIf="movie.ageRestrictionCode">{{ movie.ageRestrictionCode }}</span>
       <span class="mc-badge mc-badge--genre badge-fade" *ngIf="movie.genres?.length">{{ movie.genres[0] }}</span>
@@ -43,15 +43,15 @@
       <app-watch-toggle class="mc-watch" [movieId]="movie.id"></app-watch-toggle>
     </div>
     <div class="mc-body">
-      <a class="mc-title mc-title--link" [routerLink]="detailCommands">{{ movie.title }}</a>
+      <a class="mc-title mc-title--link" [routerLink]="detailCommands" (click)="markPoster($event)">{{ movie.title }}</a>
       <div class="mc-action-row">
         <button type="button" class="mc-btn mc-btn--trailer" *ngIf="hasTrailer" (click)="openTrailer($event)">
           <mat-icon>play_arrow</mat-icon> {{ 'home.card.trailer' | translate }}
         </button>
-        <a *ngIf="variant === 'showing'" class="mc-btn mc-btn--book" [routerLink]="detailCommands">
+        <a *ngIf="variant === 'showing'" class="mc-btn mc-btn--book" [routerLink]="detailCommands" (click)="markPoster($event)">
           {{ 'home.card.bookTickets' | translate }}
         </a>
-        <a *ngIf="variant === 'coming'" class="mc-btn mc-btn--notify" [routerLink]="detailCommands">
+        <a *ngIf="variant === 'coming'" class="mc-btn mc-btn--notify" [routerLink]="detailCommands" (click)="markPoster($event)">
           {{ 'home.card.notifyMe' | translate }}
         </a>
       </div>

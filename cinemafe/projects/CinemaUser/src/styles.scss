@@ -610,3 +610,49 @@ a {
 // A cl-filter-pills bottom sheet is open: the floating chat/back-to-top buttons would sit on top of its apply button.
 html.cfp-sheet-open app-chatbot,
 html.cfp-sheet-open app-back-to-top { display: none; }
+
+// ── Route transitions (View Transitions API; router enableViewTransitions) ────────
+// Progressive enhancement: browsers without the API navigate exactly as before (cu-page-in above).
+// Chrome/Edge: the page cross-fades with a small rise; booking steps slide sideways (App sets
+// html[data-vt-dir] on NavigationStart); a clicked poster morphs into the detail hero (movie-card
+// names the clicked <img> `movie-poster`, movie-detail names `.hero-backdrop`).
+@media (prefers-reduced-motion: no-preference) {
+  @supports (view-transition-name: none) {
+    // The View Transition already animates the swap — drop the CSS page-in so it does not play twice.
+    router-outlet + * { animation: none; }  // (app.scss drops its own cu-route-fade the same way)
+
+    // Chrome that must not cross-fade with the page.
+    .topbar { view-transition-name: cu-topbar; }
+    app-chatbot { view-transition-name: cu-chatbot; }
+    app-back-to-top { view-transition-name: cu-back-to-top; }
+
+    ::view-transition-group(root) { animation-duration: 0.35s; }
+    ::view-transition-old(root) { animation: cu-vt-out 0.18s ease-in both; }
+    ::view-transition-new(root) { animation: cu-vt-in 0.3s var(--cx-ease, ease) 0.08s both; }
+
+    html[data-vt-dir='forward']::view-transition-old(root) { animation: cu-vt-out-left 0.22s ease-in both; }
+    html[data-vt-dir='forward']::view-transition-new(root) { animation: cu-vt-in-right 0.32s var(--cx-ease, ease) 0.08s both; }
+    html[data-vt-dir='back']::view-transition-old(root) { animation: cu-vt-out-right 0.22s ease-in both; }
+    html[data-vt-dir='back']::view-transition-new(root) { animation: cu-vt-in-left 0.32s var(--cx-ease, ease) 0.08s both; }
+
+    // Poster -> hero: contain keeps the poster's aspect while the group box changes size.
+    ::view-transition-group(movie-poster) { animation-duration: 0.45s; animation-timing-function: var(--cx-ease, ease); }
+    ::view-transition-old(movie-poster), ::view-transition-new(movie-poster) { height: 100%; object-fit: contain; }
+  }
+}
+// The router starts the transition regardless of motion preference — switch it off for reduced motion.
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+@keyframes cu-vt-out { to { opacity: 0; } }
+@keyframes cu-vt-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes cu-vt-out-left { to { opacity: 0; transform: translateX(-40px); } }
+@keyframes cu-vt-in-right { from { opacity: 0; transform: translateX(40px); } }
+@keyframes cu-vt-out-right { to { opacity: 0; transform: translateX(40px); } }
+@keyframes cu-vt-in-left { from { opacity: 0; transform: translateX(-40px); } }
+
+// ── Dialogs: softer, slightly slower open + blurred backdrop ─────────────────────
+@media (prefers-reduced-motion: no-preference) {
+  .mat-mdc-dialog-container { --mat-dialog-transition-duration: 220ms; }
+  .cdk-overlay-dark-backdrop { backdrop-filter: blur(3px); transition: opacity 0.22s ease, backdrop-filter 0.22s ease; }
+}

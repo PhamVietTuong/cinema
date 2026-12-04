@@ -359,6 +359,11 @@
   :host ::ng-deep mat-sidenav-content > router-outlet + * {
     animation: cu-route-fade 0.26s ease-out both;
   }
+  // Browsers with the View Transitions API (router enableViewTransitions) animate the swap themselves —
+  // see "Route transitions" in styles.scss — so skip this fade there instead of playing both.
+  @supports (view-transition-name: none) {
+    :host ::ng-deep mat-sidenav-content > router-outlet + * { animation: none; }
+  }
 }
 @keyframes cu-route-fade {
   from { opacity: 0; }

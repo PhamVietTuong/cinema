@@ -39,6 +39,28 @@ export class MovieCardComponent {
     return !!this.movie?.trailerUrl;
   }
 
+  /**
+   * Names this poster for the router's view transition so it morphs into the detail hero
+   * (movie-detail names `.hero-backdrop` the same). Skipped on the detail page itself, where
+   * the hero already holds the name and two named elements would cancel the transition.
+   */
+  markPoster(event: Event): void {
+    if (document.querySelector('.hero-backdrop')) {
+      return;
+    }
+    const img = (event.currentTarget as HTMLElement).closest('.mc-card')?.querySelector<HTMLElement>('.mc-poster img');
+    if (!img) {
+      return;
+    }
+    if (MovieCardComponent._namedPoster && MovieCardComponent._namedPoster !== img) {
+      MovieCardComponent._namedPoster.style.viewTransitionName = '';
+    }
+    img.style.viewTransitionName = 'movie-poster';
+    MovieCardComponent._namedPoster = img;
+  }
+
+  private static _namedPoster: HTMLElement | null = null;
+
   /** Opens the trailer dialog for this card's movie; no-ops (and leaves any routerLink click alone) without one. */
   openTrailer(event?: Event): void {
     if (!this.hasTrailer) {

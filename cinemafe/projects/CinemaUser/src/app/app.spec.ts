@@ -5,7 +5,7 @@ import { provideMockStore } from '@ngrx/store/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { CinemaServiceAgent, SharedModule } from 'CinemaLib';
-import { App } from './app';
+import { App, bookingStepDirection } from './app';
 import { ChatbotComponent } from './shared/chatbot/chatbot.component';
 import { SearchBoxComponent } from './shared/search-box/search-box.component';
 import { BackToTopComponent } from './shared/back-to-top/back-to-top.component';
@@ -41,5 +41,18 @@ describe('App', () => {
     const app = fixture.componentInstance;
     expect(app.isAuth$).toBeDefined();
     expect(app.user$).toBeDefined();
+  });
+});
+
+describe('bookingStepDirection', () => {
+  it('slides forward from seats to checkout and back again', () => {
+    expect(bookingStepDirection('/booking/seats?showTimeId=1', '/booking/checkout')).toBe('forward');
+    expect(bookingStepDirection('/booking/checkout', '/booking/seats')).toBe('back');
+  });
+
+  it('uses the plain cross-fade outside the booking flow or within one step', () => {
+    expect(bookingStepDirection('/', '/booking/seats')).toBeNull();
+    expect(bookingStepDirection('/booking/checkout', '/movies')).toBeNull();
+    expect(bookingStepDirection('/booking/seats?a=1', '/booking/seats?a=2')).toBeNull();
   });
 });

@@ -18,7 +18,20 @@
   position: absolute; inset: 0;
   background-size: contain; background-repeat: no-repeat; background-position: center;
   pointer-events: none;
+  // Target of the poster -> hero morph from movie-card (see "Route transitions" in styles.scss).
+  view-transition-name: movie-poster;
 }
+
+// Parallax: backdrop layers drift slower than the page while the hero scrolls away. Scroll-driven
+// (compositor, no JS); browsers without animation-timeline keep the static backdrop.
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .hero-backdrop-blur { animation: cu-hero-drift-blur linear both; animation-timeline: scroll(root); animation-range: 0 70vh; }
+    .hero-backdrop { animation: cu-hero-drift linear both; animation-timeline: scroll(root); animation-range: 0 70vh; }
+  }
+}
+@keyframes cu-hero-drift-blur { from { transform: scale(1.1) translateY(0); } to { transform: scale(1.1) translateY(90px); } }
+@keyframes cu-hero-drift { from { transform: translateY(0); } to { transform: translateY(45px); } }
 // A two-stop scrim resolving to the page ground works in both light and dark —
 // unlike a scrim hardcoded to one mode's ground colour.
 .hero-scrim {
