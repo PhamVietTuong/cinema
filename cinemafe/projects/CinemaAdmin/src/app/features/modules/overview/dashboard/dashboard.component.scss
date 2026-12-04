@@ -17,12 +17,6 @@
   margin-bottom: var(--cx-space-5);
 }
 
-// ── Quick actions ───────────────────────────────────────────────────────────
-.quick-actions {
-  display: flex; gap: var(--cx-space-2); flex-wrap: wrap; margin-bottom: var(--cx-space-5);
-  .ad-btn { text-decoration: none; }
-}
-
 // ── Two column ──────────────────────────────────────────────────────────────
 .two-col {
   display: grid;
@@ -31,29 +25,15 @@
   margin-bottom: var(--cx-space-5);
 }
 
-// ── Bar chart ───────────────────────────────────────────────────────────────
-// A faint baseline is enough structure to read heights against; the bars are a
-// flat gold fill because a gradient would imply a second variable that isn't
-// there.
-.chart {
-  display: flex; align-items: flex-end; gap: var(--cx-space-3);
-  height: 200px; padding-top: var(--cx-space-3); overflow-x: auto; max-width: 100%;
-  border-bottom: 1px solid var(--ml-rule);
-}
-.bar-col { flex: 1 1 0; min-width: 28px; display: flex; flex-direction: column; align-items: center; gap: var(--cx-space-2); height: 100%; justify-content: flex-end; }
-.bar {
-  width: 100%;
-  max-width: 34px;
-  border-radius: var(--ml-r-sm) var(--ml-r-sm) 0 0;
-  background: var(--ml-action);
-  transition: height var(--cx-dur-slow) var(--cx-ease);
-}
-.bar-day {
-  font-family: var(--ml-font-data);
-  font-size: var(--cx-text-xs);
-  color: var(--ml-muted);
-  font-variant-numeric: tabular-nums;
-}
+// ── Line chart ──────────────────────────────────────────────────────────────
+// Hairline grid, one gold line with a faint gold wash beneath it — a single series, so a single colour.
+.chart { width: 100%; }
+.line-chart { display: block; width: 100%; height: auto; max-height: 240px; overflow: visible; }
+.grid { stroke: var(--ml-rule-soft); stroke-width: 1; }
+.area { fill: var(--ml-action-soft); stroke: none; }
+.line { fill: none; stroke: var(--ml-action-strong); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.dot { fill: var(--ml-panel); stroke: var(--ml-action-strong); stroke-width: 2; }
+.axis { fill: var(--ml-muted); font-family: var(--ml-font-data); font-size: 11px; }
 
 // ── Top movies ──────────────────────────────────────────────────────────────
 .top-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }

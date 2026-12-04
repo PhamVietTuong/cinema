@@ -138,6 +138,8 @@
     "kpiMovies": "Total Movies",
     "kpiTheaters": "Theaters",
     "kpiInvoicesToday": "Orders Today",
+    "vsYesterday": "vs yesterday",
+    "kpiPending": "Pending Orders",
     "kpiRevenueToday": "Revenue Today",
     "actionManageMovies": "Manage Movies",
     "actionManageTheaters": "Manage Theaters",

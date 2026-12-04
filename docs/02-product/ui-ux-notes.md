@@ -96,7 +96,7 @@ Per root `CLAUDE.md`'s rule ("menus/shell/topbar/pills/dialogs/tables/seat map u
 | Status pill | `status-pill/status-pill.component.ts` | Admin + Staff status badges (invoice/incident states) |
 | Ticket card | `ticket/ticket-card.component.ts` | CinemaStaff POS receipt (`core/pos-receipt.component`) only |
 | QR code | `qr/qr-code.component.ts` | CinemaUser `booking-checkout`, `payment-return` and `profile` (the gate pages use neither) |
-| KPI card | `kpi-card/` (default, stub and compact variants) | Admin dashboard + reports, Staff sales-reports |
+| KPI card | `kpi-card/` (default, stub and compact variants; optional `delta` % + `deltaLabel` for a ▲▼ change line) | Admin dashboard + reports, Staff sales-reports |
 | Directives | `directives/drag-scroll.directive.ts` (`cinemaDragScroll`), `directives/thousands-input.directive.ts` | Shared input/scroll helpers |
 | Pipes | `pipes/vnd.pipe.ts` (VND formatting), `pipes/server-utc.pipe.ts` | All apps |
 | Price formatting | `price/` | Admin + User currency display |

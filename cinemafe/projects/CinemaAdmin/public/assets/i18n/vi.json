@@ -138,6 +138,8 @@
     "kpiMovies": "Tổng Số Phim",
     "kpiTheaters": "Rạp Chiếu",
     "kpiInvoicesToday": "Đơn Hàng Hôm Nay",
+    "vsYesterday": "So với hôm qua",
+    "kpiPending": "Đơn Chờ Xử Lý",
     "kpiRevenueToday": "Doanh Thu Hôm Nay",
     "actionManageMovies": "Quản Lý Phim",
     "actionManageTheaters": "Quản Lý Rạp",

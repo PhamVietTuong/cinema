@@ -12,6 +12,12 @@
   .kpi-value { font-family: inherit; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-width: 0; }
 }
 
+// Change vs previous period. Colour carries direction only (green up, red down); flat stays muted.
+.kpi-delta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 12px; color: var(--ml-muted); }
+.kpi-delta-figure { font-family: var(--ml-font-data); font-weight: 600; font-variant-numeric: tabular-nums; }
+.kpi-delta--up { color: var(--ml-success-ink); }
+.kpi-delta--down { color: var(--ml-danger-ink); }
+
 // Stub: dashboard tile that reads as a ticket stub (notched edges).
 .kpi--stub {
   gap: var(--cx-space-3);

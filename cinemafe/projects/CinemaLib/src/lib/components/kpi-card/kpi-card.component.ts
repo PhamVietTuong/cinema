@@ -24,4 +24,13 @@ export class KpiCardComponent {
   /** Optional Material icon shown beside the label (`stub` variant). */
   readonly icon = input<string | null>(null);
   readonly variant = input<KpiCardVariant>('default');
+  /** Optional change vs the previous period, in percent (12.4 = up 12.4%). `null`/omitted hides the line (no baseline to compare). */
+  readonly delta = input<number | null>(null);
+  /** Already-translated caption after the delta, e.g. "so với hôm qua". */
+  readonly deltaLabel = input<string | null>(null);
+
+  /** Display form of the delta: always one decimal, comma decimal separator like the rest of the Vietnamese UI. */
+  protected deltaText(d: number): string {
+    return `${Math.abs(d).toFixed(1).replace('.', ',')}%`;
+  }
 }
