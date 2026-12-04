@@ -6,20 +6,14 @@
     </div>
   </div>
 
-  <!-- KPI cards -->
+  <!-- KPI cards: today vs yesterday where there is a baseline -->
   <div class="kpi-grid">
-    <cl-kpi-card variant="stub" [label]="'dashboard.kpiMovies' | translate" icon="movie" [value]="stats.movies"></cl-kpi-card>
+    <cl-kpi-card variant="stub" [label]="'dashboard.kpiRevenueToday' | translate" icon="monetization_on" [value]="stats.revenueToday | vnd"
+      [delta]="revenueDelta" [deltaLabel]="'dashboard.vsYesterday' | translate"></cl-kpi-card>
+    <cl-kpi-card variant="stub" [label]="'dashboard.kpiInvoicesToday' | translate" icon="receipt_long" [value]="stats.invoicesToday"
+      [delta]="invoicesDelta" [deltaLabel]="'dashboard.vsYesterday' | translate"></cl-kpi-card>
+    <cl-kpi-card variant="stub" [label]="'dashboard.kpiPending' | translate" icon="hourglass_top" [value]="stats.pending"></cl-kpi-card>
     <cl-kpi-card variant="stub" [label]="'dashboard.kpiTheaters' | translate" icon="theaters" [value]="stats.theaters"></cl-kpi-card>
-    <cl-kpi-card variant="stub" [label]="'dashboard.kpiInvoicesToday' | translate" icon="receipt_long" [value]="stats.invoicesToday"></cl-kpi-card>
-    <cl-kpi-card variant="stub" [label]="'dashboard.kpiRevenueToday' | translate" icon="monetization_on" [value]="stats.revenueToday | vnd"></cl-kpi-card>
-  </div>
-
-  <!-- Quick actions -->
-  <div class="quick-actions">
-    <a class="ad-btn ad-btn--primary" routerLink="/movies"><mat-icon>movie</mat-icon> {{ 'dashboard.actionManageMovies' | translate }}</a>
-    <a class="ad-btn ad-btn--ghost" routerLink="/theaters"><mat-icon>theaters</mat-icon> {{ 'dashboard.actionManageTheaters' | translate }}</a>
-    <a class="ad-btn ad-btn--ghost" routerLink="/showtimes"><mat-icon>event</mat-icon> {{ 'dashboard.actionManageShowtimes' | translate }}</a>
-    <a class="ad-btn ad-btn--ghost" routerLink="/users"><mat-icon>group</mat-icon> {{ 'dashboard.actionManageUsers' | translate }}</a>
   </div>
 
   <!-- Two column -->
@@ -34,15 +28,26 @@
           </mat-select>
         </mat-form-field>
       </div>
-      <div class="chart" cinemaDragScroll *ngIf="revenueTrend.length; else noRevenue">
-        <div class="bar-col" *ngFor="let d of revenueTrend">
-          <div class="bar" [style.height.%]="d.value"></div>
-          <span class="bar-day">{{ d.day }}</span>
+      @if (revenueTrend.length) {
+        <div class="chart">
+          <svg class="line-chart" [attr.viewBox]="'0 0 ' + chartW + ' ' + chartH" role="img" [attr.aria-label]="'dashboard.revenueTitle' | translate:{ days: revenueDays }">
+            @for (g of [0, 1, 2, 3]; track g) {
+              <line class="grid" x1="0" [attr.x2]="chartW"
+                    [attr.y1]="16 + g * (chartBase - 16) / 3" [attr.y2]="16 + g * (chartBase - 16) / 3"></line>
+            }
+            <path class="area" [attr.d]="areaPath"></path>
+            <path class="line" [attr.d]="linePath"></path>
+            @for (p of revenueTrend; track p.x) {
+              <circle class="dot" [attr.cx]="p.x" [attr.cy]="p.y" r="4"><title>{{ p.title }}</title></circle>
+              @if (p.label) {
+                <text class="axis" [attr.x]="p.x" [attr.y]="chartH - 8" text-anchor="middle">{{ p.label }}</text>
+              }
+            }
+          </svg>
         </div>
-      </div>
-      <ng-template #noRevenue>
+      } @else {
         <cl-empty-state icon="bar_chart" messageKey="dashboard.noRevenueData"></cl-empty-state>
-      </ng-template>
+      }
     </div>
 
     <div class="ad-card">

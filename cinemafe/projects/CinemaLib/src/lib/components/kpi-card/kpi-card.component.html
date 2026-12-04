@@ -10,4 +10,14 @@
     <span class="kpi-label">{{ label() }}</span>
   }
   <span class="kpi-value">{{ value() }}</span>
+  @if (delta() !== null) {
+    <span class="kpi-delta">
+      <span class="kpi-delta-figure" [class.kpi-delta--up]="delta()! > 0" [class.kpi-delta--down]="delta()! < 0">
+        {{ delta()! > 0 ? '▲' : delta()! < 0 ? '▼' : '–' }} {{ deltaText(delta()!) }}
+      </span>
+      @if (deltaLabel()) {
+        <span class="kpi-delta-label">{{ deltaLabel() }}</span>
+      }
+    </span>
+  }
 </div>

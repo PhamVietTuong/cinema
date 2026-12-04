@@ -2,9 +2,10 @@ import { test, expect } from './fixtures';
 import { ADMIN_URL, SESSION, blockExternalMedia } from './helpers';
 import { VIEWPORTS, adminApi, hasHorizontalScroll } from './admin-helpers';
 
-// Dashboard (/dashboard): four KPI cards, revenue trend with a period select, top movies and the quick-action links.
-// Proves the cards show real numbers (the theaters card equals the API's active-theater count), the quick actions navigate,
-// the revenue period select keeps the page rendering, and the layout stays inside the viewport at 360/768/1024 px. Read-only.
+// Dashboard (/dashboard): four KPI cards (revenue and orders today with a vs-yesterday delta, pending orders, theaters),
+// a revenue line chart with a period select, top movies and recent orders.
+// Proves the cards show real numbers (the theaters card equals the API's active-theater count), the line chart renders
+// one point per day for each period, and the layout stays inside the viewport at 360/768/1024 px. Read-only.
 
 test.use({ baseURL: ADMIN_URL, storageState: SESSION.admin });
 
@@ -18,20 +19,24 @@ test.describe('CinemaAdmin: dashboard', () => {
   test('four KPI cards; the theaters card matches the API', async ({ page, request }) => {
     await expect(page.locator('cl-kpi-card')).toHaveCount(4);
     const total = (await (await adminApi(request, 'POST', 'GetTheaters', { data: { pageIndex: 1, pageSize: 1, filters: {} } })).json()).totalCount;
-    await expect(page.locator('cl-kpi-card').nth(1)).toContainText(String(total));
+    await expect(page.locator('cl-kpi-card').nth(3)).toContainText(String(total));
   });
 
-  test('the revenue period select changes the period and the page keeps rendering', async ({ page }) => {
+  test('revenue line chart draws one point per day and follows the period select', async ({ page }) => {
+    await expect(page.locator('.line-chart .dot')).toHaveCount(7);
+    await expect(page.locator('.line-chart path.line')).toHaveAttribute('d', /^M/);
     await page.locator('.period-select mat-select').click();
     await page.locator('.mat-mdc-select-panel mat-option').last().click();
-    await expect(page.locator('.chart, .ad-empty, .no-data').first()).toBeVisible();
+    await expect(page.locator('.line-chart .dot')).toHaveCount(30);
   });
 
-  test('quick actions open the management screens', async ({ page }) => {
-    for (const [href, re] of [['/movies', /\/movies$/], ['/theaters', /\/theaters$/], ['/showtimes', /\/showtimes$/], ['/users', /\/users$/]] as const) {
-      await page.goto('/dashboard');
-      await page.locator(`.quick-actions a[href="${href}"]`).click();
-      await expect(page).toHaveURL(re);
+  test('only the revenue and orders cards carry a vs-yesterday delta, and it is never NaN/Infinity', async ({ page }) => {
+    // Unhappy path: yesterday = 0 means no baseline, so the delta line is omitted rather than rendered as NaN%/Infinity%.
+    const cards = page.locator('cl-kpi-card');
+    await expect(cards.nth(2).locator('.kpi-delta')).toHaveCount(0);
+    await expect(cards.nth(3).locator('.kpi-delta')).toHaveCount(0);
+    for (let i = 0; i < 4; i++) {
+      await expect(cards.nth(i)).not.toContainText(/NaN|Infinity/);
     }
   });
 

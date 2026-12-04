@@ -13,6 +13,15 @@ interface RevenueDay { date?: string; total?: number; }
 
 type Dto = PaymentServiceAgent.InvoiceDTO;
 
+/** One plotted day: x/y in viewBox units, `label` for the axis (empty when thinned out), `title` for the hover/AT text. */
+interface TrendPoint { x: number; y: number; label: string; title: string; }
+
+const CHART_W = 600;
+const CHART_H = 220;
+const PAD_X = 24;
+const PAD_T = 16;
+const PAD_B = 28;
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-dashboard',
@@ -23,12 +32,20 @@ type Dto = PaymentServiceAgent.InvoiceDTO;
 export class DashboardComponent extends BaseTableComponent {
   override pageSize = 8;
 
-  stats = { movies: 0, theaters: 0, invoicesToday: 0, revenueToday: 0 };
+  stats = { theaters: 0, invoicesToday: 0, revenueToday: 0, pending: 0 };
+  /** % change vs yesterday; null while there is no baseline (yesterday was 0 or not loaded yet). */
+  revenueDelta: number | null = null;
+  invoicesDelta: number | null = null;
   topMovies: CinemaServiceAgent.MovieDTO[] = [];
 
-  // Revenue trend; bar height is each day's revenue as a % of the period's peak.
+  // Revenue trend as an SVG line + area in a CHART_W x CHART_H viewBox.
   revenueDays = 7;
-  revenueTrend: { day: string; value: number }[] = [];
+  revenueTrend: TrendPoint[] = [];
+  linePath = '';
+  areaPath = '';
+  readonly chartW = CHART_W;
+  readonly chartH = CHART_H;
+  readonly chartBase = CHART_H - PAD_B;
 
   constructor(
     cd: ChangeDetectorRef,
@@ -59,9 +76,9 @@ export class DashboardComponent extends BaseTableComponent {
     // only ever counted whatever happened to fall in the first 8 rows.
     const now = new Date();
     const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    // One forkJoin: the four tiles and the top-movies list land together in a single render.
+    const yesterday = new Date(midnight.getFullYear(), midnight.getMonth(), midnight.getDate() - 1);
+    // One forkJoin: the tiles and the top-movies list land together in a single render.
     forkJoin({
-      movies: this._cinema.getMovies(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 1 })),
       theaters: this._cinema.getTheaters(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 1 })),
       top: this._cinema.getNowShowingMovies(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 5 })),
       today: this._payment.getInvoices(PaymentServiceAgent.PagingSearchDTO.fromJS({
@@ -69,10 +86,23 @@ export class DashboardComponent extends BaseTableComponent {
         pageSize: 1,
         filters: { from: this._isoLocal(midnight), to: this._isoLocal(now) },
       })),
+      // Yesterday's full day (midnight to midnight), the baseline for the 'vs yesterday' delta.
+      yesterday: this._payment.getInvoices(PaymentServiceAgent.PagingSearchDTO.fromJS({
+        pageIndex: 1,
+        pageSize: 1,
+        filters: { from: this._isoLocal(yesterday), to: this._isoLocal(midnight) },
+      })),
+      pending: this._payment.getInvoices(PaymentServiceAgent.PagingSearchDTO.fromJS({
+        pageIndex: 1,
+        pageSize: 1,
+        // Filters are a string map server-side, so the enum goes over the wire as its name.
+        filters: { status: PaymentServiceAgent.InvoiceStatus[PaymentServiceAgent.InvoiceStatus.Pending] },
+      })),
     }).pipe(takeUntil(this.ngDestroyed$)).subscribe({
       next: r => {
         // Replace, never mutate: the view is OnPush.
-        this.stats = { ...this.stats, movies: count(r.movies), theaters: count(r.theaters), invoicesToday: count(r.today) };
+        this.stats = { ...this.stats, theaters: count(r.theaters), invoicesToday: count(r.today), pending: count(r.pending) };
+        this.invoicesDelta = this._pct(count(r.today), count(r.yesterday));
         this.topMovies = r.top.results ?? [];
         this._cd.markForCheck();
       },
@@ -94,13 +124,16 @@ export class DashboardComponent extends BaseTableComponent {
       .subscribe({
         next: days => {
           const series = days ?? [];
-          this.revenueTrend = this._toTrend(series);
+          this._buildChart(series);
           // The series always ends on today, so today's revenue comes from the server's own
           // Paid-invoice totals rather than being re-derived from a page of the invoice list.
-          this.stats = { ...this.stats, revenueToday: series.length ? (series[series.length - 1].total ?? 0) : 0 };
+          const today = series.length ? (series[series.length - 1].total ?? 0) : 0;
+          const prev = series.length > 1 ? (series[series.length - 2].total ?? 0) : 0;
+          this.stats = { ...this.stats, revenueToday: today };
+          this.revenueDelta = this._pct(today, prev);
           this._cd.markForCheck();
         },
-        error: () => { this.revenueTrend = []; this._cd.markForCheck(); },
+        error: () => { this.revenueTrend = []; this.linePath = ''; this.areaPath = ''; this._cd.markForCheck(); },
       });
   }
 
@@ -111,16 +144,40 @@ export class DashboardComponent extends BaseTableComponent {
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
   }
 
-  private _toTrend(days: RevenueDay[]): { day: string; value: number }[] {
-    const labels = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  /** Percent change from `prev` to `cur`; null when there is nothing to compare against. */
+  private _pct(cur: number, prev: number): number | null {
+    return prev > 0 ? (cur - prev) / prev * 100 : null;
+  }
+
+  private _buildChart(days: RevenueDay[]): void {
+    if (!days.length) {
+      this.revenueTrend = [];
+      this.linePath = '';
+      this.areaPath = '';
+      return;
+    }
+    const weekdays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
     const max = Math.max(1, ...days.map(d => d.total ?? 0));
-    return days.map(d => {
+    const innerW = CHART_W - PAD_X * 2;
+    const innerH = CHART_H - PAD_T - PAD_B;
+    // On the 30-day view label roughly every 5th day (always the last) so the axis stays readable at 360px.
+    const step = this.revenueDays > 7 ? 5 : 1;
+    this.revenueTrend = days.map((d, i) => {
       const dt = d.date ? new Date(d.date) : null;
+      const total = d.total ?? 0;
+      const showLabel = (days.length - 1 - i) % step === 0;
       return {
-        day: dt ? (this.revenueDays > 7 ? `${dt.getDate()}` : labels[dt.getDay()]) : '',
-        value: Math.round((d.total ?? 0) / max * 100),
+        x: PAD_X + (days.length === 1 ? innerW / 2 : innerW * i / (days.length - 1)),
+        y: PAD_T + innerH * (1 - total / max),
+        label: dt && showLabel ? (this.revenueDays > 7 ? `${dt.getDate()}` : weekdays[dt.getDay()]) : '',
+        title: `${dt ? dt.toLocaleDateString('vi-VN') : ''}: ${total.toLocaleString('vi-VN')}đ`,
       };
     });
+    const pts = this.revenueTrend.map(p => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`);
+    this.linePath = `M${pts.join(' L')}`;
+    const last = this.revenueTrend[this.revenueTrend.length - 1];
+    const first = this.revenueTrend[0];
+    this.areaPath = `${this.linePath} L${last.x.toFixed(1)} ${this.chartBase} L${first.x.toFixed(1)} ${this.chartBase} Z`;
   }
 
   statusLabel(s?: PaymentServiceAgent.InvoiceStatus): string {
