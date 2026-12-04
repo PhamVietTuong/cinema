@@ -1,4 +1,13 @@
-<div *ngIf="(loading$ | async) && !(movie$ | async)" class="spinner-wrap">
+<!-- Placeholder hero: the target of the poster morph on a first visit, until the movie data arrives. -->
+@if (placeholderHero$ | async) {
+  <section class="hero hero--placeholder">
+    <div class="hero-backdrop-blur" [style.background-image]="'url(' + posterHint + ')'"></div>
+    <div class="hero-backdrop" [style.background-image]="'url(' + posterHint + ')'"></div>
+    <div class="hero-scrim"></div>
+  </section>
+}
+
+<div *ngIf="!posterHint && (loading$ | async) && !(movie$ | async)" class="spinner-wrap">
   <mat-spinner diameter="48"></mat-spinner>
 </div>
 

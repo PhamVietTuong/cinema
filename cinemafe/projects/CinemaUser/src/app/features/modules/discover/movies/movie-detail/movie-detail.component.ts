@@ -1,8 +1,8 @@
 import { ChangeDetectorRef, Component, DestroyRef, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Location } from '@angular/common';
-import { Observable, forkJoin } from 'rxjs';
-import { filter, take } from 'rxjs/operators';
+import { Observable, combineLatest, forkJoin } from 'rxjs';
+import { filter, map, take } from 'rxjs/operators';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { Actions, ofType } from '@ngrx/effects';
@@ -10,7 +10,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { SharedModule, loadMovieDetail, loadMovieDetailBySlug, rateMovie, rateMovieSuccess, rateMovieFailure, addComment, addCommentSuccess, addCommentFailure, updateOwnComment, updateOwnCommentSuccess, updateOwnCommentFailure, deleteOwnComment, deleteOwnCommentSuccess, deleteOwnCommentFailure, selectSelectedMovie, selectMoviesLoading, selectIsAuthenticated, screeningFormatLabel, rottenTomatoesTier, ToastService, DialogService, CinemaServiceAgent, toDateKey, toTimeKey } from 'CinemaLib';
 import { BookingSelectionComponent } from '../../../booking/booking-selection/booking-selection.component';
 import { BookingCheckoutState } from '../../../booking/booking-checkout/booking-checkout.state';
-import { movieDetailUrl, isLegacyMovieId } from '../../../../../shared/movie-route';
+import { movieDetailUrl, isLegacyMovieId, getPosterHint } from '../../../../../shared/movie-route';
 import { ScrollRowComponent } from '../../../../../shared/scroll-row/scroll-row.component';
 import { MovieCardComponent } from '../../../../../shared/movie-card/movie-card.component';
 import { WatchToggleComponent } from '../../../../../shared/watchlist/watch-toggle.component';
@@ -25,6 +25,10 @@ import { WatchToggleComponent } from '../../../../../shared/watchlist/watch-togg
 export class MovieDetailComponent implements OnInit {
   movie$: Observable<any>;
   loading$: Observable<boolean>;
+  /** Poster of the card the visitor just clicked: paints a placeholder hero while the movie loads. */
+  readonly posterHint = getPosterHint();
+  /** True while the movie loads and a poster hint exists: the placeholder hero is shown instead of the spinner. */
+  placeholderHero$: Observable<boolean>;
   isAuthenticated$: Observable<boolean>;
 
   movieId = '';
@@ -102,6 +106,7 @@ export class MovieDetailComponent implements OnInit {
     this.movie$ = this._store.select(selectSelectedMovie);
     this.loading$ = this._store.select(selectMoviesLoading);
     this.isAuthenticated$ = this._store.select(selectIsAuthenticated);
+    this.placeholderHero$ = combineLatest([this.loading$, this.movie$]).pipe(map(([loading, movie]) => !!this.posterHint && loading && !movie));
   }
 
   ngOnInit(): void {

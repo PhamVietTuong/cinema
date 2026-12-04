@@ -2,9 +2,26 @@ import { Component, OnInit, Type, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { Store } from '@ngrx/store';
-import { Router, NavigationEnd } from '@angular/router';
+import { Router, NavigationEnd, NavigationStart, NavigationCancel, NavigationError } from '@angular/router';
 import { selectIsAuthenticated, selectCurrentUser, loadUserFromStorage, logout, ThemeService } from 'CinemaLib';
 import { SplashBannerService } from './shared/splash-banner/splash-banner.service';
+
+/** Position of a booking URL in the seats -> checkout -> payment-return flow, or 0 outside it. */
+function bookingStep(url: string): number {
+  const path = url.split(/[?#]/)[0];
+  const steps = ['/booking/seats', '/booking/checkout', '/booking/payment-return'];
+  return steps.findIndex(s => path.startsWith(s)) + 1;
+}
+
+/** 'forward' / 'back' when moving between two booking steps, otherwise null (plain cross-fade). */
+export function bookingStepDirection(from: string, to: string): 'forward' | 'back' | null {
+  const a = bookingStep(from);
+  const b = bookingStep(to);
+  if (!a || !b || a === b) {
+    return null;
+  }
+  return b > a ? 'forward' : 'back';
+}
 
 @Component({
   selector: 'app-root',
@@ -31,6 +48,20 @@ export class App implements OnInit {
     this.user$ = this._store.select(selectCurrentUser);
     // Close the mobile menu after navigating.
     this._router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(() => { this.menuOpen = false; });
+    // Booking steps slide sideways instead of cross-fading (CSS keys off html[data-vt-dir]).
+    this._router.events.subscribe(e => {
+      if (e instanceof NavigationStart) {
+        const dir = bookingStepDirection(this._router.url, e.url);
+        if (dir) {
+          document.documentElement.dataset['vtDir'] = dir;
+        } else {
+          delete document.documentElement.dataset['vtDir'];
+        }
+      } else if (e instanceof NavigationEnd || e instanceof NavigationCancel || e instanceof NavigationError) {
+        // Router starts the view transition after resolving, so wait for it before clearing the direction.
+        setTimeout(() => { delete document.documentElement.dataset['vtDir']; }, 600);
+      }
+    });
   }
 
   ngOnInit(): void {

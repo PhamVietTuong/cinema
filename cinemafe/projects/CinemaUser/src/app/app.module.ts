@@ -29,7 +29,7 @@ import { BackToTopComponent } from './shared/back-to-top/back-to-top.component';
   declarations: [App],
   imports: [
     BrowserModule,
-    RouterModule.forRoot(routes, { scrollPositionRestoration: 'enabled' }),
+    RouterModule.forRoot(routes, { scrollPositionRestoration: 'enabled', enableViewTransitions: true }),
     CinemaLibModule,
     SearchBoxComponent,
     BackToTopComponent,
