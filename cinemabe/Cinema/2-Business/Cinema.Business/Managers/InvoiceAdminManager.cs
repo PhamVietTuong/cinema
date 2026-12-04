@@ -26,8 +26,16 @@ public class InvoiceAdminManager : IInvoiceAdminManager
         var page = search.PageIndex > 0 ? search.PageIndex : 1;
         var pageSize = search.PageSize > 0 ? search.PageSize : 20;
 
-        var (items, total) = await _uow.InvoiceStore.GetPagedAsync(status, null, null, page, pageSize);
-        var dtos = items.Select(Map).ToList();
+        var theaterId = search.Filters.GetGuid("theaterId");
+
+        var (items, total) = await _uow.InvoiceStore.GetPagedAsync(status, null, null, page, pageSize, theaterId);
+        var list = items.ToList();
+        // One lookup for the page's theaters, joined in memory (no per-row query).
+        var theaterIds = list.Where(i => i.TheaterId.HasValue).Select(i => i.TheaterId!.Value).Distinct().ToList();
+        var names = theaterIds.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await _uow.TheaterStore.GetNamesByIdsAsync(theaterIds);
+        var dtos = list.Select(i => Map(i, names)).ToList();
 
         return new DefaultSearchResults<InvoiceAdminDTO>
         {
@@ -55,7 +63,7 @@ public class InvoiceAdminManager : IInvoiceAdminManager
         }
         if (from == to)
         {
-            return Map(invoice);
+            return await MapOneAsync(invoice);
         }
 
         // A closed invoice cannot be reopened: its tickets were deactivated (seats freed) and may be rebooked.
@@ -115,7 +123,7 @@ public class InvoiceAdminManager : IInvoiceAdminManager
             await _uow.RollbackTransactionAsync();
             throw;
         }
-        return Map(invoice);
+        return await MapOneAsync(invoice);
     }
 
     public async Task DeleteAsync(Guid id)
@@ -144,7 +152,15 @@ public class InvoiceAdminManager : IInvoiceAdminManager
         }
     }
 
-    private static InvoiceAdminDTO Map(Invoice i)
+    private async Task<InvoiceAdminDTO> MapOneAsync(Invoice i)
+    {
+        var names = i.TheaterId.HasValue
+            ? await _uow.TheaterStore.GetNamesByIdsAsync(new[] { i.TheaterId.Value })
+            : new Dictionary<Guid, string>();
+        return Map(i, names);
+    }
+
+    private static InvoiceAdminDTO Map(Invoice i, IReadOnlyDictionary<Guid, string> theaterNames)
     {
         return new InvoiceAdminDTO
         {
@@ -156,6 +172,8 @@ public class InvoiceAdminManager : IInvoiceAdminManager
             TotalAmount = i.TotalAmount,
             DiscountAmount = i.DiscountAmount,
             FinalAmount = i.FinalAmount,
+            TheaterId = i.TheaterId,
+            TheaterName = i.TheaterId.HasValue && theaterNames.TryGetValue(i.TheaterId.Value, out var tn) ? tn : null,
             Status = i.Status,
             PaymentMethod = i.PaymentMethod,
             PaidAt = i.PaidAt,

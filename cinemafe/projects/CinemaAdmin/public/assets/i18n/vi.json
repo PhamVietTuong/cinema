@@ -714,6 +714,8 @@
     "title": "Quản Lý Hóa Đơn",
     "subtitle": "Hóa đơn được tạo khi đặt vé — quản trị viên đổi trạng thái / xóa.",
     "editTitle": "Cập Nhật Trạng Thái Hóa Đơn",
+    "theater": "Rạp",
+    "allTheaters": "Tất cả rạp",
     "invoiceCode": "Mã HĐ",
     "customer": "Khách Hàng",
     "total": "Tổng",

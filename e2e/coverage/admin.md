@@ -36,6 +36,7 @@ Status: `Covered`, `Partial (why)` or `Gap (why)`. Sources: `docs/02-product/fea
 | Notification templates (+ live preview) | features.md | admin-notification-templates | Covered |
 | Comment moderation | features.md | admin-comment-moderation | Partial (no comment can be created: needs a watched past showtime; only empty state, API false-on-unknown and 403 are tested) |
 | Invoices (list, status, void) | features.md | admin-invoices | Covered |
+| Invoices: theater column + theater filter | features.md | admin-invoice-theater-filter | Covered (legacy null-theater rows are not tested: a row cannot be created without a theater through the API) |
 | Promotion programs (+ banner upload, scope) | features.md | admin-promotion-programs | Covered (a percent above 100 shows an error on its step: fixed, verified) |
 | Splash banners | features.md | admin-splash-banners | Covered |
 | Audit log viewer | features.md | admin-audit-log | Covered |

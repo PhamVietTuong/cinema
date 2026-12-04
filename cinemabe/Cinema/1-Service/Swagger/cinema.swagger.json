@@ -10460,6 +10460,15 @@
             "type": "number",
             "format": "double"
           },
+          "theaterId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "theaterName": {
+            "type": "string",
+            "nullable": true
+          },
           "status": {
             "$ref": "#/components/schemas/InvoiceStatus"
           },
