@@ -1,18 +1,20 @@
-import { ChangeDetectorRef, Component, DestroyRef, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, OnDestroy, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Location } from '@angular/common';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Observable, combineLatest, forkJoin } from 'rxjs';
 import { filter, map, take } from 'rxjs/operators';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { Actions, ofType } from '@ngrx/effects';
 import { TranslateService } from '@ngx-translate/core';
-import { SharedModule, loadMovieDetail, loadMovieDetailBySlug, rateMovie, rateMovieSuccess, rateMovieFailure, addComment, addCommentSuccess, addCommentFailure, updateOwnComment, updateOwnCommentSuccess, updateOwnCommentFailure, deleteOwnComment, deleteOwnCommentSuccess, deleteOwnCommentFailure, selectSelectedMovie, selectMoviesLoading, selectIsAuthenticated, screeningFormatLabel, rottenTomatoesTier, ToastService, DialogService, CinemaServiceAgent, toDateKey, toTimeKey } from 'CinemaLib';
+import { SharedModule, loadMovieDetail, loadMovieDetailBySlug, rateMovie, rateMovieSuccess, rateMovieFailure, addComment, addCommentSuccess, addCommentFailure, updateOwnComment, updateOwnCommentSuccess, updateOwnCommentFailure, deleteOwnComment, deleteOwnCommentSuccess, deleteOwnCommentFailure, selectSelectedMovie, selectMoviesLoading, selectIsAuthenticated, screeningFormatLabel, rottenTomatoesTier, ToastService, DialogService, CinemaServiceAgent, toDateKey, toTimeKey, toYouTubeEmbedUrl } from 'CinemaLib';
 import { BookingSelectionComponent } from '../../../booking/booking-selection/booking-selection.component';
 import { BookingCheckoutState } from '../../../booking/booking-checkout/booking-checkout.state';
 import { movieDetailUrl, isLegacyMovieId, getPosterHint } from '../../../../../shared/movie-route';
 import { ScrollRowComponent } from '../../../../../shared/scroll-row/scroll-row.component';
 import { MovieCardComponent } from '../../../../../shared/movie-card/movie-card.component';
+import { buildReleaseIcs, daysUntilRelease } from '../../../../../shared/movie-badges';
 import { WatchToggleComponent } from '../../../../../shared/watchlist/watch-toggle.component';
 
 @Component({
@@ -22,7 +24,7 @@ import { WatchToggleComponent } from '../../../../../shared/watchlist/watch-togg
   templateUrl: './movie-detail.component.html',
   styleUrl: './movie-detail.component.scss',
 })
-export class MovieDetailComponent implements OnInit {
+export class MovieDetailComponent implements OnInit, OnDestroy {
   movie$: Observable<any>;
   loading$: Observable<boolean>;
   /** Poster of the card the visitor just clicked: paints a placeholder hero while the movie loads. */
@@ -102,6 +104,7 @@ export class MovieDetailComponent implements OnInit {
     private _actions$: Actions,
     private _cinemaSvc: CinemaServiceAgent.HttpService,
     private _dialog: DialogService,
+    private _sanitizer: DomSanitizer,
   ) {
     this.movie$ = this._store.select(selectSelectedMovie);
     this.loading$ = this._store.select(selectMoviesLoading);
@@ -159,6 +162,7 @@ export class MovieDetailComponent implements OnInit {
           this.commentsHasMore = (movie.recentComments?.length ?? 0) >= this._commentPageSize;
         }
         this._syncCanonicalUrl(movie);
+        this._observeShowtimes();
         this._loadPhotos(movie);
         this._loadSimilar(movie);
         if (restore && !restoreApplied) {
@@ -656,6 +660,114 @@ export class MovieDetailComponent implements OnInit {
     }
     this._dialog.openTrailerDialog({ title: movie.title, trailerUrl: movie.trailerUrl });
   }
+
+  // ── Inline trailer, share, calendar, sticky mobile "Book now" bar ───────────────────────────────
+
+  /** True once the visitor pressed play on the inline trailer (the iframe is only created then, so it never autoplays on load). */
+  trailerPlaying = false;
+  private _trailerEmbed: { url: string; safe: SafeResourceUrl | null } | null = null;
+  /** The mobile "Book now" bar shows while the showtimes section is out of view. */
+  showBookBar = true;
+  private _showtimesObserver?: IntersectionObserver;
+  private _observedEl: Element | null = null;
+
+  /** Sanitized embed URL for the movie's trailer; null for a non-YouTube link (the template then offers a plain link). */
+  trailerEmbed(movie: any): SafeResourceUrl | null {
+    const raw: string | undefined = movie?.trailerUrl;
+    if (!raw) {
+      return null;
+    }
+    if (this._trailerEmbed?.url !== raw) {
+      const resolved = toYouTubeEmbedUrl(raw);
+      this._trailerEmbed = { url: raw, safe: resolved ? this._sanitizer.bypassSecurityTrustResourceUrl(resolved) : null };
+    }
+    return this._trailerEmbed.safe;
+  }
+
+  playTrailer(): void {
+    this.trailerPlaying = true;
+    this._cdr.markForCheck();
+  }
+
+  scrollToTrailer(): void {
+    document.getElementById('trailer')?.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  /** Native share sheet where available (phones); otherwise copies the canonical link and confirms with a toast. */
+  async share(movie: any): Promise<void> {
+    const url = `${location.origin}${this.detailUrl || movieDetailUrl(movie.slug)}`;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: movie.title, url });
+        return;
+      } catch (e) {
+        if ((e as DOMException)?.name === 'AbortError') {
+          return;
+        }
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      this._toast.success(this._translate.instant('movieExtras.linkCopied'));
+    } catch {
+      this._toast.info(this._translate.instant('movieExtras.shareFailed'));
+    }
+  }
+
+  /** A movie that is not out yet (release date after today on the business calendar). */
+  isUpcoming(movie: any): boolean {
+    const days = daysUntilRelease(movie?.releaseDate);
+    return days !== null && days > 0;
+  }
+
+  /** Downloads an all-day .ics reminder for the release date, generated in the browser. */
+  addToCalendar(movie: any): void {
+    const url = `${location.origin}${this.detailUrl || movieDetailUrl(movie.slug)}`;
+    const ics = buildReleaseIcs(movie.title, movie.releaseDate, url);
+    if (!ics) {
+      return;
+    }
+    const href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = `${movie.slug || 'movie'}.ics`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+    this._toast.success(this._translate.instant('movieExtras.calendarAdded'));
+  }
+
+  /** Hides the sticky bar while the showtimes section is on screen. Re-attaches if the section element is recreated. */
+  private _observeShowtimes(): void {
+    setTimeout(() => {
+      const el = document.getElementById('showtimes');
+      if (!el || el === this._observedEl || typeof IntersectionObserver === 'undefined') {
+        return;
+      }
+      this._showtimesObserver?.disconnect();
+      this._observedEl = el;
+      this._showtimesObserver = new IntersectionObserver(entries => {
+        this.showBookBar = !entries[entries.length - 1].isIntersecting;
+        this._cdr.markForCheck();
+      });
+      this._showtimesObserver.observe(el);
+    }, 0);
+  }
+
+  ngOnDestroy(): void {
+    this._showtimesObserver?.disconnect();
+  }
+
+  /** Seat-availability tier for a showtime button, from the real `availableSeats` count (the DTO has no capacity). */
+  seatTier(st: any): 'soldout' | 'low' | 'ok' {
+    const n = st?.availableSeats ?? 0;
+    if (n <= 0) {
+      return 'soldout';
+    }
+    return n <= MovieDetailComponent.LOW_SEATS ? 'low' : 'ok';
+  }
+  private static readonly LOW_SEATS = 10;
 
   scrollToShowtimes(): void {
     document.getElementById('showtimes')?.scrollIntoView({ behavior: 'smooth' });

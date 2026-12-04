@@ -10,6 +10,7 @@
         <span class="mc-age" *ngIf="movie.ageRestrictionCode">{{ movie.ageRestrictionCode }}</span>
       </ng-container>
       <div class="mc-coming-badge" *ngIf="variant === 'coming'">{{ 'home.card.comingSoonBadge' | translate }}</div>
+      <ng-container *ngTemplateOutlet="flag"></ng-container>
       <app-watch-toggle class="mc-watch" [movieId]="movie.id"></app-watch-toggle>
     </div>
     <div class="mc-body">
@@ -40,6 +41,7 @@
       <div class="mc-play-overlay" *ngIf="hasTrailer">
         <div class="mc-play-btn"><mat-icon>play_arrow</mat-icon></div>
       </div>
+      <ng-container *ngTemplateOutlet="flag"></ng-container>
       <app-watch-toggle class="mc-watch" [movieId]="movie.id"></app-watch-toggle>
     </div>
     <div class="mc-body">
@@ -57,4 +59,12 @@
       </div>
     </div>
   </div>
+</ng-template>
+
+<ng-template #flag>
+  @if (ribbon; as r) {
+    <span class="mc-flag" [class.mc-flag--hot]="r === 'hot'" [class.mc-flag--new]="r === 'new'">{{ (r === 'hot' ? 'movieCard.hot' : 'movieCard.new') | translate }}</span>
+  } @else if (daysToRelease !== null) {
+    <span class="mc-flag mc-flag--countdown">{{ (daysToRelease === 0 ? 'movieCard.releaseToday' : daysToRelease === 1 ? 'movieCard.releaseTomorrow' : 'movieCard.daysLeft') | translate:{ count: daysToRelease } }}</span>
+  }
 </ng-template>

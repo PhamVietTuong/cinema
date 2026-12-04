@@ -3,6 +3,26 @@
     "close": "Close",
     "imageAlt": "Promotion"
   },
+  "movieCard": {
+    "hot": "HOT",
+    "new": "NEW",
+    "daysLeft": "{{count}} days to go",
+    "releaseToday": "Opens today",
+    "releaseTomorrow": "Opens tomorrow"
+  },
+  "movieExtras": {
+    "share": "Share",
+    "linkCopied": "Movie link copied.",
+    "shareFailed": "Could not share. Copy the link from the address bar.",
+    "addToCalendar": "Add to calendar",
+    "calendarAdded": "Release-date calendar file downloaded.",
+    "trailerTitle": "Trailer",
+    "trailerOpenExternal": "Open trailer",
+    "bookNowBar": "Book now",
+    "seatsLow": "Almost full",
+    "seatsSoldOut": "Sold out",
+    "dateChips": "Pick a showtime date"
+  },
   "ux": {
     "search": {
       "open": "Search movies",
