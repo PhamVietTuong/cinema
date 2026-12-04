@@ -304,7 +304,9 @@
       "bookNow": "Book Now",
       "watchTrailer": "Watch Trailer",
       "defaultDesc": "The ultimate cinema experience — blockbuster films, first-class seats, immersive surround sound.",
-      "explore": "Explore Movies"
+      "explore": "Explore Movies",
+      "carouselLabel": "Featured movies",
+      "goToSlide": "Go to featured movie {{n}}"
     },
     "movie": {
       "minutes": "{{n}} min"
@@ -347,6 +349,18 @@
       "p2Desc": "Pay securely online and get your tickets right away.",
       "p3Title": "Member perks",
       "p3Desc": "Earn points, get promotions and great snack combo prices."
+    },
+    "formats": {
+      "title": "Pick your screen",
+      "subtitle": "Formats for every kind of movie night. Availability depends on the theater and showtime.",
+      "standardTitle": "Standard 2D",
+      "standardDesc": "Crisp digital projection and comfortable seats at a friendly price.",
+      "imaxTitle": "Giant screen",
+      "imaxDesc": "Larger-than-life images and powerful sound for blockbusters.",
+      "fourdxTitle": "Motion seats",
+      "fourdxDesc": "Seats that move with the action, plus wind, mist and scent effects.",
+      "goldTitle": "Gold class",
+      "goldDesc": "Recliner seating and premium service for a relaxed night out."
     },
     "card": {
       "book": "Book",
