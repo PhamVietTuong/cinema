@@ -14,6 +14,7 @@ Sources: `docs/02-product/features.md` (F), `docs/01-business/business-rules.md`
 | Theaters listing | F | user-theaters | Covered |
 | Promotions | F | user-promotions | Partial (copy-code test skips: no customer code program in dev DB) |
 | Membership / tiers (partial in docs) | F | user-membership | Covered |
+| Site footer + static pages (terms, privacy, FAQ, contact, social links, payments strip) | F | user-footer-static-pages | Covered (not run yet at authoring) |
 | Showtime selection | F | user-showtime-seat-selection | Covered |
 | Seat selection (live seat map) | F | user-showtime-seat-selection | Covered |
 | Checkout (discounts, points, combos) | F | user-booking-checkout, user-checkout-discount-points | Partial (points path skipped without theater loyalty setting) |
@@ -38,6 +39,7 @@ Sources: `docs/02-product/features.md` (F), `docs/01-business/business-rules.md`
 | `/theaters` | R | user-theaters | Covered |
 | `/promotions` | R | user-promotions | Covered |
 | `/membership` | R | user-membership | Covered |
+| `/faq`, `/contact`, `/privacy`, `/terms` (footer static pages) | R | user-footer-static-pages | Covered |
 | `/auth/login`, `/login` alias | R | user-auth-register-verify-reset | Covered |
 | `/auth/register` | R | user-auth-register-verify-reset | Covered |
 | `/auth/forgot-password` | R | user-auth-register-verify-reset | Covered |
