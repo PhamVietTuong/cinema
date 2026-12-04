@@ -8,7 +8,7 @@ public interface IInvoiceStore : IGenericStore<Invoice>
     Task<Invoice?> GetWithDetailsAsync(Guid id);
     Task<Invoice?> GetByCodeAsync(string code);
     Task<(IEnumerable<Invoice> Items, int Total)> GetByUserAsync(Guid userId, int page, int pageSize);
-    Task<(IEnumerable<Invoice> Items, int Total)> GetPagedAsync(InvoiceStatus? status, DateTime? from, DateTime? to, int page, int pageSize);
+    Task<(IEnumerable<Invoice> Items, int Total)> GetPagedAsync(InvoiceStatus? status, DateTime? from, DateTime? to, int page, int pageSize, Guid? theaterId = null);
     Task<double> GetTotalRevenueAsync(DateTime from, DateTime to);
     Task<IReadOnlyDictionary<DateTime, double>> GetRevenueByDayAsync(DateTime from, DateTime to);
     /// <summary>Ticket revenue grouped by movie title, over paid invoices in the range.</summary>

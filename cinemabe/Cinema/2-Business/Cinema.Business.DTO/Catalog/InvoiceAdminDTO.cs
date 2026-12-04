@@ -13,6 +13,9 @@ public class InvoiceAdminDTO
     public double TotalAmount { get; set; }
     public double DiscountAmount { get; set; }
     public double FinalAmount { get; set; }
+    /// <summary>Theater the sale belongs to; null only on rows predating the column.</summary>
+    public Guid? TheaterId { get; set; }
+    public string? TheaterName { get; set; }
     public InvoiceStatus Status { get; set; }
     public string? PaymentMethod { get; set; }
     public DateTime? PaidAt { get; set; }

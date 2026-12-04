@@ -17005,6 +17005,8 @@ export class InvoiceAdminDTO implements IInvoiceAdminDTO {
     totalAmount?: number;
     discountAmount?: number;
     finalAmount?: number;
+    theaterId?: string | undefined;
+    theaterName?: string | undefined;
     status?: InvoiceStatus;
     paymentMethod?: string | undefined;
     paidAt?: Date | undefined;
@@ -17029,6 +17031,8 @@ export class InvoiceAdminDTO implements IInvoiceAdminDTO {
             this.totalAmount = _data["totalAmount"];
             this.discountAmount = _data["discountAmount"];
             this.finalAmount = _data["finalAmount"];
+            this.theaterId = _data["theaterId"];
+            this.theaterName = _data["theaterName"];
             this.status = _data["status"];
             this.paymentMethod = _data["paymentMethod"];
             this.paidAt = _data["paidAt"] ? new Date(_data["paidAt"].toString()) : <any>undefined;
@@ -17053,6 +17057,8 @@ export class InvoiceAdminDTO implements IInvoiceAdminDTO {
         data["totalAmount"] = this.totalAmount;
         data["discountAmount"] = this.discountAmount;
         data["finalAmount"] = this.finalAmount;
+        data["theaterId"] = this.theaterId;
+        data["theaterName"] = this.theaterName;
         data["status"] = this.status;
         data["paymentMethod"] = this.paymentMethod;
         data["paidAt"] = this.paidAt ? this.paidAt.toISOString() : <any>undefined;
@@ -17070,6 +17076,8 @@ export interface IInvoiceAdminDTO {
     totalAmount?: number;
     discountAmount?: number;
     finalAmount?: number;
+    theaterId?: string | undefined;
+    theaterName?: string | undefined;
     status?: InvoiceStatus;
     paymentMethod?: string | undefined;
     paidAt?: Date | undefined;

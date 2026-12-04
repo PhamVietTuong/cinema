@@ -98,9 +98,13 @@ public class InvoiceStore : GenericStore<Invoice>, IInvoiceStore
     }
 
     public async Task<(IEnumerable<Invoice> Items, int Total)> GetPagedAsync(
-        InvoiceStatus? status, DateTime? from, DateTime? to, int page, int pageSize)
+        InvoiceStatus? status, DateTime? from, DateTime? to, int page, int pageSize, Guid? theaterId = null)
     {
         var q = DbSet.AsNoTracking().AsQueryable();
+        if (theaterId.HasValue)
+        {
+            q = q.Where(i => i.TheaterId == theaterId.Value);
+        }
         if (status.HasValue)
         {
             q = q.Where(i => i.Status == status.Value);

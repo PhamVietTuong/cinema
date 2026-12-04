@@ -1,5 +1,6 @@
 using Cinema.Business.Managers;
 using Cinema.Business.DTO.Catalog;
+using Cinema.Business.DTO.Requests;
 using Cinema.Data.Contracts;
 using Cinema.Data.Entities;
 using Cinema.Data.Enums;
@@ -36,6 +37,41 @@ public class InvoiceAdminManagerTests
         };
         _uowMock.Setup(u => u.InvoiceStore.GetByIdAsync(invoice.Id)).ReturnsAsync(invoice);
         return invoice;
+    }
+
+    [Fact]
+    public async Task Get_WithTheaterFilter_PassesItToTheStore_AndMapsTheaterName()
+    {
+        var theaterId = Guid.NewGuid();
+        var invoice = new Invoice { Id = Guid.NewGuid(), TheaterId = theaterId, Status = InvoiceStatus.Paid };
+        _uowMock.Setup(u => u.InvoiceStore.GetPagedAsync(null, null, null, 1, 20, theaterId))
+            .ReturnsAsync((new[] { invoice }.AsEnumerable(), 1));
+        _uowMock.Setup(u => u.TheaterStore.GetNamesByIdsAsync(It.IsAny<IReadOnlyCollection<Guid>>()))
+            .ReturnsAsync(new Dictionary<Guid, string> { [theaterId] = "Rap Quan 1" });
+
+        var result = await _sut.GetAsync(new PagingSearchDTO
+        {
+            Filters = new Dictionary<string, string> { ["theaterId"] = theaterId.ToString() },
+        });
+
+        result.Results.Should().ContainSingle();
+        result.Results.First().TheaterId.Should().Be(theaterId);
+        result.Results.First().TheaterName.Should().Be("Rap Quan 1");
+        _uowMock.Verify(u => u.TheaterStore.GetNamesByIdsAsync(It.IsAny<IReadOnlyCollection<Guid>>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Get_WithoutTheaterFilter_ListsLegacyRowsWithNullTheater()
+    {
+        var invoice = new Invoice { Id = Guid.NewGuid(), TheaterId = null, Status = InvoiceStatus.Paid };
+        _uowMock.Setup(u => u.InvoiceStore.GetPagedAsync(null, null, null, 1, 20, null))
+            .ReturnsAsync((new[] { invoice }.AsEnumerable(), 1));
+
+        var result = await _sut.GetAsync(new PagingSearchDTO());
+
+        result.Results.First().TheaterId.Should().BeNull();
+        result.Results.First().TheaterName.Should().BeNull();
+        _uowMock.Verify(u => u.TheaterStore.GetNamesByIdsAsync(It.IsAny<IReadOnlyCollection<Guid>>()), Times.Never);
     }
 
     [Fact]
