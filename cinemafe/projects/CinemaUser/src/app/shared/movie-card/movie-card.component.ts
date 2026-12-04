@@ -1,4 +1,4 @@
-import { Component, Input, inject } from '@angular/core';
+import { Component, ElementRef, HostListener, Input, inject } from '@angular/core';
 import { SharedModule, DialogService } from 'CinemaLib';
 import { movieDetailCommands, setPosterHint } from '../movie-route';
 import { RevealOnScrollDirective } from '../reveal-on-scroll.directive';
@@ -17,6 +17,7 @@ import { WatchToggleComponent } from '../watchlist/watch-toggle.component';
 })
 export class MovieCardComponent {
   private _dialogs = inject(DialogService);
+  private _host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   @Input({ required: true }) movie: any;
   /** 'showing' renders the rating badge + book-on-hover overlay + clicks through to detail;
@@ -41,14 +42,27 @@ export class MovieCardComponent {
 
   /**
    * Names this poster for the router's view transition so it morphs into the detail hero
-   * (movie-detail names `.hero-backdrop` the same). Skipped on the detail page itself, where
-   * the hero already holds the name and two named elements would cancel the transition.
+   * (movie-detail names `.hero-backdrop` the same). Runs for clicks that navigate to the detail
+   * page: anywhere on a plain card, or the title / Book / Notify links and a trailer-less poster on
+   * an `actions` card. Skipped on the detail page itself, where the hero already holds the name
+   * and two named elements would cancel the transition.
    */
-  markPoster(event: Event): void {
+  @HostListener('click', ['$event'])
+  onHostClick(event: Event): void {
+    const target = event.target as HTMLElement;
+    const navigates = this.actions
+      ? !!target.closest('a[href]') || (!!target.closest('.mc-poster') && !this.hasTrailer && !target.closest('app-watch-toggle'))
+      : this.variant === 'showing';
+    if (navigates) {
+      this.markPoster();
+    }
+  }
+
+  private markPoster(): void {
     if (document.querySelector('.hero-backdrop')) {
       return;
     }
-    const img = (event.currentTarget as HTMLElement).closest('.mc-card')?.querySelector<HTMLElement>('.mc-poster img');
+    const img = this._host.nativeElement.querySelector<HTMLImageElement>('.mc-poster img');
     if (!img) {
       return;
     }
@@ -56,8 +70,8 @@ export class MovieCardComponent {
       MovieCardComponent._namedPoster.style.viewTransitionName = '';
     }
     img.style.viewTransitionName = 'movie-poster';
-    setPosterHint((img as HTMLImageElement).currentSrc || (img as HTMLImageElement).src);
     MovieCardComponent._namedPoster = img;
+    setPosterHint(img.currentSrc || img.src);
   }
 
   private static _namedPoster: HTMLElement | null = null;
