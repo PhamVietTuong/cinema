@@ -10,10 +10,32 @@
 <div class="member-page">
   <div *ngIf="loading" class="spinner-wrap"><mat-spinner diameter="40"></mat-spinner></div>
 
-  <div *ngIf="!loading && !tiers.length" class="empty">
-    <mat-icon>workspace_premium</mat-icon>
-    <p>{{ 'membership.emptyText' | translate }}</p>
-  </div>
+  @if (!loading && !tiers.length) {
+    <cl-empty-state illustrated icon="workspace_premium" messageKey="membership.emptyText" hintKey="ux.empty.membershipHint"
+                    ctaKey="ux.empty.browseMovies" ctaLink="/movies"></cl-empty-state>
+  }
+
+  @if (points !== null && tiers.length) {
+    <section class="mem-progress" aria-live="polite">
+      <div class="mem-progress-head">
+        <span class="mem-progress-points"><mat-icon>stars</mat-icon> {{ points | number }} {{ 'membership.pointsUnit' | translate }}</span>
+        @if (currentTier) {
+          <span class="mem-progress-tier">{{ 'membership.currentTier' | translate:{ tier: currentTier.name } }}</span>
+        }
+      </div>
+      @if (nextTier) {
+        <div class="mem-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="progressPercent">
+          <span class="mem-progress-fill" [style.width.%]="progressPercent"></span>
+        </div>
+        <p class="mem-progress-text">{{ 'membership.pointsToNext' | translate:{ n: (pointsToNext | number), tier: nextTier.name } }}</p>
+      } @else {
+        <div class="mem-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+          <span class="mem-progress-fill" style="width: 100%"></span>
+        </div>
+        <p class="mem-progress-text">{{ 'membership.topTier' | translate }}</p>
+      }
+    </section>
+  }
 
   <div class="tier-grid">
     <div class="tier-card" *ngFor="let t of tiers; let i = index" [class.featured]="isFeatured(i)">
@@ -32,4 +54,54 @@
       </a>
     </div>
   </div>
+
+  @if (tiers.length) {
+    <section class="mem-compare">
+      <h2 class="mem-compare-title">{{ 'membership.compareTitle' | translate }}</h2>
+
+      <div class="ad-desktop-only mem-table-wrap">
+        <table class="mem-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'membership.compareBenefit' | translate }}</th>
+              @for (t of tiers; track t.id) {
+                <th scope="col" [class.is-current]="currentTier?.id === t.id">{{ t.name }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">{{ 'membership.compareRange' | translate }}</th>
+              @for (t of tiers; track t.id) {
+                <td [class.is-current]="currentTier?.id === t.id">{{ t.minPoints | number }}<ng-container *ngIf="t.maxPoints"> – {{ t.maxPoints | number }}</ng-container></td>
+              }
+            </tr>
+            @for (perk of perks; track perk) {
+              <tr>
+                <th scope="row">{{ perk | translate }}</th>
+                @for (t of tiers; track t.id) {
+                  <td [class.is-current]="currentTier?.id === t.id"><mat-icon class="mem-yes" [attr.aria-label]="'membership.compareIncluded' | translate">check_circle</mat-icon></td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ad-mobile-only mem-cards">
+        @for (t of tiers; track t.id) {
+          <article class="mem-mcard" [class.is-current]="currentTier?.id === t.id">
+            <h3>{{ t.name }}</h3>
+            <p class="mem-mcard-range">{{ 'membership.compareRange' | translate }}: {{ t.minPoints | number }}<ng-container *ngIf="t.maxPoints"> – {{ t.maxPoints | number }}</ng-container> {{ 'membership.pointsUnit' | translate }}</p>
+            <ul>
+              @for (perk of perks; track perk) {
+                <li><mat-icon>check_circle</mat-icon> {{ perk | translate }}</li>
+              }
+            </ul>
+          </article>
+        }
+      </div>
+      <p class="mem-compare-note">{{ 'membership.compareNote' | translate }}</p>
+    </section>
+  }
 </div>

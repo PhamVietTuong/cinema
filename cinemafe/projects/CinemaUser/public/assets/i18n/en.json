@@ -27,7 +27,11 @@
       "showtimesHint": "Try another date, theater or time range.",
       "ticketsTitle": "No tickets yet",
       "ticketsHint": "Book your first movie and your tickets will show up here.",
-      "ticketsCta": "Browse movies"
+      "ticketsCta": "Browse movies",
+      "browseMovies": "Browse now showing",
+      "membershipHint": "Membership tiers will be available soon.",
+      "theatersHint": "Our theater list is being updated, please check back later.",
+      "promotionsHint": "There are no promotions right now. Check back soon."
     }
   },
   "nav": {
@@ -410,7 +414,15 @@
     "registerNow": "Register Now",
     "perkEarnPoints": "Earn points on every ticket purchased",
     "perkBirthday": "Birthday offers & exclusive events",
-    "perkEarlyBooking": "Early booking for premiere showtimes"
+    "perkEarlyBooking": "Early booking for premiere showtimes",
+    "currentTier": "Current tier: {{tier}}",
+    "pointsToNext": "{{n}} points to {{tier}}",
+    "topTier": "You are at the highest tier.",
+    "compareTitle": "Compare tiers",
+    "compareBenefit": "Benefit",
+    "compareRange": "Points range",
+    "compareIncluded": "Included",
+    "compareNote": "Points are earned on the amount actually paid for each paid order; your tier upgrades as soon as you reach it."
   },
   "clFilterPills": {
     "groupLabel": "Filters",
@@ -680,7 +692,11 @@
     "roomCount": "{{n}} screens",
     "viewShowtimes": "View Showtimes",
     "geoNotSupported": "Your browser does not support geolocation.",
-    "geoFailed": "Could not get your location."
+    "geoFailed": "Could not get your location.",
+    "showMap": "Show map",
+    "hideMap": "Hide map",
+    "directions": "Directions",
+    "mapTitle": "Map of {{name}}"
   },
   "errors": {
     "network": "Cannot reach the server. Please check your network connection.",
