@@ -42,7 +42,7 @@
       <div class="tier-badge" *ngIf="isFeatured(i)">{{ 'membership.popular' | translate }}</div>
       <div class="tier-crown"><mat-icon>workspace_premium</mat-icon></div>
       <h3 class="tier-name">{{ t.name }}</h3>
-      <p class="tier-points">{{ t.minPoints | number }}<ng-container *ngIf="t.maxPoints"> – {{ t.maxPoints | number }}</ng-container> {{ 'membership.pointsUnit' | translate }}</p>
+      <p class="tier-points">{{ t.minPoints | number }}@if (t.maxPoints) { – {{ t.maxPoints | number }} } {{ 'membership.pointsUnit' | translate }}</p>
       <ul class="tier-perks">
         <li *ngFor="let perk of perks"><mat-icon>check</mat-icon> {{ perk | translate }}</li>
       </ul>
@@ -73,7 +73,7 @@
             <tr>
               <th scope="row">{{ 'membership.compareRange' | translate }}</th>
               @for (t of tiers; track t.id) {
-                <td [class.is-current]="currentTier?.id === t.id">{{ t.minPoints | number }}<ng-container *ngIf="t.maxPoints"> – {{ t.maxPoints | number }}</ng-container></td>
+                <td [class.is-current]="currentTier?.id === t.id">{{ t.minPoints | number }}@if (t.maxPoints) { – {{ t.maxPoints | number }} }</td>
               }
             </tr>
             @for (perk of perks; track perk) {
@@ -92,7 +92,7 @@
         @for (t of tiers; track t.id) {
           <article class="mem-mcard" [class.is-current]="currentTier?.id === t.id">
             <h3>{{ t.name }}</h3>
-            <p class="mem-mcard-range">{{ 'membership.compareRange' | translate }}: {{ t.minPoints | number }}<ng-container *ngIf="t.maxPoints"> – {{ t.maxPoints | number }}</ng-container> {{ 'membership.pointsUnit' | translate }}</p>
+            <p class="mem-mcard-range">{{ 'membership.compareRange' | translate }}: {{ t.minPoints | number }}@if (t.maxPoints) { – {{ t.maxPoints | number }} } {{ 'membership.pointsUnit' | translate }}</p>
             <ul>
               @for (perk of perks; track perk) {
                 <li><mat-icon>check_circle</mat-icon> {{ perk | translate }}</li>
