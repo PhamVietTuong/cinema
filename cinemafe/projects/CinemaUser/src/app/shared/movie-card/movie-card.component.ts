@@ -1,6 +1,6 @@
 import { Component, Input, inject } from '@angular/core';
 import { SharedModule, DialogService } from 'CinemaLib';
-import { movieDetailCommands } from '../movie-route';
+import { movieDetailCommands, setPosterHint } from '../movie-route';
 import { RevealOnScrollDirective } from '../reveal-on-scroll.directive';
 import { WatchToggleComponent } from '../watchlist/watch-toggle.component';
 
@@ -56,6 +56,7 @@ export class MovieCardComponent {
       MovieCardComponent._namedPoster.style.viewTransitionName = '';
     }
     img.style.viewTransitionName = 'movie-poster';
+    setPosterHint((img as HTMLImageElement).currentSrc || (img as HTMLImageElement).src);
     MovieCardComponent._namedPoster = img;
   }
 

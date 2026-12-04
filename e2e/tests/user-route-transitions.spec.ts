@@ -52,6 +52,35 @@ test.describe('CinemaUser: route transitions', () => {
     expect(heroName).toBe('movie-poster');
   });
 
+  // Regression (browser test finding): on a FIRST visit the movie is still loading when the router captures the new
+  // state, so without a placeholder hero there is no `new(movie-poster)` and the poster only fades out in place.
+  test('first visit: the poster morph has a target before the movie data arrives', async ({ page, request }) => {
+    const movies = await postList<{ slug: string }>(request, 'GetMovies', { pageIndex: 1, pageSize: 1 });
+    test.skip(movies.length === 0, 'No movies');
+    await page.addInitScript(() => {
+      const w = window as any;
+      w.__vtPseudos = [];
+      const original = document.startViewTransition?.bind(document);
+      if (original) {
+        document.startViewTransition = ((cb: any) => {
+          const t = original(cb);
+          t.ready.then(() => {
+            w.__vtPseudos.push(...document.getAnimations().map(a => (a.effect as any)?.pseudoElement as string).filter(Boolean));
+          }).catch(() => undefined);
+          return t;
+        }) as any;
+      }
+    });
+    await page.goto('/movies');
+    await dismissSplashBanner(page);
+    const supported = await page.evaluate(() => typeof document.startViewTransition === 'function');
+    test.skip(!supported, 'Browser has no View Transitions API');
+    await page.locator('app-movie-card .mc-title--link').first().click();
+    await expect(page.locator('h1.hero-title')).toBeVisible({ timeout: 15_000 });
+    const pseudos = await page.evaluate(() => (window as any).__vtPseudos as string[]);
+    expect(pseudos).toContain('::view-transition-new(movie-poster)');
+  });
+
   test('the topbar is excluded from the page cross-fade', async ({ page }) => {
     await page.goto('/');
     await dismissSplashBanner(page);

@@ -14,3 +14,18 @@ export function movieDetailCommands(slug: string): string[] {
 export function movieDetailUrl(slug: string): string {
   return movieDetailCommands(slug).join('/');
 }
+
+// ── Poster hint ───────────────────────────────────────────────────────────────
+// A clicked movie card leaves its poster URL here so the detail page can paint a placeholder hero
+// while the movie loads. That gives the router's poster -> hero view transition a target on the
+// first visit (the real hero only exists once the data arrives). Expires fast so a stale hint
+// never shows up for an unrelated visit.
+let _posterHint: { url: string; at: number } | null = null;
+
+export function setPosterHint(url: string): void {
+  _posterHint = { url, at: Date.now() };
+}
+
+export function getPosterHint(): string | null {
+  return _posterHint && Date.now() - _posterHint.at < 5000 ? _posterHint.url : null;
+}

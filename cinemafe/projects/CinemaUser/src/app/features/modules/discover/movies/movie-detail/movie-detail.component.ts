@@ -10,7 +10,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { SharedModule, loadMovieDetail, loadMovieDetailBySlug, rateMovie, rateMovieSuccess, rateMovieFailure, addComment, addCommentSuccess, addCommentFailure, updateOwnComment, updateOwnCommentSuccess, updateOwnCommentFailure, deleteOwnComment, deleteOwnCommentSuccess, deleteOwnCommentFailure, selectSelectedMovie, selectMoviesLoading, selectIsAuthenticated, screeningFormatLabel, rottenTomatoesTier, ToastService, DialogService, CinemaServiceAgent, toDateKey, toTimeKey } from 'CinemaLib';
 import { BookingSelectionComponent } from '../../../booking/booking-selection/booking-selection.component';
 import { BookingCheckoutState } from '../../../booking/booking-checkout/booking-checkout.state';
-import { movieDetailUrl, isLegacyMovieId } from '../../../../../shared/movie-route';
+import { movieDetailUrl, isLegacyMovieId, getPosterHint } from '../../../../../shared/movie-route';
 import { ScrollRowComponent } from '../../../../../shared/scroll-row/scroll-row.component';
 import { MovieCardComponent } from '../../../../../shared/movie-card/movie-card.component';
 import { WatchToggleComponent } from '../../../../../shared/watchlist/watch-toggle.component';
@@ -25,6 +25,8 @@ import { WatchToggleComponent } from '../../../../../shared/watchlist/watch-togg
 export class MovieDetailComponent implements OnInit {
   movie$: Observable<any>;
   loading$: Observable<boolean>;
+  /** Poster of the card the visitor just clicked: paints a placeholder hero while the movie loads. */
+  readonly posterHint = getPosterHint();
   isAuthenticated$: Observable<boolean>;
 
   movieId = '';
