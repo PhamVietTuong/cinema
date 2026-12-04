@@ -714,6 +714,8 @@
     "title": "Invoice Management",
     "subtitle": "Invoices are created at booking — admins change status / delete.",
     "editTitle": "Update Invoice Status",
+    "theater": "Theater",
+    "allTheaters": "All theaters",
     "invoiceCode": "Invoice Code",
     "customer": "Customer",
     "total": "Total",

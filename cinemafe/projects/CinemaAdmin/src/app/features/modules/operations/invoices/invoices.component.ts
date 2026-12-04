@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
@@ -9,6 +9,7 @@ import {
   BaseTableComponent, TablePage, TableSearchCriteria,
   DialogService,
   InvoiceStatusValues,
+  LookupCacheService,
   showLoading, hideLoading, showSuccess, showException,
 } from 'CinemaLib';
 import { InvoiceStatusDialog } from './invoice-status.dialog';
@@ -20,10 +21,12 @@ type Dto = CinemaServiceAgent.InvoiceAdminDTO;
   standalone: false,
   templateUrl: './invoices.component.html',
 })
-export class InvoicesManagementComponent extends BaseTableComponent {
+export class InvoicesManagementComponent extends BaseTableComponent implements OnInit {
   readonly InvoiceStatus = CinemaServiceAgent.InvoiceStatus;
   // `name` holds an i18n key; the template pipes it through `translate`.
   readonly statuses = InvoiceStatusValues;
+  theaters: CinemaServiceAgent.TheaterDTO[] = [];
+  private readonly _lookup = inject(LookupCacheService);
 
   constructor(
     cd: ChangeDetectorRef,
@@ -37,8 +40,16 @@ export class InvoicesManagementComponent extends BaseTableComponent {
     super(cd, fb, router, store);
   }
 
+  override ngOnInit(): void {
+    super.ngOnInit();
+    this._lookup.theaters().subscribe(r => {
+      this.theaters = r.results ?? [];
+      this._cd.markForCheck();
+    });
+  }
+
   protected override _createSearchForm(): void {
-    this.searchForm = this._formBuilder.group({ status: [''] });
+    this.searchForm = this._formBuilder.group({ status: [''], theaterId: [''] });
   }
 
   protected _search(criteria: TableSearchCriteria): Observable<TablePage<Dto>> {

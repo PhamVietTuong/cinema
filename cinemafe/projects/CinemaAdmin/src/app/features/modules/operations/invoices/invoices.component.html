@@ -18,6 +18,13 @@
             <mat-option *ngFor="let s of statuses" [value]="s.value">{{ s.name | translate }}</mat-option>
           </mat-select>
         </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'invoices.theater' | translate }}</mat-label>
+          <mat-select formControlName="theaterId" (selectionChange)="onFilterChange()">
+            <mat-option value="">{{ 'invoices.allTheaters' | translate }}</mat-option>
+            <mat-option *ngFor="let t of theaters" [value]="t.id">{{ t.name }}</mat-option>
+          </mat-select>
+        </mat-form-field>
       </form>
     </mat-card-content>
   </mat-card>
@@ -47,6 +54,10 @@
 
         <ngx-datatable-column [name]="'invoices.customer' | translate" prop="userName" [sortable]="false">
           <ng-template let-row="row" ngx-datatable-cell-template>{{ row.userName || row.userEmail || '—' }}</ng-template>
+        </ngx-datatable-column>
+
+        <ngx-datatable-column [name]="'invoices.theater' | translate" prop="theaterName" [sortable]="false">
+          <ng-template let-row="row" ngx-datatable-cell-template>{{ row.theaterName || '—' }}</ng-template>
         </ngx-datatable-column>
 
         <ngx-datatable-column [name]="'invoices.total' | translate" prop="totalAmount" [sortable]="false">
@@ -91,6 +102,7 @@
         <mat-card-content>
           <div class="ad-mobile-card-title"><strong>{{ row.code }}</strong></div>
           <div class="ad-mobile-card-row"><span>{{ 'invoices.customer' | translate }}</span><span>{{ row.userName || row.userEmail || '—' }}</span></div>
+          <div class="ad-mobile-card-row"><span>{{ 'invoices.theater' | translate }}</span><span>{{ row.theaterName || '—' }}</span></div>
           <div class="ad-mobile-card-row"><span>{{ 'invoices.total' | translate }}</span><span>{{ row.totalAmount | vnd }}</span></div>
           <div class="ad-mobile-card-row"><span>{{ 'invoices.finalAmount' | translate }}</span><span>{{ row.finalAmount | vnd }}</span></div>
           <div class="ad-mobile-card-row">
