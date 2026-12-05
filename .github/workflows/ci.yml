@@ -64,7 +64,7 @@ jobs:
       # Coverage ratchet for the business layer (the core). Raise the number as coverage grows; never lower it.
       - name: Enforce business-layer coverage
         working-directory: .
-        run: python3 .github/scripts/check-coverage.py 70 Cinema.Business $(find cinemabe/TestResults -name coverage.cobertura.xml)
+        run: python3 .github/scripts/check-coverage.py 73 Cinema.Business $(find cinemabe/TestResults -name coverage.cobertura.xml)
       - name: Upload backend coverage
         if: always()
         uses: actions/upload-artifact@v4

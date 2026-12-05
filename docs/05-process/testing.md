@@ -139,8 +139,8 @@ ng test CinemaStaff
   `Cinema.Service.WebApiHost.IntegrationTests` (against SQL Server, see below) and
   `Cinema.Service.WebApiHost.Tests` (controller architecture, role authorization, the endpoint-guard coverage
   check, the SignalR seat-lock hub contract, IPN contract). A coverage
-  ratchet, `.github/scripts/check-coverage.py 70 Cinema.Business <report.xml>...`, fails the build when the line coverage of
-  the `Cinema.Business` package drops below 70% (it was 63.4% when the gate was added; 72.0% on 2026-12-06 — raise the number as
+  ratchet, `.github/scripts/check-coverage.py 73 Cinema.Business <report.xml>...`, fails the build when the line coverage of
+  the `Cinema.Business` package drops below 73% (it was 63.4% when the gate was added; 75.6% on 2026-12-06 — raise the number as
   coverage grows, never lower it).
 
 ## Local QA harness (not part of the repository)
