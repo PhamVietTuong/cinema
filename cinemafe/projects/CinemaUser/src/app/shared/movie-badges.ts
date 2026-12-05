@@ -3,7 +3,7 @@ const BUSINESS_TZ = 'Asia/Ho_Chi_Minh';
 const DAY_MS = 86_400_000;
 
 /** A movie released within this many days counts as "new". */
-export const NEW_RELEASE_DAYS = 14;
+export const NEW_RELEASE_DAYS = 7;
 /** Minimum audience score (0-10) and number of ratings before a movie is called "hot". */
 export const HOT_MIN_RATING = 8;
 export const HOT_MIN_RATING_COUNT = 5;
