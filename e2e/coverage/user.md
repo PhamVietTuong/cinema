@@ -11,9 +11,9 @@ Sources: `docs/02-product/features.md` (F), `docs/01-business/business-rules.md`
 | Splash banner popup (once per session) | F | user-splash-banner | Covered (the close button is a 44px target up to 768px: fixed, verified) |
 | Movie browse and filters (genre, language, theater, date, status, tabs, search, paging) | F | user-movie-browse-filter | Covered |
 | Movie detail + ratings and reviews | F | user-movie-detail-reviews | Covered |
-| Theaters listing | F | user-theaters | Covered |
+| Theaters listing | F | user-theaters, user-membership-theaters-polish | Covered (map toggle, directions, empty state) |
 | Promotions | F | user-promotions | Partial (copy-code test skips: no customer code program in dev DB) |
-| Membership / tiers (partial in docs) | F | user-membership | Covered |
+| Membership / tiers (partial in docs) | F | user-membership, user-membership-theaters-polish | Covered (comparison table, progress bar, empty state) |
 | Showtime selection | F | user-showtime-seat-selection | Covered |
 | Seat selection (live seat map) | F | user-showtime-seat-selection | Covered |
 | Checkout (discounts, points, combos) | F | user-booking-checkout, user-checkout-discount-points | Partial (points path skipped without theater loyalty setting) |
