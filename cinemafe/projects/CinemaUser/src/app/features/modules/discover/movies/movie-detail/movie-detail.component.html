@@ -50,7 +50,11 @@
 
         <div class="hero-actions">
           <button mat-raised-button type="button" (click)="scrollToShowtimes()"><mat-icon>confirmation_number</mat-icon> {{ 'movies.detail.bookNow' | translate }}</button>
-          <button mat-stroked-button type="button" *ngIf="movie.trailerUrl" (click)="openTrailer(movie)"><mat-icon>play_arrow</mat-icon> {{ 'movies.detail.watchTrailer' | translate }}</button>
+          <button mat-stroked-button type="button" *ngIf="movie.trailerUrl" (click)="scrollToTrailer()"><mat-icon>play_arrow</mat-icon> {{ 'movies.detail.watchTrailer' | translate }}</button>
+          <button mat-stroked-button type="button" class="hero-share" (click)="share(movie)"><mat-icon>share</mat-icon> {{ 'movieExtras.share' | translate }}</button>
+          @if (isUpcoming(movie)) {
+            <button mat-stroked-button type="button" class="hero-calendar" (click)="addToCalendar(movie)"><mat-icon>event</mat-icon> {{ 'movieExtras.addToCalendar' | translate }}</button>
+          }
           <app-watch-toggle class="hero-watch" variant="hero" [movieId]="movie.id"></app-watch-toggle>
         </div>
       </div>
@@ -104,15 +108,40 @@
       </div>
     </section>
 
+    <!-- Trailer (inline; the iframe is created on play so it never autoplays on load) -->
+    @if (movie.trailerUrl) {
+      <section class="md-section" id="trailer">
+        <h2 class="md-title">{{ 'movieExtras.trailerTitle' | translate }}</h2>
+        <div class="trailer-frame">
+          @if (trailerEmbed(movie); as embed) {
+            @if (trailerPlaying) {
+              <iframe class="trailer-iframe" [src]="embed" [title]="movie.title"
+                      allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+            } @else {
+              <button type="button" class="trailer-poster" (click)="playTrailer()" [attr.aria-label]="('movies.detail.watchTrailer' | translate) + ' ' + movie.title">
+                <img loading="lazy" decoding="async" [src]="movie.posterUrl || 'assets/no-poster.jpg'" alt="">
+                <span class="trailer-play"><mat-icon>play_arrow</mat-icon></span>
+              </button>
+            }
+          } @else {
+            <a mat-stroked-button class="trailer-external" [href]="movie.trailerUrl" target="_blank" rel="noopener noreferrer"><mat-icon>open_in_new</mat-icon> {{ 'movieExtras.trailerOpenExternal' | translate }}</a>
+          }
+        </div>
+      </section>
+    }
+
     <!-- Showtimes -->
     <section class="md-section" id="showtimes">
       <h2 class="md-title">{{ 'movies.detail.showtimesTitle' | translate }}</h2>
 
       <ng-container *ngIf="movie.showTimes?.length; else noShowtimes">
-        <div class="date-strip">
+        <div class="date-strip" role="group" [attr.aria-label]="'movieExtras.dateChips' | translate">
           <button type="button" class="date-tab" *ngFor="let t of dateTabs; let i = index"
-                  [class.active]="t.key === selectedDateKey" (click)="selectDate(t.key)">
-            <span class="date-tab-label">{{ i === 0 ? ('movies.showtimes.today' | translate) : i === 1 ? ('movies.showtimes.tomorrow' | translate) : weekday(t.date, 'short') }}</span>
+                  [class.active]="t.key === selectedDateKey" [attr.aria-pressed]="t.key === selectedDateKey" (click)="selectDate(t.key)">
+            @if (i < 2) {
+              <span class="date-tab-rel">{{ (i === 0 ? 'movies.showtimes.today' : 'movies.showtimes.tomorrow') | translate }}</span>
+            }
+            <span class="date-tab-label">{{ weekday(t.date, 'short') }}</span>
             <span class="date-tab-date">{{ t.date | date:'dd/MM' }}</span>
             <span class="date-tab-count">{{ 'movies.showtimes.showtimeCount' | translate:{ count: countForDate(movie.showTimes, t.key) } }}</span>
           </button>
@@ -134,10 +163,21 @@
               <div class="slot-row">
                 <button type="button" class="time-slot" *ngFor="let st of group.items"
                    [class.active]="st.id === selectedShowTimeId"
+                   [class.seats-low]="seatTier(st) === 'low'"
+                   [class.seats-soldout]="seatTier(st) === 'soldout'"
                    (click)="selectShowTime(st)"
                    [title]="(weekday(st.startTime, 'long') + ' ' + (st.startTime | date:'dd/MM/yyyy HH:mm')) + ' · ' + st.theaterName + ' · ' + st.roomName">
                   <span class="slot-time">{{ st.startTime | date:'HH:mm' }}</span>
-                  <span class="slot-seats">{{ 'movies.showtimes.seats' | translate:{ count: st.availableSeats } }}</span>
+                  <span class="slot-seats">
+                    @if (seatTier(st) === 'soldout') {
+                      {{ 'movieExtras.seatsSoldOut' | translate }}
+                    } @else {
+                      @if (seatTier(st) === 'low') {
+                        <b class="seats-flag">{{ 'movieExtras.seatsLow' | translate }} · </b>
+                      }
+                      {{ 'movies.showtimes.seats' | translate:{ count: st.availableSeats } }}
+                    }
+                  </span>
                 </button>
               </div>
             </div>
@@ -315,5 +355,12 @@
     </section>
 
   </div>
+
+  <!-- Sticky mobile "Book now" bar: scrolls to the showtimes; hidden while that section is on screen. -->
+  @if (movie.showTimes?.length && showBookBar) {
+    <div class="book-bar">
+      <button type="button" class="book-bar-btn" (click)="scrollToShowtimes()"><mat-icon>confirmation_number</mat-icon> {{ 'movieExtras.bookNowBar' | translate }}</button>
+    </div>
+  }
 
 </ng-container>

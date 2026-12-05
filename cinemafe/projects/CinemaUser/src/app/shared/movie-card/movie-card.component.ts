@@ -1,6 +1,7 @@
 import { Component, ElementRef, HostListener, Input, inject } from '@angular/core';
 import { SharedModule, DialogService } from 'CinemaLib';
 import { movieDetailCommands, setPosterHint } from '../movie-route';
+import { MovieRibbon, daysUntilRelease, movieRibbon } from '../movie-badges';
 import { RevealOnScrollDirective } from '../reveal-on-scroll.directive';
 import { WatchToggleComponent } from '../watchlist/watch-toggle.component';
 
@@ -34,6 +35,20 @@ export class MovieCardComponent {
 
   get detailCommands(): string[] {
     return movieDetailCommands(this.movie.slug);
+  }
+
+  /** "new" / "hot" ribbon on a now-showing card, derived from release date and rating data. */
+  get ribbon(): MovieRibbon {
+    return this.variant === 'showing' ? movieRibbon(this.movie) : null;
+  }
+
+  /** Coming-soon countdown: days until release on the business calendar (null when unknown or already released). */
+  get daysToRelease(): number | null {
+    if (this.variant !== 'coming') {
+      return null;
+    }
+    const days = daysUntilRelease(this.movie?.releaseDate);
+    return days !== null && days >= 0 ? days : null;
   }
 
   get hasTrailer(): boolean {
