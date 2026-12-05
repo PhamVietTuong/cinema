@@ -36,11 +36,15 @@
             <mat-icon>play_arrow</mat-icon> {{ 'home.hero.watchTrailer' | translate }}
           </button>
         </div>
-        <div class="hero-dots hero-fade-up" style="animation-delay:0.5s" *ngIf="heroDots.length > 1">
-          <button type="button" class="hero-dot-btn" *ngFor="let d of heroDots"
+        @if (heroDots.length > 1) {
+        <div class="hero-dots hero-fade-up" style="animation-delay:0.5s">
+          @for (d of heroDots; track d) {
+          <button type="button" class="hero-dot-btn"
             [attr.aria-label]="'home.hero.goToSlide' | translate:{ n: d + 1 }" [attr.aria-current]="d === heroIndex ? 'true' : null"
             (click)="goToSlide(d)"><span class="hero-dot" [class.is-active]="d === heroIndex"></span></button>
+          }
         </div>
+        }
       </div>
       <div class="hero-visual" appHeroMotion>
         <div class="poster-wrap">
