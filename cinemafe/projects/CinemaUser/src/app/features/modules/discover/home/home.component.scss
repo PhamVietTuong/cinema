@@ -13,6 +13,8 @@
   // Reserve the tallest slide so the default hero, the first slide and the 5 s rotation never move the page (CLS). Measured
   // on the production build: slides reach 587px at desktop widths, 529px at <=1024, 540px at <=768 and 565px on phones.
   min-height: 590px;
+  position: relative;
+  overflow: hidden;
   @include m.tablet { min-height: 535px; }
   @include m.tablet-small { min-height: 540px; }
   @include m.phone { min-height: 570px; }
@@ -20,6 +22,7 @@
 
 .hero-inner {
   position: relative;
+  z-index: 1;
   max-width: 1280px;
   width: 100%;
   margin: 0 auto;
@@ -38,7 +41,7 @@ app-scroll-row.row-cards {
   @include m.phone { min-height: 535px; }
 }
 
-// Age/genre pills in the hero's top-right corner (distinct from the IMAX/age pair in .hero-badges).
+// Age/genre pills in the hero's top-right corner (the only age pill in the hero since the fake IMAX badge was removed).
 .hero-corner-badges {
   position: absolute;
   top: 24px;
@@ -62,7 +65,50 @@ app-scroll-row.row-cards {
   to { opacity: 1; transform: translateY(0); }
 }
 
-.hero-dots { display: flex; gap: 8px; margin-top: 28px; }
+// Blurred copy of the active poster behind the whole hero (the movie DTO has only posterUrl, no separate backdrop image).
+.hero-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(36px) saturate(1.2);
+    transform: scale(1.15);
+    opacity: 0.32;
+    display: block;
+  }
+  // Fades the image into the paper ground toward the bottom so the next section starts clean.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, transparent 40%, var(--ml-paper) 100%);
+  }
+}
+
+.hero-dots { display: flex; margin: 9px 0 0 -19px; }
+
+// Real button with a 44px hit area; the visible dot stays small.
+.hero-dot-btn {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 19px 4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  border-radius: var(--ml-r-sm);
+
+  &:focus-visible { outline: 2px solid var(--ml-action-strong); outline-offset: -4px; }
+}
 
 .hero-dot {
   width: 6px;
@@ -89,7 +135,8 @@ app-scroll-row.row-cards {
 }
 
 @include m.motion-ok {
-  .hero-dot.is-active::after { animation: hero-dot-sweep 5s linear infinite; }
+  .hero-dot.is-active::after { animation: hero-dot-sweep 7s linear infinite; }
+  .hero.is-paused .hero-dot.is-active::after { animation-play-state: paused; }
 }
 @include m.motion-reduce {
   .hero-dot.is-active::after { transform: scaleX(1); }
@@ -485,10 +532,10 @@ app-scroll-row.row-cards {
   .hero-title { font-size: 2.4rem; }
   .hero-inner { padding: 48px 20px; flex-direction: column; gap: 32px; text-align: center; }
   .hero-content { max-width: 100%; }
-  // Stacked hero: the absolute top-right pills would sit on top of the centred IMAX/age pills.
+  // Stacked hero: the absolute top-right pills would sit on top of the centred age pill.
   .hero-corner-badges { position: static; justify-content: center; }
   .hero-actions { justify-content: center; }
-  .hero-meta, .hero-badges { justify-content: center; }
+  .hero-meta, .hero-badges, .hero-dots { justify-content: center; }
   .section { padding: 40px 20px; }
   .section--dark { .section-header, app-scroll-row { padding-left: 20px; padding-right: 20px; } }
   .membership-inner { flex-direction: column; gap: 36px; padding: 36px 24px; }
@@ -516,7 +563,7 @@ app-scroll-row.row-cards {
 
 // Hero title: each word rises in turn after the block fades up.
 @include m.motion-ok {
-  .hw { display: inline-block; animation: hw-rise 0.6s var(--cx-ease, ease) backwards; animation-delay: calc(0.25s + var(--i, 0) * 0.09s); }
+  .hw { display: inline-block; white-space: pre; animation: hw-rise 0.6s var(--cx-ease, ease) backwards; animation-delay: calc(0.25s + var(--i, 0) * 0.09s); }
 }
 @keyframes hw-rise { from { opacity: 0; transform: translateY(0.45em); } to { opacity: 1; transform: none; } }
 
@@ -691,7 +738,77 @@ app-scroll-row.row-cards {
   span { color: var(--ml-ink-2); font-size: 0.9rem; line-height: 1.5; }
 }
 
+// ── Cinema formats showcase ───────────────────────────────────────────────────
+.formats { display: flex; flex-direction: column; gap: 16px; }
+
+.formats-title {
+  margin: 0;
+  text-align: center;
+  font-family: var(--ml-font-head);
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--ml-ink);
+}
+
+.formats-sub { margin: 0 auto; max-width: 640px; text-align: center; color: var(--ml-ink-2); font-size: 0.9rem; line-height: 1.5; }
+
+.formats-grid {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.format-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--ml-panel);
+  border: 1px solid var(--ml-rule);
+  border-radius: var(--ml-r-md);
+  overflow: hidden;
+  padding-bottom: 18px;
+
+  strong { color: var(--ml-ink); padding: 8px 18px 0; }
+  > span:last-child { color: var(--ml-ink-2); font-size: 0.88rem; line-height: 1.5; padding: 0 18px; }
+}
+
+.format-art {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 110px;
+  padding: 0 18px;
+  color: #fff;
+  background: linear-gradient(135deg, #3d3a35, #1d1b18);
+
+  mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.9; }
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 85% 20%, rgba(255, 255, 255, 0.22), transparent 55%);
+  }
+}
+
+.format-tag {
+  font-family: var(--ml-font-display);
+  font-size: 2.2rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  z-index: 1;
+}
+
+.format-card--imax .format-art { background: linear-gradient(135deg, #1f4e8c, #0b1f3d); }
+.format-card--fourdx .format-art { background: linear-gradient(135deg, #8c2f39, #3a0f15); }
+.format-card--gold .format-art { background: linear-gradient(135deg, #b8862b, #5a3d0a); }
+
 @include m.tablet {
+  .formats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .theater-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .why { padding: 48px 24px; }
   .why-props { grid-template-columns: 1fr; }
@@ -706,5 +823,6 @@ app-scroll-row.row-cards {
   .why { padding: 32px 16px; }
   .why-title { font-size: 1.35rem; }
   .why-stat { flex-basis: 100%; max-width: none; }
+  .formats-grid { grid-template-columns: minmax(0, 1fr); }
   .theater-grid { grid-template-columns: minmax(0, 1fr); }
 }
