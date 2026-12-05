@@ -64,7 +64,7 @@ jobs:
       # Coverage ratchet for the business layer (the core). Raise the number as coverage grows; never lower it.
       - name: Enforce business-layer coverage
         working-directory: .
-        run: python3 .github/scripts/check-coverage.py 60 Cinema.Business $(find cinemabe/TestResults -name coverage.cobertura.xml)
+        run: python3 .github/scripts/check-coverage.py 68 Cinema.Business $(find cinemabe/TestResults -name coverage.cobertura.xml)
       - name: Upload backend coverage
         if: always()
         uses: actions/upload-artifact@v4
@@ -76,8 +76,7 @@ jobs:
   secrets:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
-    # Informational until a clean run is seen on master; then remove continue-on-error to make it blocking.
-    continue-on-error: true
+    # Blocking: master's last gitleaks run was clean (full history, .gitleaks.toml).
     steps:
       - uses: actions/checkout@v4
         with:
