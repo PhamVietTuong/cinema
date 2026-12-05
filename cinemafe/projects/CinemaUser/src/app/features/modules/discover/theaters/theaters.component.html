@@ -27,10 +27,10 @@
     </div>
   }
 
-  <div *ngIf="!loading && !filtered.length" class="empty">
-    <mat-icon>movie</mat-icon>
-    <p>{{ 'theaters.empty' | translate }}</p>
-  </div>
+  @if (!loading && !filtered.length) {
+    <cl-empty-state illustrated icon="theaters" messageKey="theaters.empty" hintKey="ux.empty.theatersHint"
+                    ctaKey="ux.empty.browseMovies" ctaLink="/movies"></cl-empty-state>
+  }
 
   <div class="theater-grid">
     <div class="theater-card cu-rise" appRevealOnScroll *ngFor="let t of filtered">
@@ -46,6 +46,21 @@
           <span><mat-icon>meeting_room</mat-icon> {{ 'theaters.roomCount' | translate:{ n: (t.roomCount || 0) } }}</span>
           <span *ngIf="t.phone"><mat-icon>phone</mat-icon> {{ t.phone }}</span>
         </div>
+        @if (hasMapTarget(t)) {
+          <div class="theater-actions">
+            <button mat-stroked-button type="button" class="map-btn" (click)="toggleMap(t)"
+                    [attr.aria-expanded]="isMapOpen(t)">
+              <mat-icon>map</mat-icon> {{ (isMapOpen(t) ? 'theaters.hideMap' : 'theaters.showMap') | translate }}
+            </button>
+            <a mat-stroked-button class="map-btn" [href]="directionsUrl(t)" target="_blank" rel="noopener noreferrer">
+              <mat-icon>directions</mat-icon> {{ 'theaters.directions' | translate }}
+            </a>
+          </div>
+          @if (isMapOpen(t)) {
+            <iframe class="theater-map" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+                    [src]="mapUrl(t)!" [title]="'theaters.mapTitle' | translate:{ name: t.name }"></iframe>
+          }
+        }
         <a mat-raised-button class="btn-primary-cta theater-cta" routerLink="/movies">
           <mat-icon>local_activity</mat-icon> {{ 'theaters.viewShowtimes' | translate }}
         </a>
