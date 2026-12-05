@@ -269,7 +269,7 @@ flowchart TB
     end
 
     subgraph GH["GitHub Actions (ci.yml, on push and pull request to master)"]
-        J1["backend: build, analyzer ratchet, tests, 60% coverage gate"]
+        J1["backend: build, analyzer ratchet, tests, 73% coverage gate"]
         J2["secrets: gitleaks scan"]
         J3["docker: image build only, no push"]
         J4["frontend: lint ratchet, unit tests, production builds"]
