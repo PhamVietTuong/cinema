@@ -37,5 +37,10 @@ export const DISCOVER_ROUTES: Routes = [
   {
     path: 'membership',
     loadComponent: () => import('./membership/membership.component').then(m => m.MembershipComponent)
-  }
+  },
+  // Static footer pages: one lazy component, the route data picks the content.
+  { path: 'terms', data: { kind: 'terms' }, loadComponent: () => import('./info/info-page.component').then(m => m.InfoPageComponent) },
+  { path: 'privacy', data: { kind: 'privacy' }, loadComponent: () => import('./info/info-page.component').then(m => m.InfoPageComponent) },
+  { path: 'faq', data: { kind: 'faq' }, loadComponent: () => import('./info/info-page.component').then(m => m.InfoPageComponent) },
+  { path: 'contact', data: { kind: 'contact' }, loadComponent: () => import('./info/info-page.component').then(m => m.InfoPageComponent) }
 ];

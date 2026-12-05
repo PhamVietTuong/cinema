@@ -686,5 +686,187 @@
     "network": "Không thể kết nối máy chủ. Vui lòng kiểm tra kết nối mạng.",
     "forbidden": "Bạn không có quyền thực hiện thao tác này.",
     "server": "Đã xảy ra lỗi máy chủ. Vui lòng thử lại sau."
+  },
+  "info": {
+    "common": {
+      "lastUpdated": "Cập nhật lần cuối: 05/12/2026",
+      "back": "Về trang chủ"
+    },
+    "footer": {
+      "payments": "Thanh toán an toàn",
+      "vnpay": "VNPay",
+      "methods": "Thẻ ATM nội địa · Thẻ quốc tế · QR Pay",
+      "note": "Giao dịch được xử lý bởi cổng thanh toán VNPay."
+    },
+    "terms": {
+      "title": "Điều khoản sử dụng",
+      "sub": "Vui lòng đọc kỹ trước khi đặt vé trên Midnight Premium.",
+      "sections": [
+        {
+          "h": "1. Chấp nhận điều khoản",
+          "p": [
+            "Khi truy cập website hoặc đặt vé trực tuyến, bạn đồng ý tuân thủ các điều khoản dưới đây. Nếu không đồng ý, vui lòng ngừng sử dụng dịch vụ."
+          ]
+        },
+        {
+          "h": "2. Tài khoản",
+          "p": [
+            "Bạn cần đăng ký tài khoản và xác nhận email để đặt vé. Bạn chịu trách nhiệm bảo mật mật khẩu và mọi hoạt động phát sinh từ tài khoản của mình.",
+            "Thông tin đăng ký phải chính xác. Chúng tôi có quyền tạm khóa tài khoản có dấu hiệu gian lận hoặc lạm dụng."
+          ]
+        },
+        {
+          "h": "3. Đặt vé và giữ ghế",
+          "p": [
+            "Ghế bạn chọn được giữ tạm thời trong lúc bạn hoàn tất đơn hàng. Đơn hàng chưa thanh toán sẽ tự động bị hủy sau 15 phút và ghế được trả lại cho người khác.",
+            "Mỗi lần đặt có số ghế tối đa do từng rạp quy định. Giá vé, phụ thu và ưu đãi được hiển thị đầy đủ trước khi bạn thanh toán."
+          ]
+        },
+        {
+          "h": "4. Thanh toán",
+          "p": [
+            "Thanh toán trực tuyến được thực hiện qua cổng VNPay. Vé chỉ được xác nhận khi cổng thanh toán báo giao dịch thành công về hệ thống của chúng tôi; việc trình duyệt quay lại trang kết quả không có giá trị xác nhận.",
+            "Mỗi đơn hàng chỉ áp dụng một chương trình khuyến mãi. Điểm thành viên được trừ khi tạo đơn và hoàn lại nếu đơn hàng hết hạn hoặc bị hủy khi chưa thanh toán."
+          ]
+        },
+        {
+          "h": "5. Hủy, đổi và hoàn tiền",
+          "p": [
+            "Vé đã thanh toán thành công không thể tự hủy, đổi suất chiếu hoặc hoàn tiền trên website.",
+            "Nếu suất chiếu bị hủy hoặc gián đoạn do lỗi từ phía rạp, hoặc bạn gặp sự cố thanh toán (đã bị trừ tiền nhưng chưa nhận vé), vui lòng liên hệ bộ phận hỗ trợ kèm mã đơn hàng để được xử lý."
+          ]
+        },
+        {
+          "h": "6. Độ tuổi xem phim",
+          "p": [
+            "Phim có phân loại độ tuổi từ T13 trở lên yêu cầu bạn xác nhận đủ điều kiện độ tuổi khi đặt vé. Nhân viên rạp có thể kiểm tra giấy tờ tùy thân tại cổng soát vé và từ chối vào phòng chiếu nếu không phù hợp."
+          ]
+        },
+        {
+          "h": "7. Sử dụng vé",
+          "p": [
+            "Mỗi vé có một mã QR dùng một lần để vào phòng chiếu đúng suất, đúng rạp. Vui lòng không chia sẻ mã QR công khai; chúng tôi không chịu trách nhiệm với vé bị sử dụng do lộ mã."
+          ]
+        },
+        {
+          "h": "8. Quy tắc ứng xử",
+          "p": [
+            "Bạn không được dùng dịch vụ để gian lận, đặt vé với mục đích bán lại thương mại, can thiệp vào hệ thống hoặc gây ảnh hưởng đến người dùng khác."
+          ]
+        },
+        {
+          "h": "9. Thay đổi điều khoản",
+          "p": [
+            "Chúng tôi có thể cập nhật điều khoản này và sẽ thông báo trên website. Việc tiếp tục sử dụng dịch vụ sau khi cập nhật đồng nghĩa với việc bạn chấp nhận nội dung mới."
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Chính sách bảo mật",
+      "sub": "Cách Midnight Premium thu thập, sử dụng và bảo vệ dữ liệu cá nhân của bạn.",
+      "sections": [
+        {
+          "h": "1. Dữ liệu chúng tôi thu thập",
+          "p": [
+            "Họ tên, email, số điện thoại, ngày sinh (nếu bạn cung cấp), lịch sử đặt vé, điểm thành viên và dữ liệu kỹ thuật cơ bản (địa chỉ IP, loại trình duyệt) phục vụ bảo mật.",
+            "Nếu bạn cho phép vị trí, chúng tôi chỉ dùng để gợi ý rạp gần bạn và không lưu lại."
+          ]
+        },
+        {
+          "h": "2. Mục đích sử dụng",
+          "p": [
+            "Xử lý đơn đặt vé, gửi vé và thông báo giao dịch, quản lý điểm thành viên và ưu đãi, hỗ trợ khách hàng, phòng chống gian lận và cải thiện dịch vụ."
+          ]
+        },
+        {
+          "h": "3. Thanh toán",
+          "p": [
+            "Thông tin thẻ được nhập trực tiếp trên cổng VNPay. Midnight Premium không thu thập và không lưu số thẻ hay mã OTP của bạn; chúng tôi chỉ nhận kết quả giao dịch và mã tham chiếu."
+          ]
+        },
+        {
+          "h": "4. Chia sẻ dữ liệu",
+          "p": [
+            "Chúng tôi không bán dữ liệu cá nhân. Dữ liệu chỉ được chia sẻ với đối tác cần thiết để vận hành (cổng thanh toán, dịch vụ gửi email/SMS) hoặc khi cơ quan nhà nước có thẩm quyền yêu cầu theo quy định pháp luật."
+          ]
+        },
+        {
+          "h": "5. Lưu trữ và bảo mật",
+          "p": [
+            "Mật khẩu được mã hóa một chiều. Kết nối tới website được bảo vệ bằng HTTPS. Dữ liệu được lưu trong thời gian cần thiết cho mục đích nêu trên và nghĩa vụ kế toán, pháp lý."
+          ]
+        },
+        {
+          "h": "6. Quyền của bạn",
+          "p": [
+            "Theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân, bạn có quyền được biết, truy cập, chỉnh sửa, yêu cầu xóa, hạn chế xử lý và rút lại sự đồng ý đối với dữ liệu của mình. Bạn có thể cập nhật thông tin trong trang tài khoản hoặc gửi yêu cầu tới bộ phận hỗ trợ."
+          ]
+        },
+        {
+          "h": "7. Cookie và lưu trữ cục bộ",
+          "p": [
+            "Website dùng bộ nhớ cục bộ của trình duyệt để ghi nhớ phiên đăng nhập, ngôn ngữ và giao diện sáng/tối."
+          ]
+        },
+        {
+          "h": "8. Liên hệ",
+          "p": [
+            "Mọi câu hỏi về dữ liệu cá nhân, vui lòng liên hệ qua trang Liên hệ."
+          ]
+        }
+      ]
+    },
+    "faq": {
+      "title": "Trung tâm hỗ trợ",
+      "sub": "Câu trả lời cho những thắc mắc thường gặp khi đặt vé.",
+      "contactCta": "Chưa tìm thấy câu trả lời?",
+      "contactLink": "Liên hệ chúng tôi",
+      "items": [
+        {
+          "q": "Làm sao để đặt vé?",
+          "a": "Chọn phim, suất chiếu và ghế, kiểm tra đơn hàng rồi thanh toán qua VNPay. Bạn cần đăng nhập tài khoản đã xác nhận email."
+        },
+        {
+          "q": "Ghế được giữ trong bao lâu?",
+          "a": "Đơn hàng chưa thanh toán được giữ 15 phút. Quá thời gian này đơn hàng tự hủy, ghế và điểm đã dùng được hoàn lại."
+        },
+        {
+          "q": "Tôi đã bị trừ tiền nhưng chưa thấy vé?",
+          "a": "Vé chỉ xuất hiện sau khi VNPay xác nhận giao dịch, thường trong vài phút. Nếu sau đó vẫn chưa có vé, hãy liên hệ hỗ trợ kèm mã đơn hàng và thời gian thanh toán."
+        },
+        {
+          "q": "Tôi có thể hủy hoặc đổi vé không?",
+          "a": "Vé đã thanh toán không thể tự hủy, đổi suất hay hoàn tiền trên website. Trường hợp suất chiếu bị hủy từ phía rạp, vui lòng liên hệ hỗ trợ."
+        },
+        {
+          "q": "Vé của tôi nằm ở đâu?",
+          "a": "Vào Tài khoản, mục Vé của tôi. Mỗi vé có mã QR để quét tại cổng vào phòng chiếu."
+        },
+        {
+          "q": "Tại sao tôi phải xác nhận độ tuổi?",
+          "a": "Phim phân loại T13 trở lên yêu cầu xác nhận độ tuổi khi đặt vé, và nhân viên có thể kiểm tra giấy tờ tại cổng."
+        },
+        {
+          "q": "Tôi có thể dùng mã giảm giá và điểm cùng lúc không?",
+          "a": "Mỗi đơn hàng chỉ áp dụng một chương trình khuyến mãi, nhưng bạn vẫn có thể dùng điểm thành viên để giảm thêm trong giới hạn số điểm và giá trị đơn hàng."
+        },
+        {
+          "q": "Tôi quên mật khẩu thì làm sao?",
+          "a": "Chọn Quên mật khẩu ở trang đăng nhập, hệ thống sẽ gửi email hướng dẫn đặt lại mật khẩu."
+        }
+      ]
+    },
+    "contact": {
+      "title": "Liên hệ",
+      "sub": "Đội ngũ hỗ trợ luôn sẵn sàng giúp bạn.",
+      "hotline": "Hotline",
+      "email": "Email",
+      "address": "Địa chỉ",
+      "hours": "Giờ hỗ trợ",
+      "hoursValue": "Hằng ngày, 08:00 - 23:00",
+      "tip": "Khi liên hệ về một đơn hàng, vui lòng kèm mã đơn hàng để chúng tôi xử lý nhanh hơn.",
+      "faqLink": "Xem câu hỏi thường gặp"
+    }
   }
 }

@@ -1,0 +1,56 @@
+<div class="page-header">
+  <div class="page-header-inner">
+    <h1 class="page-title" data-testid="info-title">{{ ns + '.title' | translate }}</h1>
+    <p class="page-sub">{{ ns + '.sub' | translate }}</p>
+  </div>
+</div>
+
+<div class="info-page" data-testid="info-body">
+  @if (page$ | async; as page) {
+    @if (page.sections) {
+      <p class="info-updated">{{ 'info.common.lastUpdated' | translate }}</p>
+      @for (s of page.sections; track s.h) {
+        <section class="info-section">
+          <h2>{{ s.h }}</h2>
+          @for (para of s.p; track para) {
+            <p>{{ para }}</p>
+          }
+        </section>
+      }
+    }
+    @if (page.items) {
+      <div class="faq-list">
+        @for (item of page.items; track item.q) {
+          <details class="faq-item">
+            <summary>{{ item.q }}</summary>
+            <p>{{ item.a }}</p>
+          </details>
+        }
+      </div>
+      <p class="info-cta">
+        {{ 'info.faq.contactCta' | translate }}
+        <a routerLink="/contact">{{ 'info.faq.contactLink' | translate }}</a>
+      </p>
+    }
+    @if (kind === 'contact') {
+      <ul class="contact-list">
+        @if (contact.hotline) {
+          <li><mat-icon>call</mat-icon><span><b>{{ 'info.contact.hotline' | translate }}</b>
+            <a [href]="hotlineHref">{{ contact.hotline }}</a></span></li>
+        }
+        @if (contact.email) {
+          <li><mat-icon>mail</mat-icon><span><b>{{ 'info.contact.email' | translate }}</b>
+            <a [href]="'mailto:' + contact.email">{{ contact.email }}</a></span></li>
+        }
+        @if (contact.address) {
+          <li><mat-icon>place</mat-icon><span><b>{{ 'info.contact.address' | translate }}</b>{{ contact.address }}</span></li>
+        }
+        <li><mat-icon>schedule</mat-icon><span><b>{{ 'info.contact.hours' | translate }}</b>{{ 'info.contact.hoursValue' | translate }}</span></li>
+      </ul>
+      <p class="info-cta">
+        {{ 'info.contact.tip' | translate }}
+        <a routerLink="/faq">{{ 'info.contact.faqLink' | translate }}</a>
+      </p>
+    }
+  }
+</div>

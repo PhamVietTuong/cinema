@@ -1,0 +1,46 @@
+@use 'lib/theme/mixins' as m;
+
+.page-header { background: var(--mp-paper-2); border-bottom: 1px solid var(--mp-line-2); padding: 36px 0; }
+.page-header-inner { max-width: 1280px; margin: 0 auto; padding: 0 40px; }
+.page-title { font-family: var(--mp-font-display); font-size: 2rem; font-weight: 700; color: var(--mp-ink); margin: 0; }
+.page-sub { color: var(--mp-muted); margin: 8px 0 0; max-width: 640px; }
+
+.info-page { max-width: 860px; margin: 0 auto; padding: 40px; color: var(--mp-ink); line-height: 1.7; }
+.info-updated { color: var(--mp-muted); font-size: 0.85rem; margin: 0 0 24px; }
+.info-section {
+  margin-bottom: 28px;
+  h2 { font-family: var(--mp-font-display); font-size: 1.15rem; font-weight: 700; margin: 0 0 8px; }
+  p { margin: 0 0 10px; color: var(--mp-muted); }
+}
+.info-cta { margin-top: 32px; color: var(--mp-muted); a { color: var(--mp-red); font-weight: 600; margin-left: 4px; } }
+
+.faq-list { display: flex; flex-direction: column; gap: 12px; }
+.faq-item {
+  background: var(--mp-card); border: 1px solid var(--mp-line-2); border-radius: 12px; padding: 0 20px;
+  summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; padding: 8px 0; }
+  p { margin: 0 0 16px; color: var(--mp-muted); }
+  &[open] summary { color: var(--mp-red); }
+}
+
+.contact-list {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: 16px;
+  li {
+    display: flex; gap: 16px; align-items: flex-start; background: var(--mp-card);
+    border: 1px solid var(--mp-line-2); border-radius: 12px; padding: 18px 20px;
+    mat-icon { color: var(--mp-red); flex: none; }
+    span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+    b { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mp-muted); }
+    a { color: var(--mp-ink); }
+  }
+}
+
+@include m.tablet-small {
+  .page-header { padding: 28px 0; }
+  .page-header-inner, .info-page { padding-left: 20px; padding-right: 20px; }
+  .info-page { padding-top: 28px; padding-bottom: 28px; }
+  .contact-list li a { min-height: 44px; display: inline-flex; align-items: center; }
+}
+@include m.phone {
+  .page-header-inner, .info-page { padding-left: 16px; padding-right: 16px; }
+  .page-title { font-size: 1.6rem; }
+}
