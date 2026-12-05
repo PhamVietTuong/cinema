@@ -67,7 +67,7 @@ test.describe('CinemaUser: membership tiers', () => {
     await page.route('**/api/Cinema/GetMemberShips', (route) => route.fulfill({ json: { results: [], totalCount: 0 } }));
     await page.goto('/membership');
     await dismissSplashBanner(page);
-    await expect(page.locator('.empty')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('cl-empty-state')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('.tier-card')).toHaveCount(0);
   });
 
