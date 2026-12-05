@@ -1,17 +1,18 @@
 <!-- ── HERO ─────────────────────────────────────────────────────────────── -->
-<section class="hero">
-  <ng-container *ngIf="featuredMovie$ | async as fm; else heroDefault">
+<section class="hero" [class.is-paused]="heroPaused" aria-roledescription="carousel" [attr.aria-label]="'home.hero.carouselLabel' | translate"
+  (mouseenter)="setHeroPaused(true)" (mouseleave)="setHeroPaused(false)" (focusin)="setHeroPaused(true)" (focusout)="setHeroPaused(false)"
+  (keydown)="onHeroKeydown($event)" (touchstart)="onHeroTouchStart($event)" (touchend)="onHeroTouchEnd($event)">
+  <ng-container *ngIf="heroSlide as fm; else heroDefault">
     @for (f of [fm]; track f.id) {
-    <div class="hero-inner">
+    <div class="hero-backdrop" aria-hidden="true">
+      <img [src]="f.posterUrl || 'assets/no-poster.jpg'" alt="" decoding="async" (error)="onImgError($event)">
+    </div>
+    <div class="hero-inner" role="group" aria-roledescription="slide" [attr.aria-label]="(heroIndex + 1) + ' / ' + heroSlides.length">
       <div class="hero-corner-badges">
         <span class="badge-pill badge-age hero-fade-up" style="animation-delay:0.05s" *ngIf="f.ageRestrictionCode">{{ f.ageRestrictionCode }}</span>
         <span class="badge-pill badge-genre hero-fade-up" style="animation-delay:0.1s" *ngIf="f.genres?.length">{{ f.genres[0] }}</span>
       </div>
       <div class="hero-content">
-        <div class="hero-badges hero-fade-up" style="animation-delay:0.1s">
-          <span class="badge-pill badge-imax">IMAX EXCLUSIVE</span>
-          <span class="badge-pill badge-age">{{ f.ageRestrictionCode }}</span>
-        </div>
         <h1 class="hero-title hero-fade-up" style="animation-delay:0.2s">@for (w of f.title.split(' '); track $index) {<span class="hw" [style.--i]="$index">{{ w }}&#32;</span>}</h1>
         <div class="hero-meta hero-fade-up" style="animation-delay:0.3s">
           <span class="meta-rating"><mat-icon>star</mat-icon> <span [appCountUp]="f.averageRating" [decimals]="1"></span></span>
@@ -35,13 +36,19 @@
             <mat-icon>play_arrow</mat-icon> {{ 'home.hero.watchTrailer' | translate }}
           </button>
         </div>
-        <div class="hero-dots hero-fade-up" style="animation-delay:0.5s" aria-hidden="true">
-          <span class="hero-dot" *ngFor="let d of heroDots" [class.is-active]="d === heroIndex"></span>
+        @if (heroDots.length > 1) {
+        <div class="hero-dots hero-fade-up" style="animation-delay:0.5s">
+          @for (d of heroDots; track d) {
+          <button type="button" class="hero-dot-btn"
+            [attr.aria-label]="'home.hero.goToSlide' | translate:{ n: d + 1 }" [attr.aria-current]="d === heroIndex ? 'true' : null"
+            (click)="goToSlide(d)"><span class="hero-dot" [class.is-active]="d === heroIndex"></span></button>
+          }
         </div>
+        }
       </div>
       <div class="hero-visual" appHeroMotion>
         <div class="poster-wrap">
-          <img fetchpriority="high" decoding="async" [src]="f.posterUrl || 'assets/no-poster.jpg'" [alt]="f.title" class="poster-img" (error)="onImgError($event)">
+          <img fetchpriority="high" decoding="async" [src]="f.posterUrl || 'assets/no-poster.jpg'" [alt]="f.title" class="poster-img" width="300" height="410" (error)="onImgError($event)">
           <div class="poster-rating">
             <mat-icon>star</mat-icon>
             <span [appCountUp]="f.averageRating" [decimals]="1"></span>
@@ -181,7 +188,7 @@
       @for (t of theaters.slice(0, 6); track t.id) {
         <a class="theater-card" routerLink="/theaters">
           <span class="theater-img">
-            <img loading="lazy" decoding="async" [src]="t.imageUrl || 'assets/no-poster.jpg'" [alt]="t.name">
+            <img loading="lazy" decoding="async" [src]="t.imageUrl || 'assets/no-theater.svg'" [alt]="t.name" (error)="onTheaterImgError($event)">
             @if (t.city) {
               <span class="theater-city"><mat-icon>location_on</mat-icon>{{ t.city }}</span>
             }
@@ -221,6 +228,19 @@
       <li><mat-icon>bolt</mat-icon><div><strong>{{ 'home.why.p2Title' | translate }}</strong><span>{{ 'home.why.p2Desc' | translate }}</span></div></li>
       <li><mat-icon>local_activity</mat-icon><div><strong>{{ 'home.why.p3Title' | translate }}</strong><span>{{ 'home.why.p3Desc' | translate }}</span></div></li>
     </ul>
+    <div class="formats" data-testid="home-formats">
+      <h3 class="formats-title">{{ 'home.formats.title' | translate }}</h3>
+      <p class="formats-sub">{{ 'home.formats.subtitle' | translate }}</p>
+      <ul class="formats-grid">
+        @for (f of formats; track f.key) {
+          <li class="format-card" [class]="'format-card format-card--' + f.key">
+            <span class="format-art" aria-hidden="true"><mat-icon>{{ f.icon }}</mat-icon><span class="format-tag">{{ f.tag }}</span></span>
+            <strong>{{ 'home.formats.' + f.key + 'Title' | translate }}</strong>
+            <span>{{ 'home.formats.' + f.key + 'Desc' | translate }}</span>
+          </li>
+        }
+      </ul>
+    </div>
   </div>
 </section>
 

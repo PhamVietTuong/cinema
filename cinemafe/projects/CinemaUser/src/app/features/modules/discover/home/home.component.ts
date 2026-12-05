@@ -1,6 +1,6 @@
-import { ChangeDetectorRef, Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
-import { Observable, combineLatest, of, timer } from 'rxjs';
-import { map, startWith } from 'rxjs/operators';
+import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Observable } from 'rxjs';
 import { Store } from '@ngrx/store';
 import {
   SharedModule, CinemaServiceAgent, DialogService, PromotionEligibilityValues,
@@ -28,20 +28,34 @@ export class HomeComponent implements OnInit {
   private _cinema = inject(CinemaServiceAgent.HttpService);
   private _cdr = inject(ChangeDetectorRef);
   private _dialogs = inject(DialogService);
+  private _destroyRef = inject(DestroyRef);
 
   readonly movieDetailCommands = movieDetailCommands;
   /** Movie descriptions are authored as rich-text HTML; the hero shows a clamped plain-text teaser. */
   readonly plainText = stripHtml;
-  /** One dot per hero slide (up to 4); the active dot's sweep animation lasts HERO_INTERVAL_MS. */
+  /** One dot per hero slide (up to 4); the active dot's sweep animation lasts HERO_INTERVAL_MS (7 s, see the scss). */
   heroDots: number[] = [0];
   heroIndex = 0;
+  /** The first four now-showing movies; the hero is a carousel over them. */
+  heroSlides: any[] = [];
+  /** True while the pointer or keyboard focus is inside the hero (auto-advance waits). */
+  heroPaused = false;
+  private _heroTimer: ReturnType<typeof setInterval> | undefined;
+  private _touchX: number | null = null;
+  private readonly _reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** Static showcase of screening formats (marketing content, not a claim about a specific hall). */
+  readonly formats = [
+    { key: 'standard', tag: '2D', icon: 'movie' },
+    { key: 'imax', tag: 'IMAX', icon: 'panorama_horizontal' },
+    { key: 'fourdx', tag: '4DX', icon: 'vibration' },
+    { key: 'gold', tag: 'GOLD', icon: 'airline_seat_flat' },
+  ];
   readonly skeletons = [0, 1, 2, 3, 4];
-  private static readonly HERO_INTERVAL_MS = 5000;
+  private static readonly HERO_INTERVAL_MS = 7000;
 
   nowShowing$: Observable<any[]>;
   comingSoon$: Observable<any[]>;
   loading$: Observable<boolean>;
-  featuredMovie$: Observable<any>;
 
   /** Personalised picks (top-rated for anonymous visitors). */
   recommended: any[] = [];
@@ -59,23 +73,84 @@ export class HomeComponent implements OnInit {
     this.nowShowing$ = this._store.select(selectNowShowing);
     this.comingSoon$ = this._store.select(selectComingSoon);
     this.loading$ = this._store.select(selectMoviesLoading);
-    // Cycles through the first four now-showing movies; reduced-motion visitors keep the first one.
-    const rotate = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      ? of(0)
-      // startWith(0): combineLatest emits only once BOTH sources have, and the timer's first tick is HERO_INTERVAL_MS away, so
-      // without it the real hero slide appeared 5 s after the page, replacing the default hero and shifting everything below.
-      : timer(HomeComponent.HERO_INTERVAL_MS, HomeComponent.HERO_INTERVAL_MS).pipe(map(n => n + 1), startWith(0));
-    this.featuredMovie$ = combineLatest([this.nowShowing$, rotate]).pipe(
-      map(([movies, tick]) => {
-        const slides = (movies ?? []).slice(0, 4);
-        this.heroDots = slides.length ? slides.map((_, i) => i) : [0];
-        this.heroIndex = slides.length ? tick % slides.length : 0;
-        return slides[this.heroIndex] ?? null;
-      }),
-    );
+    this.nowShowing$.pipe(takeUntilDestroyed()).subscribe(movies => {
+      this.heroSlides = (movies ?? []).slice(0, 4);
+      this.heroDots = this.heroSlides.length ? this.heroSlides.map((_, i) => i) : [0];
+      if (this.heroIndex >= this.heroSlides.length) {
+        this.heroIndex = 0;
+      }
+      this._cdr.markForCheck();
+    });
+  }
+
+  /** The slide the hero currently shows (null until the now-showing list answered: the default hero renders meanwhile). */
+  get heroSlide(): any {
+    return this.heroSlides[this.heroIndex] ?? null;
+  }
+
+  /** Jumps to a slide and restarts the countdown so the dot sweep and the advance stay in step. */
+  goToSlide(i: number): void {
+    const n = this.heroSlides.length;
+    if (!n) {
+      return;
+    }
+    this.heroIndex = ((i % n) + n) % n;
+    this._startHeroTimer();
+    this._cdr.markForCheck();
+  }
+
+  onHeroKeydown(e: KeyboardEvent): void {
+    if (e.key === 'ArrowRight') {
+      this.goToSlide(this.heroIndex + 1);
+    } else if (e.key === 'ArrowLeft') {
+      this.goToSlide(this.heroIndex - 1);
+    }
+  }
+
+  setHeroPaused(paused: boolean): void {
+    this.heroPaused = paused;
+    this._cdr.markForCheck();
+  }
+
+  onHeroTouchStart(e: TouchEvent): void {
+    this._touchX = e.touches[0]?.clientX ?? null;
+  }
+
+  /** A horizontal swipe of 50px or more changes the slide (left = next). */
+  onHeroTouchEnd(e: TouchEvent): void {
+    if (this._touchX === null) {
+      return;
+    }
+    const dx = (e.changedTouches[0]?.clientX ?? this._touchX) - this._touchX;
+    this._touchX = null;
+    if (Math.abs(dx) >= 50) {
+      this.goToSlide(this.heroIndex + (dx < 0 ? 1 : -1));
+    }
+  }
+
+  private _startHeroTimer(): void {
+    this._stopHeroTimer();
+    if (this._reducedMotion) {
+      return;
+    }
+    this._heroTimer = setInterval(() => {
+      if (!this.heroPaused && !document.hidden && this.heroSlides.length > 1) {
+        this.heroIndex = (this.heroIndex + 1) % this.heroSlides.length;
+        this._cdr.markForCheck();
+      }
+    }, HomeComponent.HERO_INTERVAL_MS);
+  }
+
+  private _stopHeroTimer(): void {
+    if (this._heroTimer !== undefined) {
+      clearInterval(this._heroTimer);
+      this._heroTimer = undefined;
+    }
   }
 
   ngOnInit(): void {
+    this._startHeroTimer();
+    this._destroyRef.onDestroy(() => this._stopHeroTimer());
     this._store.dispatch(loadNowShowing({ page: 1, pageSize: 50 }));
     this._store.dispatch(loadComingSoon({ page: 1, pageSize: 50 }));
     this._cinema.getRecommendedMovies(8).subscribe({
@@ -133,6 +208,14 @@ export class HomeComponent implements OnInit {
     const img = e.target as HTMLImageElement;
     if (!img.src.endsWith('assets/no-poster.jpg')) {
       img.src = 'assets/no-poster.jpg';
+    }
+  }
+
+  /** Theater photos fall back to their own placeholder (not the movie-poster one). */
+  onTheaterImgError(e: Event): void {
+    const img = e.target as HTMLImageElement;
+    if (!img.src.endsWith('assets/no-theater.svg')) {
+      img.src = 'assets/no-theater.svg';
     }
   }
 }

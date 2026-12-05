@@ -328,7 +328,9 @@
       "bookNow": "Đặt Vé Ngay",
       "watchTrailer": "Xem Trailer",
       "defaultDesc": "Trải nghiệm điện ảnh đẳng cấp nhất — những bộ phim bom tấn, ghế hạng nhất, âm thanh vòm sống động.",
-      "explore": "Khám Phá Phim"
+      "explore": "Khám Phá Phim",
+      "carouselLabel": "Phim nổi bật",
+      "goToSlide": "Xem phim nổi bật {{n}}"
     },
     "movie": {
       "minutes": "{{n}} phút"
@@ -371,6 +373,18 @@
       "p2Desc": "Thanh toán an toàn qua cổng điện tử, nhận vé ngay sau khi hoàn tất.",
       "p3Title": "Ưu đãi thành viên",
       "p3Desc": "Tích điểm, nhận khuyến mãi và combo bắp nước giá tốt."
+    },
+    "formats": {
+      "title": "Chọn phòng chiếu của bạn",
+      "subtitle": "Nhiều định dạng cho mọi buổi xem phim. Tùy rạp và suất chiếu mà có định dạng tương ứng.",
+      "standardTitle": "2D tiêu chuẩn",
+      "standardDesc": "Hình ảnh số sắc nét, ghế ngồi thoải mái với mức giá dễ chịu.",
+      "imaxTitle": "Màn hình khổng lồ",
+      "imaxDesc": "Hình ảnh choáng ngợp và âm thanh mạnh mẽ cho phim bom tấn.",
+      "fourdxTitle": "Ghế chuyển động",
+      "fourdxDesc": "Ghế rung lắc theo từng cảnh phim cùng hiệu ứng gió, sương và mùi hương.",
+      "goldTitle": "Hạng vàng",
+      "goldDesc": "Ghế ngả thư giãn và dịch vụ cao cấp cho buổi tối trọn vẹn."
     },
     "card": {
       "book": "Đặt Vé",

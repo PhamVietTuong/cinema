@@ -8,6 +8,7 @@ Sources: `docs/02-product/features.md` (F), `docs/01-business/business-rules.md`
 | Item | Source | Spec | Status |
 |---|---|---|---|
 | Home / discover (hero, now-showing, recommended, theaters grid, stats, quick-booking) | F | user-home-discover | Partial (quick-booking end-to-end skips without an upcoming showtime; theaters grid and stats strip not asserted) |
+| Home hero carousel (dots, arrows, 7 s auto-advance, hover pause, reduced motion), no hard-coded IMAX badge, cinema formats showcase | F | user-home-hero-formats | Covered (swipe on touch not asserted) |
 | Splash banner popup (once per session) | F | user-splash-banner | Covered (the close button is a 44px target up to 768px: fixed, verified) |
 | Movie browse and filters (genre, language, theater, date, status, tabs, search, paging) | F | user-movie-browse-filter | Covered |
 | Movie detail + ratings and reviews | F | user-movie-detail-reviews | Covered |
