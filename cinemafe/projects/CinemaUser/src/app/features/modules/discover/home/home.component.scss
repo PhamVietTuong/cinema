@@ -41,7 +41,7 @@ app-scroll-row.row-cards {
   @include m.phone { min-height: 535px; }
 }
 
-// Age/genre pills in the hero's top-right corner (distinct from the IMAX/age pair in .hero-badges).
+// Age/genre pills in the hero's top-right corner (the only age pill in the hero since the fake IMAX badge was removed).
 .hero-corner-badges {
   position: absolute;
   top: 24px;
@@ -563,7 +563,7 @@ app-scroll-row.row-cards {
 
 // Hero title: each word rises in turn after the block fades up.
 @include m.motion-ok {
-  .hw { display: inline-block; animation: hw-rise 0.6s var(--cx-ease, ease) backwards; animation-delay: calc(0.25s + var(--i, 0) * 0.09s); }
+  .hw { display: inline-block; white-space: pre; animation: hw-rise 0.6s var(--cx-ease, ease) backwards; animation-delay: calc(0.25s + var(--i, 0) * 0.09s); }
 }
 @keyframes hw-rise { from { opacity: 0; transform: translateY(0.45em); } to { opacity: 1; transform: none; } }
 

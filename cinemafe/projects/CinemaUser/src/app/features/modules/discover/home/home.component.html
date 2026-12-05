@@ -13,9 +13,6 @@
         <span class="badge-pill badge-genre hero-fade-up" style="animation-delay:0.1s" *ngIf="f.genres?.length">{{ f.genres[0] }}</span>
       </div>
       <div class="hero-content">
-        <div class="hero-badges hero-fade-up" style="animation-delay:0.1s">
-          <span class="badge-pill badge-age" *ngIf="f.ageRestrictionCode">{{ f.ageRestrictionCode }}</span>
-        </div>
         <h1 class="hero-title hero-fade-up" style="animation-delay:0.2s">@for (w of f.title.split(' '); track $index) {<span class="hw" [style.--i]="$index">{{ w }}&#32;</span>}</h1>
         <div class="hero-meta hero-fade-up" style="animation-delay:0.3s">
           <span class="meta-rating"><mat-icon>star</mat-icon> <span [appCountUp]="f.averageRating" [decimals]="1"></span></span>
