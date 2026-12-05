@@ -736,5 +736,187 @@
     "network": "Cannot reach the server. Please check your network connection.",
     "forbidden": "You do not have permission to perform this action.",
     "server": "A server error occurred. Please try again later."
+  },
+  "info": {
+    "common": {
+      "lastUpdated": "Last updated: 05 Dec 2026",
+      "back": "Back to home"
+    },
+    "footer": {
+      "payments": "Secure payments",
+      "vnpay": "VNPay",
+      "methods": "Domestic ATM cards · International cards · QR Pay",
+      "note": "Transactions are processed by the VNPay payment gateway."
+    },
+    "terms": {
+      "title": "Terms of Use",
+      "sub": "Please read carefully before booking on Midnight Premium.",
+      "sections": [
+        {
+          "h": "1. Acceptance of terms",
+          "p": [
+            "By using this website or booking tickets online you agree to these terms. If you do not agree, please stop using the service."
+          ]
+        },
+        {
+          "h": "2. Account",
+          "p": [
+            "You need a registered account with a confirmed email to book. You are responsible for keeping your password safe and for all activity on your account.",
+            "Registration details must be accurate. We may suspend accounts that show signs of fraud or abuse."
+          ]
+        },
+        {
+          "h": "3. Booking and seat hold",
+          "p": [
+            "The seats you choose are held temporarily while you complete your order. An unpaid order is cancelled automatically after 15 minutes and its seats are released to others.",
+            "Each theater sets a maximum number of seats per booking. Ticket prices, surcharges and offers are shown in full before you pay."
+          ]
+        },
+        {
+          "h": "4. Payment",
+          "p": [
+            "Online payments are made through the VNPay gateway. A ticket is confirmed only when the gateway reports a successful transaction to our system; returning to the result page in your browser does not confirm anything.",
+            "Only one promotion applies per order. Loyalty points are deducted when the order is created and returned if the order expires or is cancelled before payment."
+          ]
+        },
+        {
+          "h": "5. Cancellation, exchange and refunds",
+          "p": [
+            "A successfully paid ticket cannot be cancelled, exchanged or refunded on the website.",
+            "If a showtime is cancelled or disrupted by the theater, or you have a payment problem (charged but no ticket), contact support with your order code and we will handle it."
+          ]
+        },
+        {
+          "h": "6. Age ratings",
+          "p": [
+            "Films rated T13 and above require you to confirm you meet the age requirement when booking. Staff may check ID at the gate and refuse entry if it does not match."
+          ]
+        },
+        {
+          "h": "7. Using your ticket",
+          "p": [
+            "Each ticket has a one-time QR code valid for the stated showtime and theater. Do not share it publicly; we are not responsible for tickets used because a code was exposed."
+          ]
+        },
+        {
+          "h": "8. Conduct",
+          "p": [
+            "You must not use the service for fraud, commercial resale, tampering with the system or harming other users."
+          ]
+        },
+        {
+          "h": "9. Changes to these terms",
+          "p": [
+            "We may update these terms and will announce it on the website. Continuing to use the service after an update means you accept the new terms."
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Privacy Policy",
+      "sub": "How Midnight Premium collects, uses and protects your personal data.",
+      "sections": [
+        {
+          "h": "1. Data we collect",
+          "p": [
+            "Name, email, phone number, date of birth (if you provide it), booking history, loyalty points and basic technical data (IP address, browser type) for security.",
+            "If you allow location access we use it only to suggest nearby theaters and do not store it."
+          ]
+        },
+        {
+          "h": "2. How we use it",
+          "p": [
+            "To process bookings, send tickets and transaction notices, manage loyalty points and offers, support customers, prevent fraud and improve the service."
+          ]
+        },
+        {
+          "h": "3. Payments",
+          "p": [
+            "Card details are entered directly on the VNPay gateway. Midnight Premium does not collect or store your card number or OTP; we only receive the transaction result and a reference code."
+          ]
+        },
+        {
+          "h": "4. Sharing",
+          "p": [
+            "We do not sell personal data. It is shared only with partners needed to operate the service (payment gateway, email/SMS providers) or when a competent authority requires it by law."
+          ]
+        },
+        {
+          "h": "5. Storage and security",
+          "p": [
+            "Passwords are stored as one-way hashes. Connections to the website are protected by HTTPS. Data is kept for as long as needed for the purposes above and for accounting and legal obligations."
+          ]
+        },
+        {
+          "h": "6. Your rights",
+          "p": [
+            "Under Vietnam Decree 13/2023/ND-CP on personal data protection you may know, access, correct, request deletion, restrict processing and withdraw consent for your data. Update your details in your account page or send a request to support."
+          ]
+        },
+        {
+          "h": "7. Cookies and local storage",
+          "p": [
+            "The website uses your browser local storage to remember your session, language and light/dark theme."
+          ]
+        },
+        {
+          "h": "8. Contact",
+          "p": [
+            "For any question about personal data, please reach us through the Contact page."
+          ]
+        }
+      ]
+    },
+    "faq": {
+      "title": "Help Center",
+      "sub": "Answers to common questions about booking.",
+      "contactCta": "Cannot find your answer?",
+      "contactLink": "Contact us",
+      "items": [
+        {
+          "q": "How do I book tickets?",
+          "a": "Pick a movie, showtime and seats, review your order and pay through VNPay. You need a signed-in account with a confirmed email."
+        },
+        {
+          "q": "How long are my seats held?",
+          "a": "An unpaid order is held for 15 minutes. After that it is cancelled automatically and the seats and any points used are returned."
+        },
+        {
+          "q": "I was charged but have no ticket?",
+          "a": "A ticket appears once VNPay confirms the transaction, usually within minutes. If it still has not appeared, contact support with your order code and payment time."
+        },
+        {
+          "q": "Can I cancel or exchange a ticket?",
+          "a": "A paid ticket cannot be cancelled, exchanged or refunded on the website. If the theater cancels a showtime, please contact support."
+        },
+        {
+          "q": "Where is my ticket?",
+          "a": "Open your Account, then My Tickets. Each ticket has a QR code to scan at the screening room gate."
+        },
+        {
+          "q": "Why must I confirm my age?",
+          "a": "Films rated T13 and above require an age confirmation when booking, and staff may check ID at the gate."
+        },
+        {
+          "q": "Can I use a promo code and points together?",
+          "a": "Only one promotion applies per order, but you can still use loyalty points for an extra discount within your balance and the order value."
+        },
+        {
+          "q": "I forgot my password",
+          "a": "Choose Forgot password on the sign-in page and we will email you reset instructions."
+        }
+      ]
+    },
+    "contact": {
+      "title": "Contact",
+      "sub": "Our support team is here to help.",
+      "hotline": "Hotline",
+      "email": "Email",
+      "address": "Address",
+      "hours": "Support hours",
+      "hoursValue": "Daily, 08:00 - 23:00",
+      "tip": "When contacting us about an order, please include your order code so we can help faster.",
+      "faqLink": "Read the FAQ"
+    }
   }
 }
