@@ -11,7 +11,7 @@
 
 | Job | What it does |
 |---|---|
-| `backend` | `dotnet build -c Release` on `Cinema.sln` (analyzers on via `cinemabe/Directory.Build.props`), the **analyzer warning ratchet**, the NuGet vulnerability audit, `dotnet test` on `Cinema.Business.Tests` (with coverage), `Cinema.Service.WebApiHost.Tests` and `Cinema.Service.WebApiHost.IntegrationTests` (against a `mssql/server:2022-latest` service container), the 68% `Cinema.Business` coverage ratchet, `backend-coverage` artifact. |
+| `backend` | `dotnet build -c Release` on `Cinema.sln` (analyzers on via `cinemabe/Directory.Build.props`), the **analyzer warning ratchet**, the NuGet vulnerability audit, `dotnet test` on `Cinema.Business.Tests` (with coverage), `Cinema.Service.WebApiHost.Tests` and `Cinema.Service.WebApiHost.IntegrationTests` (against a `mssql/server:2022-latest` service container), the 70% `Cinema.Business` coverage ratchet, `backend-coverage` artifact. |
 | `secrets` | gitleaks over the **full git history** with `.gitleaks.toml` (default rules + an allow-list of documented false positives). Blocking since 2026-12-06 (master's last run was clean). |
 | `docker` | `docker build ./cinemabe` (build only, no push) so a broken Dockerfile fails the PR. |
 | `frontend` | `npm ci --legacy-peer-deps`, `npm run lint:ci`, `npm audit --audit-level=high`, builds `CinemaLib`, `ng test` for all four projects, production builds of the three apps, `frontend-coverage` artifact. |
@@ -24,7 +24,7 @@
 |---|---|---|---|
 | ESLint warnings | 1,380 | none: `--max-warnings 1380` fails on any new warning | `cinemafe/package.json` `lint:ci`; lower the number whenever the count drops. Errors always fail. Top rules: 719 prefer-control-flow, 437 prefer-inject, 159 no-explicit-any, 60 prefer-standalone. |
 | .NET analyzer warnings | 632 (compiler + analyzer codes CA/CS/IDE/SYSLIB, de-duplicated) | baseline + 5% (limit 663) | `.github/scripts/analyzer-baseline.txt`, checked by `.github/scripts/check-warnings.py`, which also fails when it parses no warnings and prints a notice when the count is below the baseline (lower the file). Top rules: CS8618 467, CA1725 37, CA1716 23, CA1305 21 (partial). CA1707 (593 xUnit `Method_Scenario_Expected` names) is switched off for `*Tests` projects in `cinemabe/.editorconfig`. |
-| `Cinema.Business` line coverage | 68% (70.6% measured 2026-12-06) | none | `check-coverage.py` |
+| `Cinema.Business` line coverage | 70% (72.0% measured 2026-12-06) | none | `check-coverage.py` |
 
 ### Informational gates (do not fail the build yet)
 
