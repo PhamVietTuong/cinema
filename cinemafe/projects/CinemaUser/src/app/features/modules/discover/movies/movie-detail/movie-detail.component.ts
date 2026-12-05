@@ -739,10 +739,17 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   }
 
   /** Hides the sticky bar while the showtimes section is on screen. Re-attaches if the section element is recreated. */
-  private _observeShowtimes(): void {
+  private _observeShowtimes(attempt = 0): void {
     setTimeout(() => {
       const el = document.getElementById('showtimes');
-      if (!el || el === this._observedEl || typeof IntersectionObserver === 'undefined') {
+      if (!el) {
+        // The detail DOM is rendered after this callback in a zoneless app, so the section may not exist yet: retry briefly.
+        if (attempt < 20) {
+          this._observeShowtimes(attempt + 1);
+        }
+        return;
+      }
+      if (el === this._observedEl || typeof IntersectionObserver === 'undefined') {
         return;
       }
       this._showtimesObserver?.disconnect();
@@ -753,13 +760,14 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
         this._publishBookBarHeight();
       });
       this._showtimesObserver.observe(el);
-    }, 0);
+    }, attempt === 0 ? 0 : 50);
   }
 
   /** Publishes the sticky bar's real height as `--cx-order-bar-h` (the variable the booking page's order bar already uses) so the
    *  chatbot FAB and back-to-top lift above it instead of sitting on its right end. Removed when the bar is hidden or absent. */
   private _publishBookBarHeight(): void {
-    setTimeout(() => {
+    // Two frames: the bar is added/removed by the change detection that markForCheck() just scheduled.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
       const bar = document.querySelector<HTMLElement>('.book-bar');
       const h = bar ? bar.offsetHeight : 0;
       if (h > 0) {
@@ -767,7 +775,7 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
       } else {
         document.documentElement.style.removeProperty('--cx-order-bar-h');
       }
-    }, 0);
+    }));
   }
 
   ngOnDestroy(): void {
