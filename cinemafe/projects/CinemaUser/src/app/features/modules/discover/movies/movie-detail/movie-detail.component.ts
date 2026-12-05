@@ -750,13 +750,29 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
       this._showtimesObserver = new IntersectionObserver(entries => {
         this.showBookBar = !entries[entries.length - 1].isIntersecting;
         this._cdr.markForCheck();
+        this._publishBookBarHeight();
       });
       this._showtimesObserver.observe(el);
     }, 0);
   }
 
+  /** Publishes the sticky bar's real height as `--cx-order-bar-h` (the variable the booking page's order bar already uses) so the
+   *  chatbot FAB and back-to-top lift above it instead of sitting on its right end. Removed when the bar is hidden or absent. */
+  private _publishBookBarHeight(): void {
+    setTimeout(() => {
+      const bar = document.querySelector<HTMLElement>('.book-bar');
+      const h = bar ? bar.offsetHeight : 0;
+      if (h > 0) {
+        document.documentElement.style.setProperty('--cx-order-bar-h', `${h}px`);
+      } else {
+        document.documentElement.style.removeProperty('--cx-order-bar-h');
+      }
+    }, 0);
+  }
+
   ngOnDestroy(): void {
     this._showtimesObserver?.disconnect();
+    document.documentElement.style.removeProperty('--cx-order-bar-h');
   }
 
   /** Seat-availability tier for a showtime button, from the real `availableSeats` count (the DTO has no capacity). */
