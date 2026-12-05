@@ -672,8 +672,8 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   private _observedEl: Element | null = null;
 
   /** Sanitized embed URL for the movie's trailer; null for a non-YouTube link (the template then offers a plain link). */
-  trailerEmbed(movie: any): SafeResourceUrl | null {
-    const raw: string | undefined = movie?.trailerUrl;
+  trailerEmbed(movie: { trailerUrl?: string | null } | null | undefined): SafeResourceUrl | null {
+    const raw: string | null | undefined = movie?.trailerUrl;
     if (!raw) {
       return null;
     }
@@ -694,7 +694,7 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   }
 
   /** Native share sheet where available (phones); otherwise copies the canonical link and confirms with a toast. */
-  async share(movie: any): Promise<void> {
+  async share(movie: { slug: string; title?: string }): Promise<void> {
     const url = `${location.origin}${this.detailUrl || movieDetailUrl(movie.slug)}`;
     if (typeof navigator.share === 'function') {
       try {
@@ -715,13 +715,13 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   }
 
   /** A movie that is not out yet (release date after today on the business calendar). */
-  isUpcoming(movie: any): boolean {
+  isUpcoming(movie: { releaseDate?: Date | string } | null | undefined): boolean {
     const days = daysUntilRelease(movie?.releaseDate);
     return days !== null && days > 0;
   }
 
   /** Downloads an all-day .ics reminder for the release date, generated in the browser. */
-  addToCalendar(movie: any): void {
+  addToCalendar(movie: { slug: string; title: string; releaseDate: Date | string }): void {
     const url = `${location.origin}${this.detailUrl || movieDetailUrl(movie.slug)}`;
     const ics = buildReleaseIcs(movie.title, movie.releaseDate, url);
     if (!ics) {
@@ -784,7 +784,7 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   }
 
   /** Seat-availability tier for a showtime button, from the real `availableSeats` count (the DTO has no capacity). */
-  seatTier(st: any): 'soldout' | 'low' | 'ok' {
+  seatTier(st: { availableSeats?: number | null } | null | undefined): 'soldout' | 'low' | 'ok' {
     const n = st?.availableSeats ?? 0;
     if (n <= 0) {
       return 'soldout';

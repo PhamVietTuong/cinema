@@ -37,7 +37,7 @@ export function daysUntilRelease(releaseDate: Date | string | undefined, now: Da
 export type MovieRibbon = 'new' | 'hot' | null;
 
 /** "NEW" for a now-showing movie released within NEW_RELEASE_DAYS, else "HOT" for a well-rated one; real data only. */
-export function movieRibbon(movie: any, now: Date = new Date()): MovieRibbon {
+export function movieRibbon(movie: { isNowShowing?: boolean; releaseDate?: Date | string; ratingCount?: number; averageRating?: number } | null | undefined, now: Date = new Date()): MovieRibbon {
   if (!movie?.isNowShowing) {
     return null;
   }
