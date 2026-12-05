@@ -78,7 +78,7 @@ test.describe('CinemaUser: promotions', () => {
     await page.route('**/api/Cinema/GetPublishedPromotionPrograms', (route) => route.fulfill({ status: 500, body: 'boom' }));
     await page.goto('/promotions');
     await dismissSplashBanner(page);
-    await expect(page.locator('.empty')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('cl-empty-state')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('.ticket')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
@@ -87,7 +87,7 @@ test.describe('CinemaUser: promotions', () => {
     await page.route('**/api/Cinema/GetPublishedPromotionPrograms', (route) => route.fulfill({ json: { results: [], totalCount: 0 } }));
     await page.goto('/promotions');
     await dismissSplashBanner(page);
-    await expect(page.locator('.empty')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('cl-empty-state')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('.promo-tab')).toHaveCount(0);
   });
 

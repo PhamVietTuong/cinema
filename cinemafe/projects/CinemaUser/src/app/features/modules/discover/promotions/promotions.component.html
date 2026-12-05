@@ -30,15 +30,14 @@
     </div>
   }
 
-  <div *ngIf="!loading && !programs.length" class="empty">
-    <mat-icon>campaign</mat-icon>
-    <p>{{ 'promotions.empty' | translate }}</p>
-  </div>
+  @if (!loading && !programs.length) {
+    <cl-empty-state illustrated icon="campaign" messageKey="promotions.empty" hintKey="ux.empty.promotionsHint"
+                    ctaKey="ux.empty.browseMovies" ctaLink="/movies"></cl-empty-state>
+  }
 
-  <div *ngIf="!loading && programs.length && !visible.length" class="empty">
-    <mat-icon>filter_alt_off</mat-icon>
-    <p>{{ 'promotions.emptyFiltered' | translate }}</p>
-  </div>
+  @if (!loading && programs.length && !visible.length) {
+    <cl-empty-state illustrated icon="filter_alt_off" messageKey="promotions.emptyFiltered"></cl-empty-state>
+  }
 
   <div class="ticket-list">
     <article class="ticket cu-rise" appRevealOnScroll *ngFor="let p of visible">

@@ -56,7 +56,7 @@ test.describe('CinemaUser: theaters', () => {
     await page.route('**/api/Cinema/GetTheaters', (route) => route.fulfill({ status: 500, body: 'boom' }));
     await page.goto('/theaters');
     await dismissSplashBanner(page);
-    await expect(page.locator('.empty')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('cl-empty-state')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('.theater-card')).toHaveCount(0);
     expect(errors).toEqual([]);
   });

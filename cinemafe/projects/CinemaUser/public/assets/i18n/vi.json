@@ -3,6 +3,26 @@
     "close": "Đóng",
     "imageAlt": "Khuyến mãi"
   },
+  "movieCard": {
+    "hot": "HOT",
+    "new": "MỚI",
+    "daysLeft": "Còn {{count}} ngày",
+    "releaseToday": "Chiếu hôm nay",
+    "releaseTomorrow": "Chiếu ngày mai"
+  },
+  "movieExtras": {
+    "share": "Chia sẻ",
+    "linkCopied": "Đã sao chép liên kết phim.",
+    "shareFailed": "Không thể chia sẻ. Hãy sao chép liên kết từ thanh địa chỉ.",
+    "addToCalendar": "Thêm vào lịch",
+    "calendarAdded": "Đã tải tệp lịch ngày khởi chiếu.",
+    "trailerTitle": "Trailer",
+    "trailerOpenExternal": "Mở trailer",
+    "bookNowBar": "Đặt vé ngay",
+    "seatsLow": "Sắp hết",
+    "seatsSoldOut": "Hết ghế",
+    "dateChips": "Chọn ngày chiếu"
+  },
   "ux": {
     "search": {
       "open": "Tìm phim",
@@ -27,7 +47,11 @@
       "showtimesHint": "Thử ngày, rạp hoặc khung giờ khác.",
       "ticketsTitle": "Chưa có vé nào",
       "ticketsHint": "Đặt vé phim đầu tiên và vé của bạn sẽ hiển thị tại đây.",
-      "ticketsCta": "Xem phim"
+      "ticketsCta": "Xem phim",
+      "browseMovies": "Xem phim đang chiếu",
+      "membershipHint": "Các hạng thành viên sẽ sớm được cập nhật.",
+      "theatersHint": "Hệ thống rạp đang được cập nhật, vui lòng quay lại sau.",
+      "promotionsHint": "Hiện chưa có khuyến mãi nào. Hãy quay lại sau nhé."
     }
   },
   "nav": {
@@ -410,7 +434,15 @@
     "registerNow": "Đăng Ký Ngay",
     "perkEarnPoints": "Tích điểm trên mỗi vé đã mua",
     "perkBirthday": "Ưu đãi sinh nhật & sự kiện độc quyền",
-    "perkEarlyBooking": "Đặt vé sớm cho các suất công chiếu"
+    "perkEarlyBooking": "Đặt vé sớm cho các suất công chiếu",
+    "currentTier": "Hạng hiện tại: {{tier}}",
+    "pointsToNext": "Còn {{n}} điểm lên {{tier}}",
+    "topTier": "Bạn đang ở hạng cao nhất.",
+    "compareTitle": "So sánh các hạng",
+    "compareBenefit": "Quyền lợi",
+    "compareRange": "Khoảng điểm",
+    "compareIncluded": "Có",
+    "compareNote": "Điểm được tích trên số tiền thực trả của mỗi đơn đã thanh toán; hạng được nâng ngay khi đủ điểm."
   },
   "clFilterPills": {
     "groupLabel": "Bộ lọc",
@@ -680,7 +712,11 @@
     "roomCount": "{{n}} phòng chiếu",
     "viewShowtimes": "Xem Lịch Chiếu",
     "geoNotSupported": "Trình duyệt không hỗ trợ định vị.",
-    "geoFailed": "Không lấy được vị trí của bạn."
+    "geoFailed": "Không lấy được vị trí của bạn.",
+    "showMap": "Xem bản đồ",
+    "hideMap": "Ẩn bản đồ",
+    "directions": "Chỉ đường",
+    "mapTitle": "Bản đồ {{name}}"
   },
   "errors": {
     "network": "Không thể kết nối máy chủ. Vui lòng kiểm tra kết nối mạng.",

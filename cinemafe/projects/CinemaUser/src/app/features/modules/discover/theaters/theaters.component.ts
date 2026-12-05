@@ -1,3 +1,4 @@
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ChangeDetectorRef, Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { SharedModule, CinemaServiceAgent, LookupCacheService } from 'CinemaLib';
@@ -16,6 +17,11 @@ export class TheatersComponent implements OnInit {
   private _cinema = inject(CinemaServiceAgent.HttpService);
   private _cdr = inject(ChangeDetectorRef);
   private _translate = inject(TranslateService);
+  private _sanitizer = inject(DomSanitizer);
+
+  /** Ids of theaters whose map the user opened; the iframe is only created then (keeps the page light). */
+  private _openMaps = new Set<string>();
+  private _mapUrls = new Map<string, SafeResourceUrl>();
 
   theaters: CinemaServiceAgent.TheaterDTO[] = [];
   city = '';
@@ -75,5 +81,47 @@ export class TheatersComponent implements OnInit {
       () => { this.locating = false; this.geoError = this._translate.instant('theaters.geoFailed'); this._cdr.markForCheck(); },
       { enableHighAccuracy: false, timeout: 10000 },
     );
+  }
+
+  /** Place query for Google Maps: exact coordinates when known, otherwise the address (+ city). */
+  private _mapQuery(t: CinemaServiceAgent.TheaterDTO): string {
+    if (t.latitude != null && t.longitude != null) { return `${t.latitude},${t.longitude}`; }
+    return [t.name, t.address, t.city].filter(Boolean).join(', ');
+  }
+
+  hasMapTarget(t: CinemaServiceAgent.TheaterDTO): boolean {
+    return (t.latitude != null && t.longitude != null) || !!t.address;
+  }
+
+  isMapOpen(t: CinemaServiceAgent.TheaterDTO): boolean { return !!t.id && this._openMaps.has(t.id); }
+
+  toggleMap(t: CinemaServiceAgent.TheaterDTO): void {
+    if (!t.id) { return; }
+    if (this._openMaps.has(t.id)) {
+      this._openMaps.delete(t.id);
+    } else {
+      this._openMaps.add(t.id);
+    }
+    this._cdr.markForCheck();
+  }
+
+  /**
+   * Embed URL for the iframe. The host is fixed and the query is URI-encoded, so only a Google Maps URL can ever be
+   * trusted here; the sanitizer bypass is applied to that constructed string, never to raw data.
+   */
+  mapUrl(t: CinemaServiceAgent.TheaterDTO): SafeResourceUrl | null {
+    if (!t.id || !this.hasMapTarget(t)) { return null; }
+    let url = this._mapUrls.get(t.id);
+    if (!url) {
+      url = this._sanitizer.bypassSecurityTrustResourceUrl(
+        `https://maps.google.com/maps?q=${encodeURIComponent(this._mapQuery(t))}&z=15&output=embed`);
+      this._mapUrls.set(t.id, url);
+    }
+    return url;
+  }
+
+  /** Plain https URL opened in a new tab (rel=noopener in the template). */
+  directionsUrl(t: CinemaServiceAgent.TheaterDTO): string {
+    return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(this._mapQuery(t))}`;
   }
 }
