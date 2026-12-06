@@ -11,8 +11,8 @@
 
 | Job | What it does |
 |---|---|
-| `backend` | `dotnet build -c Release` on `Cinema.sln` (analyzers on via `cinemabe/Directory.Build.props`), the **analyzer warning ratchet**, the NuGet vulnerability audit, `dotnet test` on `Cinema.Business.Tests` (with coverage), `Cinema.Service.WebApiHost.Tests` and `Cinema.Service.WebApiHost.IntegrationTests` (against a `mssql/server:2022-latest` service container), the 60% `Cinema.Business` coverage ratchet, `backend-coverage` artifact. |
-| `secrets` | gitleaks over the **full git history** with `.gitleaks.toml` (default rules + an allow-list of documented false positives). `continue-on-error` until a clean run is seen on master, then flip to blocking. |
+| `backend` | `dotnet build -c Release` on `Cinema.sln` (analyzers on via `cinemabe/Directory.Build.props`), the **analyzer warning ratchet**, the NuGet vulnerability audit, `dotnet test` on `Cinema.Business.Tests` (with coverage), `Cinema.Service.WebApiHost.Tests` and `Cinema.Service.WebApiHost.IntegrationTests` (against a `mssql/server:2022-latest` service container), the 73% `Cinema.Business` coverage ratchet, `backend-coverage` artifact. |
+| `secrets` | gitleaks over the **full git history** with `.gitleaks.toml` (default rules + an allow-list of documented false positives). Blocking since 2026-12-06 (master's last run was clean). |
 | `docker` | `docker build ./cinemabe` (build only, no push) so a broken Dockerfile fails the PR. |
 | `frontend` | `npm ci --legacy-peer-deps`, `npm run lint:ci`, `npm audit --audit-level=high`, builds `CinemaLib`, `ng test` for all four projects, production builds of the three apps, `frontend-coverage` artifact. |
 | `db-upgrade` (15 min) | `mssql/server:2022-latest` service; `cinemabe/sql/tests/run-upgrade-harness.sh` builds the OLD `create_db.sql` from git history (commit `3656d73`, needs `fetch-depth: 0`), seeds gift-card / child-ticket / consent rows, runs `upgrade_db.sql` twice and asserts the result, so the destructive guarded blocks are tested. |
@@ -24,13 +24,12 @@
 |---|---|---|---|
 | ESLint warnings | 1,380 | none: `--max-warnings 1380` fails on any new warning | `cinemafe/package.json` `lint:ci`; lower the number whenever the count drops. Errors always fail. Top rules: 719 prefer-control-flow, 437 prefer-inject, 159 no-explicit-any, 60 prefer-standalone. |
 | .NET analyzer warnings | 632 (compiler + analyzer codes CA/CS/IDE/SYSLIB, de-duplicated) | baseline + 5% (limit 663) | `.github/scripts/analyzer-baseline.txt`, checked by `.github/scripts/check-warnings.py`, which also fails when it parses no warnings and prints a notice when the count is below the baseline (lower the file). Top rules: CS8618 467, CA1725 37, CA1716 23, CA1305 21 (partial). CA1707 (593 xUnit `Method_Scenario_Expected` names) is switched off for `*Tests` projects in `cinemabe/.editorconfig`. |
-| `Cinema.Business` line coverage | 60% | none | `check-coverage.py` |
+| `Cinema.Business` line coverage | 73% (75.6% measured 2026-12-06) | none | `check-coverage.py` |
 
 ### Informational gates (do not fail the build yet)
 
 | Gate | Current state | Flip to blocking when |
 |---|---|---|
-| gitleaks (`secrets` job, pinned `zricethezav/gitleaks:v8.30.1`, full history, `.gitleaks.toml`) | clean locally (412 commits); one false positive allow-listed (prose in `business/catalog.md`) | one clean run on master: remove `continue-on-error` on the job |
 | NuGet audit (`dotnet list package --vulnerable --include-transitive`) | open: `Microsoft.AspNetCore.Http.Connections` 1.2.0 (High) and `Microsoft.AspNetCore.WebUtilities` 2.3.0 (Moderate), both transitive in the WebApiHost; the High finding is tracked in `_bmad-output/implementation-artifacts/deferred-work.md` | the report is clean: remove `continue-on-error` on the step |
 | npm audit (`--audit-level=high`) | open: 67 advisories (25 high, 3 critical), mostly build/tooling transitives | exits 0: remove `continue-on-error` on the step |
 

@@ -15,7 +15,7 @@ Owner input needed: sprint cadence, review ceremonies and who approves merges (n
 ## Quality gates a PR must pass
 
 CI (`.github/workflows/ci.yml`) runs backend build + tests + analyzer ratchet, frontend lint ratchet + tests + builds,
-Docker image build, e2e, and (informational) gitleaks and dependency audits. See `deployment.md` for baselines.
+Docker image build, blocking gitleaks, and (informational) dependency audits. See `deployment.md` for baselines.
 Ratchets only go down: when a PR reduces the ESLint or analyzer warning count, lower the baseline in the same PR
 (`cinemafe/package.json` `lint:ci`, `.github/scripts/analyzer-baseline.txt`).
 
