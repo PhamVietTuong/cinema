@@ -379,6 +379,11 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
     this._cdr.markForCheck();
   }
 
+  /** Re-requests the seat map after a failed load (the "Try again" button). */
+  retrySeats(): void {
+    this._load();
+  }
+
   private _load(): void {
     this._loadedShowTimeId = this.showTimeId;
     this._loadedRoomId = this.roomId;

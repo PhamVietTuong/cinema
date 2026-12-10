@@ -73,6 +73,10 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   /** Today + the next 3 days — the movie-detail response already covers exactly this window
    * (MovieManager.GetDetailAsync), so switching tabs is a client-side filter, no re-fetch. */
   readonly dateTabs: { key: string; date: Date }[] = [];
+  /** The `?showTimeId=` the page was opened with, and the latest movie (with showtimes) it is matched against. */
+  private _linkedShowTimeId = '';
+  private _linkedApplied = false;
+  private _latestMovie: { showTimes?: { id: string; startTime: string }[] } | null = null;
   selectedDateKey = '';
 
   /** The showtime the inline booking panel is currently targeting; empty when no panel is open.
@@ -143,8 +147,6 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
     let restoreApplied = false;
     // A showtime picked elsewhere (e.g. the Movies > Showtimes list) arrives as ?showTimeId=… and opens
     // straight into that showtime's seat map, instead of leaving the visitor to find it again.
-    const linkedShowTimeId = this._route.snapshot.queryParamMap.get('showTimeId') ?? '';
-    let linkedApplied = false;
 
     this.movie$
       .pipe(
@@ -172,12 +174,23 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
         if (restore && !restoreApplied) {
           restoreApplied = true;
           this._applyRestore(movie, restore);
-        } else if (linkedShowTimeId && !linkedApplied) {
+        } else {
           // The store may first emit a list-sourced copy of the movie without `showTimes`; keep trying
           // on each emission until the detail copy (which has them) lets the showtime be found.
-          linkedApplied = this._openLinkedShowTime(movie, linkedShowTimeId);
+          this._latestMovie = movie;
+          this._applyLinkedShowTime();
         }
       });
+
+    // Followed as a stream, not read once: the router reuses this component when only the query string
+    // changes (back/forward, another in-app link), and the panel must retarget to the new showtime.
+    this._route.queryParamMap.pipe(takeUntilDestroyed(this._destroyRef)).subscribe(params => {
+      this._linkedShowTimeId = params.get('showTimeId') ?? '';
+      this._linkedApplied = false;
+      if (!restore) {
+        this._applyLinkedShowTime();
+      }
+    });
 
     this._actions$.pipe(
       ofType(rateMovieSuccess),
@@ -298,9 +311,8 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
     if (!st) {
       return;
     }
-    const dateKey = this.toDateKey(st.startTime);
-    if (this.dateTabs.some(t => t.key === dateKey)) {
-      this.selectedDateKey = dateKey;
+    if (!this._selectDateOf(st)) {
+      return;
     }
     this._openShowTime(st);
     this.pendingRestore = restore;
@@ -316,18 +328,40 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   /** Opens the inline panel on the showtime named by the `showTimeId` query param, on its date tab.
    * An id that is not (or no longer) one of this movie's showtimes is ignored — the page opens normally.
    * Returns whether the showtime was found and opened. */
-  private _openLinkedShowTime(movie: any, showTimeId: string): boolean {
-    const st = (movie.showTimes ?? []).find((s: any) => s.id === showTimeId);
-    if (!st) {
+  private _openLinkedShowTime(movie: { showTimes?: { id: string; startTime: string }[] }, showTimeId: string): boolean {
+    const st = (movie.showTimes ?? []).find(s => s.id === showTimeId);
+    if (!st || !this._selectDateOf(st)) {
       return false;
-    }
-    const dateKey = this.toDateKey(st.startTime);
-    if (this.dateTabs.some(t => t.key === dateKey)) {
-      this.selectedDateKey = dateKey;
     }
     this._openShowTime(st);
     this._cdr.markForCheck();
     setTimeout(() => this._scrollToBookingPanel(), 0);
+    return true;
+  }
+
+  /** Tries to open the linked showtime against the latest movie; once it has been opened it is left alone. */
+  private _applyLinkedShowTime(): void {
+    if (!this._linkedShowTimeId || this._linkedApplied || !this._latestMovie) {
+      return;
+    }
+    this._linkedApplied = this._openLinkedShowTime(this._latestMovie, this._linkedShowTimeId);
+  }
+
+  /**
+   * Selects the date tab a showtime falls on so its button is on screen under the open panel. The strip only
+   * covers today and the next three days, but a link can name a later date (the Showtimes list filters by any
+   * date): that day gets a tab of its own. A day before today has nothing to show, so it returns false.
+   */
+  private _selectDateOf(st: { startTime: string }): boolean {
+    const dateKey = this.toDateKey(st.startTime);
+    if (!this.dateTabs.some(t => t.key === dateKey)) {
+      if (dateKey < this.dateTabs[0].key) {
+        return false;
+      }
+      this.dateTabs.push({ key: dateKey, date: new Date(st.startTime) });
+      this.dateTabs.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+    }
+    this.selectedDateKey = dateKey;
     return true;
   }
 

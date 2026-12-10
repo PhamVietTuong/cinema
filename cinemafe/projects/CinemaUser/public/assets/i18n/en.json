@@ -220,7 +220,8 @@
     },
     "seats": {
       "empty": "This screening room has no seat map yet. Please pick another showtime.",
-      "loadFailed": "Couldn't load the seat map. Please try again or pick another showtime."
+      "loadFailed": "Couldn't load the seat map. Please try again or pick another showtime.",
+      "retry": "Try again"
     },
     "checkout": {
       "backToSeats": "Back to seats"
@@ -332,7 +333,8 @@
       "bookNow": "Book Now",
       "watchTrailer": "Watch Trailer",
       "defaultDesc": "The ultimate cinema experience — blockbuster films, first-class seats, immersive surround sound.",
-      "explore": "Explore Movies",
+      "explore": "Explore Movies"
+,
       "carouselLabel": "Featured movies",
       "goToSlide": "Go to featured movie {{n}}"
     },
