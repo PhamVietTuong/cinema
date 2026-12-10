@@ -141,6 +141,10 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
 
     const restore = (history.state as { restore?: BookingCheckoutState } | undefined)?.restore;
     let restoreApplied = false;
+    // A showtime picked elsewhere (e.g. the Movies > Showtimes list) arrives as ?showTimeId=… and opens
+    // straight into that showtime's seat map, instead of leaving the visitor to find it again.
+    const linkedShowTimeId = this._route.snapshot.queryParamMap.get('showTimeId') ?? '';
+    let linkedApplied = false;
 
     this.movie$
       .pipe(
@@ -168,6 +172,10 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
         if (restore && !restoreApplied) {
           restoreApplied = true;
           this._applyRestore(movie, restore);
+        } else if (linkedShowTimeId && !linkedApplied) {
+          // The store may first emit a list-sourced copy of the movie without `showTimes`; keep trying
+          // on each emission until the detail copy (which has them) lets the showtime be found.
+          linkedApplied = this._openLinkedShowTime(movie, linkedShowTimeId);
         }
       });
 
@@ -305,6 +313,24 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
     }, 0);
   }
 
+  /** Opens the inline panel on the showtime named by the `showTimeId` query param, on its date tab.
+   * An id that is not (or no longer) one of this movie's showtimes is ignored — the page opens normally.
+   * Returns whether the showtime was found and opened. */
+  private _openLinkedShowTime(movie: any, showTimeId: string): boolean {
+    const st = (movie.showTimes ?? []).find((s: any) => s.id === showTimeId);
+    if (!st) {
+      return false;
+    }
+    const dateKey = this.toDateKey(st.startTime);
+    if (this.dateTabs.some(t => t.key === dateKey)) {
+      this.selectedDateKey = dateKey;
+    }
+    this._openShowTime(st);
+    this._cdr.markForCheck();
+    setTimeout(() => this._scrollToBookingPanel(), 0);
+    return true;
+  }
+
   closeBookingPanel(): void {
     this.selectedShowTimeId = '';
     this.selectedRoomId = '';
@@ -351,6 +377,22 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
         formats: this.groupByFormat(items),
       }))
       .sort((a, b) => a.theaterName.localeCompare(b.theaterName));
+  }
+
+  // groupByTheater/groupByFormat build fresh objects on every change-detection pass. Without a stable
+  // identity, *ngFor destroys and recreates every theater card and showtime button on each pass, so a
+  // pass between mouse-down and mouse-up replaced the pressed button and the click was never delivered
+  // (it only registered when the button was held). Tracking by id keeps the same DOM nodes.
+  trackByTheater(_index: number, cinema: { theaterId: string }): string {
+    return cinema.theaterId;
+  }
+
+  trackByFormat(_index: number, group: { label: string }): string {
+    return group.label;
+  }
+
+  trackByShowTime(_index: number, st: { id: string }): string {
+    return st.id;
   }
 
   /** Score to paint in the hero widget: the real average once the movie has ratings, else 0 (no
