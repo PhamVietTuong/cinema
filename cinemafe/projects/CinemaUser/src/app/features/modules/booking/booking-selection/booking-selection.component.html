@@ -60,7 +60,11 @@
       <mat-spinner diameter="40"></mat-spinner>
     </div>
 
-    <ng-container *ngIf="!loadingSeats">
+    <p *ngIf="!loadingSeats && seats.length === 0" class="seat-empty" role="status">
+      {{ (seatsLoadFailed ? 'booking.seats.loadFailed' : 'booking.seats.empty') | translate }}
+    </p>
+
+    <ng-container *ngIf="!loadingSeats && seats.length > 0">
       <cl-seat-map [seats]="seats"
                    [ready]="totalTickets > 0"
                    [showCategoryLegend]="totalTickets > 0"

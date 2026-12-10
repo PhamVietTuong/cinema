@@ -1,10 +1,9 @@
 import { Injectable, inject, OnDestroy } from '@angular/core';
 import type { HubConnection } from '@microsoft/signalr';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { BehaviorSubject, Subject, firstValueFrom } from 'rxjs';
 import { HUB_BASE_URL } from '../tokens';
 import { Store } from '@ngrx/store';
 import { selectToken } from '../store/auth/auth.selectors';
-import { take } from 'rxjs/operators';
 
 export interface SeatLockEvent {
   seatId: string;
@@ -39,11 +38,11 @@ export class BookingHubService implements OnDestroy {
     }
     // SignalR is loaded on first use (opening seat selection), not in the initial bundle.
     const { HubConnectionBuilder, LogLevel } = await import('@microsoft/signalr');
-    let token = '';
-    this.store.select(selectToken).pipe(take(1)).subscribe(t => token = t ?? '');
-
     const connection = new HubConnectionBuilder()
-      .withUrl(`${this.hubUrl}/booking`, { accessTokenFactory: () => token })
+      // Read at every (re)connect so a token refreshed meanwhile is picked up, not the one from page load.
+      .withUrl(`${this.hubUrl}/booking`, {
+        accessTokenFactory: () => firstValueFrom(this.store.select(selectToken)).then(t => t ?? ''),
+      })
       .withAutomaticReconnect()
       .configureLogging(LogLevel.Warning)
       .build();

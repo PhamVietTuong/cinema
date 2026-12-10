@@ -64,6 +64,8 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
   seats: SelectableSeat[] = [];
   selectedSeats: SelectableSeat[] = [];
   loadingSeats = true;
+  /** True when the seat request itself failed (vs. a room that simply has no seat map). */
+  seatsLoadFailed = false;
   SeatStatus = PaymentServiceAgent.SeatStatus;
   readonly seatKindLabel = seatKindLabel;
   /** Name of the room being booked, shown in the order bar when no embedded header label is supplied. */
@@ -382,6 +384,7 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
     this._loadedRoomId = this.roomId;
     const seq = ++this._loadSeq;
     this.loadingSeats = true;
+    this.seatsLoadFailed = false;
     this.pricesLoaded = false;
 
     this._paymentService.getSeats(
@@ -398,6 +401,7 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
       error: () => {
         if (seq !== this._loadSeq) { return; }
         this.loadingSeats = false;
+        this.seatsLoadFailed = true;
         this._cdr.markForCheck();
       }
     });
