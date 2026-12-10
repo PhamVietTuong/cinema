@@ -40,7 +40,7 @@ describe('MovieDetailComponent', () => {
       },
       dispatch: vi.fn(),
     };
-    const route = { snapshot: { paramMap: { get: (key: string) => key === 'slug' ? routeParam : null } } };
+    const route = { snapshot: { paramMap: { get: (key: string) => key === 'slug' ? routeParam : null }, queryParamMap: { get: () => null } } };
     router = { navigate: vi.fn() };
     location = { replaceState: vi.fn() };
     const destroyRef = { onDestroy: () => () => {} };
@@ -140,6 +140,30 @@ describe('MovieDetailComponent', () => {
 
       expect(c.countForDate(showTimes, tomorrow)).toBe(0);
       expect(c.groupByTheater(showTimes, tomorrow)).toEqual([]);
+    });
+  });
+
+  describe('trackBy (showtime buttons keep their DOM nodes)', () => {
+    // groupByTheater builds new objects on every change-detection pass; the *ngFor loops must key them by id,
+    // otherwise a pass between mouse-down and mouse-up replaces the pressed button and the click is lost.
+    it('keys theaters, formats and showtimes by a stable id, not by object identity', () => {
+      const c = build();
+      expect(c.trackByTheater(0, { theaterId: 'th-1' })).toBe('th-1');
+      expect(c.trackByFormat(3, { label: 'IMAX 2D' })).toBe('IMAX 2D');
+      expect(c.trackByShowTime(7, { id: 'st-9' })).toBe('st-9');
+    });
+
+    it('returns the same keys for two separately built groupings of the same showtimes', () => {
+      const c = build();
+      c.ngOnInit();
+      const day = c.dateTabs[0].key;
+      const list = [showTime({ id: 'a', startTime: `${day}T18:00:00` }), showTime({ id: 'b', startTime: `${day}T21:00:00` })];
+      const first = c.groupByTheater(list, day);
+      const second = c.groupByTheater(list, day);
+      expect(first[0]).not.toBe(second[0]);
+      expect(c.trackByTheater(0, first[0])).toBe(c.trackByTheater(0, second[0]));
+      expect(first[0].formats[0].items.map(st => c.trackByShowTime(0, st)))
+        .toEqual(second[0].formats[0].items.map(st => c.trackByShowTime(0, st)));
     });
   });
 
@@ -308,7 +332,7 @@ describe('MovieDetailComponent', () => {
       selectedMovie = { id: 'movie-1', slug: 'movie-1', director: 'Christopher Nolan', cast: 'A, B', showTimes: [] };
       cinemaSvc = { getPeopleByNames: vi.fn(() => of([{ name: 'A', photoUrl: 'photo-a.jpg' }])) };
       const c = new MovieDetailComponent(
-        store as never, { snapshot: { paramMap: { get: () => 'movie-1' } } } as never, router as never, location as never,
+        store as never, { snapshot: { paramMap: { get: () => 'movie-1' }, queryParamMap: { get: () => null } } } as never, router as never, location as never,
         { onDestroy: () => () => {} } as never, { markForCheck: vi.fn() } as never, { instant: (k: string) => k } as never, toast as never,
         NEVER as never, cinemaSvc as never, {} as never, {} as never,
       );
@@ -343,7 +367,7 @@ describe('MovieDetailComponent', () => {
       selectedMovie = { id: 'movie-1', slug: 'movie-1', director: 'Christopher Nolan', showTimes: [] };
       cinemaSvc = { getPeopleByNames: vi.fn(() => throwError(() => new Error('network error'))) };
       const c = new MovieDetailComponent(
-        store as never, { snapshot: { paramMap: { get: () => 'movie-1' } } } as never, router as never, location as never,
+        store as never, { snapshot: { paramMap: { get: () => 'movie-1' }, queryParamMap: { get: () => null } } } as never, router as never, location as never,
         { onDestroy: () => () => {} } as never, { markForCheck: vi.fn() } as never, { instant: (k: string) => k } as never, toast as never,
         NEVER as never, cinemaSvc as never, {} as never, {} as never,
       );
