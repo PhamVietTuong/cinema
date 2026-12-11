@@ -44,6 +44,21 @@
 
 .spinner-wrap { display: flex; justify-content: center; padding: 80px; }
 
+// Shown instead of the seat map when the room has no seats or the seat request failed.
+.seat-empty {
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  margin: 0 auto; padding: 40px 24px; max-width: 520px; text-align: center;
+  border: 1px dashed var(--ml-rule); border-radius: var(--ml-r-md); background: var(--ml-panel);
+  p { margin: 0; color: var(--ml-muted); font-size: var(--cx-text-sm, 0.9rem); line-height: 1.5; }
+  .seat-retry {
+    min-height: 40px; padding: 8px 20px; border-radius: var(--ml-r-sm); cursor: pointer;
+    border: 1px solid var(--ml-action); background: var(--ml-action); color: var(--ml-on-action); font: inherit; font-weight: 600;
+  }
+}
+@include m.tablet-small {
+  .seat-empty { padding: 28px 16px; .seat-retry { min-height: 44px; } }
+}
+
 // ── Order bar (sticky bottom summary) ──────────────────────────────────────────
 :host { display: block; }
 .order-bar {

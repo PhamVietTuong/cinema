@@ -218,6 +218,11 @@
       "removedByQuantityChange": "Đã bỏ chọn (bạn đã giảm số lượng): {{seats}}",
       "someSeatsUnavailable": "Một số ghế bạn đã chọn trước đó không còn trống — vui lòng chọn ghế khác"
     },
+    "seats": {
+      "empty": "Phòng chiếu này chưa có sơ đồ ghế. Vui lòng chọn suất chiếu khác.",
+      "loadFailed": "Không tải được sơ đồ ghế. Vui lòng thử lại hoặc chọn suất chiếu khác.",
+      "retry": "Thử lại"
+    },
     "checkout": {
       "backToSeats": "Quay lại chọn ghế"
     },
@@ -328,7 +333,8 @@
       "bookNow": "Đặt Vé Ngay",
       "watchTrailer": "Xem Trailer",
       "defaultDesc": "Trải nghiệm điện ảnh đẳng cấp nhất — những bộ phim bom tấn, ghế hạng nhất, âm thanh vòm sống động.",
-      "explore": "Khám Phá Phim",
+      "explore": "Khám Phá Phim"
+,
       "carouselLabel": "Phim nổi bật",
       "goToSlide": "Xem phim nổi bật {{n}}"
     },

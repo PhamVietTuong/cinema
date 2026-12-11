@@ -68,7 +68,7 @@
 
   <!-- Cross-movie showtime search -->
   <div class="st-list" *ngIf="isShowtimes">
-    <a class="st-row" *ngFor="let st of showtimes" [routerLink]="movieLink(st)">
+    <a class="st-row" *ngFor="let st of showtimes" [routerLink]="movieLink(st)" [queryParams]="{ showTimeId: st.showTimeId }">
       <img class="st-poster" [src]="st.posterUrl || 'assets/no-poster.jpg'" [alt]="st.movieTitle">
       <div class="st-time">
         <span class="st-hhmm">{{ st.startTime | date:'HH:mm' }}</span>

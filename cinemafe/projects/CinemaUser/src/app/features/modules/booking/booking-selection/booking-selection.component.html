@@ -60,7 +60,14 @@
       <mat-spinner diameter="40"></mat-spinner>
     </div>
 
-    <ng-container *ngIf="!loadingSeats">
+    <div *ngIf="!loadingSeats && seats.length === 0" class="seat-empty" role="status">
+      <p>{{ (seatsLoadFailed ? 'booking.seats.loadFailed' : 'booking.seats.empty') | translate }}</p>
+      <button *ngIf="seatsLoadFailed" type="button" class="seat-retry" (click)="retrySeats()">
+        {{ 'booking.seats.retry' | translate }}
+      </button>
+    </div>
+
+    <ng-container *ngIf="!loadingSeats && seats.length > 0">
       <cl-seat-map [seats]="seats"
                    [ready]="totalTickets > 0"
                    [showCategoryLegend]="totalTickets > 0"

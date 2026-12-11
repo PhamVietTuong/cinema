@@ -148,7 +148,7 @@
         </div>
 
         <div class="cinema-list" *ngIf="groupByTheater(movie.showTimes, selectedDateKey).length; else noShowtimesForDate">
-          <div class="cinema-card" *ngFor="let cinema of groupByTheater(movie.showTimes, selectedDateKey)">
+          <div class="cinema-card" *ngFor="let cinema of groupByTheater(movie.showTimes, selectedDateKey); trackBy: trackByTheater">
             <div class="cinema-head">
               <mat-icon class="cinema-pin" aria-hidden="true">location_on</mat-icon>
               <div class="cinema-head-text">
@@ -156,12 +156,12 @@
                 <p class="cinema-address" *ngIf="cinema.theaterAddress">{{ cinema.theaterAddress }}</p>
               </div>
             </div>
-            <div class="format-card" *ngFor="let group of cinema.formats">
+            <div class="format-card" *ngFor="let group of cinema.formats; trackBy: trackByFormat">
               <div class="format-head">
                 <span class="format-badge">{{ group.label }}</span>
               </div>
               <div class="slot-row">
-                <button type="button" class="time-slot" *ngFor="let st of group.items"
+                <button type="button" class="time-slot" *ngFor="let st of group.items; trackBy: trackByShowTime"
                    [class.active]="st.id === selectedShowTimeId"
                    [class.seats-low]="seatTier(st) === 'low'"
                    [class.seats-soldout]="seatTier(st) === 'soldout'"

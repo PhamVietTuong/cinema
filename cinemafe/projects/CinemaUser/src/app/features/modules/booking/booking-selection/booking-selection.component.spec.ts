@@ -1,4 +1,4 @@
-import { Observable, Subject, of } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { takePendingCheckout } from '../booking-checkout/booking-checkout.state';
 import { BookingSelectionComponent } from './booking-selection.component';
 import { PaymentServiceAgent } from 'CinemaLib';
@@ -114,6 +114,39 @@ describe('BookingSelectionComponent', () => {
     it('starts with zero ticket quantities and an empty seat cap', () => {
       expect(component.totalTickets).toBe(0);
       expect(component.ticketQty['cat-adult-standard']).toBe(0);
+    });
+  });
+
+  describe('empty or failed seat map', () => {
+    it('a room with no seats is not flagged as a failed load', () => {
+      component = build([]);
+      expect(component.loadingSeats).toBe(false);
+      expect(component.seats.length).toBe(0);
+      expect(component.seatsLoadFailed).toBe(false);
+    });
+
+    it('a failed seat request is flagged and clears the spinner', () => {
+      component = build([]);
+      payment.getSeats.mockReturnValue(throwError(() => new Error('boom')));
+      component.retrySeats();
+      expect(component.loadingSeats).toBe(false);
+      expect(component.seatsLoadFailed).toBe(true);
+      expect(component.seats.length).toBe(0);
+    });
+
+    it('retrySeats requests the seats again and recovers when the request now succeeds', () => {
+      component = build([]);
+      payment.getSeats.mockReturnValue(throwError(() => new Error('boom')));
+      component.retrySeats();
+      expect(component.seatsLoadFailed).toBe(true);
+      const callsBefore = payment.getSeats.mock.calls.length;
+
+      payment.getSeats.mockReturnValue(of({ results: [seat({ id: 's1', rowName: 'A', colIndex: 1 })] }));
+      component.retrySeats();
+
+      expect(payment.getSeats.mock.calls.length).toBe(callsBefore + 1);
+      expect(component.seatsLoadFailed).toBe(false);
+      expect(component.seats.map(s => s.id)).toEqual(['s1']);
     });
   });
 

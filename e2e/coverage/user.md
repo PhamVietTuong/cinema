@@ -28,6 +28,7 @@ Sources: `docs/02-product/features.md` (F), `docs/01-business/business-rules.md`
 | Responsive CinemaUser | F | user-responsive-and-motion | Covered (home "view all" links are 44px up to 768px: fixed, verified) |
 | Motion polish / reduced motion | F | user-responsive-and-motion | Covered |
 | Movie detail / showtime / card polish (share, calendar, inline trailer, date chips, seat tiers, sticky book bar, card ribbons + countdown) | F | user-movie-showtime-polish | Partial (not yet run against the live stack; .ics download and native share sheet not asserted; ribbon NEW/HOT depends on seed data) |
+| Showtime button press, `?showTimeId=` deep link from Movies > Showtimes, empty/failed seat-map notice with retry | F | user-showtime-click-deeplink | Covered (a showtime beyond the 4-day detail window is ignored; the failed/empty seat request is stubbed because the real API cannot be made to fail on demand) |
 | Route transitions (view transition, poster morph, parallax) | F | user-route-transitions | Covered (booking-step slide direction is a unit test in app.spec.ts, not e2e) |
 | UX polish (search box, back-to-top, watchlist, similar movies) | F | user-home-discover, user-movie-detail-reviews | Covered |
 

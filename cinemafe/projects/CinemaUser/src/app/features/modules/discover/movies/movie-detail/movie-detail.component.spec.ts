@@ -1,4 +1,4 @@
-import { NEVER, of, throwError } from 'rxjs';
+import { BehaviorSubject, NEVER, of, throwError } from 'rxjs';
 import { selectIsAuthenticated, CinemaServiceAgent } from 'CinemaLib';
 import { MovieDetailComponent } from './movie-detail.component';
 
@@ -20,6 +20,7 @@ describe('MovieDetailComponent', () => {
   beforeEach(() => {
     selectedMovie = null;
     routeParam = 'movie-1';
+    linkedShowTimeId = null;
   });
 
 
@@ -30,6 +31,10 @@ describe('MovieDetailComponent', () => {
   let selectedMovie: unknown = null;
   let location: { replaceState: ReturnType<typeof vi.fn> };
   let routeParam = 'movie-1';
+  // The ?showTimeId= query param and the stream the component follows (tests push new values into it).
+  let linkedShowTimeId: string | null = null;
+  let queryParams$: BehaviorSubject<{ get: (key: string) => string | null }>;
+  const paramsOf = (id: string | null) => ({ get: (key: string) => (key === 'showTimeId' ? id : null) });
   let cinemaSvc: { getPeopleByNames: ReturnType<typeof vi.fn>; getNowShowingMovies?: ReturnType<typeof vi.fn>; getComingSoonMovies?: ReturnType<typeof vi.fn> };
 
   const build = () => {
@@ -40,7 +45,8 @@ describe('MovieDetailComponent', () => {
       },
       dispatch: vi.fn(),
     };
-    const route = { snapshot: { paramMap: { get: (key: string) => key === 'slug' ? routeParam : null } } };
+    queryParams$ = new BehaviorSubject(paramsOf(linkedShowTimeId));
+    const route = { snapshot: { paramMap: { get: (key: string) => key === 'slug' ? routeParam : null } }, queryParamMap: queryParams$ };
     router = { navigate: vi.fn() };
     location = { replaceState: vi.fn() };
     const destroyRef = { onDestroy: () => () => {} };
@@ -140,6 +146,97 @@ describe('MovieDetailComponent', () => {
 
       expect(c.countForDate(showTimes, tomorrow)).toBe(0);
       expect(c.groupByTheater(showTimes, tomorrow)).toEqual([]);
+    });
+  });
+
+  describe('trackBy (showtime buttons keep their DOM nodes)', () => {
+    // groupByTheater builds new objects on every change-detection pass; the *ngFor loops must key them by id,
+    // otherwise a pass between mouse-down and mouse-up replaces the pressed button and the click is lost.
+    it('keys theaters, formats and showtimes by a stable id, not by object identity', () => {
+      const c = build();
+      expect(c.trackByTheater(0, { theaterId: 'th-1' })).toBe('th-1');
+      expect(c.trackByFormat(3, { label: 'IMAX 2D' })).toBe('IMAX 2D');
+      expect(c.trackByShowTime(7, { id: 'st-9' })).toBe('st-9');
+    });
+
+    it('returns the same keys for two separately built groupings of the same showtimes', () => {
+      const c = build();
+      c.ngOnInit();
+      const day = c.dateTabs[0].key;
+      const list = [showTime({ id: 'a', startTime: `${day}T18:00:00` }), showTime({ id: 'b', startTime: `${day}T21:00:00` })];
+      const first = c.groupByTheater(list, day);
+      const second = c.groupByTheater(list, day);
+      expect(first[0]).not.toBe(second[0]);
+      expect(c.trackByTheater(0, first[0])).toBe(c.trackByTheater(0, second[0]));
+      expect(first[0].formats[0].items.map(st => c.trackByShowTime(0, st)))
+        .toEqual(second[0].formats[0].items.map(st => c.trackByShowTime(0, st)));
+    });
+  });
+
+  describe('deep link ?showTimeId= (Movies > Showtimes list)', () => {
+    const inDays = (n: number): string => {
+      const d = new Date();
+      d.setDate(d.getDate() + n);
+      d.setHours(20, 0, 0, 0);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T20:00:00`;
+    };
+    const movieWith = (...st: any[]) => ({ id: 'movie-1', slug: 'movie-1', showTimes: st });
+
+    it('opens the panel on the linked showtime and selects its date tab', () => {
+      linkedShowTimeId = 'st-b';
+      selectedMovie = movieWith(showTime({ id: 'st-a', startTime: inDays(0) }), showTime({ id: 'st-b', startTime: inDays(2) }));
+      const c = build();
+      c.ngOnInit();
+      expect(c.selectedShowTimeId).toBe('st-b');
+      expect(c.selectedDateKey).toBe(c.dateTabs[2].key);
+    });
+
+    it('ignores an id that is not one of the movie\'s showtimes', () => {
+      linkedShowTimeId = 'nope';
+      selectedMovie = movieWith(showTime({ id: 'st-a', startTime: inDays(0) }));
+      const c = build();
+      c.ngOnInit();
+      expect(c.selectedShowTimeId).toBe('');
+      expect(c.selectedDateKey).toBe(c.dateTabs[0].key);
+    });
+
+    it('adds a date tab when the showtime is beyond the four-day strip, so its button sits under the panel', () => {
+      linkedShowTimeId = 'st-far';
+      const movie = movieWith(showTime({ id: 'st-far', startTime: inDays(6) }));
+      selectedMovie = movie;
+      const c = build();
+      c.ngOnInit();
+      expect(c.dateTabs.length).toBe(5);
+      expect(c.selectedShowTimeId).toBe('st-far');
+      expect(c.dateTabs.map(t => t.key)).toContain(c.selectedDateKey);
+      expect(c.groupByTheater(movie.showTimes, c.selectedDateKey).length).toBe(1);
+    });
+
+    it('does not open a showtime on a day before today', () => {
+      linkedShowTimeId = 'st-old';
+      selectedMovie = movieWith(showTime({ id: 'st-old', startTime: inDays(-2) }));
+      const c = build();
+      c.ngOnInit();
+      expect(c.selectedShowTimeId).toBe('');
+      expect(c.dateTabs.length).toBe(4);
+    });
+
+    it('retargets when only the query param changes while the component is reused', () => {
+      linkedShowTimeId = 'st-a';
+      selectedMovie = movieWith(showTime({ id: 'st-a', startTime: inDays(0) }), showTime({ id: 'st-b', startTime: inDays(1) }));
+      const c = build();
+      c.ngOnInit();
+      expect(c.selectedShowTimeId).toBe('st-a');
+      queryParams$.next(paramsOf('st-b'));
+      expect(c.selectedShowTimeId).toBe('st-b');
+      expect(c.selectedDateKey).toBe(c.dateTabs[1].key);
+    });
+
+    it('without the param the page opens normally', () => {
+      selectedMovie = movieWith(showTime({ id: 'st-a', startTime: inDays(0) }));
+      const c = build();
+      c.ngOnInit();
+      expect(c.selectedShowTimeId).toBe('');
     });
   });
 
@@ -308,7 +405,7 @@ describe('MovieDetailComponent', () => {
       selectedMovie = { id: 'movie-1', slug: 'movie-1', director: 'Christopher Nolan', cast: 'A, B', showTimes: [] };
       cinemaSvc = { getPeopleByNames: vi.fn(() => of([{ name: 'A', photoUrl: 'photo-a.jpg' }])) };
       const c = new MovieDetailComponent(
-        store as never, { snapshot: { paramMap: { get: () => 'movie-1' } } } as never, router as never, location as never,
+        store as never, { snapshot: { paramMap: { get: () => 'movie-1' } }, queryParamMap: of(paramsOf(null)) } as never, router as never, location as never,
         { onDestroy: () => () => {} } as never, { markForCheck: vi.fn() } as never, { instant: (k: string) => k } as never, toast as never,
         NEVER as never, cinemaSvc as never, {} as never, {} as never,
       );
@@ -343,7 +440,7 @@ describe('MovieDetailComponent', () => {
       selectedMovie = { id: 'movie-1', slug: 'movie-1', director: 'Christopher Nolan', showTimes: [] };
       cinemaSvc = { getPeopleByNames: vi.fn(() => throwError(() => new Error('network error'))) };
       const c = new MovieDetailComponent(
-        store as never, { snapshot: { paramMap: { get: () => 'movie-1' } } } as never, router as never, location as never,
+        store as never, { snapshot: { paramMap: { get: () => 'movie-1' } }, queryParamMap: of(paramsOf(null)) } as never, router as never, location as never,
         { onDestroy: () => () => {} } as never, { markForCheck: vi.fn() } as never, { instant: (k: string) => k } as never, toast as never,
         NEVER as never, cinemaSvc as never, {} as never, {} as never,
       );
