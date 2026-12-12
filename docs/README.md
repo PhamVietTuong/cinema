@@ -28,6 +28,7 @@ The `01-business/` docs are the complete business-rule reference for this projec
 | File | Description |
 |---|---|
 | [requirements.md](01-business/requirements.md) | What each user type can currently do, by capability, plus quantified non-functional requirements (section 5) with file:line sources. |
+| [requirements-spec.md](01-business/requirements-spec.md) | Đặc tả yêu cầu cho báo cáo môn Kiểm thử: 28 yêu cầu `REQ-01…28` có độ ưu tiên MoSCoW, 8 use case dạng văn bản (`UC-01…08`), bảng truy vết REQ → US → AC → test. |
 | [user-stories.md](01-business/user-stories.md) | The same, as 28 user stories (`US-01` to `US-29`, `US-24` unused) with Given/When/Then acceptance criteria (`AC-nn.n`) citing tests and code. |
 | [business-rules.md](01-business/business-rules.md) | Every business rule — validations, pricing, state machines, limits — with enforcement citations. |
 | [roles-permissions.md](01-business/roles-permissions.md) | The 3-role model (Admin/Customer/TheaterStaff) and what each can do. |
