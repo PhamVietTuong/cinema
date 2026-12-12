@@ -27,7 +27,7 @@ dotnet run --project Cinema/2-Business/Cinema.Business.Tests      # seeds admin@
 No showtime has to exist beforehand: every spec that needs one creates its own through the real admin API
 (`tests/data.ts`: `createShowTime`, `buyTicketsViaApi`, ...) and removes it again.
 
-On a freshly seeded database also clear the seeded showtime grid (CI does this in its "Clear the seeded showtime grid" step):
+On a freshly seeded database also clear the seeded showtime grid (the removed CI e2e job used to do this in a "Clear the seeded showtime grid" step):
 `insert_db.sql` puts five screenings a day in every room for about three weeks and a room refuses two screenings closer than its
 turnover time, so specs that need "a showtime in a free room right now" (gate, counter, reports) would find none. Use a
 throw-away database for this (`DELETE FROM [ShowTime];` also removes the showtimes of any tickets sold on it); a dev database that

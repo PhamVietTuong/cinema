@@ -27,7 +27,7 @@ flowchart LR
     subgraph Backend["Cinema Web API :5102 (.NET 9)"]
         Api["CinemaController, IdentityController, PaymentController"]
         Hubs["SignalR hubs: /hubs/booking, /hubs/staff"]
-        Jobs["Background jobs: PendingBookingReaper, ShowtimeReminderService"]
+        Jobs["Background jobs: PendingBookingReaper, NotificationDispatchService, ShowtimeReminderService"]
     end
 
     DB[("SQL Server")]
@@ -289,4 +289,4 @@ flowchart TB
     VNPaySandbox -->|redirect back to the return page| Browser
 ```
 
-Checked against: `docker-compose.yml` (services `db`, `db-init`, `api`, ports `1433` and `5102:8080`, volumes `cinema-mssql`, `cinema-logs`, `db-init` starts after `db` is healthy and the `api` after `db-init` completes); `ci.yml` job names and triggers (lines 1-9 and the `backend`, `secrets`, `docker`, `frontend`, `e2e`, `db-upgrade` jobs); `AGENTS.md` for the three dev ports and the ngrok requirement. The CI `e2e` job sets `Payments__EnableSandbox` in its step "Start the Web API" and the compose file sets it too (see ADR-0007). The compose `api` service runs with `ASPNETCORE_ENVIRONMENT=Production` and `Payments__EnableSandbox=true`, which is for local demos only. Student input needed: where the system is meant to be hosted for the final demonstration, if anywhere beyond a laptop; no hosting target is recorded in the repository.
+Checked against: `docker-compose.yml` (services `db`, `db-init`, `api`, ports `1433` and `5102:8080`, volumes `cinema-mssql`, `cinema-logs`, `db-init` starts after `db` is healthy and the `api` after `db-init` completes); `ci.yml` job names and triggers (lines 1-9 and the `backend`, `secrets`, `docker`, `frontend`, `db-upgrade` jobs); `AGENTS.md` for the three dev ports and the ngrok requirement. The local e2e run (`e2e/README.md` exports `Payments__EnableSandbox=true`) and the compose file set `Payments__EnableSandbox` (see ADR-0007). The compose `api` service runs with `ASPNETCORE_ENVIRONMENT=Production` and `Payments__EnableSandbox=true`, which is for local demos only. Student input needed: where the system is meant to be hosted for the final demonstration, if anywhere beyond a laptop; no hosting target is recorded in the repository.

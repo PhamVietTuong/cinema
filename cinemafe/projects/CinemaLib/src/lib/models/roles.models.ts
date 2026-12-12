@@ -33,7 +33,7 @@ export const SELLER_ROLES: readonly string[] = [
   UserRoles.TheaterStaff,
 ];
 
-/** Customer-service complaints (create, review, resolve). Mirrors the CustomerServiceController. */
+/** Customer-service complaints (create, review, resolve). */
 export const COMPLAINT_ROLES: readonly string[] = [
   ...SELLER_ROLES,
 ];

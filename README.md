@@ -4,7 +4,7 @@ Full-stack cinema booking system.
 
 - **`cinemabe/`** — .NET 9 Web API + SQL Server backend (clean architecture, JWT auth, SignalR).
 - **`cinemafe/`** — Angular 21 workspace: `CinemaUser` (:4202), `CinemaAdmin` (:4201), `CinemaStaff` (:4203), shared `CinemaLib`.
-- **`e2e/`** — Playwright end-to-end suite against the real stack (API + DB + the three apps); run by the CI `e2e` job.
+- **`e2e/`** — Playwright end-to-end suite against the real stack (API + DB + the three apps); run locally (CI does not run it since 2026-12-02).
 
 > Detailed architecture, conventions, and layer rules live in [`AGENTS.md`](AGENTS.md) (imported by `CLAUDE.md`); the knowledge base is in [`docs/`](docs/README.md).
 
@@ -123,7 +123,7 @@ Load/stress/spike/soak tests of the public catalog endpoints live in `performanc
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`) runs backend build + tests, frontend lint + test + build, and the full e2e suite. Run the same jobs locally and get them green before pushing.
+GitHub Actions (`.github/workflows/ci.yml`) runs backend build + tests, frontend lint + test + build, a Docker image build and a DB upgrade harness. The Playwright e2e suite is no longer a CI job (removed 2026-12-02): run it locally (`cd e2e && npm test`). Run the same jobs locally and get them green before pushing.
 
 ## Troubleshooting
 

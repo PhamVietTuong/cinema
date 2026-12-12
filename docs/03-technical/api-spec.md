@@ -2,7 +2,7 @@
 
 > Purpose: Enumerate every endpoint on the three backend controllers, with route, auth, request/response shape, and notable error cases.
 > Sources: `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/Controllers/{CinemaController,IdentityController,PaymentController,ApiControllerBase}.cs`, `.../Hubs/StaffHub.cs`, `.../Helpers/RateLimitPolicies.cs`, `cinemafe/projects/{CinemaAdmin,CinemaStaff}` (consumer check), `cinemabe/Cinema/2-Business/Cinema.Business/Managers/BookingManager.cs`, `cinemabe/Cinema/2-Business/Cinema.Business/Managers/Auth/AuthManager.cs`, `cinemabe/Cinema/2-Business/Cinema.Business.DTO/Auth/RoleNames.cs`
-> Last reviewed: 2026-11-14
+> Last reviewed: 2026-12-12
 
 ## Conventions (verified against code)
 
@@ -11,7 +11,7 @@
 - `PaymentController` has a **class-level `[Authorize]`** — any action without its own `[AllowAnonymous]`/`[Authorize(Roles=...)]` still requires a valid JWT. `IdentityController` and `CinemaController` have no class-level auth attribute — an action with no attribute is public.
 - Standard error mapping (`ApiControllerBase.HandleException`): `KeyNotFoundException`→404, `AccessDeniedException`→**403** (never 401 — the frontend force-logs-out on 401), `UnauthorizedAccessException`→401, `InvalidOperationException`→400, anything else→500. Body shape: `{ error, statusCode }`. A plain `[Authorize(Roles=...)]` pipeline rejection (no controller code reached) returns ASP.NET's framework default (401 no token / 403 wrong role) with an empty body.
 - `CinemaController`'s one-line CRUD actions use `Run`/`RunNoContent`/`EnsureExistsAsync` helpers (`#region Catalog helpers`) that wrap the same try/catch + `LogProvider` + 404 pattern as the more verbose hand-written actions.
-- `_adminRole` is a local `"Admin"` string constant in each controller (not `RoleNames.Admin`, though equivalent) — used for most catalog/admin writes. `RoleNames.*` composites are used for staff-area endpoints only (Gate/BoxOffice/Operations/StaffReport).
+- Admin-only endpoints (most catalog/admin writes) use `[Authorize(Roles = RoleNames.Admin)]` (e.g. `CinemaController.cs:137`, `IdentityController.cs:272`, `PaymentController.cs:216`); there is no local `_adminRole` constant. `RoleNames.*` composites are used for staff-area endpoints only (Gate/BoxOffice/Operations/StaffReport).
 
 ---
 
@@ -43,7 +43,7 @@ No class-level `[Authorize]`; actions default to anonymous unless tagged.
 | `ChangePassword` | POST | `[Authorize]` | `ChangePasswordRequest` | 204 | |
 | `SetTwoFactor` | POST | `[Authorize]` | `SetTwoFactorRequest{Enabled}` | 204 | disabling clears any outstanding code |
 
-### Admin (banner `// ── Admin ──`, `[Authorize(Roles="Admin")]` local const)
+### Admin (banner `// ── Admin ──`, `[Authorize(Roles = RoleNames.Admin)]`)
 
 | Action | Verb | Auth | Request | Response |
 |---|---|---|---|---|
@@ -64,7 +64,7 @@ Class-level `[Authorize]` — every action requires a JWT unless marked `[AllowA
 |---|---|---|---|---|---|
 | `GetSeats` | POST | `[AllowAnonymous]` | `PagingSearchDTO` (filters: showTimeId, roomId) | `DefaultSearchResults<SeatDTO>` — `Status` Available/Reserved/Occupied | |
 | `GetShowTimePrices` | POST | `[AllowAnonymous]` | `showTimeId`, `roomId` (query) | per-PatronCategory resolved price list | |
-| `CreateBooking` | POST | `[Authorize]` (owner = caller) | `CreateBookingRequest{ShowTimeId, RoomId, Seats[], ConnectionId?, DiscountCode?, PointsToRedeem?, Foods[], AgeConfirmed, PaymentMethod?}` | invoice/pricing result | 400 with strings that include (not exhaustive; also `"ShowTime/Room combination not found."`, `"This room is not open for booking."`, `"Seat {row}{col} does not belong to this room."`, `"Seat {row}{col} is blocked and cannot be booked."`, `"Seat {row}{col} is an aisle and cannot be booked."`, `"Selected patron category is invalid or unavailable."`, `"Not enough loyalty points."`, food errors such as `"'{name}' is out of stock or has insufficient quantity."`, and `KeyNotFoundException` for `"Seat {id} not found."` / `"Food item {id} not found."`): `"Seat {id} is already booked."`, `"Seat {id} is being held by another user."` (checked unconditionally; without a `ConnectionId` any live lock blocks the booking), `"A double seat must be booked together with its partner."`, `"A patron category is required for every seat."` / `"Seat {id} is not available for the selected patron category."`, `"This showtime is not open for sale."` (inactive showtime/movie/theater, or now >= start + `Booking:OnlineSalesCloseMinutesAfterStart`), `"You can book at most {n} seats per order at this theater."` (`Theater.MaxSeatsPerBooking`, checked on the requested seat count before dedupe), `"Please confirm that every viewer meets this film's age rating ({n}+) before booking."` (film MinAge >= 13, `AgeConfirmed=false`), `"The '{category}' ticket requires an ID check and can only be bought at the counter."`, `"Discount code is invalid or no longer available."`; a DB unique-index race surfaces as `"One or more selected seats were just booked by someone else."` |
+| `CreateBooking` | POST | `[Authorize]` (owner = caller) | `CreateBookingRequest{ShowTimeId, RoomId, Seats[], ConnectionId?, DiscountCode?, PointsToRedeem (int, default 0), Foods[], AgeConfirmed, PaymentMethod}`; `PaymentMethod` is a non-nullable `string` defaulting to empty | invoice/pricing result | 400 with strings that include (not exhaustive; also `"ShowTime/Room combination not found."`, `"This room is not open for booking."`, `"Seat {row}{col} does not belong to this room."`, `"Seat {row}{col} is blocked and cannot be booked."`, `"Seat {row}{col} is an aisle and cannot be booked."`, `"Selected patron category is invalid or unavailable."`, `"Not enough loyalty points."`, food errors such as `"'{name}' is out of stock or has insufficient quantity."`, and `KeyNotFoundException` for `"Seat {id} not found."` / `"Food item {id} not found."`): `"Seat {id} is already booked."`, `"Seat {id} is being held by another user."` (checked unconditionally; without a `ConnectionId` any live lock blocks the booking), `"A double seat must be booked together with its partner."`, `"A patron category is required for every seat."` / `"Seat {id} is not available for the selected patron category."`, `"This showtime is not open for sale."` (inactive showtime/movie/theater, or now >= start + `Booking:OnlineSalesCloseMinutesAfterStart`), `"You can book at most {n} seats per order at this theater."` (`Theater.MaxSeatsPerBooking`, checked on the requested seat count before dedupe), `"Please confirm that every viewer meets this film's age rating ({n}+) before booking."` (film MinAge >= 13, `AgeConfirmed=false`), `"The '{category}' ticket requires an ID check and can only be bought at the counter."`, `"Discount code is invalid or no longer available."`; a DB unique-index race surfaces as `"One or more selected seats were just booked by someone else."` |
 | `QuoteBooking` | POST | `[Authorize]` | `CreateBookingRequest` (same as `CreateBooking`; `ageConfirmed` is not required) | `BookingQuoteDTO{TotalAmount, DiscountAmount (promotion or code, without points), PointsValue, PointsRedeemed, FinalAmount, AppliedPromotionTitle?}` | The price `CreateBooking` would commit, from the same `ComposeInvoiceAsync` in dry-run mode: every check and price (seat free, age, auto-apply program or code, points) but **no** invoice, stock, promotion use or points are written. Same errors as `CreateBooking` (e.g. a seat taken). The checkout screen shows this number so it equals the VNPay `vnp_Amount` |
 | `ConfirmPayment` | POST | `[Authorize]` (owner) | `ConfirmPaymentRequest{InvoiceId, PaymentReference}` | 200 `{message:"Payment confirmed."}` or 400 `{error:"Failed to confirm payment."}` | only succeeds for Sandbox gateway — VNPay always returns false (callback-authoritative) |
 | `InitiatePayment` | POST | `[Authorize]` (owner) | `InitiatePaymentRequest{InvoiceId, Provider?, ReturnUrl?}` | `PaymentInitiationDTO{Provider, PaymentReference, RedirectUrl?}` | `FinalAmount<=0` (reachable with a 100% promotion or when points cover the whole remainder) finalizes immediately, no gateway call, `Provider="None"`, `PaymentReference="ZERO-AMOUNT"`, `AlreadyPaid=true`; a missing/unowned/non-Pending invoice returns 400 `{error:"Cannot start payment for this invoice."}` |
@@ -90,7 +90,7 @@ Overlap: `PaymentController`'s `GetRevenue*`/`GetInvoices` family overlaps in pu
 
 ## 3. CinemaController (`/swagger/cinema`) — `api/Cinema/*`
 
-~2370 lines (as of 2026-11-29), organized by `#region`. Reads are public unless noted; writes are `[Authorize(Roles="Admin")]` (local `_adminRole` const) unless a `RoleNames.*` composite is shown.
+~2370 lines (as of 2026-11-29), organized by `#region`. Reads are public unless noted; writes are `[Authorize(Roles = RoleNames.Admin)]` unless a `RoleNames.*` composite is shown.
 
 ### Movies / Theaters / ShowTimes (top of file; comments are in `#region Reviews`, `SearchShowTimes`/`GetMovieLanguages` in `#region Search`)
 
@@ -154,10 +154,10 @@ Overlap: `PaymentController`'s `GetRevenue*`/`GetInvoices` family overlaps in pu
 | `MovieTypeDetail` | anonymous list | Admin (Create/Delete) | Movie↔MovieType join |
 | `Room seat map` | `GetRoomSeatMap` = `RoleNames.StaffApp` | Admin | `SaveRoomSeatMap`, `ResizeRoomSeatGrid`, `RemoveRoomSeat` |
 | `Invoice (admin)` | Admin | Admin | `GetInvoices` (`PagingSearchDTO.Filters`: `status` = `InvoiceStatus`, `theaterId` = Guid → only that theater's invoices; no `theaterId` lists every theater, including legacy rows with a null theater; each `InvoiceAdminDTO` carries `TheaterId` + `TheaterName`, both null on legacy rows), `UpdateInvoiceStatus` (undefined enum values rejected; transitions constrained, see business-rules), `DeleteInvoice` (restores food stock, redeemed points if was Pending) |
-| `Loyalty` | `GetEffectiveLoyaltyRate` anonymous; rest Admin | Admin | `SaveLoyaltySetting` (requires `TheaterId`), `ResetTheaterLoyaltyToDefault`; `GetEffectiveLoyaltyRate?theaterId=` (required) returns `{pointsPerUnit, pointValueVnd, isCustom}`. No global-setting endpoints |
+| `Loyalty` | `GetEffectiveLoyaltyRate` anonymous; rest Admin | Admin | `SaveLoyaltySetting` (requires `TheaterId`), `ResetTheaterLoyaltyToDefault` (`[HttpDelete]`, `theaterId` query); `GetEffectiveLoyaltyRate?theaterId=` (required) returns `{pointsPerUnit, pointValueVnd, isCustom}`. No global-setting endpoints |
 | `Combo` | `GetComboComponents` `[AllowAnonymous]` | `RoleNames.Admin` | `SaveComboComposition` |
 
-### Staff-area regions (gated by `RoleNames.*` composites, not `_adminRole`)
+### Staff-area regions (gated by `RoleNames.*` composites, not plain Admin)
 
 | Region | Role gate | Actions |
 |---|---|---|
@@ -181,5 +181,5 @@ JWT for both is read from the `access_token` query string for any path starting 
 
 ## Discrepancies / things to verify further
 
-- `PaymentController.ValidateTicket` is gated plain `[Authorize(Roles="Admin")]` (local const), while `CinemaController`'s `Gate/Scan` region (the apparent gate-scan flow used by staff) is gated `RoleNames.GateKeepers` (`Admin,TheaterStaff`). If `TheaterStaff` is meant to do gate check-in in practice (the CinemaStaff app's gate-scan UI calls `Gate/Scan`, not `PaymentController.ValidateTicket`), confirm whether the two are the same logical operation exposed twice with different role gates, or two distinct code paths (admin manual override vs. staff gate terminal). Owner input needed: whether `ValidateTicket` is an intended admin manual override or an unused endpoint to retire.
+- `PaymentController.ValidateTicket` is gated `[Authorize(Roles = RoleNames.Admin)]` (Admin-only), while `CinemaController`'s `Gate/Scan` region (the apparent gate-scan flow used by staff) is gated `RoleNames.GateKeepers` (`Admin,TheaterStaff`). If `TheaterStaff` is meant to do gate check-in in practice (the CinemaStaff app's gate-scan UI calls `Gate/Scan`, not `PaymentController.ValidateTicket`), confirm whether the two are the same logical operation exposed twice with different role gates, or two distinct code paths (admin manual override vs. staff gate terminal). Owner input needed: whether `ValidateTicket` is an intended admin manual override or an unused endpoint to retire.
 - `PaymentController` has its own `GetInvoices`(Admin)/`GetRevenue*` family that overlaps in purpose with `CinemaController`'s `Invoice (admin)` region and `StaffReport.GetSales`. Not necessarily a bug (different DTOs/scopes), but consumers differ (see the Invoices section note). Owner input needed: which surface is canonical.

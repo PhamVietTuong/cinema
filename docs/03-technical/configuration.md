@@ -56,7 +56,7 @@ Startup validation: when `Smtp:Host` or `Sms:Twilio:AccountSid` is set, `Program
 | Key | Purpose | Required | Default |
 |---|---|---|---|
 | `Payments:Provider` | Default gateway name when a client doesn't specify one | optional | `Sandbox` |
-| `Payments:EnableSandbox` | Registers the unsigned Sandbox gateway outside Development. Off by default; only CI e2e and the docker-compose demo set it to `true`. Never enable on a real deployment | optional | `false` |
+| `Payments:EnableSandbox` | Registers the unsigned Sandbox gateway outside Development. Off by default; only `docker-compose.yml` (line 82) and the local e2e setup (`e2e/README.md`) set it to `true`. Never enable on a real deployment | optional | `false` |
 | `Payments:VnPay:TmnCode` | VNPay terminal code | optional — gateway reports `IsConfigured=false` if blank | `""` |
 | `Payments:VnPay:HashSecret` | VNPay HMAC-SHA512 signing secret | optional (see above) | `""` |
 | `Payments:VnPay:PayUrl` | VNPay hosted payment page | optional | `https://sandbox.vnpayment.vn/paymentv2/vpcpay.html` |
@@ -66,7 +66,7 @@ Startup validation: when `Smtp:Host` or `Sms:Twilio:AccountSid` is set, `Program
 
 | Key | Purpose | Required | Default |
 |---|---|---|---|
-| `RateLimiting:AuthPermitLimit` | Requests per minute per client IP on the `Auth` rate-limit policy (Login, Register, ResetPassword, ConfirmEmail, GoogleLogin, FacebookLogin, VerifyTwoFactor). Only the CI e2e job raises it (the Playwright suite signs in about 16 times from one IP within minutes); a missing, non-numeric or non-positive value keeps the default, so a typo never disables the limiter | optional | `10` |
+| `RateLimiting:AuthPermitLimit` | Requests per minute per client IP on the `Auth` rate-limit policy (Login, Register, ResetPassword, ConfirmEmail, GoogleLogin, FacebookLogin, VerifyTwoFactor). Only the local e2e setup raises it (`e2e/README.md`; the Playwright suite signs in about 16 times from one IP within minutes); a missing, non-numeric or non-positive value keeps the default, so a typo never disables the limiter | optional | `10` |
 | _(no key)_ `AuthEmail` policy | Fixed window of 3 requests per 15 minutes per client IP on the email-sending auth endpoints (`Helpers/RateLimitPolicies.cs`, policy `AuthEmail`); not configurable | n/a | 3 / 15 min |
 
 ### Movie metadata
@@ -80,6 +80,8 @@ Startup validation: when `Smtp:Host` or `Sms:Twilio:AccountSid` is set, `Program
 | `Gate:AdmitBeforeMinutes` | How long before the showtime start a ticket may be scanned in | optional | `30` |
 | `Gate:AgePromptMinAge` | Minimum age (MinAge of the film) from which the gate prompts for an age check. Gate only: the online age confirmation uses a fixed threshold of 13 | optional | `13` (T13, T16, T18) |
 | `Booking:OnlineSalesCloseMinutesAfterStart` | Online sale stays open this many minutes after the showtime start (0 = closes exactly at start) | optional | `0` |
+| `Business:TimeZoneId` | Time zone the staff sales report uses to bucket days (`StaffReportManager.Sales.cs`); when the id is unknown on the host it falls back to `SE Asia Standard Time` (the Windows id) | optional | `Asia/Ho_Chi_Minh` |
+| `Business:DayCutoffHour` | Hour of the business day at which the sales report rolls over to the next day | optional | `6` |
 
 ### Logging
 | Key | Purpose | Required | Default |
@@ -92,8 +94,9 @@ Startup validation: when `Smtp:Host` or `Sms:Twilio:AccountSid` is set, `Program
 
 | Variable | Purpose |
 |---|---|
-| `__` override convention | Any appsettings key can be overridden with `Section__Key` env vars (e.g. `ConnectionStrings__CinemaDatabase`, `JWT__Secret`, `AllowedOrigins__0..2`, `Payments__VnPay__*`) as in `docker-compose.yml` and the CI e2e job |
+| `__` override convention | Any appsettings key can be overridden with `Section__Key` env vars (e.g. `ConnectionStrings__CinemaDatabase`, `JWT__Secret`, `AllowedOrigins__0..2`, `Payments__VnPay__*`) as in `docker-compose.yml` and the local e2e setup (`e2e/README.md`) |
 | `ASPNETCORE_ENVIRONMENT` | Gates the Sandbox gateway, Swagger/ReDoc and HSTS/HTTPS redirect |
+| `TZ` | Container time zone, `Asia/Ho_Chi_Minh` (`ENV TZ` in `cinemabe/Dockerfile`) |
 | `ASPNETCORE_URLS` | `http://+:8080` inside the container (`Dockerfile`); compose maps `5102:8080` |
 | `CINEMA_PUBLIC_URL` | Public base URL used in e-ticket links (`BookingManager`); default `http://localhost:4202` |
 | `CINEMA_DB_PASSWORD` | SQL Server password for `docker-compose.yml` |

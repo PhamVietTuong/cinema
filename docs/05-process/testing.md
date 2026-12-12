@@ -145,30 +145,29 @@ ng test CinemaStaff
 
 ## Local QA harness (not part of the repository)
 
-`QA-tests/` is **git-ignored** (`.gitignore` line 21 `QA-tests/` and line 27 `/QA-tests/`): local scratch, never committed and never run by CI. Do not rely on it or cite it as test coverage. The tracked, CI-run suite is `e2e/` (below). There is no committed `/test-flow` command:
+`QA-tests/` is **git-ignored** (`.gitignore` line 21 `QA-tests/` and line 27 `/QA-tests/`): local scratch, never committed and never run by CI. Do not rely on it or cite it as test coverage. The tracked suite is `e2e/` (below); CI does not run it. There is no committed `/test-flow` command:
 `.claude/commands/` contains only `update-docs.md`.
 
-## CI-run E2E
+## E2E in CI (removed)
 
-`.github/workflows/ci.yml` has its own `e2e` job that is **not** the `/test-flow` flow-test system: it
-spins up SQL Server in a container, builds and seeds the database, starts the Web API and the
-`CinemaUser`/`CinemaAdmin`/`CinemaStaff` dev servers, then runs the committed `e2e/` suite
+The `e2e` job was removed from `.github/workflows/ci.yml` on 2026-12-02; CI runs only `backend`, `secrets`, `docker`, `frontend` and `db-upgrade`. Run the suite locally before pushing (`cd e2e && npm test`, prerequisites in `e2e/README.md`). The removed job (which was never the `/test-flow` flow-test system) spun up SQL Server in a container, built and seeded the database, started the Web API and the
+`CinemaUser`/`CinemaAdmin`/`CinemaStaff` dev servers, then ran the committed `e2e/` suite
 (`npm ci && npx playwright install --with-deps chromium && npx playwright test --reporter=list,html,github`),
 uploading `e2e/playwright-report` and `e2e/test-results` as a build artifact. The git-ignored
-`QA-tests/playwright/` harness is local only and never runs in CI.
+`QA-tests/playwright/` harness is local only.
 
 ## Committed E2E suite — `e2e/`
 
-`e2e/` is the tracked Playwright suite: **1,034 tests in 83 files** in `e2e/tests/` as of 2026-11-29 (counted with `npx playwright test --list`
+`e2e/` is the tracked Playwright suite: **1,084 tests in 91 files** in `e2e/tests/` as of 2026-12-12 (counted with `npx playwright test --list`
 from `e2e/`; the number changes whenever a spec is added). One chromium project (plus Firefox/WebKit/mobile when `E2E_COMPAT=1`), one
-feature per file, file prefix = area: `api-` (17 files), `user-` (18), `admin-` (34), `staff-` (12), plus `smoke` and `a11y-axe`. It runs the
+feature per file, file prefix = area: `api-` (18 files), `user-` (24), `admin-` (35), `staff-` (12), plus `smoke` and `a11y-axe`. It runs the
 real stack, no mocks, serially against one database, and every spec that needs data creates it through the real API or UI and removes
 it again (`tests/data.ts`). The contract for writing a spec is `e2e/AUTHORING.md`; prerequisites and the commands are in `e2e/README.md`.
 
 Traceability is kept by hand, one table per area (`e2e/coverage/{api,user,admin,staff}.md`: feature, business rule or user story ->
 spec -> `Covered` / `Partial` / `Gap` with the reason), and mechanically: `npm run coverage` lists the API actions and app routes that no
 run touched. `scripts/run-locked.mjs` takes a machine-wide lock so parallel authors never run the suite on the shared database at once.
-The CI e2e job starts from a database with no showtimes (it deletes the seeded grid, which fills every room all day), and the specs create their own; the first CI run failed on exactly that, plus a `staff-theater.json` session file that only existed on machines that had run the suite before (`global-setup.ts` now creates it). The e2e config pins the test process and the browser to `Asia/Ho_Chi_Minh`, the zone the API reads showtimes in, so a UTC CI runner and a developer laptop build the same "today at 20:00" (found when the first CI run failed with "A showtime cannot be scheduled in the past").
+History: the former CI e2e job started from a database with no showtimes (it deletes the seeded grid, which fills every room all day), and the specs create their own; the first CI run failed on exactly that, plus a `staff-theater.json` session file that only existed on machines that had run the suite before (`global-setup.ts` now creates it). The e2e config pins the test process and the browser to `Asia/Ho_Chi_Minh`, the zone the API reads showtimes in, so a UTC CI runner and a developer laptop build the same "today at 20:00" (found when the first CI run failed with "A showtime cannot be scheduled in the past").
 
 Defects the suite found are fixed with a red/green pair (the failing test is shown first) and are listed in the commits of
 `fix/e2e-found-bugs`: admin-created users could not sign in, `GetMovieBySlug` served deactivated movies, `GetMyInvoices` tickets had no
@@ -182,7 +181,7 @@ Two specs cannot pass by skipping:
 - `api-payment-callback.spec.ts` needs the API to run with `Payments:VnPay:TmnCode` and `HashSecret` set, and
   `E2E_VNPAY_HASH_SECRET` to hold the same secret (it signs its own IPNs with HMAC-SHA512 over the sorted,
   URL-encoded params). Bad signature must answer 200 + `97`; a signed IPN for an unknown order must answer 200 + `01`.
-  Locally it is skipped when the variable is absent; with `CI` set it fails instead. The CI e2e job sets a
+  Locally it is skipped when the variable is absent; with `CI` set it fails instead. The local e2e setup (`e2e/README.md`) sets a
   throw-away merchant for both sides.
 - Specs that need a showtime create their own through the real admin API (`e2e/tests/data.ts`: `createShowTime`, `buyTicketsViaApi`)
   and remove it afterwards, so no seed script is needed and no upcoming showtime has to exist beforehand (the old
@@ -192,7 +191,7 @@ Two specs cannot pass by skipping:
 
 - No architecture test checks the direction of backend project references (`1-Service` to `2-Business` to `3-Data` to `4-Foundation`, `AGENTS.md`), unlike the controller count (`ControllerArchitectureTests`). The only upward reference is `Cinema.Data` to `Cinema.Business.Contracts` (ADR-0001). Also tracked in `_bmad-output/implementation-artifacts/deferred-work.md`.
 - The CI `db-upgrade` job (`cinemabe/sql/tests/`: `run-upgrade-harness.sh`, `seed-old-schema.sql`, `assert-after-upgrade.sql`) upgrades a database built from the old `create_db.sql` (commit `3656d73`) with the current `upgrade_db.sql`, twice, and asserts the purges, drops and defaults. Run it locally with `SQL_PASSWORD` (and `SQL_SERVER`, `SQL_USER`) set; it uses the scratch database `CinemaUpgradeHarness`.
-- Business and WebApiHost unit tests use Moq and need no database; database-dependent behavior is covered by `Cinema.Service.WebApiHost.IntegrationTests` (18 `RequiresSqlServerFact` tests, run in CI, including the double-sale, hold-expiry and payment-consistency checks of `BookingIntegrityIntegrationTests`) and the CI `e2e` job's Playwright run (`e2e/`). Not every table or flow has an integration test.
+- Business and WebApiHost unit tests use Moq and need no database; database-dependent behavior is covered by `Cinema.Service.WebApiHost.IntegrationTests` (18 `RequiresSqlServerFact` tests, run in CI, including the double-sale, hold-expiry and payment-consistency checks of `BookingIntegrityIntegrationTests`) and the locally run Playwright suite (`e2e/`; no longer a CI job). Not every table or flow has an integration test.
 
 ## Integration tests against a real SQL Server
 

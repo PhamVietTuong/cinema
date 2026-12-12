@@ -2,7 +2,7 @@
 
 > Purpose: Index of this project's knowledge base — business, product, and technical.
 > Sources: generated 2026-11-01 from `cinemabe/`, `cinemafe/`, `ROADMAP.md`, `AGENTS.md` (imported by `CLAUDE.md`), `.github/workflows/ci.yml`, `docker-compose.yml`.
-> Last reviewed: 2026-11-14
+> Last reviewed: 2026-12-12
 
 ## Start here
 
@@ -54,6 +54,7 @@ The `01-business/` docs are the complete business-rule reference for this projec
 | [configuration.md](03-technical/configuration.md) | Every env var / config key, purpose, required/optional. |
 | [tech-stack.md](03-technical/tech-stack.md) | Languages, frameworks, key libraries with versions. |
 | [diagrams.md](03-technical/diagrams.md) | Mermaid diagrams: system context, ERD, booking to VNPay IPN to confirmation sequence, deployment. |
+| [drawio/cinema.drawio](03-technical/drawio/cinema.drawio) | draw.io source diagram of the system (open in diagrams.net). |
 
 ## 04-decisions
 
