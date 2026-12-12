@@ -2,7 +2,7 @@
 
 > Purpose: How `cinemabe` is layered, how a request flows end to end, and how auth/realtime/error-handling are wired.
 > Sources: `cinemabe/Cinema/**/*.csproj`, `1-Service/Cinema.Service.WebApiHost/Program.cs`, `2-Business/Cinema.Business/DependencyInjection.cs`, `2-Business/Cinema.Business/Managers/BookingManager.cs`, `3-Data/Cinema.Data/DependencyInjection.cs`, `3-Data/Cinema.Data/ApplicationUnitOfWork.cs`, `3-Data/Cinema.Data/Contexts/CinemaContext.cs`, `3-Data/Cinema.Data/Services/JwtTokenService.cs`, `1-Service/Cinema.Service.WebApiHost/{Controllers,Hubs,Middlewares,Services}/*`, `E:\cinema\CLAUDE.md`
-> Last reviewed: 2026-11-12
+> Last reviewed: 2026-12-12
 
 ## 1. The 4 numbered layers
 
@@ -12,12 +12,13 @@ Dependency direction is enforced by folder prefix and by actual `ProjectReferenc
 |---|---|---|---|
 | 1 | `1-Service/` | `Cinema.Service.WebApiHost` | ASP.NET Core 9 Web API host. Controllers, SignalR hubs, middleware, background services, `Program.cs` composition root. |
 | 1 | `1-Service/` | `Cinema.Service.Clients` | NSwag-generated HTTP clients (C# + Angular). Not referenced by the host itself; consumed by other .NET clients and copied into `cinemafe`. Do not hand-edit. |
+| 1 | `1-Service/Swagger/` | (no project) | The three exported OpenAPI documents (`cinema.swagger.json`, `identity.swagger.json`, `payment.swagger.json`) that the NSwag generator (`Generator/*.nswag`) exports before it builds the clients. |
 | 1 | `1-Service/` | `Cinema.Service.WebApiHost.IntegrationTests` | In-process `WebApplicationFactory<Program>` tests against a real SQL Server; references the host. |
 | 1 | `1-Service/` | `Cinema.Service.WebApiHost.Tests` | xUnit tests against the host (e.g. `ControllerArchitectureTests.OnlyThreeControllersExist`). |
 | 2 | `2-Business/` | `Cinema.Business.Contracts` | One `I*Manager`/`ITokenService`/gateway interface per file. References `Cinema.Data.Contracts` + `Cinema.Business.DTO` only. |
-| 2 | `2-Business/` | `Cinema.Business.DTO` | DTOs grouped by domain (`Auth/`, `Booking/`, `BoxOffice/`, `Catalog/`, `Gate/`, `Invoices/`, `Loyalty/`, `Movies/`, `Operations/`, `Requests/`, `Staff/`, `Theaters/`, `Validation/`). References `Cinema.Data.Entities` only. |
+| 2 | `2-Business/` | `Cinema.Business.DTO` | DTOs grouped by domain (`Auth/`, `Booking/`, `BoxOffice/`, `Catalog/`, `Gate/`, `Invoices/`, `Loyalty/`, `Movies/`, `Operations/`, `Requests/`, `Staff/`, `Theaters/`, `Validation/`, plus root `UserDTO.cs`). References `Cinema.Data.Entities` only. |
 | 2 | `2-Business/` | `Cinema.Business` | Manager implementations, payment gateways, notification services, external-ratings provider. Wired via `AddBusiness()`. |
-| 2 | `2-Business/` | `Cinema.Business.Tests` | Dual-purpose: `dotnet run` seeds dev accounts, `dotnet test` runs xUnit suites. |
+| 2 | `2-Business/` | `Cinema.Business.Tests` | Dual-purpose: `dotnet run` seeds dev accounts, `dotnet test` runs xUnit suites. References `Cinema.Business`, `Cinema.Business.DTO`, `Cinema.Data`, `Cinema.Data.Entities` and `Cinema.Data.Contracts`. |
 | 3 | `3-Data/` | `Cinema.Data.Entities` | POCO entities + enums. No project references besides EF Core itself. |
 | 3 | `3-Data/` | `Cinema.Data.Contracts` | Store interfaces + `IApplicationUnitOfWork`. References `Cinema.Data.Entities`. |
 | 3 | `3-Data/` | `Cinema.Data` | `CinemaContext`, Fluent `Configurations/`, `Stores/`, `ApplicationUnitOfWork`, `JwtTokenService`. References `Cinema.Data.Contracts` **and** `Cinema.Business.Contracts` (for `ITokenService`) + `Cinema.Foundation`. |
@@ -82,14 +83,14 @@ Two hubs, both mapped in `Program.cs` (`app.MapHub<BookingHub>("/hubs/booking")`
 
 | Hub | Route | Authorize | Purpose |
 |---|---|---|---|
-| `BookingHub` | `/hubs/booking` | `[Authorize]` (any role) | Live seat-lock broadcast during checkout. Methods: `JoinRoom`, `LockSeat`, `UnlockSeat`; auto-releases a connection's locks `OnDisconnectedAsync`. Backed by `IBookingManager.LockSeat/UnlockSeat/IsSeatLocked/ReleaseConnectionLocks` — static, process-local dictionaries inside `BookingManager` (`_lockedSeats` keyed `"{showTimeId}:{roomId}:{seatId}"`, a `_locksByConnection` index, and ref-counted `_bookingGates` keyed `"{showTimeId}:{roomId}"`). Not distributed: a multi-instance deployment relies on the DB-level filtered unique index on `InvoiceTicket(ShowTimeId, RoomId, SeatId) WHERE IsActive = 1`, not this dictionary, to prevent double-booking. |
+| `BookingHub` | `/hubs/booking` | `[Authorize]` (any role) | Live seat-lock broadcast during checkout. Methods: `JoinRoom`, `LockSeat`, `UnlockSeat`; auto-releases a connection's locks `OnDisconnectedAsync`. Backed by `IBookingManager.LockSeat/UnlockSeat/IsSeatLocked/ReleaseConnectionLocks` — static, process-local dictionaries: the seat locks live in the static `SeatLockRegistry` (`Managers/SeatLockRegistry.cs`: `_lockedSeats` keyed `"{showTimeId}:{roomId}:{seatId}"` and a `_locksByConnection` index; `BookingManager` delegates to it), and only the ref-counted `_bookingGates` keyed `"{showTimeId}:{roomId}"` stay inside `BookingManager`. Not distributed: a multi-instance deployment relies on the DB-level filtered unique index on `InvoiceTicket(ShowTimeId, RoomId, SeatId) WHERE IsActive = 1`, not this dictionary, to prevent double-booking. |
 | `StaffHub` | `/hubs/staff` | `[Authorize(Roles = RoleNames.StaffApp)]` | Staff-app event `IncidentRaised` (the only server-to-client event, `StaffHub.IncidentRaisedEvent`) is broadcast per `theater:{id}` group. On connect, a client auto-joins the group for every `theaterId` claim its token carries (Admin has none, joins none automatically); `JoinTheater(theaterId)` lets a client join explicitly, throwing `HubException` if the caller isn't Admin and the theater isn't already in their claims. |
 
 `ISeatNotificationService`/`IStaffNotificationService` are no-op implementations registered by `AddBusiness()`; `Program.cs` overrides both with real `SignalR*NotificationService` implementations (`Hubs/SignalRSeatNotificationService.cs`, `Hubs/SignalRStaffNotificationService.cs`) so the business layer stays SignalR-agnostic (depends only on the interface).
 
 ## 5. Controllers (exactly 3 — enforced, never add a 4th)
 
-`1-Service/Cinema.Service.WebApiHost/Controllers/`: `ApiControllerBase.cs` (shared `HandleException`), `CinemaController.cs` (catalog/booking/staff — ~90 `[Authorize(Roles = _adminRole)]` actions (as of 2026-11-29) plus role-composite-gated `#region`s for Gate/BoxOffice/StaffReport/Operations; there is no Workforce region), `IdentityController.cs` (auth/profile), `PaymentController.cs` (gateway initiate/callback/admin). All routes: `api/[controller]/[action]`; list/search endpoints are POST with a `PagingSearchDTO` body, while by-id reads use GET and updates/deletes use PUT/DELETE. `ControllerArchitectureTests.OnlyThreeControllersExist` enforces the count. See `api-spec.md` for the full role/authorization matrix and `01-business/roles-permissions.md` for the role model.
+`1-Service/Cinema.Service.WebApiHost/Controllers/`: `ApiControllerBase.cs` (shared `HandleException`), `CinemaController.cs` (catalog/booking/staff — 91 `[Authorize(Roles = RoleNames.Admin)]` actions plus 18 role-composite-gated ones (`Approvers` 2, `GateKeepers` 2, `Reporting` 4, `Sellers` 4, `StaffApp` 6) in the Gate/BoxOffice/StaffReport/Operations `#region`s (109 `[Authorize(Roles = …)]` attributes as of 2026-12-12); there is no Workforce region), `IdentityController.cs` (auth/profile), `PaymentController.cs` (gateway initiate/callback/admin). All routes: `api/[controller]/[action]`; list/search endpoints are POST with a `PagingSearchDTO` body, while by-id reads use GET and updates/deletes use PUT/DELETE. `ControllerArchitectureTests.OnlyThreeControllersExist` enforces the count. See `api-spec.md` for the full role/authorization matrix and `01-business/roles-permissions.md` for the role model.
 
 NSwag emits one OpenAPI document per `[ApiExplorerSettings(GroupName=...)]` group (`cinema`, `identity`, `payment` — configured in `Program.cs`), surfaced at `/swagger/{group}/swagger.json`; Swagger UI (`/swagger`) and ReDoc (`/redoc`) are dev-only (`app.Environment.IsDevelopment()`).
 
@@ -106,7 +107,7 @@ See `01-business/roles-permissions.md` for the full login/role/claims model. Wir
 
 Two overlapping mechanisms, both producing `{ error, statusCode }` camelCase JSON:
 - **`ApiControllerBase.HandleException`** — called from each controller's own try/catch; maps `KeyNotFoundException`→404, `AccessDeniedException`→403 (never 401 — deliberate, because the frontend's `errorInterceptor` force-logs-out on any 401, so a role/scope mismatch on an otherwise-valid token must not trigger that), `UnauthorizedAccessException`→401, `InvalidOperationException`→400, else→500.
-- **`ExceptionMiddleware`** (`Middlewares/ExceptionMiddleware.cs`, registered via `app.UseMiddleware<ExceptionMiddleware>()` after `UseAuthentication`/`UseAuthorization`) — a backstop for exceptions that bypass controller try/catch (e.g. thrown from middleware/filters/hub code). Same exception-type-to-status mapping, same JSON shape, logs via `ILogger<ExceptionMiddleware>` (not `LogProvider` directly).
+- **`ExceptionMiddleware`** (`Middlewares/ExceptionMiddleware.cs`, registered via `app.UseMiddleware<ExceptionMiddleware>()` first in the pipeline, before `UseAuthentication`/`UseAuthorization`) — a backstop for exceptions that bypass controller try/catch (e.g. thrown from middleware/filters/hub code). Same exception-type-to-status mapping, same JSON shape, logs via `ILogger<ExceptionMiddleware>` (not `LogProvider` directly).
 - Pure `[Authorize]`/`[Authorize(Roles=...)]` pipeline failures (no token vs. wrong role) return ASP.NET's own 401/403 with an empty body — they never reach either handler.
 
 ## 8. Background services
@@ -116,6 +117,7 @@ Registered via `AddHostedService<T>()` in `Program.cs`:
 | Service | File | Interval | Purpose |
 |---|---|---|---|
 | `PendingBookingReaper` | `Services/PendingBookingReaper.cs` | every 1 minute, `_holdWindow = 15 minutes` | Calls `IBookingManager.ExpireStalePendingBookingsAsync(15min)` to cancel stale `Pending` invoices and free their seats — the cross-instance complement to `BookingHub`'s in-process lock expiry. Each tick it also sweeps expired advisory seat locks (`SweepExpiredLocks`) and broadcasts `SeatUnlocked` through `IHubContext<BookingHub>`. |
+| `NotificationDispatchService` | `Services/NotificationDispatchService.cs` (registered in `Program.cs`) | continuous (a `BackgroundService` for the host's lifetime) | Calls `NotificationDispatcher.RunAsync`, draining the bounded `Channel<Func<Task>>` of queued confirmation emails/SMS so they are sent off the request path (see §9). |
 | `ShowtimeReminderService` | `Services/ShowtimeReminderService.cs` | every 5 minutes (`_interval`); lead 60 minutes (`_lead`); scan window 15 minutes (`_window`) (`ShowtimeReminderService.cs:18-20`) | Emails showtime reminders ~1h before start; dedup via the `ReminderLog` table (unique `(UserId, ShowTimeId)` index — see `database-schema.md` §8), which replaces an in-memory dedup set so a reminder isn't resent after a process restart. |
 
 ## 9. Other host-level wiring (verified in `Program.cs`, not all mentioned in CLAUDE.md)

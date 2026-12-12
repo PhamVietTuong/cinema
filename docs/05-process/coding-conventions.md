@@ -49,6 +49,10 @@ indent_size = 2
 
 [*.sql]
 indent_size = 4
+
+# last section of the real file (excerpt): xUnit names are Method_Scenario_Expected
+[**/*Tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none
 ```
 
 - Line endings are **CRLF**, UTF-8, with a trailing newline and trailing whitespace trimmed, repo-wide.
@@ -70,13 +74,13 @@ Frontend formatting: `cinemafe/.editorconfig` sets UTF-8, 2-space indent, final 
 - Component/directive selector prefixes are enforced: `app`, `cl`, `staff` (components, kebab-case) and
   `app`, `cl`, `staff`, `cinema` (attribute directives, camelCase; `cinema` covers the legacy `cinemaDragScroll` and `cinemaThousands`).
 - **Severity policy** (explicit comment in the file): linting was introduced against an existing
-  codebase with 614 pre-existing violations. Rules that were driven to zero are `error`; rules with
+  codebase with a large backlog of pre-existing violations (current per-rule counts are in `deployment.md`'s quality-gates table; the counts in the file's own comment are stale). Rules that were driven to zero are `error`; rules with
   a backlog that is "a refactor of its own" are kept at `warn` so CI stays meaningful without being
   permanently red:
-  - `warn`: `@angular-eslint/template/prefer-control-flow` (365 hits — `*ngIf`/`*ngFor` → `@if`/`@for`),
-    `@angular-eslint/template/label-has-associated-control` (138, a11y),
-    `@angular-eslint/prefer-inject` (60 — constructor DI → `inject()`),
-    `@typescript-eslint/no-explicit-any` (82 — leaned on at the NSwag/store boundary),
+  - `warn`: `@angular-eslint/template/prefer-control-flow` (`*ngIf`/`*ngFor` → `@if`/`@for`),
+    `@angular-eslint/template/label-has-associated-control` (a11y),
+    `@angular-eslint/prefer-inject` (constructor DI → `inject()`),
+    `@typescript-eslint/no-explicit-any` (leaned on at the NSwag/store boundary),
     `@angular-eslint/prefer-standalone` (both app shells are `standalone: false` by design),
     `@angular-eslint/template/click-events-have-key-events`,
     `@angular-eslint/template/interactive-supports-focus`,

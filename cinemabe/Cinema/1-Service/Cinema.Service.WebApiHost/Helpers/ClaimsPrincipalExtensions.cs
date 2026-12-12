@@ -58,8 +58,8 @@ public static class ClaimsPrincipalExtensions
 
     /// <summary>
     /// Resolves the data scope of a back-office (warehouse) caller. Admins see every theater
-    /// (<paramref name="theaterScope"/> = null). Back-office staff (<see cref="RoleNames.BackOffice"/>: theater
-    /// staff, managers and kitchen staff) are pinned to their own theater. Returns false — caller should answer
+    /// (<paramref name="theaterScope"/> = null). Back-office staff (<see cref="RoleNames.BackOffice"/>: Admin and
+    /// TheaterStaff, so in practice theater staff) are pinned to their own theater. Returns false — caller should answer
     /// 403, never 401 (the frontend logs the user out on 401) — when such a token has no theater claim or the
     /// caller is not a back-office role at all (e.g. gate staff).
     /// </summary>

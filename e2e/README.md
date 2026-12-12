@@ -10,7 +10,7 @@ request (its failures, including flaky ones, sent a notification e-mail on every
 change that touches booking, payment, staff or admin screens. The steps below are the set-up the removed job used. Run
 `npx playwright test --list` for the current count (84 spec files and about 1,040 tests when this was written).
 
-## Prerequisites (mirror of the CI job)
+## Prerequisites (the CI e2e job was removed; this is the local setup)
 
 All four services must run on the **same** dev DB. Node 22.12.0 is required for the apps; never run `nvm use` on
 Windows (UAC dialog) — put it on `PATH` instead: `$env:PATH = "$env:APPDATA\nvm\v22.12.0;$env:PATH"`.
@@ -27,7 +27,7 @@ dotnet run --project Cinema/2-Business/Cinema.Business.Tests      # seeds admin@
 No showtime has to exist beforehand: every spec that needs one creates its own through the real admin API
 (`tests/data.ts`: `createShowTime`, `buyTicketsViaApi`, ...) and removes it again.
 
-On a freshly seeded database also clear the seeded showtime grid (CI does this in its "Clear the seeded showtime grid" step):
+On a freshly seeded database also clear the seeded showtime grid (the removed CI e2e job used to do this in a "Clear the seeded showtime grid" step):
 `insert_db.sql` puts five screenings a day in every room for about three weeks and a room refuses two screenings closer than its
 turnover time, so specs that need "a showtime in a free room right now" (gate, counter, reports) would find none. Use a
 throw-away database for this (`DELETE FROM [ShowTime];` also removes the showtimes of any tickets sold on it); a dev database that
@@ -95,7 +95,7 @@ npm run test:a11y         # @a11y    — axe-core WCAG 2.1 A/AA
 npm run test:security     # api-security-fuzz
 npm run test:compat       # E2E_COMPAT=1, @smoke on Firefox/WebKit/mobile (npx playwright install firefox webkit)
 npm run coverage          # API actions and app routes no run has touched (after a run)
-# HTML report (there is no `report` script; CI adds the html + github reporters):
+# HTML report (there is no `report` script; add the html reporter explicitly):
 npx playwright test --reporter=list,html && npx playwright show-report
 ```
 
@@ -109,9 +109,9 @@ Point at other hosts with `CINEMA_API_URL`, `CINEMA_USER_URL`, `CINEMA_ADMIN_URL
 
 | Area (file prefix) | Files | What it proves |
 |---|---|---|
-| `api-` | 17 | Every controller action group over HTTP: booking lifecycle (validation, pricing, seat races), SignalR seat hub, payment flow (signed IPN, idempotency), roles matrix over **every** action with a completeness check against the controller sources, identity, reference-data CRUD, gate, operations, promotions, loyalty, reviews, my invoices, the campaign name filter, fuzzing and the VNPay callback contract |
-| `user-` | 18 | CinemaUser: home and discovery, splash banner, browse and filters, movie detail and reviews, theaters, promotions, membership, seat selection (two browsers), the full booking checkout (VNPay redirect, signed IPN, QR tickets), discount and points, history, notification preferences, auth, chatbot, responsive and reduced motion |
-| `admin-` | 34 | CinemaAdmin: dashboard, movies, showtimes, users, reports and CSV, invoices, promotion programs, splash banners, comment moderation, audit log, templates, dark mode and responsive, permissions, the 12 theater tabs and the 7 reference-data screens |
+| `api-` | 18 | Every controller action group over HTTP: booking lifecycle (validation, pricing, seat races), SignalR seat hub, payment flow (signed IPN, idempotency), roles matrix over **every** action with a completeness check against the controller sources, identity, reference-data CRUD, gate, operations, promotions, loyalty, reviews, my invoices, the campaign name filter, fuzzing and the VNPay callback contract |
+| `user-` | 24 | CinemaUser: home and discovery, splash banner, browse and filters, movie detail and reviews, theaters, promotions, membership, seat selection (two browsers), the full booking checkout (VNPay redirect, signed IPN, QR tickets), discount and points, history, notification preferences, auth, chatbot, responsive and reduced motion |
+| `admin-` | 35 | CinemaAdmin: dashboard, movies, showtimes, users, reports and CSV, invoices, promotion programs, splash banners, comment moderation, audit log, templates, dark mode and responsive, permissions, the 12 theater tabs and the 7 reference-data screens |
 | `staff-` | 12 | CinemaStaff: login/home/profile, gate scan and lookup (scans the real QR of a ticket bought through the API), counter sale, schedule board, incidents (live list through StaffHub), sales reports, audit log, theater scoping, responsive |
 | `smoke`, `a11y-axe` | 2 | stack liveness; axe-core on key pages |
 
@@ -126,13 +126,13 @@ track every feature, business rule and user story by hand with a `Covered` / `Pa
 ## Notes
 
 - Serial (`workers: 1`): specs share one dev DB.
-- Clock: `playwright.config.ts` pins the test process and the browser to `Asia/Ho_Chi_Minh`, the zone the API uses for showtimes (`BusinessCalendar`). Without it, a UTC CI runner (or a laptop in another zone) builds "today 20:00" on a different clock than the API and showtime creation fails with "cannot be scheduled in the past" late in the Vietnamese evening. Build dates with `new Date()` local getters; do not hard-code the zone in a spec.
+- Clock: `playwright.config.ts` pins the test process and the browser to `Asia/Ho_Chi_Minh`, the zone the API uses for showtimes (`BusinessCalendar`). Without it, a UTC runner (or a laptop in another zone) builds "today 20:00" on a different clock than the API and showtime creation fails with "cannot be scheduled in the past" late in the Vietnamese evening. Build dates with `new Date()` local getters; do not hard-code the zone in a spec.
 - `/api/Identity/Login` allows 10 requests/min per IP unless `RateLimiting__AuthPermitLimit` is raised (above), so
   specs that only need "a signed-in user" reuse the sessions saved by `global-setup.ts` and `data.ts` caches API tokens.
 - Specs create their own data with an `e2e-` prefix and remove it. What the API cannot delete (invoices' audit rows,
   incidents, theaters, movies, accounts) stays as inactive or resolved `e2e-*` rows; see each spec's header.
 - A few specs skip when the room they need does not exist in the database (rooms with no aisle or double seats, a category that can book every
-  seat kind) and the rate-limit specs skip when the limit is raised, as in CI. The seeded catalog (movies, theaters) is a precondition, not a skip: a
+  seat kind) and the rate-limit specs skip when the limit is raised. The seeded catalog (movies, theaters) is a precondition, not a skip: a
   list that shows nothing fails. The booking and VNPay specs fail instead of skipping, so a broken flow is never hidden.
 - A spec asserts documented behaviour. A confirmed product bug is kept as `test.fixme` with the finding in a comment
   and in the area's `coverage/*.md`; it is un-fixme'd in the same change that fixes the product.

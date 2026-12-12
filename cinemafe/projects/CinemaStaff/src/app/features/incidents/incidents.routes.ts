@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-/** Incidents, mounted at /incidents for every staff role (blocking needs an approver or a PIN override, enforced by the API). */
+/** Incidents, mounted at /incidents for every staff role (blocking needs an approver, enforced by the API). */
 export const INCIDENTS_ROUTES: Routes = [
   {
     path: '',

@@ -6,7 +6,7 @@
 
 ## 1. Payment gateways
 
-Abstracted behind `IPaymentGateway` (`Cinema.Business.Contracts.Payments`), one implementation per provider, all registered as singletons directly in `Program.cs` (not `AddBusiness()`, since the resolver needs `IConfiguration`). `IPaymentGatewayResolver` picks the default from config key `Payments:Provider`, falling back to the first configured gateway, then the first registered gateway at all (so an unconfigured deployment still gets a provider-specific error rather than a generic one).
+Abstracted behind `IPaymentGateway` (`Cinema.Business.Contracts.Payments`), one implementation per provider, registered as singletons directly in `Program.cs` (not `AddBusiness()`, since the resolver needs `IConfiguration`); `SandboxPaymentGateway` is registered only in Development or when `Payments:EnableSandbox` is true, VNPay always. `IPaymentGatewayResolver` picks the default from config key `Payments:Provider`, falling back to the first configured gateway, then the first registered gateway at all (so an unconfigured deployment still gets a provider-specific error rather than a generic one).
 
 **Callback-authoritative, not redirect-authoritative** — confirmed for VNPay: the gateway's `VerifyPaymentAsync` (the synchronous, browser-redirect-driven confirm path) is hardcoded to return `Success = false` with a message pointing at the callback; only `SandboxPaymentGateway.VerifyPaymentAsync` ever succeeds synchronously. The only path to `Paid` for a real gateway is the signed server-to-server call to `PaymentController.PaymentCallback?provider=...` → `BookingManager.HandlePaymentCallbackAsync`. `PaymentCallback` is `[AllowAnonymous]` by design (called by the gateway's own servers, not the browser) and accepts both GET and POST; it builds a flattened `data` dict from query + form fields, falling back to the raw request body (`__rawBody`).
 
@@ -32,7 +32,7 @@ Abstracted behind `IPaymentGateway` (`Cinema.Business.Contracts.Payments`), one 
 | Sandbox | `Cinema.Business.Payments.SandboxPaymentGateway` | Dev/test only, always "configured" | none | Synchronous confirm always succeeds; not for production. |
 | VNPay | `Cinema.Business.Payments.VnPayGateway` | Production-shaped | `Payments:VnPay:TmnCode`, `Payments:VnPay:HashSecret`, `Payments:VnPay:PayUrl`, `Payments:VnPay:ReturnUrl` | HMAC-SHA512 signed redirect + IPN. **Callback-authoritative** — `VerifyPaymentAsync` always returns false; only the signed server-to-server IPN (`PaymentController.PaymentCallback?provider=VNPay`) can mark an invoice Paid. Requires a public tunnel (ngrok) for local dev — see §5. |
 
-Selector config: `Payments:Provider` (default provider name when a client doesn't specify one). Both registered gateways (Sandbox, VNPay) are selectable per-invoice via the `provider` parameter on `PaymentController.InitiatePayment`.
+Selector config: `Payments:Provider` (default provider name when a client doesn't specify one). Registered gateways that are configured (`IsConfigured`) are selectable per-invoice via the `provider` parameter on `PaymentController.InitiatePayment` (Sandbox only where it is registered, see above); the resolver skips an unconfigured or unknown provider and returns the default instead (`PaymentGatewayResolver.Resolve`).
 
 ## 2. OAuth / social login
 
@@ -63,7 +63,7 @@ No evidence of a stub beyond what's listed in §1 — both `IPaymentGateway` imp
 
 | Hub | Route | Purpose |
 |---|---|---|
-| `BookingHub` | `/hubs/booking` | Seat-lock broadcast during checkout (`LockSeat`/`UnlockSeat`/`SeatLocked`/`SeatUnlocked` client events). |
+| `BookingHub` | `/hubs/booking` | Seat-lock broadcast during checkout (server methods `JoinRoom`/`LockSeat`/`UnlockSeat`; client events `SeatLocked`/`SeatUnlocked`/`SeatLockFailed`, plus `SeatBooked` broadcast to the room group by `SignalRSeatNotificationService`). |
 | `StaffHub` | `/hubs/staff` | Staff-app event `IncidentRaised` (the only one), grouped per `theater:{id}`. |
 
 JWT auth over SignalR uses the `access_token` query-string parameter (browsers can't set custom WebSocket headers) — configured once in `Program.cs`'s `OnMessageReceived`: if the request path starts with `/hubs` and a non-empty `access_token` query value is present, it's used as the bearer token instead of the `Authorization` header; normal HTTP endpoints are unaffected. See `architecture.md` §4. No external dependency; listed here because it's a cross-cutting integration point frontend code must wire into (`CinemaLib`'s `HUB_BASE_URL` token).

@@ -2,18 +2,18 @@
 
 > Purpose: Folder/module → responsibility, plus a "where to change X" guide.
 > Sources: cinemabe/Cinema/**, cinemafe/projects/**, AGENTS.md
-> Last reviewed: 2026-11-14
+> Last reviewed: 2026-12-12
 
 ## Backend (`cinemabe/`)
 
 | Folder | Responsibility |
 |---|---|
-| `Cinema/1-Service/Cinema.Service.WebApiHost/` | ASP.NET Core 9 Web API host: 3 controllers (Cinema, Identity, Payment), SignalR hubs (`BookingHub` at `/hubs/booking`, `StaffHub` at `/hubs/staff`), `ExceptionMiddleware`, background services (`PendingBookingReaper`, `ShowtimeReminderService`), health checks (`/health`, `/health/ready`), static routes (`/uploads`, `/seed-assets`), composition root (`Program.cs`). |
+| `Cinema/1-Service/Cinema.Service.WebApiHost/` | ASP.NET Core 9 Web API host: 3 controllers (Cinema, Identity, Payment), SignalR hubs (`BookingHub` at `/hubs/booking`, `StaffHub` at `/hubs/staff`), `ExceptionMiddleware`, background services (`PendingBookingReaper`, `NotificationDispatchService`, `ShowtimeReminderService`), health checks (`/health`, `/health/ready`), static routes (`/uploads`, `/seed-assets`), composition root (`Program.cs`). |
 | `Cinema/1-Service/Cinema.Service.Clients/` | NSwag-generated HTTP clients (C# `*Client.cs` + Angular `*-http.service.ts`). **Never hand-edited** — regenerate via `Generator/GenerateNswag.ps1`. |
 | `Cinema/1-Service/Cinema.Service.WebApiHost.IntegrationTests/` | In-process `WebApplicationFactory<Program>` tests against a real SQL Server (`RequiresSqlServerFact`; in `Cinema.sln` and CI). |
 | `Cinema/1-Service/Cinema.Service.WebApiHost.Tests/` | xUnit tests against the host, including `ControllerArchitectureTests` (enforces the exactly-3-controllers rule). |
 | `Cinema/2-Business/Cinema.Business.Contracts/` | One interface per manager/service/gateway (`I*Manager`, `ITokenService`, payment/notification gateway interfaces). |
-| `Cinema/2-Business/Cinema.Business.DTO/` | Request/response DTOs grouped by domain folder (`Auth/`, `Booking/`, `Movies/`, `Theaters/`, `Invoices/`, `Requests/`). |
+| `Cinema/2-Business/Cinema.Business.DTO/` | Request/response DTOs grouped by domain folder (`Auth/`, `Booking/`, `BoxOffice/`, `Catalog/`, `Gate/`, `Invoices/`, `Loyalty/`, `Movies/`, `Operations/`, `Requests/`, `Staff/`, `Theaters/`, `Validation/`, plus root `UserDTO.cs`). |
 | `Cinema/2-Business/Cinema.Business/Managers/` | Business-logic managers, one per `I*Manager` interface. |
 | `Cinema/2-Business/Cinema.Business/Managers/Auth/` | `AuthManager`, Google/Facebook token validators. |
 | `Cinema/2-Business/Cinema.Business/Payments/` | `IPaymentGateway` implementations (Sandbox/VNPay) + gateway resolver. |
@@ -23,6 +23,8 @@
 | `Cinema/3-Data/Cinema.Data.Entities/` | POCO entities + enums, no business logic. All inherit `BaseEntity`. |
 | `Cinema/3-Data/Cinema.Data.Contracts/` | Store interfaces + `IApplicationUnitOfWork`. |
 | `Cinema/3-Data/Cinema.Data/` | `CinemaContext` (EF Core), Fluent API `Configurations/`, `Stores/`, `ApplicationUnitOfWork`, `JwtTokenService`. References `Cinema.Business.Contracts` solely to implement `ITokenService` (a narrow, deliberate exception to the layer-direction rule). |
+| `Cinema/3-Data/Cinema.Data/Migrations/` | EF baseline (`InitialBaseline`) + model snapshot only — frozen, never add migrations ([ADR-0003](../04-decisions/ADR-0003-hand-written-sql-instead-of-ef-migrations.md)). |
+| `Cinema/3-Data/Cinema.Data/Services/` | `JwtTokenService`, `TokenStamp` (credential fingerprint embedded in the JWT as the `stamp` claim), `UserSnapshotCache` (20 s snapshot of the account fields `TokenRevalidator` checks). |
 | `Cinema/4-Foundation/Cinema.Foundation/` | Serilog-backed `ILog`/`LogProvider` abstraction. |
 
 **To change X (backend):**
@@ -35,7 +37,7 @@
 
 ## E2E (`e2e/`)
 
-Tracked Playwright suite (API + CinemaUser/Admin/Staff, real stack, serial): `e2e/tests/*.spec.ts` (one file per feature, 83 files), `tests/{fixtures,helpers,data}.ts`, `global-setup.ts`, `playwright.config.ts`, `scripts/{run-locked,coverage}.mjs`, `coverage/*.md` (feature, rule and story matrix), `AUTHORING.md`. See `e2e/README.md` and `docs/05-process/testing.md`.
+Tracked Playwright suite (API + CinemaUser/Admin/Staff, real stack, serial): `e2e/tests/*.spec.ts` (one file per feature, 91 files), `tests/{fixtures,helpers,data}.ts`, `global-setup.ts`, `playwright.config.ts`, `scripts/{run-locked,coverage}.mjs`, `coverage/*.md` (feature, rule and story matrix), `AUTHORING.md`. See `e2e/README.md` and `docs/05-process/testing.md`.
 
 ## Frontend (`cinemafe/`)
 
@@ -48,6 +50,7 @@ Tracked Playwright suite (API + CinemaUser/Admin/Staff, real stack, serial): `e2
 | `projects/CinemaLib/src/lib/pipes/`, `utils/` | `vnd` pipe + `formatVnd()` (every amount: whole dong, `1,234,567đ`; never hand-type `number:'1.0-0'` + `đ` or `currency`), `serverUtc`, `toDateKey`/`toTimeKey`/`parseDateKey` (`date-range.ts`: local `yyyy-MM-dd` / `HH:mm`, never `toISOString().slice`), `form-validators.ts` (`VN_PHONE_PATTERN`, `passwordsMatch(passwordField, confirmField)`), `breakpoints.ts` (`BREAKPOINT_*` / `MEDIA_*` constants for TypeScript; mirror `$bp-*` in `_mixins.scss`), paging, video-embed, strip-html. |
 | `projects/CinemaLib/src/lib/services/` | NSwag-generated API service agents (cinema/identity/payment http services) + `seat-lock-session.service`, `booking-hub`/`staff-hub` (SignalR, loaded lazily via dynamic `import('@microsoft/signalr')`), `toast.service`, `lookup-cache.service` (`LookupCacheService`: 5-minute shared cache of theaters / memberships / movie types / age restrictions / a theater's rooms for dropdowns; call `invalidate('<key>')` after creating, editing or deleting one), API error handling. |
 | `projects/CinemaLib/src/lib/store/` | NgRx: `auth` and `movies` feature stores (mounted in all 3 apps), plus a legacy `reducers/actions/selectors` folder (search, loading, notification slices). |
+| `projects/CinemaLib/src/lib/directives/` | `cinemaDragScroll` (`drag-scroll.directive.ts`) and `cinemaThousands` (`thousands-input.directive.ts`, thousands-separator formatting on `input[cinemaThousands]`). |
 | `projects/CinemaLib/src/lib/guards/` | `authGuard`, `adminGuard`, `roleGuard`, `homeRedirectGuard`/`homeRedirectByRole`. |
 | `projects/CinemaLib/src/lib/interceptors/` | `authInterceptor`, `errorInterceptor`. |
 | `projects/CinemaLib/src/lib/theme/` | Single shared theme service (no per-app duplication). |

@@ -4,7 +4,7 @@ Full-stack cinema booking system.
 
 - **`cinemabe/`** — .NET 9 Web API + SQL Server backend (clean architecture, JWT auth, SignalR).
 - **`cinemafe/`** — Angular 21 workspace: `CinemaUser` (:4202), `CinemaAdmin` (:4201), `CinemaStaff` (:4203), shared `CinemaLib`.
-- **`e2e/`** — Playwright end-to-end suite against the real stack (API + DB + the three apps); run by the CI `e2e` job.
+- **`e2e/`** — Playwright end-to-end suite against the real stack (API + DB + the three apps); run locally (CI does not run it since 2026-12-02).
 
 > Detailed architecture, conventions, and layer rules live in [`AGENTS.md`](AGENTS.md) (imported by `CLAUDE.md`); the knowledge base is in [`docs/`](docs/README.md).
 
@@ -13,8 +13,7 @@ Full-stack cinema booking system.
 | Tool | Version | Notes |
 |------|---------|-------|
 | .NET SDK | 9.0.x | Pinned in `cinemabe/global.json` |
-| Node.js | 22.12.0 | See `.nvmrc`. The system Node (v14) is too old: put `%APPDATA%
-vm22.12.0` on `PATH` (never run `nvm use`, it raises a UAC dialog on Windows). |
+| Node.js | 22.12.0 | See `.nvmrc`. The system Node (v14) is too old: put `%APPDATA%\nvm\v22.12.0` on `PATH` (never run `nvm use`, it raises a UAC dialog on Windows). |
 | SQL Server | 2019+ / Express | Or run via Docker |
 
 ## Backend (`cinemabe/`)
@@ -90,8 +89,7 @@ More detail: [`docs/03-technical/integrations.md`](docs/03-technical/integration
 ## Frontend (`cinemafe/`)
 
 ```powershell
-$env:PATH = "$env:APPDATA
-vm22.12.0;$env:PATH"   # Node 22.12.0 (never `nvm use`: UAC dialog)
+$env:PATH = "$env:APPDATA\nvm\v22.12.0;$env:PATH"   # Node 22.12.0 (never `nvm use`: UAC dialog)
 npm install
 ng serve CinemaUser    # http://localhost:4202
 ng serve CinemaAdmin   # http://localhost:4201
@@ -104,8 +102,7 @@ ng build CinemaLib     # rebuild the shared library after editing it
 Playwright E2E needs the API and the three apps running (see `e2e/README.md` for accounts and prerequisites). Run it from the repository root, with the same Node 22 as the frontend (PATH prefix below, never `nvm use`):
 
 ```powershell
-$env:PATH = "$env:APPDATA
-vm22.12.0;$env:PATH"   # Node 22.12.0 (never `nvm use`: UAC dialog)
+$env:PATH = "$env:APPDATA\nvm\v22.12.0;$env:PATH"   # Node 22.12.0 (never `nvm use`: UAC dialog)
 cd e2e
 npm install
 npx playwright install chromium
@@ -123,7 +120,7 @@ Load/stress/spike/soak tests of the public catalog endpoints live in `performanc
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`) runs backend build + tests, frontend lint + test + build, and the full e2e suite. Run the same jobs locally and get them green before pushing.
+GitHub Actions (`.github/workflows/ci.yml`) runs backend build + tests, frontend lint + test + build, a Docker image build and a DB upgrade harness. The Playwright e2e suite is no longer a CI job (removed 2026-12-02): run it locally (`cd e2e && npm test`). Run the same jobs locally and get them green before pushing.
 
 ## Troubleshooting
 

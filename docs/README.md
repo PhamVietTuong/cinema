@@ -2,7 +2,7 @@
 
 > Purpose: Index of this project's knowledge base — business, product, and technical.
 > Sources: generated 2026-11-01 from `cinemabe/`, `cinemafe/`, `ROADMAP.md`, `AGENTS.md` (imported by `CLAUDE.md`), `.github/workflows/ci.yml`, `docker-compose.yml`.
-> Last reviewed: 2026-11-14
+> Last reviewed: 2026-12-12
 
 ## Start here
 
@@ -28,6 +28,7 @@ The `01-business/` docs are the complete business-rule reference for this projec
 | File | Description |
 |---|---|
 | [requirements.md](01-business/requirements.md) | What each user type can currently do, by capability, plus quantified non-functional requirements (section 5) with file:line sources. |
+| [requirements-spec.md](01-business/requirements-spec.md) | Đặc tả yêu cầu cho báo cáo môn Kiểm thử: 28 yêu cầu `REQ-01…28` có độ ưu tiên MoSCoW, 8 use case dạng văn bản (`UC-01…08`), bảng truy vết REQ → US → AC → test. |
 | [user-stories.md](01-business/user-stories.md) | The same, as 28 user stories (`US-01` to `US-29`, `US-24` unused) with Given/When/Then acceptance criteria (`AC-nn.n`) citing tests and code. |
 | [business-rules.md](01-business/business-rules.md) | Every business rule — validations, pricing, state machines, limits — with enforcement citations. |
 | [roles-permissions.md](01-business/roles-permissions.md) | The 3-role model (Admin/Customer/TheaterStaff) and what each can do. |
@@ -54,6 +55,7 @@ The `01-business/` docs are the complete business-rule reference for this projec
 | [configuration.md](03-technical/configuration.md) | Every env var / config key, purpose, required/optional. |
 | [tech-stack.md](03-technical/tech-stack.md) | Languages, frameworks, key libraries with versions. |
 | [diagrams.md](03-technical/diagrams.md) | Mermaid diagrams: system context, ERD, booking to VNPay IPN to confirmation sequence, deployment. |
+| [drawio/cinema.drawio](03-technical/drawio/cinema.drawio) | draw.io source diagram of the system (open in diagrams.net). |
 
 ## 04-decisions
 
