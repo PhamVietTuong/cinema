@@ -107,7 +107,7 @@ See `01-business/roles-permissions.md` for the full login/role/claims model. Wir
 
 Two overlapping mechanisms, both producing `{ error, statusCode }` camelCase JSON:
 - **`ApiControllerBase.HandleException`** — called from each controller's own try/catch; maps `KeyNotFoundException`→404, `AccessDeniedException`→403 (never 401 — deliberate, because the frontend's `errorInterceptor` force-logs-out on any 401, so a role/scope mismatch on an otherwise-valid token must not trigger that), `UnauthorizedAccessException`→401, `InvalidOperationException`→400, else→500.
-- **`ExceptionMiddleware`** (`Middlewares/ExceptionMiddleware.cs`, registered via `app.UseMiddleware<ExceptionMiddleware>()` after `UseAuthentication`/`UseAuthorization`) — a backstop for exceptions that bypass controller try/catch (e.g. thrown from middleware/filters/hub code). Same exception-type-to-status mapping, same JSON shape, logs via `ILogger<ExceptionMiddleware>` (not `LogProvider` directly).
+- **`ExceptionMiddleware`** (`Middlewares/ExceptionMiddleware.cs`, registered via `app.UseMiddleware<ExceptionMiddleware>()` first in the pipeline, before `UseAuthentication`/`UseAuthorization`) — a backstop for exceptions that bypass controller try/catch (e.g. thrown from middleware/filters/hub code). Same exception-type-to-status mapping, same JSON shape, logs via `ILogger<ExceptionMiddleware>` (not `LogProvider` directly).
 - Pure `[Authorize]`/`[Authorize(Roles=...)]` pipeline failures (no token vs. wrong role) return ASP.NET's own 401/403 with an empty body — they never reach either handler.
 
 ## 8. Background services

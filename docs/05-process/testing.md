@@ -23,7 +23,7 @@ dotnet test Cinema/2-Business/Cinema.Business.Tests --filter "FullyQualifiedName
 
 ### Test files present (as of this review)
 
-As of 2026-11-14 the business suite had 660 passing tests and the WebApiHost suite 46 (a static count on 2026-11-29 found 652 `[Fact]`/`[Theory]` methods in Business.Tests and 55 in WebApiHost.Tests before theory-row expansion, so re-run `dotnet test` for current numbers). The integration project adds 18 `RequiresSqlServerFact` tests.
+As of 2026-11-14 the business suite had 660 passing tests and the WebApiHost suite 46 (a static count on 2026-12-12 found 762 `[Fact]`/`[Theory]` methods in Business.Tests and 55 in WebApiHost.Tests before theory-row expansion, so re-run `dotnet test` for current numbers). The integration project adds 18 `RequiresSqlServerFact` tests.
 
 Listed from `cinemabe/Cinema/2-Business/Cinema.Business.Tests/*.cs` (re-list when adding a file; `Program.cs` there is the account seeder, see above):
 
@@ -66,6 +66,18 @@ Listed from `cinemabe/Cinema/2-Business/Cinema.Business.Tests/*.cs` (re-list whe
 | `NewsManagerTests.cs` | News management |
 | `NotificationTests.cs` | Notifications |
 | `TheaterManagerTests.cs` | Theater management |
+| `AgeRestrictionManagerTests.cs` | Age-restriction CRUD (exists, get, create, update, delete) against a mocked store |
+| `AuthProfileTests.cs` | `UpdateProfile` phone-uniqueness: a phone used by another account is rejected before the database, keeping your own or a free phone succeeds |
+| `InvoiceManagerTests.cs` | Invoice reads: paging defaults, status/date filters, ownership (non-admin cannot read another user's invoice), DTO flattening of tickets and foods |
+| `MemberShipManagerTests.cs` | Membership tier CRUD plus filter and sort behaviour |
+| `MovieTypeManagerTests.cs` | Movie type CRUD plus name filter and sort |
+| `NewsManagerCrudTests.cs` | News CRUD plus filter (including `IsPublished`) and sort |
+| `PagingHelperSearchTests.cs` | `PagingHelper` search: null request defaults, one-based page to zero-based store page, filter/sort passthrough |
+| `PaymentAmountsTests.cs` | Gateway amount rounding to whole dong, and that the amount sent to VNPay equals the amount the callback is checked against |
+| `QueryablePagingExtensionsTests.cs` | One-based and zero-based `IQueryable` page extensions |
+| `RoomTypeManagerTests.cs` | Room type CRUD, keyword/theater filters, sort, turnover-buffer range validation |
+| `SeatTypeManagerTests.cs` | Seat type get/update and `EnsureDefaultsAsync` (creates the missing Standard/Double rows, idempotent) |
+| `UserTypeManagerTests.cs` | User type CRUD plus name filter and sort |
 | `FixedClock.cs` | Test helper (not a test class) |
 
 `AGENTS.md` (imported by `CLAUDE.md`) does not list test files, so the table above is the reference.
@@ -132,9 +144,9 @@ ng test CinemaStaff
 
 - CI (`.github/workflows/ci.yml`) runs `ng test CinemaLib` with coverage (`lcovonly` +
   `text-summary` reporters), then `ng test CinemaUser`, `ng test CinemaAdmin` and `ng test CinemaStaff`
+  without coverage; `CinemaUser`, `CinemaAdmin` and `CinemaStaff` are all production-built.
   `CinemaLib` also has a coverage ratchet: `coverageThresholds` in `cinemafe/angular.json` (statements 52, branches 47,
   functions 56, lines 49 — just under the measured 54/49/58/51) fails `ng test CinemaLib --coverage` when coverage drops; raise it as coverage grows, never lower it.
-  without coverage; `CinemaUser`, `CinemaAdmin` and `CinemaStaff` are all production-built.
 - Backend CI runs three test projects: `Cinema.Business.Tests` (with coverage),
   `Cinema.Service.WebApiHost.IntegrationTests` (against SQL Server, see below) and
   `Cinema.Service.WebApiHost.Tests` (controller architecture, role authorization, the endpoint-guard coverage

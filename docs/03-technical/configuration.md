@@ -80,8 +80,8 @@ Startup validation: when `Smtp:Host` or `Sms:Twilio:AccountSid` is set, `Program
 | `Gate:AdmitBeforeMinutes` | How long before the showtime start a ticket may be scanned in | optional | `30` |
 | `Gate:AgePromptMinAge` | Minimum age (MinAge of the film) from which the gate prompts for an age check. Gate only: the online age confirmation uses a fixed threshold of 13 | optional | `13` (T13, T16, T18) |
 | `Booking:OnlineSalesCloseMinutesAfterStart` | Online sale stays open this many minutes after the showtime start (0 = closes exactly at start) | optional | `0` |
-| `Business:TimeZoneId` | Time zone the staff sales report uses to bucket days (`StaffReportManager.Sales.cs`); when the id is unknown on the host it falls back to `SE Asia Standard Time` (the Windows id) | optional | `Asia/Ho_Chi_Minh` |
-| `Business:DayCutoffHour` | Hour of the business day at which the sales report rolls over to the next day | optional | `6` |
+| `Business:TimeZoneId` | Time zone the staff sales report uses to bucket days (`StaffReportManager.Sales.cs`); fallback chain (`ResolveTimeZone`, `StaffReportManager.Sales.cs`): the configured id, then `Asia/Ho_Chi_Minh`, then `SE Asia Standard Time` (the Windows id), then the server's local zone | optional | `Asia/Ho_Chi_Minh` |
+| `Business:DayCutoffHour` | Hour of the business day at which the sales report rolls over to the next day; accepts only integers 0-23, anything else (non-numeric, negative, above 23) falls back to `6` | optional | `6` |
 
 ### Logging
 | Key | Purpose | Required | Default |

@@ -13,8 +13,7 @@ Full-stack cinema booking system.
 | Tool | Version | Notes |
 |------|---------|-------|
 | .NET SDK | 9.0.x | Pinned in `cinemabe/global.json` |
-| Node.js | 22.12.0 | See `.nvmrc`. The system Node (v14) is too old: put `%APPDATA%
-vm22.12.0` on `PATH` (never run `nvm use`, it raises a UAC dialog on Windows). |
+| Node.js | 22.12.0 | See `.nvmrc`. The system Node (v14) is too old: put `%APPDATA%\nvm\v22.12.0` on `PATH` (never run `nvm use`, it raises a UAC dialog on Windows). |
 | SQL Server | 2019+ / Express | Or run via Docker |
 
 ## Backend (`cinemabe/`)
@@ -90,8 +89,7 @@ More detail: [`docs/03-technical/integrations.md`](docs/03-technical/integration
 ## Frontend (`cinemafe/`)
 
 ```powershell
-$env:PATH = "$env:APPDATA
-vm22.12.0;$env:PATH"   # Node 22.12.0 (never `nvm use`: UAC dialog)
+$env:PATH = "$env:APPDATA\nvm\v22.12.0;$env:PATH"   # Node 22.12.0 (never `nvm use`: UAC dialog)
 npm install
 ng serve CinemaUser    # http://localhost:4202
 ng serve CinemaAdmin   # http://localhost:4201
@@ -104,8 +102,7 @@ ng build CinemaLib     # rebuild the shared library after editing it
 Playwright E2E needs the API and the three apps running (see `e2e/README.md` for accounts and prerequisites). Run it from the repository root, with the same Node 22 as the frontend (PATH prefix below, never `nvm use`):
 
 ```powershell
-$env:PATH = "$env:APPDATA
-vm22.12.0;$env:PATH"   # Node 22.12.0 (never `nvm use`: UAC dialog)
+$env:PATH = "$env:APPDATA\nvm\v22.12.0;$env:PATH"   # Node 22.12.0 (never `nvm use`: UAC dialog)
 cd e2e
 npm install
 npx playwright install chromium
