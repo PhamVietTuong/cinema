@@ -52,7 +52,7 @@ if (twilioOptions.IsConfigured)
 }
 
 // Payment gateways. The Sandbox gateway approves unsigned callbacks and synchronous confirms, so it is
-// registered only in Development or when "Payments:EnableSandbox" is explicitly true (CI e2e, docker-compose
+// registered only in Development or when "Payments:EnableSandbox" is explicitly true (local e2e, docker-compose
 // demo) — never by default in Production. VNPay activates when its "Payments:*" config is filled in.
 // "Payments:Provider" picks the default provider.
 builder.Services.AddHttpClient();
