@@ -60,7 +60,7 @@ Checked against: the three apps and ports in `AGENTS.md`; the controllers and hu
 
 ## 2. Data model (ERD)
 
-Core entities and the foreign keys declared in `cinemabe/sql/create_db.sql` (`create_db.sql` has 43 `CREATE TABLE` statements; the 42 tables here exclude `__EFMigrationsHistory`). Not drawn: `ComboItem` (two foreign keys to `FoodAndDrink`: the combo and its component) and `StockMovement` (a foreign key to `FoodAndDrink`); `Holiday`, `News`, `Template` and `SplashBanner` have no foreign keys; `LoyaltySetting` (`TheaterId`), `ReminderLog` (`UserId`, `ShowTimeId`), `Incident` (theater, room, seat, showtime and user ids) and `AuditLog` (by design) hold plain id columns with no foreign key. Primary keys are `Guid`; `InvoiceTicket` has a composite key.
+Core entities and the foreign keys declared in `cinemabe/sql/create_db.sql` (`create_db.sql` has 43 `CREATE TABLE` statements; the 42 tables here exclude `__EFMigrationsHistory`). Not drawn: `ComboItem` (two foreign keys to `FoodAndDrink`: the combo and its component) and `StockMovement` (a foreign key to `FoodAndDrink`); `News`, `Template` and `SplashBanner` have no foreign keys (`Holiday` is a parent only, of `HolidayTimeSlotPrice`); `LoyaltySetting` (`TheaterId`), `ReminderLog` (`UserId`, `ShowTimeId`), `Incident` (theater, room, seat, showtime and user ids) and `AuditLog` (by design) hold plain id columns with no foreign key. Primary keys are `Guid`; `InvoiceTicket` has a composite key.
 
 ```mermaid
 erDiagram
@@ -78,6 +78,9 @@ erDiagram
     PatronCategory ||--o{ RoomTypePatronCategoryPrice : "priced in"
     TimeSlot ||--o{ TicketPrice : scopes
     RoomType ||--o{ TicketPrice : scopes
+    Theater ||--o{ TicketPrice : prices
+    Holiday ||--o{ HolidayTimeSlotPrice : "overrides per slot"
+    TimeSlot ||--o{ HolidayTimeSlotPrice : scopes
 
     AgeRestriction ||--o{ Movie : rates
     Movie ||--o{ ShowTime : "is screened as"
@@ -111,6 +114,7 @@ erDiagram
     MemberShip |o--o{ PromotionProgram : "minimum tier"
     PromotionProgram ||--o{ PromotionProgramPrice : prices
     PromotionProgram ||--o{ PromotionProgramSchedule : schedules
+    Theater |o--o{ PromotionProgramSchedule : "scoped to"
 
     Invoice {
         Guid Id PK

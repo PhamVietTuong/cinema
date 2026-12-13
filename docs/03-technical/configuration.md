@@ -66,8 +66,8 @@ Startup validation: when `Smtp:Host` or `Sms:Twilio:AccountSid` is set, `Program
 
 | Key | Purpose | Required | Default |
 |---|---|---|---|
-| `RateLimiting:AuthPermitLimit` | Requests per minute per client IP on the `Auth` rate-limit policy (Login, Register, ResetPassword, ConfirmEmail, GoogleLogin, FacebookLogin, VerifyTwoFactor). Only the local e2e setup raises it (`e2e/README.md`; the Playwright suite signs in about 16 times from one IP within minutes); a missing, non-numeric or non-positive value keeps the default, so a typo never disables the limiter | optional | `10` |
-| _(no key)_ `AuthEmail` policy | Fixed window of 3 requests per 15 minutes per client IP on the email-sending auth endpoints (`Helpers/RateLimitPolicies.cs`, policy `AuthEmail`); not configurable | n/a | 3 / 15 min |
+| `RateLimiting:AuthPermitLimit` | Requests per minute per client IP on the `auth` rate-limit policy (constant `RateLimitPolicies.Auth`; Login, Register, ResetPassword, ConfirmEmail, GoogleLogin, FacebookLogin, VerifyTwoFactor). Only the local e2e setup raises it (`e2e/README.md`; the Playwright suite signs in about 16 times from one IP within minutes); a missing, non-numeric or non-positive value keeps the default, so a typo never disables the limiter | optional | `10` |
+| _(no key)_ `auth-email` policy | Fixed window of 3 requests per 15 minutes per client IP on the email-sending auth endpoints (`Helpers/RateLimitPolicies.cs`, policy name `auth-email`, constant `AuthEmail`); not configurable | n/a | 3 / 15 min |
 
 ### Movie metadata
 | Key | Purpose | Required | Default |

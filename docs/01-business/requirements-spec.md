@@ -1,8 +1,8 @@
 # Đặc tả yêu cầu (REQ, use case, truy vết)
 
 > Purpose: Bản đặc tả yêu cầu theo mẫu báo cáo môn Kiểm thử phần mềm: yêu cầu có mã `REQ-nn` và độ ưu tiên, use case dạng văn bản, bảng truy vết REQ → US → AC → test.
-> Sources: `docs/01-business/requirements.md`, `docs/01-business/user-stories.md`, `docs/01-business/business-rules.md`, `e2e/coverage/*.md`, `docs/03-technical/drawio/cinema.drawio` (trang 6: sơ đồ use case)
-> Last reviewed: 2026-12-03
+> Sources: `docs/01-business/requirements.md`, `docs/01-business/user-stories.md`, `docs/01-business/business-rules.md`, `e2e/coverage/*.md`, `docs/03-technical/drawio/cinema.drawio` (trang 7: sơ đồ use case)
+> Last reviewed: 2026-12-13
 
 Tài liệu này không thêm tính năng mới: mỗi `REQ` gom một hay nhiều `US-nn` đã có trong [user-stories.md](user-stories.md) (kèm tiêu chí chấp nhận `AC-nn.n`). Phần phi chức năng dùng lại `NFR-01…20` của [requirements.md](requirements.md) mục 5.
 
@@ -25,7 +25,7 @@ Cột **Kiểm thử**: *UT* = unit test backend (`Cinema.Business.Tests`), *E2E
 | Mã | Yêu cầu | Vai trò | Ưu tiên | User story | Kiểm thử |
 |---|---|---|---|---|---|
 | REQ-01 | Đăng ký, đăng nhập mật khẩu/Google/Facebook, quên và đặt lại mật khẩu, khóa tài khoản sau 5 lần sai | Customer | Must | US-01 | UT + E2E (`api-auth`, `api-identity-auth`, `user-auth-register-verify-reset`) |
-| REQ-02 | Xác thực hai yếu tố (mã 6 số, hiệu lực 5 phút) | Customer | Should | US-02 | UT. AC-02.5: đăng nhập mạng xã hội bỏ qua 2FA (ghi nhận, chưa sửa) |
+| REQ-02 | Xác thực hai yếu tố (mã 6 số, hiệu lực 5 phút) | Customer | Should | US-02 | UT. AC-02.5: đăng nhập mạng xã hội bỏ qua 2FA (ghi nhận, chưa sửa). Bật/tắt 2FA chỉ qua API `SetTwoFactor`, chưa có màn hình nào |
 | REQ-03 | Duyệt phim đang chiếu/sắp chiếu, chi tiết phim, điểm OMDb | Customer | Must | US-03 | UT + E2E (`api-public-catalog`) |
 | REQ-04 | Xem rạp và suất chiếu theo phim | Customer | Must | US-04 | UT + E2E |
 | REQ-05 | Sơ đồ ghế thời gian thực, khóa/mở khóa ghế (SignalR) | Customer | Must | US-05 | UT + E2E (`api-seat-hub`) |
@@ -73,7 +73,7 @@ Chỉ số chưa đo (xem requirements.md mục 5.3) không được ước lư�
 
 ## 4. Use case
 
-Sơ đồ use case: `docs/03-technical/drawio/cinema.drawio`, trang 6. Dưới đây là đặc tả văn bản cho 8 luồng quan trọng nhất. Mã tiêu chí `AC-nn.n` trỏ về [user-stories.md](user-stories.md).
+Sơ đồ use case: `docs/03-technical/drawio/cinema.drawio`, trang 7. Dưới đây là đặc tả văn bản cho 8 luồng quan trọng nhất. Mã tiêu chí `AC-nn.n` trỏ về [user-stories.md](user-stories.md).
 
 ### UC-01 Đặt vé và thanh toán trực tuyến (REQ-05, 06, 07, 08, 09, 12)
 
@@ -91,7 +91,7 @@ Sơ đồ use case: `docs/03-technical/drawio/cinema.drawio`, trang 6. Dưới �
 | Mục | Nội dung |
 |---|---|
 | Actor chính | Customer |
-| Tiền điều kiện | Tài khoản đã xác nhận email, đã bật 2FA, không bị khóa |
+| Tiền điều kiện | Tài khoản đã xác nhận email, đã bật 2FA (qua API `SetTwoFactor`, chưa có giao diện), không bị khóa |
 | Luồng chính | 1. Nhập email và mật khẩu đúng. 2. Hệ thống chưa cấp token, gửi mã 6 số (hiệu lực 5 phút) qua email, và SMS nếu có số điện thoại (AC-02.1). 3. Nhập mã đúng. 4. Nhận token, mã bị tiêu thụ (AC-02.2) |
 | Luồng thay thế | 1a. Sai mật khẩu hoặc tài khoản không tồn tại: cùng một thông báo 401 "Invalid credentials." (AC-01.5). 1b. Tài khoản bị khóa: báo khóa dù mật khẩu đúng (AC-01.6). 3a. Mã sai, đã dùng, hết hạn: 401 "Invalid or expired code." (AC-02.3). 3b. Sai tổng cộng 5 lần (mật khẩu và mã dùng chung bộ đếm): khóa 15 phút, mã hiện tại bị hủy (AC-02.4). 1c. Tài khoản `Inactive`/`Banned`: "This account is disabled." (AC-01.7) |
 | Hậu điều kiện | Thành công: token 24 giờ; bộ đếm lỗi được reset. Thất bại: bộ đếm tăng, có thể bị khóa 15 phút |
@@ -165,7 +165,7 @@ Một REQ truy về story, tiêu chí, và test. Bảng này dùng cho slide "Y�
 |---|---|---|---|---|
 | REQ-01 | US-01 | 12 | UC-02 | `AuthServiceTests.Login_FiveWrongPasswords_LocksTheAccount_ThenTheCorrectPasswordIsRefused` |
 | REQ-02 | US-02 | 5 | UC-02 | `AuthServiceTests.VerifyTwoFactor_FiveWrongCodes_LocksAccountAndBurnsTheCode` |
-| REQ-05 | US-05 | 7 | UC-01 | `BookingHubTests.LockSeat_WhenAnotherConnectionHoldsIt_IsRefusedToTheCallerOnly` |
+| REQ-05 | US-05 | 7 | UC-01 | `Cinema.Service.WebApiHost.Tests/BookingHubTests.LockSeat_WhenAnotherConnectionHoldsIt_IsRefusedToTheCallerOnly` |
 | REQ-06 | US-06 | 10 | UC-01 | `BookingServiceTests.CreateBookingAsync_PointsAlreadySpentByAConcurrentBooking_IsRejectedAndRolledBack` |
 | REQ-07 | US-07 | 9 | UC-01 | `PaymentCallbackTests.HandlePaymentCallbackAsync_TamperedSignature_ReturnsInvalidSignature_NoInvoiceLookup` |
 | REQ-08 | US-08 | 4 | UC-01 | `payment-return.component.ts` (polling), e2e `api-payment-flow` |

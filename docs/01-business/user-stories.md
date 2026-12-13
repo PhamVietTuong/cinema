@@ -2,7 +2,7 @@
 
 > Purpose: Capabilities of `docs/01-business/requirements.md` restated as user stories with testable acceptance criteria, grouped by role.
 > Sources: `docs/03-technical/api-spec.md`, `docs/01-business/roles-permissions.md`, `docs/01-business/requirements.md`, `docs/01-business/business-rules.md`, and the code and tests cited per criterion
-> Last reviewed: 2026-11-14
+> Last reviewed: 2026-12-13
 
 Format: `As a <role>, I want to <capability>, so that <value>.` Each story maps to a capability that already exists in the current system (verified against code) — this is a description of current behavior, not a backlog of unbuilt features.
 
@@ -35,7 +35,7 @@ Format: `As a <role>, I want to <capability>, so that <value>.` Each story maps 
 
 ### US-02 Two-factor authentication
 
-- As a Customer, I want to enable 2FA on my account, so that my login is protected even if my password leaks (note: this protection does not apply when I sign in via Google/Facebook).
+- As a Customer, I want to enable 2FA on my account (today only through the `SetTwoFactor` API; no app screen offers the toggle yet), so that my login is protected even if my password leaks (note: this protection does not apply when I sign in via Google/Facebook).
 
 - **AC-02.1** (success) Given 2FA is enabled and I enter the correct password, when I sign in, then no token is issued yet; a 6-digit code valid for 5 minutes is emailed (and sent by SMS if I have a phone number) and the response says a second factor is required. Source: `AuthServiceTests.Login_TwoFactorEnabled_ReturnsRequiresTwoFactorWithoutToken`; `AuthManager.cs:131-134` (`IssueTwoFactorCodeAsync`, `:274-278`).
 - **AC-02.2** (success) Given I submit the correct, unexpired code, when I verify, then I receive a token and the code is consumed (single use). Source: `AuthServiceTests.VerifyTwoFactor_CorrectCode_ResetsFailureCounter`; `AuthManager.cs:336-344`.

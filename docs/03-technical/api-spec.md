@@ -144,7 +144,7 @@ Overlap: `PaymentController`'s `GetRevenue*`/`GetInvoices` family overlaps in pu
 | `Holiday` | anonymous | Admin | + `GetHolidayTimeSlotPrices` (`[HttpPost]` `PagingSearchDTO`, filters `holidayId` / `theaterId`) and `UpsertHolidayTimeSlotPrices` (batch for one holiday + theater; an item with a `null` `priceMultiplier` removes that slot's override). **Both Admin-only**, including the read. Rejects non-positive factors, duplicate slots in one request, and slots of another theater |
 | `News` | anonymous (`GetNewsList`, `GetNews`) — **published articles only**: a caller who is not an Admin never receives drafts, whatever `isPublished` filter they send (`GetNews` of a draft is 404); an Admin sees drafts too | Admin | |
 | `Person` | **Admin-only** for CRUD; `GetPeopleByNames` is `[AllowAnonymous]` | Admin | |
-| `PromotionCampaign` | `GetPromotionCampaigns` / `GetPromotionCampaign` (list is `[HttpPost]`) | Admin (`Create`/`Update`/`Delete`) | Campaign grouping for promotions; the list filters by name text via `filters.name` (the admin screen's key) or the older `filters.keyword` (`#region PromotionCampaign`); standard CRUD, no extra actions |
+| `PromotionCampaign` | `GetPromotionCampaigns` / `GetPromotionCampaign` (list is `[HttpPost]`) | List/Get anonymous (in `AnonymousAllowList`); Admin (`Create`/`Update`/`Delete`) | Campaign grouping for promotions; the list filters by name text via `filters.name` (the admin screen's key) or the older `filters.keyword` (`#region PromotionCampaign`); standard CRUD, no extra actions |
 | `PromotionProgram` | `GetPublishedPromotionPrograms` `[AllowAnonymous]`; `GetPromotionPrograms`/`GetPromotionProgram` Admin | Admin | Single promotion/pricing entity; triggered by `Code` xor `AutoApply` |
 | `SplashBanner` | `GetActiveSplashBanner` `[AllowAnonymous]` (returns `List<SplashBannerDTO>`, 0 or 1 items); rest Admin | Admin | |
 | `FoodAndDrink` | anonymous | Admin | |
@@ -172,7 +172,7 @@ Overlap: `PaymentController`'s `GetRevenue*`/`GetInvoices` family overlaps in pu
 
 | Hub | Route | Auth | Notes |
 |---|---|---|---|
-| `BookingHub` | `/hubs/booking` | `[Authorize]` | `JoinRoom`, `LockSeat`, `UnlockSeat` (client→hub); `SeatLockFailed` (caller-only), `SeatLocked` (room broadcast to everyone except the locker, payload = seat id only)/`SeatUnlocked`/`SeatBooked` (group broadcast) |
+| `BookingHub` | `/hubs/booking` | `[Authorize]` | `JoinRoom`, `LockSeat`, `UnlockSeat` (client→hub); `SeatLockFailed` (caller-only), `SeatLocked` (room broadcast to everyone except the locker, payload = seat id only)/`SeatUnlocked`/`SeatBooked` (group broadcast). On disconnect (`OnDisconnectedAsync`) the seats the dropped connection held are released with a `SeatUnlocked` broadcast |
 | `StaffHub` | `/hubs/staff` | `[Authorize(Roles=RoleNames.StaffApp)]` | `IncidentRaised` is the only server-to-client event (`StaffHub.IncidentRaisedEvent`); `JoinTheater(theaterId)` / `LeaveTheater(theaterId)` (client-to-hub). It has no food-order or stock events |
 
 JWT for both is read from the `access_token` query string for any path starting with `/hubs` (configured in `Program.cs`), not the `Authorization` header.

@@ -8,7 +8,7 @@ Firefox/WebKit/mobile when `E2E_COMPAT=1`).
 **CI does not run this suite.** The `E2E (Playwright)` job was removed from `.github/workflows/ci.yml` on 2026-12-02 at the owner's
 request (its failures, including flaky ones, sent a notification e-mail on every push). Run the suite locally before pushing a
 change that touches booking, payment, staff or admin screens. The steps below are the set-up the removed job used. Run
-`npx playwright test --list` for the current count (84 spec files and about 1,040 tests when this was written).
+`npx playwright test --list` for the current count (91 spec files and 1,084 tests when this was written).
 
 ## Prerequisites (the CI e2e job was removed; this is the local setup)
 

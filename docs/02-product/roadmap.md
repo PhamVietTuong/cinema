@@ -2,9 +2,9 @@
 
 > Purpose: Feature backlog and status for the multi-theater cinema platform, restructured from the repo-root roadmap.
 > Sources: E:\cinema\ROADMAP.md
-> Last reviewed: 2026-11-14
+> Last reviewed: 2026-12-13
 
-Status verified directly against the code on 2026-11-14.
+Status verified directly against the code on 2026-12-13.
 
 **Legend** — done · partial (data layer exists, needs business/API/UI) · new
 Size: S (~half day) · M (1-2 days) · L (3+ days / infra)
@@ -28,7 +28,7 @@ Size: S (~half day) · M (1-2 days) · L (3+ days / infra)
 | VIP seat kinds | New | M | `SeatKind` has `Standard`, `Double` and `Aisle`; no VIP kind. Scope not defined. |
 | Holiday pricing review | Done (2026-11-21) | S | Chosen direction: per-holiday per-time-slot factors (`HolidayTimeSlotPrice`) with the holiday's default multiplier as fallback, edited on the admin pricing timeline (design B). Mapping holidays to the weekend row was not built. Two holidays on one date are still resolved by first match; the owner has not decided whether to forbid that. |
 | Minimum-discount groups (Decree 131/2022 article 10) | New | M | Not enforced: nothing forces at least 20% off for the listed groups. See `01-business/market-research.md`. |
-| Test hardening (deferred) | Partial | M | Database-backed tests for the new store paths and the `Pending -> Paid` transition claim, host-level startup tests for the SMTP/Twilio sections, Playwright specs for reviews/filters, a CI check that upgrades an old schema, a layer-reference architecture test, an atomic `BookingHub.LockSeat`, a `FallbackPolicy` requiring authentication. The full list is in `_bmad-output/implementation-artifacts/deferred-work.md`. |
+| Test hardening (deferred) | Partial | M | Database-backed tests for the new store paths and the `Pending -> Paid` transition claim, host-level startup tests for the SMTP/Twilio sections, a layer-reference architecture test, an atomic `BookingHub.LockSeat`, a `FallbackPolicy` requiring authentication. The full list is in `_bmad-output/implementation-artifacts/deferred-work.md`. |
 
 ## Auth & accounts
 
@@ -70,9 +70,9 @@ Size: S (~half day) · M (1-2 days) · L (3+ days / infra)
 
 | Feature | Status | Size | Notes / open questions |
 |---|---|---|---|
-| Dashboard | Done | - | Basic dashboard exists. |
+| Dashboard | Done | - | "Ledger Plus" dashboard with KPI tiles and a 7/30-day revenue chart (see `features.md`). |
 | Revenue statistics & detailed reports | Partial | M | Sales, occupancy and KPI reports exist (`modules/overview/reports`); a fuller report set (time slot, ticketing trends) is not defined. |
-| Advanced stats dashboard | New | M | Richer charts on top of the reports above. |
+| Advanced stats dashboard | New | M | Richer charts on top of the reports above (a 7/30-day revenue line chart already exists on the dashboard). |
 | Dark mode (admin) | Done | - | Toggle in the shared `cl-app-shell` backed by `ThemeService`. |
 
 ## Platform / infra

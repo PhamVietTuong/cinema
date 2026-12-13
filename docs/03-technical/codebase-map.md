@@ -14,7 +14,7 @@
 | `Cinema/1-Service/Cinema.Service.WebApiHost.Tests/` | xUnit tests against the host, including `ControllerArchitectureTests` (enforces the exactly-3-controllers rule). |
 | `Cinema/2-Business/Cinema.Business.Contracts/` | One interface per manager/service/gateway (`I*Manager`, `ITokenService`, payment/notification gateway interfaces). |
 | `Cinema/2-Business/Cinema.Business.DTO/` | Request/response DTOs grouped by domain folder (`Auth/`, `Booking/`, `BoxOffice/`, `Catalog/`, `Gate/`, `Invoices/`, `Loyalty/`, `Movies/`, `Operations/`, `Requests/`, `Staff/`, `Theaters/`, `Validation/`, plus root `UserDTO.cs`). |
-| `Cinema/2-Business/Cinema.Business/Managers/` | Business-logic managers, one per `I*Manager` interface. |
+| `Cinema/2-Business/Cinema.Business/Managers/` | Business-logic managers, one per `I*Manager` interface. Sibling folders in `Cinema.Business`: `Payments/`, `Security/`, `Extensions/`, `Helpers/`, `Assets/`. |
 | `Cinema/2-Business/Cinema.Business/Managers/Auth/` | `AuthManager`, Google/Facebook token validators. |
 | `Cinema/2-Business/Cinema.Business/Payments/` | `IPaymentGateway` implementations (Sandbox/VNPay) + gateway resolver. |
 | `Cinema/2-Business/Cinema.Business/Notifications/` | Email/SMS/seat/staff notification implementations (dev-log, no-op, SMTP, Twilio, SignalR). |
@@ -37,7 +37,7 @@
 
 ## E2E (`e2e/`)
 
-Tracked Playwright suite (API + CinemaUser/Admin/Staff, real stack, serial): `e2e/tests/*.spec.ts` (one file per feature, 91 files), `tests/{fixtures,helpers,data}.ts`, `global-setup.ts`, `playwright.config.ts`, `scripts/{run-locked,coverage}.mjs`, `coverage/*.md` (feature, rule and story matrix), `AUTHORING.md`. See `e2e/README.md` and `docs/05-process/testing.md`.
+Tracked Playwright suite (API + CinemaUser/Admin/Staff, real stack, serial): `e2e/tests/*.spec.ts` (one file per feature, 91 files), `tests/{fixtures,helpers,data,signalr-client}.ts` plus the per-app `admin-helpers.ts`, `staff-helpers.ts`, `user-support.ts`, `global-setup.ts`, `playwright.config.ts`, `scripts/{run-locked,coverage}.mjs`, `coverage/*.md` (feature, rule and story matrix), `AUTHORING.md`. See `e2e/README.md` and `docs/05-process/testing.md`.
 
 ## Frontend (`cinemafe/`)
 

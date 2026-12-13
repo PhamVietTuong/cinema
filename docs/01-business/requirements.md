@@ -2,7 +2,7 @@
 
 > Purpose: What the system currently lets each user type do, derived from the live API surface and role model.
 > Sources: `docs/03-technical/api-spec.md`, `docs/01-business/roles-permissions.md`, `docs/01-business/business-rules.md`, `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/Controllers/CinemaController.cs`
-> Last reviewed: 2026-11-14
+> Last reviewed: 2026-12-13
 
 This is a capability inventory of what exists today (verified against code), not a product backlog. Things the system deliberately does not do are listed under "Explicitly not supported" so they aren't mistaken for gaps to fill.
 
@@ -97,7 +97,7 @@ Every value in the first two tables is read from code or configuration and cites
 
 | Quality | Figure | Status |
 |---|---|---|
-| Response time of the booking and payment endpoints (for example p95) | none | Student input needed: not measured. No load or latency test exists in the repository. |
+| Response time of the booking and payment endpoints (for example p95) | none | Student input needed: not measured. k6 load scripts exist in `performance/k6/` (see `performance/README.md`), but no response-time or concurrency figure is recorded as a requirement baseline. |
 | Number of concurrent users or concurrent seat selections the system supports | none | Student input needed: not measured. The seat lock is process-local (`SeatLockRegistry._seatLockTtl`), so the one-process limit has never been tested against real load. |
 | Availability or uptime target | none | Student input needed: not measured, and no deployment pipeline exists (`docs/05-process/deployment.md`). |
 | Recovery objectives (backup frequency, restore time) | none | Student input needed: not measured, and no backup procedure is recorded in the repository. |
