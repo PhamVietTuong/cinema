@@ -36,7 +36,7 @@ Backlog for the multi-theater cinema platform. Status verified directly against 
 | **Manage booked tickets (view / cancel)** | ✅ | - | `profile.component.ts`'s `cancelBooking`/`cancelById` via `PaymentServiceAgent.cancelBooking`. |
 | **E-tickets + QR codes** | ✅ | - | Rendered inline in `profile.component.ts` (`qrMap`/`_buildQrCodes`). |
 | **Payment gateway (VNPay)** | ✅ | L | VNPay is the only real gateway and the only checkout option. |
-| Order confirmation email/SMS | 🆕 | M | Overlaps with reminders — see messaging infra below. |
+| Order confirmation email/SMS | ✅ | M | Overlaps with reminders — see messaging infra below. |
 
 ## Discovery & engagement
 | Feature | Status | Size | Notes / open questions |

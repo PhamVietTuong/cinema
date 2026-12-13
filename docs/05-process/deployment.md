@@ -7,7 +7,7 @@
 ## CI/CD pipeline: quality gates, no deploy step
 
 `.github/workflows/ci.yml` defines a GitHub Actions workflow (`name: CI`) triggered on push/PR to
-`master`, with these jobs:
+`master`, with these five jobs (there is no `e2e` job: it was removed on 2026-12-02, so run the Playwright suite in `e2e/` locally before pushing, see `docs/05-process/testing.md`):
 
 | Job | What it does |
 |---|---|
@@ -16,7 +16,6 @@
 | `docker` | `docker build ./cinemabe` (build only, no push) so a broken Dockerfile fails the PR. |
 | `frontend` | `npm ci --legacy-peer-deps`, `npm run lint:ci`, `npm audit --audit-level=high`, builds `CinemaLib`, `ng test` for all four projects, production builds of the three apps, `frontend-coverage` artifact. |
 | `db-upgrade` (15 min) | `mssql/server:2022-latest` service; `cinemabe/sql/tests/run-upgrade-harness.sh` builds the OLD `create_db.sql` from git history (commit `3656d73`, needs `fetch-depth: 0`), seeds gift-card / child-ticket / consent rows, runs `upgrade_db.sql` twice and asserts the result, so the destructive guarded blocks are tested. |
-| `e2e` (30 min) | `mssql/server:2022-latest` service, create -> upgrade -> insert SQL, seed accounts, start API + three apps, Playwright suite, HTML report. |
 
 ### Ratchets (numbers may only go down)
 
@@ -62,7 +61,7 @@ Notable values baked into `docker-compose.yml` (dev-only, explicitly commented a
 - `JWT__Secret`: `"compose-dev-signing-key-not-for-production-change-me-1234567890"` — comment says
   "override for any real deployment."
 - `AllowedOrigins__0`/`__1`/`__2`: `http://localhost:4202` (CinemaUser), `4201` (CinemaAdmin), `4203` (CinemaStaff).
-- `cinemabe/Dockerfile`: multi-stage, `dotnet/sdk:9.0` publish (Release) -> `dotnet/aspnet:9.0` runtime, port 8080, `TZ=Asia/Ho_Chi_Minh`; built by the CI `docker` job (no push). Logs go to `/app/logs/` (compose mounts the named volume `cinema-logs` there so they persist).
+- `cinemabe/Dockerfile`: multi-stage, `dotnet/sdk:9.0` publish (Release) -> `dotnet/aspnet:9.0` runtime, port 8080, `ENV TZ=Asia/Ho_Chi_Minh` (the container's time zone, matching `Business:TimeZoneId` in `docs/03-technical/configuration.md`); built by the CI `docker` job (no push). Logs go to `/app/logs/` (compose mounts the named volume `cinema-logs` there so they persist).
 
 ## Manual build/run commands (from CLAUDE.md, no CI/CD wrapper)
 
@@ -92,9 +91,7 @@ Only two environment profiles are evidenced in the repo:
 
 - **Local dev** — `appsettings.Development.json` (git-ignored, holds real connection
   string/JWT secret per developer machine) or `docker-compose.yml`'s hardcoded dev values.
-- **CI** — `.github/workflows/ci.yml`'s `env:` block (`Cinema_CI_Pwd_123!`,
-  `ci-only-signing-key-not-used-anywhere-else-0123456789`), used only for the duration of the `e2e`
-  job.
+- **CI** — `.github/workflows/ci.yml`'s throw-away SQL Server service password (`Cinema_CI_Pwd_123!`), used only for the duration of the `backend` and `db-upgrade` jobs.
 
 No staging or production environment configuration (`appsettings.Production.json` contents, a
 production connection string, a production JWT secret source, or a hosting target such as Azure/AWS)

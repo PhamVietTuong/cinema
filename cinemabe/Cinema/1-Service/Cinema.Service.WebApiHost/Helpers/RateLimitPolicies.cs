@@ -22,7 +22,7 @@ public static class RateLimitPolicies
     /// <summary>Requests per minute per client IP on the <see cref="Auth"/> policy when nothing is configured.</summary>
     public const int DefaultAuthPermitLimit = 10;
 
-    /// <summary>Configuration key that overrides <see cref="DefaultAuthPermitLimit"/>. Only the e2e job in CI sets it:
+    /// <summary>Configuration key that overrides <see cref="DefaultAuthPermitLimit"/>. Only the local e2e setup (see e2e/README.md) sets it:
     /// the suite signs in about 16 times in a few minutes from one IP, which the default would reject at random.</summary>
     public const string AuthPermitLimitKey = "RateLimiting:AuthPermitLimit";
 

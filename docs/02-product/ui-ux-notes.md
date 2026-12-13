@@ -1,7 +1,7 @@
 # UI / UX Notes
 
 > Purpose: Screen inventory, routing structure, key user flows, and shared CinemaLib components across the three Angular apps.
-> Sources: cinemafe/projects/{CinemaUser,CinemaAdmin,CinemaStaff,CinemaLib}, E:\cinema\CLAUDE.md, E:\cinema\business\admin-staff-and-frontend-flows.md
+> Sources: cinemafe/projects/{CinemaUser,CinemaAdmin,CinemaStaff,CinemaLib}, E:\cinema\CLAUDE.md
 > Last reviewed: 2026-11-14
 
 ## Apps & routing structure
@@ -56,7 +56,7 @@ Overview/Catalog/Operations are each one `NgModule` with its own internal route 
   ''  (pos.routes)      roleGuard(SELLER_ROLES)   — counter POS
 /**                -> /auth/login
 ```
-Current roles are exactly `Admin`, `Customer`, `TheaterStaff` (see business doc); all the `*_ROLES` constants above (`GATE_KEEPER_ROLES`, `SELLER_ROLES`, `REPORTING_ROLES`, `STAFF_APP_ROLES`) currently resolve to `Admin,TheaterStaff` — there's no longer a role-level split between e.g. a gate keeper and a seller.
+Current roles are exactly `Admin`, `Customer`, `TheaterStaff` (see business doc); the staff-facing `*_ROLES` constants `STAFF_APP_ROLES`, `SELLER_ROLES` and `GATE_KEEPER_ROLES` resolve to `Admin,TheaterStaff` (so there is no role-level split between a gate keeper and a seller), while `REPORTING_ROLES`, `APPROVER_ROLES` and `STOCK_APPROVER_ROLES` are `Admin` only.
 
 ## Key user flows
 

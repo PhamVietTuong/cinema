@@ -55,5 +55,5 @@ Requires Node >= 22.12.0 (see `.nvmrc`; the system default Node is v14 — put t
 |---|---|
 | Database | SQL Server 2019+ / Express (dev default `.\SQLEXPRESS`, db `Cinema`) |
 | Schema management | Hand-maintained SQL scripts (`cinemabe/sql/create_db.sql`, `upgrade_db.sql`); no new EF Core migrations since the `InitialBaseline` (last one dropped in `7065d9c`) — see [`ADR-0003`](../04-decisions/ADR-0003-hand-written-sql-instead-of-ef-migrations.md) |
-| CI | GitHub Actions (`.github/workflows/ci.yml`) — backend build+test, frontend lint+test+build, full e2e |
+| CI | GitHub Actions (`.github/workflows/ci.yml`) — backend build+test, frontend lint+test+build, Docker image build, DB upgrade harness (the Playwright e2e suite runs locally, not in CI) |
 | Dev payment testing | ngrok (VNPay sandbox IPN tunnel) |

@@ -9,7 +9,8 @@
 - Until `0f83416` the gateway was registered in every environment (introduced by `3c92257`, 2026-07-19). An unsigned Sandbox callback could therefore reach a production host, and a callback or confirm was not required to come from the gateway that owns the invoice.
 - Now `Program.cs` registers it only when `builder.Environment.IsDevelopment()` or the setting `Payments:EnableSandbox` is `true` (`Program.cs`, symbol `sandboxPaymentsEnabled`). `docs/03-technical/configuration.md` documents the setting (default `false`).
 - `HandlePaymentCallbackAsync` and `ConfirmPaymentAsync` require the resolved gateway to own the invoice, so an unsigned Sandbox callback can never finalize a VNPay invoice.
-- Two places turn it on outside Development on purpose: the CI e2e job (`.github/workflows/ci.yml`, e2e job, step "Start the Web API") and the docker-compose demo stack (`Payments__EnableSandbox: "true"`).
+- Two places turn it on outside Development on purpose: the e2e run (originally also the CI e2e job, removed 2026-12-02, see the update below) and the docker-compose demo stack (`Payments__EnableSandbox: "true"`).
+- Update 2026-12-12: the CI `e2e` job was removed on 2026-12-02. Today the non-Development enablers are the local e2e run (`e2e/README.md` exports `Payments__EnableSandbox=true`) and `docker-compose.yml`.
 
 ## Decision
 
@@ -19,7 +20,7 @@ Author to confirm: whether the compose demo should keep the Sandbox on, and whet
 
 ## Consequences
 
-- A Production host with the default configuration has no Sandbox gateway; the e2e and compose setups must set the switch, and the docs say never to set it on a real deployment.
+- A Production host with the default configuration has no Sandbox gateway; the local e2e and compose setups must set the switch, and the docs say never to set it on a real deployment.
 - Regression tests: `PaymentCallbackTests.HandlePaymentCallbackAsync_SandboxCallbackOnVnPayInvoice_IsRejected_NoWrites`, `ConfirmPaymentAsync_InvoiceOwnedByUnavailableProvider_DoesNotFallBackToSandbox`.
 - The gateway resolver never hands out an unconfigured gateway (`6c31db5`), so a missing VNPay configuration yields a provider-specific error.
 - This was found by the audit, not by a user report; see defect 1 in `docs/05-process/ai-usage-log.md`.
@@ -27,5 +28,5 @@ Author to confirm: whether the compose demo should keep the Sandbox on, and whet
 ## Alternatives considered
 
 - **Always register the Sandbox gateway.** The state until `0f83416`; it let an unsigned callback reach a production host.
-- **Never register it, and test with a stub.** Not shown in the repository. Author to confirm: whether it was considered; CI e2e and the compose demo rely on the Sandbox being available behind the switch.
+- **Never register it, and test with a stub.** Not shown in the repository. Author to confirm: whether it was considered; the local e2e run and the compose demo rely on the Sandbox being available behind the switch.
 - **Select it by `Payments:Provider` alone.** That setting picks the default gateway only (`docs/03-technical/configuration.md`); it does not register one.
