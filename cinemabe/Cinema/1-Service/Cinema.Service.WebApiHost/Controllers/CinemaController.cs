@@ -1047,6 +1047,7 @@ public class CinemaController : ApiControllerBase
 
 
     #region UserType
+    [Authorize(Roles = RoleNames.Admin)]
     [HttpPost]
     [ProducesResponseType(typeof(DefaultSearchResults<UserTypeDTO>), 200)]
     public Task<IActionResult> GetUserTypes([FromBody] PagingSearchDTO search)
@@ -1054,6 +1055,7 @@ public class CinemaController : ApiControllerBase
         return Run(nameof(GetUserTypes), () => _userTypes.GetAsync(search));
     }
 
+    [Authorize(Roles = RoleNames.Admin)]
     [HttpGet]
     [ProducesResponseType(typeof(UserTypeDTO), 200)]
     public async Task<IActionResult> GetUserType([FromQuery] Guid id)

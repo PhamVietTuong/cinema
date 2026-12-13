@@ -95,6 +95,7 @@ Listed from `cinemabe/Cinema/2-Business/Cinema.Business.Tests/*.cs` (re-list whe
 | `ImageSignatureTests.cs` | Uploaded image signature checks |
 | `RateLimitConfigurationTests.cs` | Rate-limit configuration (`RateLimiting:AuthPermitLimit`) |
 | `TokenRevalidatorTests.cs` | Token revalidation |
+| `ExceptionMiddlewareTests.cs` | Backstop middleware status mapping (`AccessDeniedException` is 403, unknown exceptions 500 with a generic message) |
 
 Adding a public endpoint that is meant to be anonymous: add its `Controller.Action` to `AnonymousAllowList` in
 `ControllerAuthorizationCoverageTests.cs` in the same change, and say why in the review.

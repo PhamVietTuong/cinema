@@ -66,8 +66,6 @@ public class ControllerAuthorizationCoverageTests
         Key(nameof(CinemaController), nameof(CinemaController.GetTicketPrices)),
         Key(nameof(CinemaController), nameof(CinemaController.GetTimeSlot)),
         Key(nameof(CinemaController), nameof(CinemaController.GetTimeSlots)),
-        Key(nameof(CinemaController), nameof(CinemaController.GetUserType)),
-        Key(nameof(CinemaController), nameof(CinemaController.GetUserTypes)),
         Key(nameof(CinemaController), nameof(CinemaController.SearchShowTimes)),
         // IdentityController (sign-in, registration, password reset)
         Key(nameof(IdentityController), nameof(IdentityController.ConfirmEmail)),

@@ -66,8 +66,8 @@ Startup validation: when `Smtp:Host` or `Sms:Twilio:AccountSid` is set, `Program
 
 | Key | Purpose | Required | Default |
 |---|---|---|---|
-| `RateLimiting:AuthPermitLimit` | Requests per minute per client IP on the `Auth` rate-limit policy (Login, Register, ResetPassword, ConfirmEmail, GoogleLogin, FacebookLogin, VerifyTwoFactor). Only the local e2e setup raises it (`e2e/README.md`; the Playwright suite signs in about 16 times from one IP within minutes); a missing, non-numeric or non-positive value keeps the default, so a typo never disables the limiter | optional | `10` |
-| _(no key)_ `AuthEmail` policy | Fixed window of 3 requests per 15 minutes per client IP on the email-sending auth endpoints (`Helpers/RateLimitPolicies.cs`, policy `AuthEmail`); not configurable | n/a | 3 / 15 min |
+| `RateLimiting:AuthPermitLimit` | Requests per minute per client IP on the `auth` rate-limit policy (constant `RateLimitPolicies.Auth`; Login, Register, ResetPassword, ConfirmEmail, GoogleLogin, FacebookLogin, VerifyTwoFactor). Only the local e2e setup raises it (`e2e/README.md`; the Playwright suite signs in about 16 times from one IP within minutes); a missing, non-numeric or non-positive value keeps the default, so a typo never disables the limiter | optional | `10` |
+| _(no key)_ `auth-email` policy | Fixed window of 3 requests per 15 minutes per client IP on the email-sending auth endpoints (`Helpers/RateLimitPolicies.cs`, policy name `auth-email`, constant `AuthEmail`); not configurable | n/a | 3 / 15 min |
 
 ### Movie metadata
 | Key | Purpose | Required | Default |
@@ -95,7 +95,7 @@ Startup validation: when `Smtp:Host` or `Sms:Twilio:AccountSid` is set, `Program
 | Variable | Purpose |
 |---|---|
 | `__` override convention | Any appsettings key can be overridden with `Section__Key` env vars (e.g. `ConnectionStrings__CinemaDatabase`, `JWT__Secret`, `AllowedOrigins__0..2`, `Payments__VnPay__*`) as in `docker-compose.yml` and the local e2e setup (`e2e/README.md`) |
-| `ASPNETCORE_ENVIRONMENT` | Gates the Sandbox gateway, Swagger/ReDoc and HSTS/HTTPS redirect |
+| `ASPNETCORE_ENVIRONMENT` | Gates the Sandbox gateway, Swagger/ReDoc and HSTS/HTTPS redirect. `docker-compose.yml` runs the api container as `Production`, which is why it also sets `Payments__EnableSandbox` |
 | `TZ` | Container time zone, `Asia/Ho_Chi_Minh` (`ENV TZ` in `cinemabe/Dockerfile`) |
 | `ASPNETCORE_URLS` | `http://+:8080` inside the container (`Dockerfile`); compose maps `5102:8080` |
 | `CINEMA_PUBLIC_URL` | Public base URL used in e-ticket links (`BookingManager`); default `http://localhost:4202` |
