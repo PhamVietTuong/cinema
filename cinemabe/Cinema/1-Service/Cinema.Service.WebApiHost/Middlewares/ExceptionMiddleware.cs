@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using System.Text.Json;
+using Cinema.Business.Contracts.Exceptions;
 
 namespace Cinema.Service.WebApiHost.Middlewares;
 
@@ -34,6 +35,8 @@ public class ExceptionMiddleware
         var (status, message) = ex switch
         {
             KeyNotFoundException => (HttpStatusCode.NotFound, ex.Message),
+            // 403, never 401: the frontend logs the user out on any 401 (same rule as ApiControllerBase.HandleException).
+            AccessDeniedException => (HttpStatusCode.Forbidden, ex.Message),
             UnauthorizedAccessException => (HttpStatusCode.Unauthorized, ex.Message),
             InvalidOperationException => (HttpStatusCode.BadRequest, ex.Message),
             _ => (HttpStatusCode.InternalServerError, "An unexpected error occurred.")

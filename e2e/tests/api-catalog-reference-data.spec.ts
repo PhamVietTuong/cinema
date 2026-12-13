@@ -53,7 +53,7 @@ const KINDS: Kind[] = [
     make: (u) => ({ title: u, content: 'e2e body', isPublished: true }), change: (u) => ({ title: `${u}-changed`, content: 'e2e body changed', isPublished: true }), field: 'title', tag: '@API-CIN-NEWS',
   },
   {
-    name: 'UserType', list: 'GetUserTypes', get: 'GetUserType', create: 'CreateUserType', update: 'UpdateUserType', del: 'DeleteUserType',
+    name: 'UserType', list: 'GetUserTypes', get: 'GetUserType', create: 'CreateUserType', update: 'UpdateUserType', del: 'DeleteUserType', adminRead: true,
     make: (u) => ({ name: u }), change: (u) => ({ name: `${u}-changed` }), field: 'name', tag: '@API-CIN-USERTYPE',
   },
   {

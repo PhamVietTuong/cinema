@@ -305,7 +305,7 @@ CREATE TABLE [Movie] (
 -- A named promotion campaign family (e.g. "C'Student", "Happy Hour") one or more PromotionProgram rows
 -- belong to — the customer-facing Promotions-page filter groups by this. Replaced a fixed
 -- Promotion/Seasonal/Membership enum, which only ever had three buckets; a managed, growable list is
--- the useful grouping in practice. Admin-managed via a small CRUD screen (CinemaAdmin > Categories).
+-- the useful grouping in practice. Admin-managed via a small CRUD screen (CinemaAdmin /promotion-campaigns).
 CREATE TABLE [PromotionCampaign] (
     [Id] uniqueidentifier NOT NULL DEFAULT NEWID(),
     [Name] nvarchar(100) NOT NULL,

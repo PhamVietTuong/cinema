@@ -807,7 +807,7 @@ export interface Throwaway extends Credentials {
 
 /** `UserType.Id` for a role name (`Customer`, `TheaterStaff`, `Admin`). */
 export async function userTypeId(request: APIRequestContext, name: 'Customer' | 'TheaterStaff' | 'Admin'): Promise<string> {
-  const res = await callOk<{ results: { id: string; name: string }[] }>(request, 'POST', '/api/Cinema/GetUserTypes', { data: { pageIndex: 1, pageSize: 50 } });
+  const res = await callOk<{ results: { id: string; name: string }[] }>(request, 'POST', '/api/Cinema/GetUserTypes', { headers: await auth(request, ADMIN), data: { pageIndex: 1, pageSize: 50 } });
   const hit = res.results.find((t) => t.name === name);
   if (!hit) {
     throw new Error(`user type ${name} not found`);

@@ -2398,7 +2398,9 @@
         },
         "security": [
           {
-            "Bearer": []
+            "Bearer": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -2434,7 +2436,9 @@
         },
         "security": [
           {
-            "Bearer": []
+            "Bearer": [
+              "Admin"
+            ]
           }
         ]
       }
