@@ -75,6 +75,8 @@ Chỉ số chưa đo (xem requirements.md mục 5.3) không được ước lư�
 
 Sơ đồ use case: `docs/03-technical/drawio/cinema.drawio`, trang 7. Dưới đây là đặc tả văn bản cho 8 luồng quan trọng nhất. Mã tiêu chí `AC-nn.n` trỏ về [user-stories.md](user-stories.md).
 
+Lưu ý về vai trò: hệ thống chỉ có 3 role (`Admin`, `TheaterStaff`, `Customer`). "Seller", "GateKeeper" và "Approver" là nhóm quyền trong `RoleNames.cs`, không phải role: `Sellers` và `GateKeepers` = `Admin,TheaterStaff`, `Approvers` = chỉ `Admin` (xem [roles-permissions.md](roles-permissions.md)).
+
 ### UC-01 Đặt vé và thanh toán trực tuyến (REQ-05, 06, 07, 08, 09, 12)
 
 | Mục | Nội dung |
