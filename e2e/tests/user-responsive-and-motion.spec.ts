@@ -4,7 +4,7 @@ import { expectNoHorizontalScroll, postList, smallTouchTargets } from './user-su
 
 // CinemaUser cross-cutting layout rules for every PUBLIC page (features.md "Responsive CinemaUser" and "Motion polish"):
 //   - no page-level horizontal scroll at 360 / 768 / 1024
-//   - touch targets >= 44px at <= 768px (the documented exception is seat-map seats)
+//   - touch targets >= 44px at <= 768px (seat-map seats are covered by a touch margin, asserted in user-booking-checkout)
 //   - the topbar collapses into a burger drawer at <= 1024
 //   - prefers-reduced-motion: no scroll-reveal hiding (content is fully visible without scrolling), the home hero stays
 //     on its first movie instead of cycling every 5 s, no infinite running animations on the page
@@ -41,6 +41,24 @@ test.describe('CinemaUser: responsive sweep', () => {
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       await expectNoHorizontalScroll(page, `movie detail at ${width}`);
+    }
+  });
+
+  // Pilot finding U4: ten 44px rating stars were wider than a phone and the last ones were cut off.
+  test('a movie detail page keeps all ten rating stars on screen at 360', async ({ page, request }) => {
+    const movies = await postList<{ slug: string }>(request, 'GetMovies', { pageIndex: 1, pageSize: 1 });
+    test.skip(movies.length === 0, 'No movies');
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto(`/movies/${movies[0].slug}`);
+    await dismissSplashBanner(page);
+    await expect(page.locator('h1.hero-title')).toBeVisible({ timeout: 15_000 });
+    const stars = page.locator('.score-star');
+    await expect(stars).toHaveCount(10);
+    for (let i = 0; i < 10; i++) {
+      const box = (await stars.nth(i).boundingBox())!;
+      expect(box.x, `star ${i + 1} starts inside the screen`).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, `star ${i + 1} ends inside the screen`).toBeLessThanOrEqual(360);
+      expect(box.height, `star ${i + 1} is a 44px target`).toBeGreaterThanOrEqual(43.5);
     }
   });
 

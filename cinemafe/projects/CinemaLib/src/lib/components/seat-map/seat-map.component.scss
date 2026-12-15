@@ -43,6 +43,20 @@ $seat-gap: 7px;
   /* Not selectable yet (e.g. no ticket type chosen): seat labels stay fully legible, the hint banner
      above explains why, and pointer-events keeps clicks from doing anything. */
   &.not-ready { pointer-events: none; }
+  /* Scroll shadows: a soft edge shows only on a side that still has seats hidden, so a wide room does not look cut off. */
+  background:
+    linear-gradient(to right, var(--ml-paper, #fff) 30%, transparent) left center / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--ml-paper, #fff) 30%, transparent) right center / 24px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.22), transparent) left center / 10px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.22), transparent) right center / 10px 100% no-repeat scroll;
+}
+
+/* Phone and small tablet: tell the user the room is wider than the screen, and give every seat a 44px touch area. */
+.seat-scroll-hint { display: none; margin: 0 0 var(--cx-space-2, 8px); text-align: center; font-size: var(--cx-text-xs); color: var(--ml-muted); }
+@include m.tablet-small {
+  .seat-scroll-hint { display: block; }
+  .seat { position: relative; }
+  .seat::before { content: ''; position: absolute; inset: -4px; }
 }
 .seat-row { display: flex; align-items: center; gap: $seat-gap; }
 .row-label {

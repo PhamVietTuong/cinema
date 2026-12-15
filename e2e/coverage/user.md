@@ -25,7 +25,7 @@ Sources: `docs/02-product/features.md` (F), `docs/01-business/business-rules.md`
 | Notification preferences | F | user-notification-preferences | Covered |
 | Auth (login, register, forgot, reset, verify, Google, Facebook) | F | user-auth-register-verify-reset | Covered |
 | Support chatbot | F | user-chatbot | Covered |
-| Responsive CinemaUser | F | user-responsive-and-motion | Covered (home "view all" links are 44px up to 768px: fixed, verified) |
+| Responsive CinemaUser | F | user-responsive-and-motion, user-booking-checkout | Covered (home "view all" links are 44px up to 768px: fixed, verified; rating stars stay on screen at 360; seat-map swipe hint and 44px seat touch area) |
 | Motion polish / reduced motion | F | user-responsive-and-motion | Covered |
 | Movie detail / showtime / card polish (share, calendar, inline trailer, date chips, seat tiers, sticky book bar, card ribbons + countdown) | F | user-movie-showtime-polish | Partial (not yet run against the live stack; .ics download and native share sheet not asserted; ribbon NEW/HOT depends on seed data) |
 | Showtime button press, `?showTimeId=` deep link from Movies > Showtimes, empty/failed seat-map notice with retry | F | user-showtime-click-deeplink | Covered (a showtime beyond the 4-day detail window is ignored; the failed/empty seat request is stubbed because the real API cannot be made to fail on demand) |

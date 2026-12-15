@@ -204,6 +204,23 @@ test.describe('CinemaUser: booking checkout and payment', () => {
     await expect(page.locator('.success-icon, cl-qr-code')).toHaveCount(0);
   });
 
+  // Pilot finding U1/U2: on a phone the seat map is wider than the screen and the seats were 28px.
+  test('phone: the seat map tells the user to swipe, and every seat has a 44px touch area', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await openShowTimePanel(page, fx);
+    await dismissSplashBanner(page);
+    await addTickets(page, 1);
+    await expect(page.locator('.seat-scroll-hint'), 'a swipe hint is shown on a phone').toBeVisible();
+    const seat = page.locator('.seat.available').first();
+    await seat.scrollIntoViewIfNeeded();
+    const box = (await seat.boundingBox())!;
+    // The extra touch margin is a pseudo-element, so probe it: a point 3px outside the seat must still hit this seat.
+    const hit = await seat.evaluate((el, p) => document.elementFromPoint(p.x, p.y) === el, { x: box.x + box.width / 2, y: box.y - 3 });
+    expect(box.height + 8, 'seat height plus its touch margin reaches 44px').toBeGreaterThanOrEqual(44);
+    expect(hit, 'a tap just above the seat still lands on the seat').toBe(true);
+    await expectNoHorizontalScroll(page, 'booking panel at 360');
+  });
+
   test('hold expiry disables Pay and tells the customer to pick seats again', { tag: ['@BR-SEAT-02'] }, async ({ page, request }) => {
     const labels = pickSeats(await getSeats(request, fx.showTimeId, fx.roomId), 1, seatsA).map(seatLabel);
     await page.clock.install(); // time keeps flowing; we jump it past the 15-minute checkout hold below

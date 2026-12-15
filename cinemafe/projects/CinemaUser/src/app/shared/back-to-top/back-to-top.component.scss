@@ -28,6 +28,11 @@
   :host { right: 14px; bottom: calc(14px + 48px + 10px + var(--cx-order-bar-h, 0px)); }
 }
 
+// Phone: keep the right edge (seats, stars, prices) clear. Back-to-top moves to the bottom-left corner.
+@include m.phone {
+  :host { right: auto; left: 14px; bottom: calc(14px + var(--cx-order-bar-h, 0px)); }
+}
+
 @include m.motion-reduce {
   .btt { transition: none; transform: none; }
 }
