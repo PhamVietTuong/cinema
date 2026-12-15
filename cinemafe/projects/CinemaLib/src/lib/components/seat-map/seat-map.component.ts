@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DoCheck, EventEmitter, Input, OnChanges, Output, inject } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, DoCheck, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, ViewChild, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SelectableSeat, seatCellLabel, seatCellsByRow, seatCellVisualState } from './seat-selection';
 
@@ -57,7 +57,7 @@ function seatCode(s: SelectableSeat): number {
   templateUrl: './seat-map.component.html',
   styleUrl: './seat-map.component.scss',
 })
-export class SeatMapComponent implements OnChanges, DoCheck {
+export class SeatMapComponent implements OnChanges, DoCheck, AfterViewInit, OnDestroy {
   private readonly _cdr = inject(ChangeDetectorRef);
 
   /** The seats of the room for the showtime. */
@@ -72,6 +72,34 @@ export class SeatMapComponent implements OnChanges, DoCheck {
   @Output() seatToggle = new EventEmitter<SelectableSeat>();
 
   rows: SeatRowView[] = [];
+
+  @ViewChild('grid') private _grid?: ElementRef<HTMLElement>;
+  /** True while the grid is wider than its box, so part of the room is hidden and the swipe hint is useful. */
+  overflowing = false;
+  private _observer?: ResizeObserver;
+
+  ngAfterViewInit(): void {
+    const grid = this._grid?.nativeElement;
+    if (!grid || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    this._observer = new ResizeObserver(() => this.measure());
+    this._observer.observe(grid);
+    this.measure();
+  }
+
+  ngOnDestroy(): void {
+    this._observer?.disconnect();
+  }
+
+  private measure(): void {
+    const grid = this._grid?.nativeElement;
+    const next = !!grid && grid.scrollWidth > grid.clientWidth + 1;
+    if (next !== this.overflowing) {
+      this.overflowing = next;
+      this._cdr.markForCheck();
+    }
+  }
 
   private _fingerprint: Int32Array | null = null;
 
@@ -110,6 +138,10 @@ export class SeatMapComponent implements OnChanges, DoCheck {
       }
     }
     this._fingerprint = fp;
+    // The rows are drawn after this pass; measure again once they exist.
+    if (typeof requestAnimationFrame !== 'undefined') {
+      requestAnimationFrame(() => this.measure());
+    }
     this.rows = [...byRow.entries()].map(([name, rowSeats]) => ({
       name,
       cells: seatCellsByRow(rowSeats, name).map(cell => {

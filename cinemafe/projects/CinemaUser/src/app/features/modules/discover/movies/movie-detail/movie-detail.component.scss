@@ -78,8 +78,8 @@
 .score-count { font-size: 0.78rem; color: var(--ml-muted); }
 .score-hint { font-size: 0.72rem; color: var(--ml-muted); font-style: italic; text-align: center; max-width: 100%; overflow-wrap: anywhere; }
 // Ten 44px stars are wider than a phone: two rows of five.
-@include m.tablet-small { .score-stars { flex-wrap: wrap; justify-content: center; max-width: 100%; } }
-@include m.phone { .score-stars { max-width: calc(5 * 48px); } }
+// A 5-column grid keeps the rows even whatever the gap or star size becomes.
+@include m.phone { .score-stars { display: grid; grid-template-columns: repeat(5, 44px); justify-content: center; } }
 
 .external-ratings { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 4px; }
 .ext-rating { font-size: 0.8rem; font-weight: 600; }
