@@ -6,6 +6,20 @@
 
 **Status: designed, not yet run.** This folder holds the plan, the forms and empty data files. No participant data, scores or results exist yet; none may be written here that did not come from a real session. `report.md` is filled in only after the sessions.
 
+## 0. Experiment design at a glance
+
+| Design element | Decision (fixed before any session) | Where it is written |
+|---|---|---|
+| Question | Can a first-time user of the target group finish the main tasks unaided, and how usable do they find it? | section 1 |
+| Participants | At least 10 real people outside the project team: 8 customers, 2 or more counter/gate staff, 1 or more administrator; anonymous codes P01.. | section 2, `data/participants.csv` |
+| Tasks | C1-C5, S1-S3, A1-A2, each with a success criterion and time limit | section 3, `participant-handout.md/.html` |
+| Collection method | Moderated 25-minute session, think-aloud, observer fills `observation-sheet.md` (no hints; a hint = failure), participant fills `sus-form.md` | section 4, `moderator-script.md` |
+| Metrics and thresholds | Success rate (4: 80%, 5: 90%), SUS (4: 68, 5: 80), time, errors, CSAT, NPS | section 1 |
+| Rounds | Round 1 (at least 5 people), fix the top findings, round 2 (at least 5 other people), before/after comparison | section 5, `report.md` |
+| Evidence produced | Anonymous participant list, one minutes file per session, CSV data, `analyze.py` output, `report.md` | `data/`, `minutes/` |
+
+Per-session minutes use `session-minutes-template.md`: copy it to `minutes/Pxx-round<n>.md` and fill it in the same day. Fill `data/participants.csv` first (one row per person, code only); the source of each recruit (for example "colleague", "family friend") goes in the minutes, never a name.
+
 ## 1. Goal and questions
 
 Can a first-time user of the target group finish the main cinema tasks without help, and how usable do they find the system? Metrics are fixed here, before any session:
@@ -84,6 +98,9 @@ Participants need a copy of the system they can reach: the staging server (`depl
 
 | File | Purpose |
 |---|---|
+| `participant-handout.md` | What the participant sees: introduction, consent, background questions, the task cards (Vietnamese), test accounts and test payment |
+| `session-minutes-template.md` | Template for the per-session minutes saved under `minutes/` |
+| `moderator-script.md` | Step-by-step script for the observer: data to prepare, wording, the no-hints rules, success criteria, clean-up, number of people per round |
 | `sus-form.md` | The questionnaire the participant fills in (Vietnamese SUS, CSAT, open questions) |
 | `observation-sheet.md` | The observer's sheet per participant |
 | `data/participants.csv`, `data/task-results.csv`, `data/sus.csv` | Empty tables with their columns; one row per participant or per task attempt |
