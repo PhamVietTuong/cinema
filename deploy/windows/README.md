@@ -45,9 +45,11 @@ From then on every green CI run on `master` triggers `.github/workflows/deploy.y
 ## 4. What a deployment does
 
 1. Builds a release on GitHub: API (`dotnet publish`), the three Angular apps, `upgrade_db.sql`, the scripts. Release id `r<run>-<short sha>`.
-2. Copies the zip to `C:\cinema\incoming` and runs `deploy-release.ps1`: extract to `C:\cinema\releases\<id>`, link uploads and logs from `C:\cinema\data`, run `upgrade_db.sql`, stop the app pool, repoint `C:\cinema\current` (a junction), start it, then check `/health/ready` and the site.
-3. If the check fails the script restores the previous release by itself and the workflow fails. Otherwise the workflow tags `deploy-<id>` and shows a deployment in the repository's Environments.
+2. Copies the zip to `C:\cinema\incoming` and runs `deploy-release.ps1`: extract to `C:\cinema\releases\<id>`, link uploads and logs from `C:\cinema\data`, back up the database to `C:\cinema\backups` (last 5 kept), run `upgrade_db.sql`, stop the app pool, repoint `C:\cinema\current` (a junction), start it, then check `/health/ready` and the site.
+3. If the check fails the script restores the previous release by itself, checks that one is healthy too (and logs an error if not), and the workflow fails. Otherwise the workflow tags `deploy-<id>` and shows a deployment in the repository's Environments.
 4. The 5 newest releases are kept, so a rollback is instant.
+
+A rollback restores the program files only. If a release made a non-additive schema change, restore the newest `.bak` from `C:\cinema\backups` as well.
 
 Manual rollback on the server: `powershell -File C:\cinema\deploy\rollback.ps1` lists releases, then `-ReleaseId r41-9f3c2ab` switches to one. The database upgrade scripts are additive and are not undone.
 
@@ -61,6 +63,7 @@ Manual rollback on the server: `powershell -File C:\cinema\deploy\rollback.ps1` 
 
 - **HTTP only.** An IP address cannot get a trusted certificate. Passwords and tokens travel unencrypted, so use this for a demo and a user study, not with real customers. Buy a domain and add a Let's Encrypt certificate (win-acme) before real use; then set `AllowedOrigins__0` to the https URL.
 - VNPay must be able to call `http://<ip>/api/Payment/PaymentCallback`; set that IPN URL in the VNPay portal. Google and Facebook sign-in need an https origin and are expected not to work on a bare IP.
+- The API sits behind a loopback reverse proxy; `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` (set by `setup-server.ps1`) makes it use the visitor's address from `X-Forwarded-For` for rate limiting and for VNPay. Re-running `setup-server.ps1` keeps existing IIS sites and leaves `Payments__EnableSandbox` unchanged unless you pass `-EnableSandboxPayments`.
 - A single server and a single API process: the seat lock is process-local (ADR-0004).
 - Production logging also writes EF Core SQL commands at Information level; lower `Serilog:MinimumLevel:Override:Microsoft.EntityFrameworkCore` before a long run to keep the disk from filling.
 

@@ -55,7 +55,11 @@ $pool = 'cinema-api'
 Log "Deploy $ReleaseId started"
 
 # 1. extract
-if (Test-Path $releaseDir) { Remove-Item $releaseDir -Recurse -Force }
+if (Test-Path $releaseDir) {
+    # A re-run of the same release id: detach the data junctions first, or the recursive delete could empty the shared uploads and logs.
+    foreach ($j in "$releaseDir\api\wwwroot\uploads", "$releaseDir\api\logs") { if (Test-Path $j) { cmd /c rmdir "$j" | Out-Null } }
+    Remove-Item $releaseDir -Recurse -Force
+}
 Expand-Archive -Path $ReleaseZip -DestinationPath $releaseDir -Force
 foreach ($d in 'api', 'web\user', 'web\admin', 'web\staff', 'sql') {
     if (-not (Test-Path "$releaseDir\$d")) { throw "Release is missing the folder $d" }
@@ -69,8 +73,19 @@ cmd /c mklink /J "$uploads" "$Root\data\uploads" | Out-Null
 if (Test-Path "$releaseDir\api\logs") { Remove-Item "$releaseDir\api\logs" -Recurse -Force }
 cmd /c mklink /J "$releaseDir\api\logs" "$Root\data\logs" | Out-Null
 
-# 3. database upgrade (idempotent). A failure stops the deploy before anything is switched.
+# 3. database backup, then upgrade (idempotent). A failure of the upgrade stops the deploy before anything is switched.
 $connStr = (Get-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Filter "system.applicationHost/applicationPools/add[@name='$pool']/environmentVariables/add[@name='ConnectionStrings__CinemaDatabase']" -Name value).ToString()
+try {
+    New-Item -ItemType Directory -Force "$Root\backups" | Out-Null
+    $bak = "$Root\backups\Cinema-$ReleaseId.bak"
+    $bc = New-Object System.Data.SqlClient.SqlConnection $connStr
+    $bc.Open()
+    $bcmd = $bc.CreateCommand(); $bcmd.CommandTimeout = 1200
+    $bcmd.CommandText = "BACKUP DATABASE [Cinema] TO DISK = N'$bak' WITH INIT"
+    [void]$bcmd.ExecuteNonQuery(); $bc.Close()
+    Log "Database backup written to $bak"
+    Get-ChildItem "$Root\backups" -Filter 'Cinema-*.bak' | Sort-Object CreationTime -Descending | Select-Object -Skip 5 | Remove-Item -Force
+} catch { Log "WARNING: database backup failed ($($_.Exception.Message)); continuing" }
 $sqlText = [System.IO.File]::ReadAllText("$releaseDir\sql\upgrade_db.sql", [System.Text.Encoding]::UTF8)
 $batches = [regex]::Split($sqlText, '^\s*GO\s*$', [System.Text.RegularExpressions.RegexOptions]'Multiline,IgnoreCase')
 $conn = New-Object System.Data.SqlClient.SqlConnection ($connStr -replace 'MultipleActiveResultSets=true', 'MultipleActiveResultSets=true')
@@ -101,7 +116,13 @@ if (Test-Health $HealthTimeoutSeconds) {
     Stop-WebAppPool $pool -ErrorAction SilentlyContinue; Wait-Pool $pool 'Stopped'
     Set-Junction "$Root\current" $previous
     Start-WebAppPool $pool; Wait-Pool $pool 'Started'
-    Add-Content "$Root\data\logs\releases.log" ("{0} ROLLED-BACK {1}" -f (Get-Date -Format 's'), $ReleaseId)
+    if (Test-Health 60) {
+        Add-Content "$Root\data\logs\releases.log" ("{0} ROLLED-BACK {1}" -f (Get-Date -Format 's'), $ReleaseId)
+        Log 'Rollback complete: the previous release is healthy again. The database upgrade was NOT undone; a backup of the state before it is in C:\cinema\backups.'
+    } else {
+        Add-Content "$Root\data\logs\releases.log" ("{0} ROLLBACK-UNHEALTHY {1}" -f (Get-Date -Format 's'), $ReleaseId)
+        Log 'ERROR: the previous release is also unhealthy after the rollback. A non-additive schema change may be the cause; restore the newest .bak from C:\cinema\backups.'
+    }
     exit 1
 }
 

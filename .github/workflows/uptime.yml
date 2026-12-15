@@ -9,18 +9,29 @@ on:
 
 permissions:
   issues: write
+  actions: read
 
 jobs:
   probe:
     runs-on: ubuntu-latest
     if: vars.DEPLOY_HOST != ''
     steps:
+      - name: Skip while a deployment is running
+        id: busy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A deploy restarts the app pool for up to 90 seconds: do not report that as an outage.
+          running=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy.yml --status in_progress --json databaseId --jq 'length')
+          echo "busy=$([ "${running:-0}" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
       - name: Probe /health/ready
         id: probe
+        if: steps.busy.outputs.busy != 'true'
         run: |
           ok=false
           for i in 1 2 3; do
-            code=$(curl -s -o /dev/null -m 15 -w '%{http_code}' "http://${{ vars.DEPLOY_HOST }}/health/ready" || echo 000)
+            code=$(curl -s -o /dev/null -m 15 -w '%{http_code}' "http://${{ vars.DEPLOY_HOST }}/health/ready" || true)
             echo "attempt $i: HTTP $code"
             if [ "$code" = "200" ]; then ok=true; break; fi
             sleep 10
@@ -28,7 +39,7 @@ jobs:
           echo "ok=$ok" >> "$GITHUB_OUTPUT"
 
       - name: Open or update the incident issue when down
-        if: steps.probe.outputs.ok != 'true'
+        if: steps.busy.outputs.busy != 'true' && steps.probe.outputs.ok != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -43,7 +54,7 @@ jobs:
           exit 1
 
       - name: Close the incident when the site is back
-        if: steps.probe.outputs.ok == 'true'
+        if: steps.busy.outputs.busy != 'true' && steps.probe.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

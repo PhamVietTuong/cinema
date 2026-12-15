@@ -191,8 +191,13 @@ $envVars = [ordered]@{
     'ConnectionStrings__CinemaDatabase'   = $connectionString
     'JWT__Secret'                         = $jwt
     'AllowedOrigins__0'                   = "http://$PublicHost"
-    'Payments__EnableSandbox'             = $(if ($EnableSandboxPayments) { 'true' } else { 'false' })
+    # Behind the ARR proxy every request comes from 127.0.0.1: trust the loopback proxy's X-Forwarded-For so rate limiting
+    # and the VNPay client address see the real visitor.
+    'ASPNETCORE_FORWARDEDHEADERS_ENABLED' = 'true'
 }
+# Only touch the Sandbox switch when asked, so a plain re-run does not switch it off on a demo server.
+if ($EnableSandboxPayments) { $envVars['Payments__EnableSandbox'] = 'true' }
+elseif (-not (Get-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Filter "system.applicationHost/applicationPools/add[@name='$poolName']/environmentVariables/add[@name='Payments__EnableSandbox']" -Name value -ErrorAction SilentlyContinue)) { $envVars['Payments__EnableSandbox'] = 'false' }
 if ($VnPayTmnCode)    { $envVars['Payments__Provider'] = 'VnPay'; $envVars['Payments__VnPay__TmnCode'] = $VnPayTmnCode; $envVars['Payments__VnPay__HashSecret'] = $VnPayHashSecret }
 if ($SmtpHost)        { $envVars['Smtp__Host'] = $SmtpHost; $envVars['Smtp__Port'] = "$SmtpPort"; $envVars['Smtp__User'] = $SmtpUser; $envVars['Smtp__Password'] = $SmtpPassword; $envVars['Smtp__From'] = $SmtpFrom }
 if ($appDbPassword -like '<keep*') {
@@ -206,22 +211,26 @@ foreach ($k in $envVars.Keys) {
     Add-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Filter $envFilter -Name '.' -Value @{ name = $k; value = [string]$envVars[$k] }
 }
 
+# Folder for the pre-upgrade database backups written by deploy-release.ps1; the SQL Server service must be able to write to it.
+New-Item -ItemType Directory -Force "$Root\backups" | Out-Null
+icacls "$Root\backups" /grant 'NT SERVICE\MSSQL$SQLEXPRESS:(OI)(CI)M' | Out-Null
+
 # Persistent folders: uploads and logs live outside the release folder and are linked into every release by deploy-release.ps1.
 # `current` is a junction to the live release folder. The first release is an empty placeholder so the sites can be created.
 $placeholder = "$Root\releases\0-initial"
 New-Item -ItemType Directory -Force "$placeholder\api", "$placeholder\web\user", "$placeholder\web\admin", "$placeholder\web\staff" | Out-Null
 if (-not (Test-Path "$Root\current")) { cmd /c mklink /J "$Root\current" $placeholder | Out-Null }
 
-foreach ($s in 'cinema-api', 'cinema-web') { if (Test-Path "IIS:\Sites\$s") { Remove-WebSite $s } }
+# Sites are created only when missing, so a re-run keeps bindings and settings you changed by hand.
 if (Test-Path 'IIS:\Sites\Default Web Site') { Remove-WebSite 'Default Web Site' }
 # The API listens on loopback only: the public site proxies /api, /hubs, /uploads, /seed-assets to it.
-New-WebSite -Name 'cinema-api' -PhysicalPath "$Root\current\api" -ApplicationPool $poolName -Port 5102 -IPAddress '127.0.0.1' | Out-Null
+if (-not (Test-Path 'IIS:\Sites\cinema-api')) { New-WebSite -Name 'cinema-api' -PhysicalPath "$Root\current\api" -ApplicationPool $poolName -Port 5102 -IPAddress '127.0.0.1' | Out-Null }
 if (-not (Test-Path 'IIS:\AppPools\cinema-web')) { New-WebAppPool 'cinema-web' | Out-Null }
 Set-ItemProperty 'IIS:\AppPools\cinema-web' -Name managedRuntimeVersion -Value ''
-New-WebSite -Name 'cinema-web' -PhysicalPath "$Root\current\web\user" -ApplicationPool 'cinema-web' -Port 80 | Out-Null
+if (-not (Test-Path 'IIS:\Sites\cinema-web')) { New-WebSite -Name 'cinema-web' -PhysicalPath "$Root\current\web\user" -ApplicationPool 'cinema-web' -Port 80 | Out-Null }
 # /admin and /staff are IIS applications (not virtual directories) so each keeps its own web.config and rewrite scope.
-New-WebApplication -Site 'cinema-web' -Name 'admin' -PhysicalPath "$Root\current\web\admin" -ApplicationPool 'cinema-web' | Out-Null
-New-WebApplication -Site 'cinema-web' -Name 'staff' -PhysicalPath "$Root\current\web\staff" -ApplicationPool 'cinema-web' | Out-Null
+if (-not (Get-WebApplication -Site 'cinema-web' -Name 'admin')) { New-WebApplication -Site 'cinema-web' -Name 'admin' -PhysicalPath "$Root\current\web\admin" -ApplicationPool 'cinema-web' | Out-Null }
+if (-not (Get-WebApplication -Site 'cinema-web' -Name 'staff')) { New-WebApplication -Site 'cinema-web' -Name 'staff' -PhysicalPath "$Root\current\web\staff" -ApplicationPool 'cinema-web' | Out-Null }
 # SignalR streams: do not let ARR buffer responses.
 & $appcmd set config -section:system.webServer/proxy /responseBufferLimit:0 /commit:apphost | Out-Null
 # Hide the server header and allow the larger upload size the API accepts.
