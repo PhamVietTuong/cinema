@@ -1,0 +1,52 @@
+name: Uptime
+
+# Every 5 minutes, ask the deployed site for /health/ready. A failure opens (or updates) one issue labelled `incident`,
+# and GitHub e-mails the repository owner. Needs the repository variable DEPLOY_HOST; does nothing until it is set.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    if: vars.DEPLOY_HOST != ''
+    steps:
+      - name: Probe /health/ready
+        id: probe
+        run: |
+          ok=false
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -m 15 -w '%{http_code}' "http://${{ vars.DEPLOY_HOST }}/health/ready" || echo 000)
+            echo "attempt $i: HTTP $code"
+            if [ "$code" = "200" ]; then ok=true; break; fi
+            sleep 10
+          done
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the incident issue when down
+        if: steps.probe.outputs.ok != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create incident --color B60205 --description "Production or staging is down" --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --label incident --state open --json number --jq '.[0].number')
+          body="Probe of http://${{ vars.DEPLOY_HOST }}/health/ready failed at $(date -u +%FT%TZ) (3 attempts)."
+          if [ -z "$open" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --label incident --title "Site down: /health/ready is failing" --body "$body"
+          else
+            gh issue comment "$open" --repo "$GITHUB_REPOSITORY" --body "$body"
+          fi
+          exit 1
+
+      - name: Close the incident when the site is back
+        if: steps.probe.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for n in $(gh issue list --repo "$GITHUB_REPOSITORY" --label incident --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --repo "$GITHUB_REPOSITORY" --comment "Recovered: /health/ready answered 200 at $(date -u +%FT%TZ)."
+          done

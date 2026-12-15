@@ -122,7 +122,7 @@ Each of the three apps (`CinemaUser`, `CinemaAdmin`, `CinemaStaff`) has its own 
 ### CinemaAdmin-specific
 | Key | Purpose | Dev default | Prod default |
 |---|---|---|---|
-| `staffAppUrl` | Cross-app link to CinemaStaff (used from `/forbidden` and the staff-account login notice) | `http://localhost:4203` | `http://localhost:4203` (comment: "Set per deployment" — not yet parameterized for prod) |
+| `staffAppUrl` | Cross-app link to CinemaStaff (used from `/forbidden` and the staff-account login notice) | `http://localhost:4203` | `/staff` (same origin, see `deploy/windows/README.md`) |
 
 ### CinemaStaff-specific
 | Key | Purpose | Dev default | Prod default |
