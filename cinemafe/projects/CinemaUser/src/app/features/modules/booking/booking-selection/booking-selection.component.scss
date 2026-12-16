@@ -270,5 +270,5 @@
 
 // Seat map sizing (CinemaLib exposes --cl-seat-size, default 34px). The grid keeps its own
 // overflow-x scroll as the fallback for very wide halls.
-@include m.tablet-small { .seat-area { --cl-seat-size: 30px; } }
-@include m.phone { .seat-area { --cl-seat-size: 28px; } }
+// 38px seat + the 3px touch margin on each side in CinemaLib gives a 44px hit area (touch-target rule).
+@include m.tablet-small { .seat-area { --cl-seat-size: 38px; } }

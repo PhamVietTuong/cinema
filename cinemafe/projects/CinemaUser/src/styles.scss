@@ -498,6 +498,7 @@ a {
   .mat-mdc-button, .mat-mdc-raised-button, .mat-mdc-outlined-button, .mat-mdc-unelevated-button,
   button[type='submit'] { min-height: 44px; }
   .forgot-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .auth-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
   .logo-link, .sf-logo { display: inline-flex; align-items: center; min-height: 44px; }
   .promo-tab { min-width: 44px; }
   .promo-toggle, .score-star { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }

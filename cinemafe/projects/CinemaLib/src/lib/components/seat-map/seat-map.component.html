@@ -4,10 +4,13 @@
 </div>
 
 <div class="seat-grid-wrap">
+  @if (overflowing) {
+    <p class="seat-scroll-hint">{{ 'seatMap.swipeHint' | translate }}</p>
+  }
   @if (!ready) {
     <div class="seat-grid-hint">{{ 'seatMap.selectTicketTypeFirst' | translate }}</div>
   }
-    <div class="seat-grid" [class.not-ready]="!ready">
+    <div class="seat-grid" #grid [class.not-ready]="!ready">
     @for (row of rows; track row.name; let r = $index) {
       <div class="seat-row" [style.--row]="r">
         <div class="row-label">{{ row.name }}</div>

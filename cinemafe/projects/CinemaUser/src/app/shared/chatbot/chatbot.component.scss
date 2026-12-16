@@ -29,6 +29,10 @@
   transition: transform var(--cx-dur-fast) var(--cx-ease);
 }
 .cb-fab:hover { transform: scale(1.06); }
+// Phone: a slightly see-through button covers less of the page; it is fully opaque again when touched or focused.
+@include m.phone {
+  .cb-fab { opacity: 0.85; &:active, &:focus-visible { opacity: 1; } }
+}
 
 .cb-panel {
   position: absolute; right: 0; bottom: 68px;

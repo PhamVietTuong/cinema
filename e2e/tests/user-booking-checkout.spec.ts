@@ -204,6 +204,31 @@ test.describe('CinemaUser: booking checkout and payment', () => {
     await expect(page.locator('.success-icon, cl-qr-code')).toHaveCount(0);
   });
 
+  // Pilot finding U1/U2: on a phone the seat map can be wider than the screen and the seats were 28px.
+  test('phone: the swipe hint matches the overflow, and every seat has a 44px touch area', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await openShowTimePanel(page, fx);
+    await dismissSplashBanner(page);
+    await addTickets(page, 1);
+    const overflows = await page.locator('.seat-grid').evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+    await expect(page.locator('.seat-scroll-hint'), 'the hint is shown exactly when part of the room is hidden').toHaveCount(overflows ? 1 : 0);
+    const seat = page.locator('.seat.available').first();
+    await seat.scrollIntoViewIfNeeded();
+    const box = (await seat.boundingBox())!;
+    expect(box.height + 6, 'seat height plus its touch margin reaches 44px').toBeGreaterThanOrEqual(44);
+    // The extra touch margin is a pseudo-element, so probe it: a point 2px outside each side must still hit this seat.
+    const probes = [
+      { x: box.x + box.width / 2, y: box.y - 2 }, { x: box.x + box.width / 2, y: box.y + box.height + 2 },
+      { x: box.x - 2, y: box.y + box.height / 2 }, { x: box.x + box.width + 2, y: box.y + box.height / 2 },
+    ];
+    for (const p of probes) {
+      expect(await seat.evaluate((el, pt) => document.elementFromPoint(pt.x, pt.y) === el, p), `a tap at ${Math.round(p.x)},${Math.round(p.y)} lands on the seat`).toBe(true);
+    }
+    await expectNoHorizontalScroll(page, 'booking panel at 360');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(page.locator('.seat-scroll-hint'), 'no swipe hint when the whole room fits').toHaveCount(0);
+  });
+
   test('hold expiry disables Pay and tells the customer to pick seats again', { tag: ['@BR-SEAT-02'] }, async ({ page, request }) => {
     const labels = pickSeats(await getSeats(request, fx.showTimeId, fx.roomId), 1, seatsA).map(seatLabel);
     await page.clock.install(); // time keeps flowing; we jump it past the 15-minute checkout hold below
