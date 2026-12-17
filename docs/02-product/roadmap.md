@@ -1,5 +1,7 @@
 # Roadmap
 
+> 🌐 Language: English | [Tiếng Việt](../vi/02-product/roadmap.md)
+
 > Purpose: Feature backlog and status for the multi-theater cinema platform, restructured from the repo-root roadmap.
 > Sources: E:\cinema\ROADMAP.md
 > Last reviewed: 2026-12-13

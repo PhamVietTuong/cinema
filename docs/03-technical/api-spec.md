@@ -1,5 +1,7 @@
 # API Specification
 
+> 🌐 Language: English | [Tiếng Việt](../vi/03-technical/api-spec.md)
+
 > Purpose: Enumerate every endpoint on the three backend controllers, with route, auth, request/response shape, and notable error cases.
 > Sources: `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/Controllers/{CinemaController,IdentityController,PaymentController,ApiControllerBase}.cs`, `.../Hubs/StaffHub.cs`, `.../Helpers/RateLimitPolicies.cs`, `cinemafe/projects/{CinemaAdmin,CinemaStaff}` (consumer check), `cinemabe/Cinema/2-Business/Cinema.Business/Managers/BookingManager.cs`, `cinemabe/Cinema/2-Business/Cinema.Business/Managers/Auth/AuthManager.cs`, `cinemabe/Cinema/2-Business/Cinema.Business.DTO/Auth/RoleNames.cs`
 > Last reviewed: 2026-12-12

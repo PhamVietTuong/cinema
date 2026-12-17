@@ -1,5 +1,7 @@
 # Configuration Reference
 
+> 🌐 Language: English | [Tiếng Việt](../vi/03-technical/configuration.md)
+
 > Purpose: Every environment variable / config key used by the backend and frontend apps — purpose, required/optional, default.
 > Sources: `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/appsettings.json` (key names only — `appsettings.Development.json`/`appsettings.Production.json` exist but are git-ignored and were not read for values), `Program.cs`, `cinemabe/Cinema/3-Data/Cinema.Data/Contexts/CinemaContextDesignTimeFactory.cs`, `cinemafe/projects/*/src/environments/environment*.ts`, `docker-compose.yml`, `.github/workflows/ci.yml`
 > Last reviewed: 2026-11-12

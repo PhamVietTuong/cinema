@@ -1,5 +1,7 @@
 # History of removals and behavioural changes
 
+> 🌐 Language: English | [Tiếng Việt](../vi/05-process/history.md)
+
 > Purpose: One append-only work log of what was removed or changed in the system and why, so the topical docs can describe only what exists today.
 > Sources: `git log` of this repository (commit hashes and pull request numbers below), `cinemabe/Cinema/3-Data/Cinema.Data.Entities/Enums/*.cs`, `cinemabe/sql/upgrade_db.sql`, `_bmad-output/implementation-artifacts/deferred-work.md`
 > Last reviewed: 2026-11-14

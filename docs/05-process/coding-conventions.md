@@ -1,5 +1,7 @@
 # Coding Conventions
 
+> 🌐 Language: English | [Tiếng Việt](../vi/05-process/coding-conventions.md)
+
 > Purpose: Enforced and observed coding conventions for the backend and frontend.
 > Sources: E:\cinema\CLAUDE.md, E:\cinema\cinemabe\.editorconfig, E:\cinema\cinemafe\eslint.config.js, E:\cinema\cinemafe\.editorconfig, E:\cinema\cinemafe\.prettierrc
 > Last reviewed: 2026-11-12

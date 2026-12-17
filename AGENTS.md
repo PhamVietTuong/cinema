@@ -53,6 +53,10 @@ Full-stack cinema booking platform. Monorepo: `cinemabe/` (.NET 9 Web API + EF C
 
 <!-- /bmad:context -->
 
+## Bilingual docs (kept outside the managed block)
+
+- `docs/` is bilingual: English originals in `docs/**`, Vietnamese mirror in `docs/vi/**` (same relative paths). Every add/edit/rename/delete of a doc file must be applied to BOTH languages in the same change; keep identifiers, paths, BR-* IDs, code and config keys untranslated, and keep the `🌐` language-switch line under each H1.
+
 ## Responsive layout (kept outside the managed block)
 
 - Every new or changed UI feature must be responsive (hand-typed queries still in CinemaUser/CinemaStaff are migrated when those files are touched) at phone (<=480), small tablet (<=768) and tablet (<=1024) widths: use the shared CinemaLib mixins `phone` / `tablet-small` / `tablet` from `lib/theme/mixins` (`@use 'lib/theme/mixins' as m;` then `@include m.tablet-small { }`) — never a hand-typed `@media (max-width: …px)`. No page-level horizontal scroll at 360px, touch targets >= 44px on <=768px, list pages use the `.ad-desktop-only` / `.ad-mobile-only` card pattern.

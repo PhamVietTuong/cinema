@@ -1,5 +1,7 @@
 # Business Rules
 
+> 🌐 Language: English | [Tiếng Việt](../vi/01-business/business-rules.md)
+
 > Purpose: Scannable index of validations, calculations, state machines, limits, and allowed/blocked conditions.
 > Sources: `cinemabe/Cinema/2-Business/Cinema.Business/Managers/BookingManager.cs`, `BookingHub.cs`, `PendingBookingReaper.cs`, `Cinema.Service.WebApiHost/Controllers/PaymentController.cs`, `Cinema.Service.WebApiHost/Controllers/CinemaController.cs`, `Cinema.Business.Payments/{VnPayGateway,SandboxPaymentGateway}.cs`, `ShowTimeManager.cs`, `PromotionProgramManager.cs`, `TheaterManager.cs`, `PatronCategoryManager.cs`, `LoyaltySettingManager.cs`/`LoyaltyRates`, `AuthManager.cs`, `JwtTokenService.cs`, `ClaimsPrincipalExtensions.cs`, `Cinema.Data.Entities/Enums/*.cs`, `Cinema.Data/CinemaContext.cs`, `SplashBannerManager.cs`
 > Last reviewed: 2026-12-12

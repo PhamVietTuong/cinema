@@ -1,5 +1,7 @@
 # ADR-0003: Schema changes are hand-written SQL scripts, not EF Core migrations
 
+> 🌐 Language: English | [Tiếng Việt](../vi/04-decisions/ADR-0003-hand-written-sql-instead-of-ef-migrations.md)
+
 - **Date:** 2026-08-30 (`7065d9c` removes the last migration). Author to confirm that this is the decision date.
 - **Status:** Proposed (draft reconstructed from the repository, not yet confirmed by the author)
 

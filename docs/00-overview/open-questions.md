@@ -1,5 +1,7 @@
 # Open Questions
 
+> 🌐 Language: English | [Tiếng Việt](../vi/00-overview/open-questions.md)
+
 > Purpose: Unresolved questions and discrepancies found while building the knowledge base, for the team to confirm.
 > Sources: grep across E:\cinema\cinemabe and E:\cinema\cinemafe (excluding node_modules/bin/obj), plus cross-checks between AGENTS.md/README.md/docker-compose.yml/ci.yml
 > Last reviewed: 2026-11-14

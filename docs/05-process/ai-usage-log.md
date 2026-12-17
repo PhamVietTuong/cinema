@@ -1,5 +1,7 @@
 # AI Usage Log
 
+> 🌐 Language: English | [Tiếng Việt](../vi/05-process/ai-usage-log.md)
+
 > Purpose: Evidence of how AI tools were used on this project, what they got wrong, how their output was checked, and which parts the author must be able to explain.
 > Sources: `git log` (trailers, dates, paths) as of 2026-11-12, the audit commits cited per row, `.github/workflows/ci.yml`, `docs/05-process/testing.md`, `AGENTS.md`.
 > Last reviewed: 2026-11-12

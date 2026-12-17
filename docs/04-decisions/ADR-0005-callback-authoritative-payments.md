@@ -1,5 +1,7 @@
 # ADR-0005: Only the signed server-to-server callback can mark an invoice Paid
 
+> 🌐 Language: English | [Tiếng Việt](../vi/04-decisions/ADR-0005-callback-authoritative-payments.md)
+
 - **Date:** Author to confirm. First evidence in git: gateway seam in `3c92257` (2026-07-19); IPN contract made spec-compliant by `2df415b` (2026-10-23).
 - **Status:** Proposed (draft reconstructed from the repository, not yet confirmed by the author)
 

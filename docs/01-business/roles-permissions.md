@@ -1,5 +1,7 @@
 # Roles & Permissions
 
+> 🌐 Language: English | [Tiếng Việt](../vi/01-business/roles-permissions.md)
+
 > Purpose: Describe the current role model, capability composites, and how each is enforced in code.
 > Sources: `cinemabe/Cinema/2-Business/Cinema.Business.DTO/Auth/RoleNames.cs`; `cinemabe/Cinema/2-Business/Cinema.Business/Managers/Auth/AuthManager.cs`; `cinemabe/Cinema/3-Data/Cinema.Data/Services/JwtTokenService.cs`; controller `[Authorize]` attributes in `CinemaController.cs`/`IdentityController.cs`/`PaymentController.cs`; `cinemafe/projects/CinemaLib/src/lib/models/roles.models.ts`
 > Last reviewed: 2026-12-12

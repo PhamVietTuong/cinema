@@ -1,0 +1,298 @@
+# Sơ đồ
+
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../03-technical/diagrams.md)
+
+> Mục đích: Bốn góc nhìn về hệ thống dưới dạng sơ đồ Mermaid: ngữ cảnh hệ thống, mô hình dữ liệu (ERD), chuỗi đặt vé đến VNPay IPN, và triển khai.
+> Nguồn: `docker-compose.yml`, `.github/workflows/ci.yml`, `cinemabe/sql/create_db.sql`, `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/{Program.cs,Controllers/PaymentController.cs,Hubs/BookingHub.cs,Services/PendingBookingReaper.cs}`, `cinemabe/Cinema/2-Business/Cinema.Business/{Managers/BookingManager.cs,Payments/VnPayGateway.cs}`, `cinemabe/Cinema/3-Data/Cinema.Data/Stores/InvoiceStore.cs`, `docs/03-technical/{architecture,integrations,database-schema}.md`
+> Rà soát lần cuối: 2026-11-14
+
+Bộ draw.io (13 trang) dùng cho Word hoặc slide nằm ở [`drawio/cinema.drawio`](../../03-technical/drawio/cinema.drawio); mở bằng app.diagrams.net và xuất PNG/SVG. Trang 1-7 là kỹ thuật (kiến trúc, ERD, swimlane đặt vé, chuỗi VNPay, máy trạng thái, use case); trang 8-13 là nghiệp vụ (tính giá, khuyến mãi và tích điểm, bán vé tại quầy và quét vé tại cổng, lên lịch suất chiếu, đăng nhập và 2FA, business model canvas). Canvas đánh dấu các ô mà docs không điền được (mô hình doanh thu, chi phí, quy mô thị trường) là phần chủ dự án cần bổ sung.
+
+Sơ đồ phụ thuộc giữa các tầng (góc nhìn thứ năm) nằm ở [`architecture.md`](architecture.md) mục 2. Mỗi sơ đồ dưới đây liệt kê những gì nó đã được đối chiếu, để người đọc có thể tự kiểm chứng lại.
+
+## 1. Ngữ cảnh hệ thống
+
+Ai dùng hệ thống, và nó giao tiếp với những dịch vụ bên ngoài nào. Các cổng là mặc định khi phát triển, lấy từ `AGENTS.md`.
+
+```mermaid
+flowchart LR
+    Customer(["Khách hàng"])
+    Staff(["Nhân viên rạp"])
+    Admin(["Admin"])
+
+    subgraph Browsers["Ứng dụng Angular 21 (trình duyệt)"]
+        UserApp["CinemaUser :4202"]
+        StaffApp["CinemaStaff :4203"]
+        AdminApp["CinemaAdmin :4201"]
+    end
+
+    subgraph Backend["Cinema Web API :5102 (.NET 9)"]
+        Api["CinemaController, IdentityController, PaymentController"]
+        Hubs["SignalR hubs: /hubs/booking, /hubs/staff"]
+        Jobs["Job nền: PendingBookingReaper, NotificationDispatchService, ShowtimeReminderService"]
+    end
+
+    DB[("SQL Server")]
+    VNPay["VNPay (cổng thanh toán)"]
+    OAuth["Đăng nhập Google và Facebook"]
+    OMDb["OMDb (điểm đánh giá phim)"]
+    Smtp["SMTP (email)"]
+    Twilio["Twilio (SMS)"]
+
+    Customer --> UserApp
+    Staff --> StaffApp
+    Admin --> AdminApp
+    UserApp -->|HTTPS JSON, JWT| Api
+    StaffApp -->|HTTPS JSON, JWT| Api
+    AdminApp -->|HTTPS JSON, JWT| Api
+    UserApp <-->|WebSocket, token trong query string| Hubs
+    StaffApp <-->|WebSocket| Hubs
+    Api --> DB
+    Jobs --> DB
+    Api -->|xác minh ID token| OAuth
+    Api -->|tra điểm đánh giá, timeout 3 giây| OMDb
+    Api -->|xác nhận, đặt lại mật khẩu, 2FA, nhắc lịch| Smtp
+    Api -->|mã 2FA, xác nhận| Twilio
+    Api -->|URL thanh toán có chữ ký| VNPay
+    VNPay -->|IPN có chữ ký, server đến server| Api
+    UserApp -->|trình duyệt redirect để thanh toán| VNPay
+```
+
+Đã đối chiếu với: ba ứng dụng và các cổng trong `AGENTS.md`; các controller và hub trong `architecture.md` mục 4 và 5; các tích hợp cổng thanh toán, OAuth, OMDb, SMTP và SMS trong `integrations.md`; timeout OMDb 3 giây tại `DependencyInjection.cs:27`; hai hosted service trong `Program.cs` và `architecture.md` mục 8. SMTP và Twilio chỉ được dùng khi đã cấu hình; nếu không, một bản hiện thực chỉ ghi log sẽ được đăng ký (`integrations.md` mục 6).
+
+## 2. Mô hình dữ liệu (ERD)
+
+Các entity cốt lõi và khóa ngoại được khai báo trong `cinemabe/sql/create_db.sql` (`create_db.sql` có 43 câu lệnh `CREATE TABLE`; 42 bảng ở đây không gồm `__EFMigrationsHistory`). Không vẽ: `ComboItem` (hai khóa ngoại tới `FoodAndDrink`: combo và thành phần của nó) và `StockMovement` (một khóa ngoại tới `FoodAndDrink`); `News`, `Template` và `SplashBanner` không có khóa ngoại (`Holiday` chỉ là bảng cha, của `HolidayTimeSlotPrice`); `LoyaltySetting` (`TheaterId`), `ReminderLog` (`UserId`, `ShowTimeId`), `Incident` (các id rạp, phòng, ghế, suất chiếu và người dùng) và `AuditLog` (theo thiết kế) chỉ giữ các cột id thuần, không có khóa ngoại. Khóa chính là `Guid`; `InvoiceTicket` có khóa phức hợp.
+
+```mermaid
+erDiagram
+    Theater ||--o{ Room : has
+    Theater ||--o{ RoomType : defines
+    Theater ||--o{ SeatType : defines
+    Theater ||--o{ PatronCategory : defines
+    Theater ||--o{ TimeSlot : defines
+    Theater ||--o{ FoodAndDrink : stocks
+    Theater |o--o{ User : "staff of"
+    RoomType ||--o{ Room : classifies
+    Room ||--o{ Seat : contains
+    SeatType ||--o{ PatronCategory : "priced as"
+    RoomType ||--o{ RoomTypePatronCategoryPrice : prices
+    PatronCategory ||--o{ RoomTypePatronCategoryPrice : "priced in"
+    TimeSlot ||--o{ TicketPrice : scopes
+    RoomType ||--o{ TicketPrice : scopes
+    Theater ||--o{ TicketPrice : prices
+    Holiday ||--o{ HolidayTimeSlotPrice : "overrides per slot"
+    TimeSlot ||--o{ HolidayTimeSlotPrice : scopes
+
+    AgeRestriction ||--o{ Movie : rates
+    Movie ||--o{ ShowTime : "is screened as"
+    ShowTime ||--o{ ShowTimeRoom : "is held in"
+    Room ||--o{ ShowTimeRoom : hosts
+    Movie ||--o{ MovieCredit : credits
+    Person ||--o{ MovieCredit : "appears in"
+    Movie ||--o{ MovieTypeDetail : tagged
+    MovieType ||--o{ MovieTypeDetail : tags
+    Movie ||--o{ Comment : receives
+    Movie ||--o{ Evaluation : receives
+
+    UserType ||--o{ User : "role of"
+    MemberShip ||--o{ User : "tier of"
+    User |o--o{ Invoice : "places (customer optional)"
+    Theater |o--o{ Invoice : "sold at"
+    PromotionProgram |o--o{ Invoice : "applied to"
+    User ||--o{ Comment : writes
+    User ||--o{ Evaluation : writes
+    Comment |o--o{ Comment : "reply to"
+
+    Invoice ||--o{ InvoiceTicket : contains
+    Seat ||--o{ InvoiceTicket : "sold as"
+    ShowTimeRoom ||--o{ InvoiceTicket : "sold for"
+    Invoice ||--o{ InvoicePayment : "paid by"
+    Invoice ||--o{ InvoiceFoodAndDrink : includes
+    FoodAndDrink ||--o{ InvoiceFoodAndDrink : "sold as"
+
+    PromotionCampaign |o--o{ PromotionProgram : groups
+    Movie |o--o{ PromotionProgram : "limited to"
+    MemberShip |o--o{ PromotionProgram : "minimum tier"
+    PromotionProgram ||--o{ PromotionProgramPrice : prices
+    PromotionProgram ||--o{ PromotionProgramSchedule : schedules
+    Theater |o--o{ PromotionProgramSchedule : "scoped to"
+
+    Invoice {
+        Guid Id PK
+        Guid UserId FK "nullable: walk-in counter sales have no customer"
+        int Status "Pending, Paid, Cancelled, Failed"
+        string PaymentMethod
+        string PaymentReference
+    }
+    InvoiceTicket {
+        Guid InvoiceId PK
+        Guid ShowTimeId PK
+        Guid RoomId PK
+        Guid SeatId PK
+        bool IsActive "unique per seat while 1"
+        bool IsUsed
+    }
+```
+
+Đã đối chiếu với: mỗi đường quan hệ là một `FOREIGN KEY` trong `create_db.sql`, hoặc nằm trực tiếp trong `CREATE TABLE`, hoặc được thêm bằng `ALTER TABLE` (trích bằng script ngày 2026-11-12); `FK_Invoice_User_UserId` nằm trực tiếp tại `create_db.sql:515`, còn các khóa của `Theater` và `PromotionProgram` được thêm bằng `ALTER TABLE` tại `create_db.sql:848-855`. `Invoice.UserId` được đổi thành nullable tại `create_db.sql:839`. Một đảm bảo đáng biết: unique filtered index `IX_InvoiceTicket_ActiveSeat` trên `(ShowTimeId, RoomId, SeatId) WHERE IsActive = 1` (`create_db.sql:723`) là thứ ngăn đặt trùng ghế xuyên suốt nhiều instance server. Chi tiết mức trường nằm ở [`database-schema.md`](database-schema.md).
+
+## 3. Đặt vé, VNPay IPN và xác nhận
+
+Đường đi của tiền. IPN (lời gọi server-to-server có chữ ký) là thứ duy nhất đặt hóa đơn thành Paid; redirect của trình duyệt chỉ hiển thị kết quả.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Khách hàng (CinemaUser)
+    participant H as BookingHub (SignalR)
+    participant A as API (PaymentController)
+    participant B as BookingManager
+    participant D as SQL Server
+    participant V as VNPay
+    participant N as Email và SMS
+
+    C->>H: JoinRoom, LockSeat (tư vấn, 5 phút, trong bộ nhớ)
+    H-->>C: SeatLocked broadcast tới phòng
+
+    C->>A: CreateBooking (ghế, mã, điểm)
+    A->>B: CreateBookingAsync
+    B->>D: begin transaction, insert Invoice (Pending) và các dòng InvoiceTicket
+    alt một ghế đã bị người khác lấy
+        D-->>B: vi phạm unique index IX_InvoiceTicket_ActiveSeat
+        B-->>A: rollback, "just booked by someone else"
+        A-->>C: hiện lỗi cho khách
+    else ghế còn trống
+        B->>D: commit
+        B-->>H: SeatBooked broadcast
+        A-->>C: Hóa đơn Pending
+    end
+
+    C->>A: InitiatePayment (invoice id)
+    A->>B: InitiatePaymentAsync (kiểm tra chủ sở hữu và Pending)
+    B->>D: lưu PaymentMethod = VNPay
+    B-->>A: URL thanh toán có chữ ký (TxnRef cho mỗi lần thử, hết hạn sau 15 phút)
+    A-->>C: URL redirect
+    C->>V: thanh toán trên trang VNPay
+
+    V->>A: IPN api/Payment/PaymentCallback?provider=VNPay (ẩn danh)
+    A->>B: HandlePaymentCallbackAsync
+    B->>B: xác minh HMAC-SHA512, đơn hàng, số tiền x100 bằng FinalAmount
+    alt chữ ký sai, đơn hàng không tồn tại hoặc sai số tiền
+        A-->>V: 200 {"RspCode":"97" hoặc "01" hoặc "04"}
+    else IPN có chữ ký báo thanh toán không thành công
+        A-->>V: 200 {"RspCode":"00"} (đã ghi nhận, hóa đơn vẫn Pending, không ghi gì)
+    else hợp lệ
+        B->>D: begin transaction, UPDATE Invoice SET Status = Paid WHERE Status = Pending
+        alt thua cuộc đua claim (IPN trùng, hoặc reaper hủy trước)
+            B->>D: rollback
+            A-->>V: 200 {"RspCode":"02"}
+        else thắng claim
+            B->>D: dòng thanh toán, điểm thưởng, số lần dùng khuyến mãi, commit
+            B-->>N: email và SMS xác nhận (cố gắng hết sức)
+            A-->>V: 200 {"RspCode":"00","Message":"Confirm Success"}
+        end
+    end
+
+    V-->>C: trình duyệt redirect về trang quay lại
+    loop mỗi 2 giây, tối đa 15 lần (khoảng 30 giây)
+        C->>A: GetInvoice
+        A-->>C: Paid, Pending ("payment pending") hoặc Cancelled
+    end
+
+    Note over B,D: Thanh toán không thành công không bao giờ đặt Failed, chỉ ghi đè trạng thái của admin mới làm được. PendingBookingReaper chạy mỗi phút và hủy các hóa đơn Pending cũ hơn 15 phút (30 phút nếu đã bắt đầu thanh toán), giải phóng ghế và hoàn điểm
+```
+
+Đã đối chiếu với: `PaymentController.cs:89` (CreateBooking), `:253` (GetInvoice), `:181` (phản hồi IPN do `VnPayGateway.BuildIpnResponse` dựng); `BookingManager.cs:1189` (claim nguyên tử Pending sang Paid) và claim của reaper trong `BookingManager`; các mã 00/01/02/04/97/99 trong `business-rules.md` mục 3; `BookingHub.cs` (`LockSeat` tại :29, `SeatLocked` được gửi tại :49, `SeatUnlocked` tại :58/:68; `SeatBooked` được gửi từ `BookingManager` qua `ISeatNotificationService`); `payment-return.component.ts:20-21` (2 giây, 15 lần thử); `VnPayGateway.cs:74` (hết hạn 15 phút); `PendingBookingReaper.cs:14-15`. Nhánh thanh toán không thành công là `BookingManager.cs:1164` (`PaymentFailedAcknowledged`); `InvoiceStatus.Failed` chỉ đạt được qua `InvoiceAdminManager.UpdateStatusAsync` (`InvoiceAdminManager.cs:49`). Các kết quả cổng chưa giải quyết được (ví dụ một khoản thanh toán được xác nhận sau khi hóa đơn đã bị hủy) trả `RspCode` 02 và không tạo vé (`business-rules.md` mục 2).
+
+## 3a. Hai khách hàng, một ghế (đặt vé đồng thời)
+
+Ba lớp ngăn việc bán trùng. Chỉ lớp thứ ba còn đúng khi API chạy nhiều hơn một instance.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor A as Khách hàng A
+    actor B as Khách hàng B
+    participant H as BookingHub (khóa tư vấn, trong bộ nhớ)
+    participant G as BookingGate (SemaphoreSlim cho mỗi suất chiếu + phòng)
+    participant M as BookingManager
+    participant D as SQL Server
+
+    Note over A,D: Lớp 1 - khóa tư vấn (5 phút, chỉ cho UX)
+    A->>H: LockSeat A1
+    H-->>B: SeatLocked A1 (sơ đồ ghế của B hiện ghế đang được giữ)
+
+    Note over A,D: Lớp 2 - gate tuần tự hóa "đọc ghế đã đặt, kiểm tra, chèn" trong một tiến trình
+    par cả hai bấm Thanh toán cùng lúc
+        A->>G: CreateBooking {A1, A2}
+    and
+        B->>G: CreateBooking {A2, A3}
+    end
+    G->>M: A vào (B chờ ở semaphore)
+    M->>D: begin transaction, đọc ghế đã đặt (không có), chèn vé A1 + A2, commit
+    G->>M: A ra, B vào
+    M->>D: đọc ghế đã đặt (A2 đã được đặt)
+    M-->>B: InvalidOperationException "Seat ... is already booked." (không ghi gì, A3 vẫn trống)
+
+    Note over A,D: Lớp 3 - unique filtered index của DB, đảm bảo thật sự xuyên suốt các instance
+    opt B được phục vụ bởi instance API khác (gate không giúp được)
+        M->>D: chèn vé A2 cho B
+        D-->>M: vi phạm IX_InvoiceTicket_ActiveSeat
+        M->>D: rollback (tất cả hoặc không gì)
+        M-->>B: "One or more selected seats were just booked by someone else."
+    end
+```
+
+| Lớp | Ở đâu | Còn đúng khi có nhiều instance? | Bảo vệ điều gì |
+|---|---|---|---|
+| Khóa tư vấn | `_lockedSeats` trong `SeatLockRegistry`, broadcast bởi `BookingHub` | Không | Báo cho những người xem khác biết một ghế đang được chọn; là gợi ý UX, không phải đảm bảo |
+| Booking gate | `_bookingGates`, `BookingManager.BookingGate` | Không | Ngăn hai request trong cùng một tiến trình cùng vượt qua bước kiểm tra "ghế còn trống" |
+| Unique filtered index | `IX_InvoiceTicket_ActiveSeat` trên `(ShowTimeId, RoomId, SeatId) WHERE IsActive = 1` | Có | Một ghế chỉ có thể hoạt động trên một vé, bất kể instance nào ghi |
+
+Tất cả hoặc không gì: bước kiểm tra và các lần chèn vé dùng chung một transaction, nên một booking thua ở bất kỳ ghế nào đều bị rollback toàn bộ và không giữ lại ghế nào khác.
+
+Giới hạn đã biết: khi có nhiều instance API, bên thua cuộc đua chỉ biết khi lần chèn bị từ chối, không phải lúc chọn ghế, vì khóa tư vấn không được chia sẻ. Chuyển việc giữ ghế vào một bảng DB có thời hạn sẽ lấp khoảng trống này; việc đó chưa được xây dựng.
+
+Đã đối chiếu với: `BookingManager.cs:35-80` (gate), `:191-267` (`CreateBookingAsync`, gồm cả khối catch `SeatUnavailableException`), `:613` (kiểm tra đã đặt), `create_db.sql:723` (index). Test: `BookingServiceTests.CreateBookingAsync_TwoConcurrentBookingsForSameSeat_OnlyOneSucceeds` và `CreateBookingAsync_ConcurrentBookingsWithOverlappingSeatSets_AreAllOrNothing`. Các test này dùng store giả lập (mock), nên chỉ bao phủ lớp 2. Lớp 3 được chứng minh trên SQL Server thật bởi `BookingIntegrityIntegrationTests` (`The_unique_index_refuses_a_second_active_ticket_for_a_seat_but_allows_an_inactive_one` ghi một vé active thứ hai cho ghế đã bán thẳng vào bảng và mong đợi vi phạm unique index; `Twenty_concurrent_bookings_of_one_seat_...` và `Concurrent_bookings_of_overlapping_seat_sets_are_all_or_nothing` đặt vé qua pipeline HTTP thật và kiểm tra rằng các bên thua không để lại hóa đơn hay vé nào).
+
+## 4. Triển khai
+
+Những gì chạy ở đâu hôm nay. Không có pipeline release hay deploy: CI chỉ build và test (`docs/05-process/deployment.md`). Tệp compose là một stack demo cục bộ.
+
+```mermaid
+flowchart TB
+    subgraph Dev["Máy của lập trình viên"]
+        Browser["Trình duyệt"]
+        Ng["ng serve: CinemaAdmin 4201, CinemaUser 4202, CinemaStaff 4203"]
+        Ngrok["ngrok http 5102 (chỉ dev, cho VNPay IPN)"]
+    end
+
+    subgraph Compose["docker compose"]
+        Init["db-init: chạy create_db, upgrade_db, insert_db một lần rồi thoát"]
+        Db[("db: SQL Server 2022, cổng 1433, volume cinema-mssql")]
+        Api["api: build từ cinemabe/Dockerfile, cổng host 5102 tới container 8080, volume cinema-logs, Payments__EnableSandbox=true (chỉ demo)"]
+    end
+
+    subgraph GH["GitHub Actions (ci.yml, khi push và pull request vào master)"]
+        J1["backend: build, analyzer ratchet, test, ngưỡng coverage 73%"]
+        J2["secrets: quét gitleaks"]
+        J3["docker: chỉ build image, không push"]
+        J4["frontend: lint ratchet, unit test, production build"]
+        J6["db-upgrade: schema cũ, chạy upgrade_db.sql hai lần, kiểm tra kết quả"]
+    end
+
+    VNPaySandbox["VNPay sandbox"]
+
+    Browser --> Ng
+    Ng -->|HTTP và WebSocket| Api
+    Init -->|schema và seed| Db
+    Db -.->|healthy trước khi init| Init
+    Api --> Db
+    VNPaySandbox -->|IPN tới URL ngrok công khai| Ngrok
+    Ngrok --> Api
+    Browser -->|redirect để thanh toán| VNPaySandbox
+    VNPaySandbox -->|redirect về trang quay lại| Browser
+```
+
+Đã đối chiếu với: `docker-compose.yml` (các service `db`, `db-init`, `api`, cổng `1433` và `5102:8080`, volume `cinema-mssql`, `cinema-logs`, `db-init` khởi động sau khi `db` healthy và `api` sau khi `db-init` hoàn tất); tên job và trigger trong `ci.yml` (dòng 1-9 và các job `backend`, `secrets`, `docker`, `frontend`, `db-upgrade`); `AGENTS.md` cho ba cổng dev và yêu cầu ngrok. Lần chạy e2e cục bộ (`e2e/README.md` export `Payments__EnableSandbox=true`) và tệp compose đặt `Payments__EnableSandbox` (xem ADR-0007). Service `api` trong compose chạy với `ASPNETCORE_ENVIRONMENT=Production` và `Payments__EnableSandbox=true`, chỉ dành cho demo cục bộ. Student input needed: hệ thống dự kiến được host ở đâu cho buổi demo cuối, nếu có nơi nào ngoài một laptop; repository không ghi mục tiêu hosting nào.

@@ -1,5 +1,7 @@
 # Market Research
 
+> 🌐 Language: English | [Tiếng Việt](../vi/01-business/market-research.md)
+
 > Purpose: Benchmarks from Vietnamese cinema practice and law that the business rules were checked against, each with its source.
 > Sources: Decree 81/2018/NĐ-CP (as amended by 128/2024/NĐ-CP) and Decree 131/2022/NĐ-CP, read on the web pages named in the Source column on 2026-11-14; the market-fit review notes in `_bmad-output/implementation-artifacts/deferred-work.md` and the specs in the same folder; `.claude/agents/market-fit-reviewer.md`. Anything that could not be read at its source is tagged `UNVERIFIED`; no figure is estimated.
 > Last reviewed: 2026-11-14

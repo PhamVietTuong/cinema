@@ -1,5 +1,7 @@
 # Documentation Index
 
+> 🌐 Language: English | [Tiếng Việt](vi/README.md)
+
 > Purpose: Index of this project's knowledge base — business, product, and technical.
 > Sources: generated 2026-11-01 from `cinemabe/`, `cinemafe/`, `ROADMAP.md`, `AGENTS.md` (imported by `CLAUDE.md`), `.github/workflows/ci.yml`, `docker-compose.yml`.
 > Last reviewed: 2026-12-12

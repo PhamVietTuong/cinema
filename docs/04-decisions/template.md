@@ -1,5 +1,7 @@
 # ADR-0000: <Decision title>
 
+> 🌐 Language: English | [Tiếng Việt](../vi/04-decisions/template.md)
+
 - **Date:** YYYY-MM-DD
 - **Status:** Proposed / Accepted / Deprecated / Superseded by ADR-XXXX
 

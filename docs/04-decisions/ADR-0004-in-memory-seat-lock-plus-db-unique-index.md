@@ -1,5 +1,7 @@
 # ADR-0004: Advisory in-memory seat lock, with a database unique index as the real guarantee
 
+> 🌐 Language: English | [Tiếng Việt](../vi/04-decisions/ADR-0004-in-memory-seat-lock-plus-db-unique-index.md)
+
 - **Date:** Author to confirm. First evidence in git: the in-memory lock exists from `bdc6ab4` (2026-05-24); the database index was added by `333e8d8` (2026-07-25).
 - **Status:** Proposed (draft reconstructed from the repository, not yet confirmed by the author)
 

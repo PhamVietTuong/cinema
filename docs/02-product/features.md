@@ -1,5 +1,7 @@
 # Implemented Features
 
+> 🌐 Language: English | [Tiếng Việt](../vi/02-product/features.md)
+
 > Purpose: Inventory of features actually implemented across CinemaUser, CinemaAdmin, and CinemaStaff, with code locations and status.
 > Sources: cinemafe/projects/{CinemaUser,CinemaAdmin,CinemaStaff,CinemaLib}, E:\cinema\ROADMAP.md, cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/Controllers/CinemaController.cs (`#region`s Gate/BoxOffice/StaffReport/Operations), cinemabe/Cinema/2-Business/Cinema.Business.DTO/Auth/RoleNames.cs
 > Last reviewed: 2026-12-12

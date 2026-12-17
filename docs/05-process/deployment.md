@@ -1,5 +1,7 @@
 # Deployment
 
+> 🌐 Language: English | [Tiếng Việt](../vi/05-process/deployment.md)
+
 > Purpose: Build, environment, and pipeline facts that are actually verifiable from config in the repo.
 > Sources: E:\cinema\docker-compose.yml, E:\cinema\.github\workflows\ci.yml, E:\cinema\CLAUDE.md, E:\cinema\README.md
 > Last reviewed: 2026-11-12

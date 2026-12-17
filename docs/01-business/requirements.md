@@ -1,5 +1,7 @@
 # Requirements
 
+> 🌐 Language: English | [Tiếng Việt](../vi/01-business/requirements.md)
+
 > Purpose: What the system currently lets each user type do, derived from the live API surface and role model.
 > Sources: `docs/03-technical/api-spec.md`, `docs/01-business/roles-permissions.md`, `docs/01-business/business-rules.md`, `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/Controllers/CinemaController.cs`
 > Last reviewed: 2026-12-13

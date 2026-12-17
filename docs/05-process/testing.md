@@ -1,5 +1,7 @@
 # Testing
 
+> 🌐 Language: English | [Tiếng Việt](../vi/05-process/testing.md)
+
 > Purpose: Test frameworks, how to run them, and what the existing suites cover.
 > Sources: E:\cinema\AGENTS.md, E:\cinema\.github\workflows\ci.yml, E:\cinema\cinemabe\Cinema\2-Business\Cinema.Business.Tests\*.cs, E:\cinema\e2e\
 > Last reviewed: 2026-11-14

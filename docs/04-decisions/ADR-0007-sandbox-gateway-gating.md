@@ -1,5 +1,7 @@
 # ADR-0007: The Sandbox payment gateway exists only in Development or when explicitly enabled
 
+> 🌐 Language: English | [Tiếng Việt](../vi/04-decisions/ADR-0007-sandbox-gateway-gating.md)
+
 - **Date:** 2026-11-11 (`0f83416`). Author to confirm that this is the decision date.
 - **Status:** Proposed (draft reconstructed from the repository, not yet confirmed by the author)
 

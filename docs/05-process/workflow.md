@@ -1,5 +1,7 @@
 # Workflow
 
+> 🌐 Language: English | [Tiếng Việt](../vi/05-process/workflow.md)
+
 > Purpose: Team process and ways of working (sprints, reviews, ceremonies).
 > Sources: `AGENTS.md` (Git section), `.github/workflows/ci.yml`. Sprint cadence and review ceremonies are not derivable from the repository.
 > Last reviewed: 2026-11-12

@@ -1,5 +1,7 @@
 # Tech Stack
 
+> 🌐 Language: English | [Tiếng Việt](../vi/03-technical/tech-stack.md)
+
 > Purpose: Languages, frameworks, and key libraries with versions.
 > Sources: cinemabe/**/*.csproj, cinemafe/package.json
 > Last reviewed: 2026-11-12

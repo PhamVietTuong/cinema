@@ -1,5 +1,7 @@
 # ADR-0001: Four numbered backend layers, dependencies only point downward
 
+> 🌐 Language: English | [Tiếng Việt](../vi/04-decisions/ADR-0001-four-layer-dependency-rule.md)
+
 - **Date:** Author to confirm the decision date. First evidence in git: `bdc6ab4` (2026-05-24, "backend init"), which creates the `1-Service`, `2-Business`, `3-Data`, `4-Foundation` project folders.
 - **Status:** Proposed (draft reconstructed from the repository, not yet confirmed by the author)
 

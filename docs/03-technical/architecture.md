@@ -1,5 +1,7 @@
 # Backend Architecture
 
+> 🌐 Language: English | [Tiếng Việt](../vi/03-technical/architecture.md)
+
 > Purpose: How `cinemabe` is layered, how a request flows end to end, and how auth/realtime/error-handling are wired.
 > Sources: `cinemabe/Cinema/**/*.csproj`, `1-Service/Cinema.Service.WebApiHost/Program.cs`, `2-Business/Cinema.Business/DependencyInjection.cs`, `2-Business/Cinema.Business/Managers/BookingManager.cs`, `3-Data/Cinema.Data/DependencyInjection.cs`, `3-Data/Cinema.Data/ApplicationUnitOfWork.cs`, `3-Data/Cinema.Data/Contexts/CinemaContext.cs`, `3-Data/Cinema.Data/Services/JwtTokenService.cs`, `1-Service/Cinema.Service.WebApiHost/{Controllers,Hubs,Middlewares,Services}/*`, `E:\cinema\CLAUDE.md`
 > Last reviewed: 2026-12-12

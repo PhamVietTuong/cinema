@@ -1,5 +1,7 @@
 # UI / UX Notes
 
+> 🌐 Language: English | [Tiếng Việt](../vi/02-product/ui-ux-notes.md)
+
 > Purpose: Screen inventory, routing structure, key user flows, and shared CinemaLib components across the three Angular apps.
 > Sources: cinemafe/projects/{CinemaUser,CinemaAdmin,CinemaStaff,CinemaLib}, E:\cinema\CLAUDE.md
 > Last reviewed: 2026-11-14

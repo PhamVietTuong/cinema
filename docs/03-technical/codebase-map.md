@@ -1,5 +1,7 @@
 # Codebase Map
 
+> 🌐 Language: English | [Tiếng Việt](../vi/03-technical/codebase-map.md)
+
 > Purpose: Folder/module → responsibility, plus a "where to change X" guide.
 > Sources: cinemabe/Cinema/**, cinemafe/projects/**, AGENTS.md
 > Last reviewed: 2026-12-12

@@ -1,5 +1,7 @@
 # Diagrams
 
+> 🌐 Language: English | [Tiếng Việt](../vi/03-technical/diagrams.md)
+
 > Purpose: Four views of the system as Mermaid diagrams: system context, data model (ERD), the booking-to-VNPay-IPN sequence, and deployment.
 > Sources: `docker-compose.yml`, `.github/workflows/ci.yml`, `cinemabe/sql/create_db.sql`, `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/{Program.cs,Controllers/PaymentController.cs,Hubs/BookingHub.cs,Services/PendingBookingReaper.cs}`, `cinemabe/Cinema/2-Business/Cinema.Business/{Managers/BookingManager.cs,Payments/VnPayGateway.cs}`, `cinemabe/Cinema/3-Data/Cinema.Data/Stores/InvoiceStore.cs`, `docs/03-technical/{architecture,integrations,database-schema}.md`
 > Last reviewed: 2026-11-14

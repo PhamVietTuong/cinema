@@ -1,5 +1,7 @@
 # ADR-0008: Contended state changes are single conditional UPDATE statements
 
+> 🌐 Language: English | [Tiếng Việt](../vi/04-decisions/ADR-0008-atomic-status-claims.md)
+
 - **Date:** 2026-11-11 to 2026-11-12 (`d1cb811`, `a3806cd`, `dfdcc2c`). Author to confirm that this is the decision date.
 - **Status:** Proposed (draft reconstructed from the repository, not yet confirmed by the author)
 

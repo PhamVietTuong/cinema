@@ -1,5 +1,7 @@
 # ADR-0002: Exactly three API controllers, enforced by a test
 
+> 🌐 Language: English | [Tiếng Việt](../vi/04-decisions/ADR-0002-exactly-three-controllers.md)
+
 - **Date:** 2026-10-09 (consolidation merged by `52613ae`; guard test added by `30afff5` the same day). Author to confirm that this is the decision date.
 - **Status:** Proposed (draft reconstructed from the repository, not yet confirmed by the author)
 

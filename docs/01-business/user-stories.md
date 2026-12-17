@@ -1,5 +1,7 @@
 # User Stories
 
+> 🌐 Language: English | [Tiếng Việt](../vi/01-business/user-stories.md)
+
 > Purpose: Capabilities of `docs/01-business/requirements.md` restated as user stories with testable acceptance criteria, grouped by role.
 > Sources: `docs/03-technical/api-spec.md`, `docs/01-business/roles-permissions.md`, `docs/01-business/requirements.md`, `docs/01-business/business-rules.md`, and the code and tests cited per criterion
 > Last reviewed: 2026-12-13

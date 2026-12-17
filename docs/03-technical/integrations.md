@@ -1,5 +1,7 @@
 # External Integrations
 
+> 🌐 Language: English | [Tiếng Việt](../vi/03-technical/integrations.md)
+
 > Purpose: Every third-party/external service the backend talks to — purpose, call sites, and required credential names (never values).
 > Sources: `cinemabe/Cinema/2-Business/Cinema.Business/{Payments,Notifications,ExternalRatings,Managers/Auth}/*.cs`, `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/{Program.cs,Hubs/*}`, `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/appsettings.json`, root `E:\cinema\CLAUDE.md`
 > Last reviewed: 2026-11-04
