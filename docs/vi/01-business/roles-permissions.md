@@ -1,6 +1,6 @@
 # Vai trò & Phân quyền
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../01-business/roles-permissions.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/01-business/roles-permissions.md)
 
 > Mục đích: Mô tả mô hình vai trò hiện tại, các capability composite và cách từng thành phần được thực thi trong code.
 > Nguồn: `cinemabe/Cinema/2-Business/Cinema.Business.DTO/Auth/RoleNames.cs`; `cinemabe/Cinema/2-Business/Cinema.Business/Managers/Auth/AuthManager.cs`; `cinemabe/Cinema/3-Data/Cinema.Data/Services/JwtTokenService.cs`; các attribute `[Authorize]` của controller trong `CinemaController.cs`/`IdentityController.cs`/`PaymentController.cs`; `cinemafe/projects/CinemaLib/src/lib/models/roles.models.ts`

@@ -1,6 +1,6 @@
 # ADR-0008: Các thay đổi trạng thái có tranh chấp là một câu lệnh UPDATE có điều kiện duy nhất
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../04-decisions/ADR-0008-atomic-status-claims.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/04-decisions/ADR-0008-atomic-status-claims.md)
 
 - **Ngày:** 2026-11-11 đến 2026-11-12 (`d1cb811`, `a3806cd`, `dfdcc2c`). Tác giả cần xác nhận đây là ngày ra quyết định.
 - **Trạng thái:** Đề xuất (bản nháp được dựng lại từ repository, chưa được tác giả xác nhận)
@@ -24,9 +24,9 @@ Tác giả cần xác nhận: vì sao mẫu này được ưu tiên hơn row ver
 ## Hệ quả
 
 - Kết quả nghiệp vụ cho các callback đồng thời là xác định và được ghi lại (`business-rules.md` mục 3).
-- Việc giành quyền chỉ được kiểm thử qua mock. Không có test nào trên cơ sở dữ liệu thật chứng minh `UPDATE ... WHERE` hoạt động như ý; `docs/05-process/testing.md` (quy tắc BR-PAY-03) nêu khoảng trống này.
+- Việc giành quyền chỉ được kiểm thử qua mock. Không có test nào trên cơ sở dữ liệu thật chứng minh `UPDATE ... WHERE` hoạt động như ý; `docs/en/05-process/testing.md` (quy tắc BR-PAY-03) nêu khoảng trống này.
 - Sửa đổi 2026-11-16: `MaxUsage` của khuyến mãi từng là ví dụ về một lần ghi không dùng mẫu này (việc kiểm tra chạy lúc đặt vé nhưng `UsedCount` chỉ tăng khi hóa đơn chuyển Paid, nên các đơn đang xử lý có thể vượt trần, một giới hạn được chấp nhận vào thời điểm đó). Kiểm thử trên trình duyệt cho thấy hai đơn Pending cùng lấy lượt dùng cuối của một mã dùng một lần và cả hai đều được thanh toán, nên nay lượt dùng được giữ bằng một UPDATE có điều kiện khi đơn được tạo và được trả lại khi đơn bị hủy hoặc hết hạn (`business-rules.md` mục 5).
-- Các lỗi 2, 4 và 8 trong `docs/05-process/ai-usage-log.md` là những trường hợp dẫn tới mẫu này.
+- Các lỗi 2, 4 và 8 trong `docs/en/05-process/ai-usage-log.md` là những trường hợp dẫn tới mẫu này.
 
 ## Các phương án đã cân nhắc
 

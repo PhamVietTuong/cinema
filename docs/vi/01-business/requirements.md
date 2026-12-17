@@ -1,9 +1,9 @@
 # Yêu cầu (Requirements)
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../01-business/requirements.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/01-business/requirements.md)
 
 > Mục đích: Những gì hệ thống hiện cho phép từng loại người dùng làm, suy ra từ bề mặt API đang chạy và mô hình vai trò.
-> Nguồn: `docs/03-technical/api-spec.md`, `docs/01-business/roles-permissions.md`, `docs/01-business/business-rules.md`, `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/Controllers/CinemaController.cs`
+> Nguồn: `docs/en/03-technical/api-spec.md`, `docs/en/01-business/roles-permissions.md`, `docs/en/01-business/business-rules.md`, `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/Controllers/CinemaController.cs`
 > Rà soát lần cuối: 2026-12-13
 
 Đây là bản kiểm kê năng lực của những gì đang tồn tại hôm nay (đã đối chiếu với code), không phải product backlog. Những thứ hệ thống cố ý không làm được liệt kê dưới mục "Explicitly not supported" (không hỗ trợ rõ ràng) để không bị nhầm là chỗ còn thiếu cần bổ sung.
@@ -101,7 +101,7 @@ Mọi giá trị trong hai bảng đầu được đọc từ code hoặc cấu 
 |---|---|---|
 | Thời gian phản hồi của các endpoint đặt vé và thanh toán (ví dụ p95) | không có | Student input needed: chưa đo. Có script tải k6 trong `performance/k6/` (xem `performance/README.md`), nhưng không có con số thời gian phản hồi hay đồng thời nào được ghi làm baseline yêu cầu. |
 | Số người dùng đồng thời hoặc số lượt chọn ghế đồng thời mà hệ thống chịu được | không có | Student input needed: chưa đo. Khóa ghế chỉ nằm trong tiến trình (`SeatLockRegistry._seatLockTtl`), nên giới hạn một tiến trình chưa bao giờ được thử với tải thật. |
-| Mục tiêu về tính sẵn sàng hoặc uptime | không có | Student input needed: chưa đo, và chưa có deployment pipeline (`docs/05-process/deployment.md`). |
+| Mục tiêu về tính sẵn sàng hoặc uptime | không có | Student input needed: chưa đo, và chưa có deployment pipeline (`docs/en/05-process/deployment.md`). |
 | Mục tiêu khôi phục (tần suất backup, thời gian restore) | không có | Student input needed: chưa đo, và không có quy trình backup nào được ghi trong repository. |
 | Khả năng tiếp cận (bàn phím, trình đọc màn hình, độ tương phản) | không có | Student input needed: chưa đo. Không có đợt kiểm tra khả năng tiếp cận nào được ghi lại; `ci.yml` ghi chú các rule lint a11y label của frontend được giữ ở mức cảnh báo. |
 | Quyền riêng tư và lưu trữ dữ liệu cá nhân (điện thoại, email, điểm thưởng; `AuditLog` chỉ chèn thêm và không có khóa ngoại nên tồn tại lâu hơn người dùng đã xóa) | một phần | Có bằng chứng đồng ý: email khuyến mãi là opt-in (mặc định tắt) và mỗi lần đổi đồng ý cùng mỗi lần xác nhận tuổi online đều là một dòng `AuditLog` (`ConsentChanged`, `AgeConfirmed`). Vẫn cần Student input: còn lưu những gì khác, trong bao lâu, và khách hàng yêu cầu xóa bằng cách nào. Không có quy tắc lưu trữ nào trong code hoặc docs. |

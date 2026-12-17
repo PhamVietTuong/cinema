@@ -1,12 +1,12 @@
 # Sơ đồ
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../03-technical/diagrams.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/03-technical/diagrams.md)
 
 > Mục đích: Bốn góc nhìn về hệ thống dưới dạng sơ đồ Mermaid: ngữ cảnh hệ thống, mô hình dữ liệu (ERD), chuỗi đặt vé đến VNPay IPN, và triển khai.
-> Nguồn: `docker-compose.yml`, `.github/workflows/ci.yml`, `cinemabe/sql/create_db.sql`, `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/{Program.cs,Controllers/PaymentController.cs,Hubs/BookingHub.cs,Services/PendingBookingReaper.cs}`, `cinemabe/Cinema/2-Business/Cinema.Business/{Managers/BookingManager.cs,Payments/VnPayGateway.cs}`, `cinemabe/Cinema/3-Data/Cinema.Data/Stores/InvoiceStore.cs`, `docs/03-technical/{architecture,integrations,database-schema}.md`
+> Nguồn: `docker-compose.yml`, `.github/workflows/ci.yml`, `cinemabe/sql/create_db.sql`, `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/{Program.cs,Controllers/PaymentController.cs,Hubs/BookingHub.cs,Services/PendingBookingReaper.cs}`, `cinemabe/Cinema/2-Business/Cinema.Business/{Managers/BookingManager.cs,Payments/VnPayGateway.cs}`, `cinemabe/Cinema/3-Data/Cinema.Data/Stores/InvoiceStore.cs`, `docs/en/03-technical/{architecture,integrations,database-schema}.md`
 > Rà soát lần cuối: 2026-11-14
 
-Bộ draw.io (13 trang) dùng cho Word hoặc slide nằm ở [`drawio/cinema.drawio`](../../03-technical/drawio/cinema.drawio); mở bằng app.diagrams.net và xuất PNG/SVG. Trang 1-7 là kỹ thuật (kiến trúc, ERD, swimlane đặt vé, chuỗi VNPay, máy trạng thái, use case); trang 8-13 là nghiệp vụ (tính giá, khuyến mãi và tích điểm, bán vé tại quầy và quét vé tại cổng, lên lịch suất chiếu, đăng nhập và 2FA, business model canvas). Canvas đánh dấu các ô mà docs không điền được (mô hình doanh thu, chi phí, quy mô thị trường) là phần chủ dự án cần bổ sung.
+Bộ draw.io (13 trang) dùng cho Word hoặc slide nằm ở [`drawio/cinema.drawio`](../../en/03-technical/drawio/cinema.drawio); mở bằng app.diagrams.net và xuất PNG/SVG. Trang 1-7 là kỹ thuật (kiến trúc, ERD, swimlane đặt vé, chuỗi VNPay, máy trạng thái, use case); trang 8-13 là nghiệp vụ (tính giá, khuyến mãi và tích điểm, bán vé tại quầy và quét vé tại cổng, lên lịch suất chiếu, đăng nhập và 2FA, business model canvas). Canvas đánh dấu các ô mà docs không điền được (mô hình doanh thu, chi phí, quy mô thị trường) là phần chủ dự án cần bổ sung.
 
 Sơ đồ phụ thuộc giữa các tầng (góc nhìn thứ năm) nằm ở [`architecture.md`](architecture.md) mục 2. Mỗi sơ đồ dưới đây liệt kê những gì nó đã được đối chiếu, để người đọc có thể tự kiểm chứng lại.
 
@@ -258,7 +258,7 @@ Giới hạn đã biết: khi có nhiều instance API, bên thua cuộc đua ch
 
 ## 4. Triển khai
 
-Những gì chạy ở đâu hôm nay. Không có pipeline release hay deploy: CI chỉ build và test (`docs/05-process/deployment.md`). Tệp compose là một stack demo cục bộ.
+Những gì chạy ở đâu hôm nay. Không có pipeline release hay deploy: CI chỉ build và test (`docs/en/05-process/deployment.md`). Tệp compose là một stack demo cục bộ.
 
 ```mermaid
 flowchart TB

@@ -1,6 +1,6 @@
 # Các tính năng đã triển khai
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../02-product/features.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/02-product/features.md)
 
 > Mục đích: Danh mục các tính năng thực sự đã được triển khai trên CinemaUser, CinemaAdmin và CinemaStaff, kèm vị trí code và trạng thái.
 > Nguồn: cinemafe/projects/{CinemaUser,CinemaAdmin,CinemaStaff,CinemaLib}, E:\cinema\ROADMAP.md, cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/Controllers/CinemaController.cs (các `#region` Gate/BoxOffice/StaffReport/Operations), cinemabe/Cinema/2-Business/Cinema.Business.DTO/Auth/RoleNames.cs

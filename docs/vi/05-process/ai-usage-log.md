@@ -1,9 +1,9 @@
 # Nhật ký sử dụng AI
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../05-process/ai-usage-log.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/05-process/ai-usage-log.md)
 
 > Mục đích: Bằng chứng về cách các công cụ AI được dùng trong dự án này, chúng đã sai ở đâu, output được kiểm tra thế nào, và những phần nào tác giả phải giải thích được.
-> Nguồn: `git log` (trailer, ngày, đường dẫn) tính đến 2026-11-12, các commit audit được dẫn trong từng dòng, `.github/workflows/ci.yml`, `docs/05-process/testing.md`, `AGENTS.md`.
+> Nguồn: `git log` (trailer, ngày, đường dẫn) tính đến 2026-11-12, các commit audit được dẫn trong từng dòng, `.github/workflows/ci.yml`, `docs/en/05-process/testing.md`, `AGENTS.md`.
 > Rà soát lần cuối: 2026-11-12
 
 Mọi thứ dưới đây được suy ra từ repository và lịch sử git của nó. Bộ tài liệu này (nhật ký này, các ADR, tiêu chí chấp nhận, các NFR và các sơ đồ) bản thân nó được một agent AI soạn thảo trong phiên group E. Nó được kiểm tra bằng các dẫn chứng `Checked against` và `Source` trong từng tệp và bằng một script kiểm tra hash và tham chiếu dòng chạy một lần lúc viết, không phải bằng test tự động trong CI. Các con số được lấy tại commit `f20f799` (baseline của thay đổi này; `git rev-list --count f20f799` là 502); tính lại chúng bằng các lệnh ở mục 7. Bất cứ thứ gì chỉ tồn tại trong đầu tác giả (các prompt đã gõ, phần sửa tay, quyết định về giấy phép) là một dòng `Student input needed:` hiển thị rõ, không bao giờ đoán. Quy tắc ngón tay cái khi đọc các con số: một trailer `Co-Authored-By: Claude ...` chứng minh AI đồng tác giả **commit** đó. Nó không chứng minh dòng nào cụ thể do AI viết, và việc không có trailer không chứng minh một commit không có nội dung AI.
@@ -90,10 +90,10 @@ Mọi hash dưới đây đã được tra bằng `git log` ngày 2026-11-12.
 Những gì chính repository cho thấy (mỗi mục có thể kiểm tra):
 
 1. **Chính sách đưa cho agent từ đầu.** `AGENTS.md` liệt kê các quy tắc cứng agent phải theo, ví dụ quy tắc ba controller (`ControllerArchitectureTests.OnlyThreeControllersExist`), không bao giờ sửa tay output NSwag, chiều phụ thuộc giữa các tầng, thanh toán do callback quyết định, và không bao giờ commit secret.
-2. **Test fail nếu thiếu bản sửa.** `docs/05-process/testing.md` ("Defect tracking"): mỗi bản sửa đi kèm một test hồi quy được gắn thẻ quy tắc nó bảo vệ (`[Trait("Req", "BR-xx-nn")]`). Mục 4 liệt kê chúng theo từng lỗi.
+2. **Test fail nếu thiếu bản sửa.** `docs/en/05-process/testing.md` ("Defect tracking"): mỗi bản sửa đi kèm một test hồi quy được gắn thẻ quy tắc nó bảo vệ (`[Trait("Req", "BR-xx-nn")]`). Mục 4 liệt kê chúng theo từng lỗi.
 3. **Các cổng tự động trên mỗi lần push và pull request** (`.github/workflows/ci.yml`): build backend cộng analyzer warning ratchet, `dotnet test` cho cả hai project test, ngưỡng line-coverage 73% cho `Cinema.Business` (đo được 75,6% ngày 2026-12-06), frontend lint ratchet, unit test và production build cho cả ba ứng dụng, build Docker image, và một DB upgrade harness (job Playwright e2e đã bị gỡ khỏi CI ngày 2026-12-02; nó chạy cục bộ).
 4. **Vệ sinh secret.** `.gitleaks.toml` cùng job CI `gitleaks` quét toàn bộ lịch sử (chặn merge từ 2026-12-06); `appsettings.Development.json` bị git-ignore (`.gitignore:18`); `AGENTS.md` cấm commit secret. `ci.yml` và `docker-compose.yml` đã commit chỉ dùng các giá trị dùng một lần.
-5. **Đối chiếu với tài liệu chính thức.** Bằng chứng: `2df415b` dựng lại việc xử lý VNPay IPN theo hợp đồng `{RspCode, Message}` do VNPay công bố, và `docs/03-technical/integrations.md` ghi lại quy trình test sandbox. Student input needed: bạn đã tự đọc những tài liệu nhà cung cấp nào khác (VNPay, Google/Facebook OAuth, Twilio, OMDb) trước khi chấp nhận output của AI.
+5. **Đối chiếu với tài liệu chính thức.** Bằng chứng: `2df415b` dựng lại việc xử lý VNPay IPN theo hợp đồng `{RspCode, Message}` do VNPay công bố, và `docs/en/03-technical/integrations.md` ghi lại quy trình test sandbox. Student input needed: bạn đã tự đọc những tài liệu nhà cung cấp nào khác (VNPay, Google/Facebook OAuth, Twilio, OMDb) trước khi chấp nhận output của AI.
 6. **Tài liệu luôn đi cùng code.** `AGENTS.md` yêu cầu tệp `docs/` tương ứng phải thay đổi trong cùng một thay đổi; nhóm D (`6aa0b9a`) đã kiểm chứng lại mọi khẳng định.
 7. **Review trước khi merge.** Các nhóm audit được theo sau bởi các commit review (`20e672b`, `4e0c51e`, `f20f799`).
 8. **Chính sách mô hình BMAD** (tệp cục bộ, không commit). `_bmad/custom/bmad-build.toml:1-2` nêu: Opus cho công việc quan trọng (lập kế hoạch, review), Sonnet cho mọi thứ còn lại, được sinh bởi `_bmad/custom/gen_model_overrides.py`; dòng 14 chuyển các subagent review, audit và judge sang `opus` và các subagent tìm kiếm, đọc và tóm tắt sang `sonnet`. Trailer của commit cho thấy cả hai họ mô hình đều được dùng (mục 1). Student input needed: chính sách có được áp dụng cho mọi phiên hay không, vì chỉ trailer thì không thể cho thấy điều đó.

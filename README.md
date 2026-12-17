@@ -6,7 +6,7 @@ Full-stack cinema booking system.
 - **`cinemafe/`** — Angular 21 workspace: `CinemaUser` (:4202), `CinemaAdmin` (:4201), `CinemaStaff` (:4203), shared `CinemaLib`.
 - **`e2e/`** — Playwright end-to-end suite against the real stack (API + DB + the three apps); run locally (CI does not run it since 2026-12-02).
 
-> Detailed architecture, conventions, and layer rules live in [`AGENTS.md`](AGENTS.md) (imported by `CLAUDE.md`); the knowledge base is in [`docs/`](docs/README.md).
+> Detailed architecture, conventions, and layer rules live in [`AGENTS.md`](AGENTS.md) (imported by `CLAUDE.md`); the knowledge base is in [`docs/`](docs/en/README.md).
 
 ## Prerequisites
 
@@ -58,7 +58,7 @@ Never re-run `create_db.sql` on a database that holds data: it drops and recreat
 
 ### Optional configuration
 
-Everything below is optional; without it the app falls back to dev behaviour. Set via user-secrets / environment variables (never commit). Full list: [`docs/03-technical/configuration.md`](docs/03-technical/configuration.md).
+Everything below is optional; without it the app falls back to dev behaviour. Set via user-secrets / environment variables (never commit). Full list: [`docs/en/03-technical/configuration.md`](docs/en/03-technical/configuration.md).
 
 | Key | Purpose |
 |-----|---------|
@@ -84,7 +84,7 @@ VNPay is **callback-authoritative**: an invoice only becomes *Paid* when VNPay's
 6. Make sure `Payments:VnPay:TmnCode`, `HashSecret` and `ReturnUrl` (default `http://localhost:4202/booking/payment-return`) are set, and choose `VNPay` as the provider at checkout.
 7. Sandbox test card: bank **NCB**, number `9704198526191432198`, name `NGUYEN VAN A`, issue date `07/15`, OTP `123456`.
 
-More detail: [`docs/03-technical/integrations.md`](docs/03-technical/integrations.md) §5.
+More detail: [`docs/en/03-technical/integrations.md`](docs/en/03-technical/integrations.md) §5.
 
 ## Frontend (`cinemafe/`)
 

@@ -1,6 +1,6 @@
 # Lộ trình (Roadmap)
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../02-product/roadmap.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/02-product/roadmap.md)
 
 > Mục đích: Backlog tính năng và trạng thái của nền tảng rạp chiếu phim đa rạp, được cấu trúc lại từ roadmap ở thư mục gốc repo.
 > Nguồn: E:\cinema\ROADMAP.md
@@ -19,7 +19,7 @@ Kích cỡ: S (~nửa ngày) · M (1-2 ngày) · L (3+ ngày / hạ tầng)
 - Seed giá suất khuya 0.85 kèm cảnh báo cho admin (2026-11-14).
 - Bản ghi đồng ý (consent) và xác nhận độ tuổi trong `AuditLog`, đăng ký nhận email khuyến mãi (2026-11-14).
 - Danh mục đa rạp: loại ghế, đồ ăn & thức uống, phòng đều theo từng rạp; trang chi tiết rạp có các tab; giá vé theo loại phòng x loại ghế x khung giờ x ngày lễ; các loại phòng chiếu; trình chỉnh sửa sơ đồ ghế.
-- Dọn dẹp tài liệu (2026-11-14): các tài liệu theo chủ đề chỉ mô tả hệ thống hiện tại, các mục bị gỡ được ghi lại trong `docs/05-process/history.md`, `market-research.md` đã được điền.
+- Dọn dẹp tài liệu (2026-11-14): các tài liệu theo chủ đề chỉ mô tả hệ thống hiện tại, các mục bị gỡ được ghi lại trong `docs/en/05-process/history.md`, `market-research.md` đã được điền.
 
 ## Các hạng mục ưu tiên đang mở
 
@@ -38,7 +38,7 @@ Kích cỡ: S (~nửa ngày) · M (1-2 ngày) · L (3+ ngày / hạ tầng)
 |---|---|---|---|
 | Đăng nhập Google | Hoàn thành | - | `AuthManager` + `GoogleTokenValidator`; OTP/2FA, xác minh email, khóa tài khoản cũng đã xong. |
 | Đăng nhập Facebook | Hoàn thành | - | Đã cài đặt đầu-cuối (`loginWithFacebook()` của `login.component.ts`, backend `IdentityController.FacebookLogin`) nhưng bị chặn bởi `facebookEnabled = !!environment.facebookAppId`; cả hai file env đều để App ID trống, nên nút vẫn ẩn cho đến khi cấu hình App ID/secret Facebook thật. |
-| Phân quyền theo vai trò (admin / nhân viên rạp / khách hàng) | Hoàn thành | - | `TheaterStaff` là vai trò thứ ba (`RoleNames.cs`, `UserType.Name`), luôn bị giới hạn theo rạp qua claim JWT `theaterId`, với bộ tính năng quầy vé/soát vé/vận hành trong `CinemaController` và app `CinemaStaff`. Xem `docs/01-business/roles-permissions.md`. |
+| Phân quyền theo vai trò (admin / nhân viên rạp / khách hàng) | Hoàn thành | - | `TheaterStaff` là vai trò thứ ba (`RoleNames.cs`, `UserType.Name`), luôn bị giới hạn theo rạp qua claim JWT `theaterId`, với bộ tính năng quầy vé/soát vé/vận hành trong `CinemaController` và app `CinemaStaff`. Xem `docs/en/01-business/roles-permissions.md`. |
 
 ## Đặt vé & vé
 

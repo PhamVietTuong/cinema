@@ -1,6 +1,6 @@
 # Ghi chú UI / UX
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../02-product/ui-ux-notes.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/02-product/ui-ux-notes.md)
 
 > Mục đích: Danh mục màn hình, cấu trúc định tuyến, các luồng người dùng chính, và các component CinemaLib dùng chung giữa ba app Angular.
 > Nguồn: cinemafe/projects/{CinemaUser,CinemaAdmin,CinemaStaff,CinemaLib}, E:\cinema\CLAUDE.md

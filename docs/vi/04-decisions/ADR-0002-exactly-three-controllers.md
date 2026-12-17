@@ -1,6 +1,6 @@
 # ADR-0002: Đúng ba API controller, được ép buộc bằng test
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../04-decisions/ADR-0002-exactly-three-controllers.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/04-decisions/ADR-0002-exactly-three-controllers.md)
 
 - **Ngày:** 2026-10-09 (việc hợp nhất được merge bởi `52613ae`; test bảo vệ được thêm bởi `30afff5` cùng ngày). Tác giả cần xác nhận đây là ngày ra quyết định.
 - **Trạng thái:** Đề xuất (bản nháp được dựng lại từ repository, chưa được tác giả xác nhận)
@@ -20,7 +20,7 @@ Tác giả cần xác nhận: vì sao các controller của nhân viên được
 
 ## Hệ quả
 
-- `CinemaController.cs` là một file rất lớn (~90 action dành riêng cho admin cộng với các region theo nhóm vai trò, `docs/03-technical/architecture.md` mục 5), với nhiều khối `#region` (khối đầu tiên là `#region Reviews`).
+- `CinemaController.cs` là một file rất lớn (~90 action dành riêng cho admin cộng với các region theo nhóm vai trò, `docs/en/03-technical/architecture.md` mục 5), với nhiều khối `#region` (khối đầu tiên là `#region Reviews`).
 - Một test bao phủ phân quyền duy nhất có thể kiểm tra mọi action (`ControllerAuthorizationCoverageTests`).
 - Các client sinh tự động giữ ở con số ba (`cinema`, `identity`, `payment`) và các ứng dụng frontend dùng chung `CinemaServiceAgent` đã gộp (`4bc7c3f`).
 - Tác giả cần xác nhận: một controller rất lớn là chi phí được chấp nhận hay là nợ kỹ thuật đã biết.

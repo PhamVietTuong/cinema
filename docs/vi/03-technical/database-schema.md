@@ -1,6 +1,6 @@
 # Cơ sở dữ liệu (Database Schema)
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../03-technical/database-schema.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/03-technical/database-schema.md)
 
 > Mục đích: Mọi entity/bảng của EF Core — trường, kiểu, ràng buộc, quan hệ, index, và ý nghĩa nghiệp vụ của các trường không hiển nhiên.
 > Nguồn: `cinemabe/Cinema/3-Data/Cinema.Data.Entities/Entities/*.cs`, `.../Enums/*.cs`, `cinemabe/Cinema/3-Data/Cinema.Data/Configurations/*.cs`, `cinemabe/Cinema/3-Data/Cinema.Data/Contexts/CinemaContext.cs`, `cinemabe/Cinema/3-Data/Cinema.Data.Entities/Entities/AuditLog.cs`

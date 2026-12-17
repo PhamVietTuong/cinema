@@ -1,9 +1,9 @@
 # Đặc tả yêu cầu (REQ, use case, truy vết)
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../01-business/requirements-spec.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/01-business/requirements-spec.md)
 
 > Mục đích: Bản đặc tả yêu cầu theo mẫu báo cáo môn Kiểm thử phần mềm: yêu cầu có mã `REQ-nn` và độ ưu tiên, use case dạng văn bản, bảng truy vết REQ → US → AC → test.
-> Nguồn: `docs/01-business/requirements.md`, `docs/01-business/user-stories.md`, `docs/01-business/business-rules.md`, `e2e/coverage/*.md`, `docs/03-technical/drawio/cinema.drawio` (trang 7: sơ đồ use case)
+> Nguồn: `docs/en/01-business/requirements.md`, `docs/en/01-business/user-stories.md`, `docs/en/01-business/business-rules.md`, `e2e/coverage/*.md`, `docs/en/03-technical/drawio/cinema.drawio` (trang 7: sơ đồ use case)
 > Rà soát lần cuối: 2026-12-13
 
 Tài liệu này không thêm tính năng mới: mỗi `REQ` gom một hay nhiều `US-nn` đã có trong [user-stories.md](user-stories.md) (kèm tiêu chí chấp nhận `AC-nn.n`). Phần phi chức năng dùng lại `NFR-01…20` của [requirements.md](requirements.md) mục 5.
@@ -75,7 +75,7 @@ Chỉ số chưa đo (xem requirements.md mục 5.3) không được ước lư�
 
 ## 4. Use case
 
-Sơ đồ use case: `docs/03-technical/drawio/cinema.drawio`, trang 7. Dưới đây là đặc tả văn bản cho 8 luồng quan trọng nhất. Mã tiêu chí `AC-nn.n` trỏ về [user-stories.md](user-stories.md).
+Sơ đồ use case: `docs/en/03-technical/drawio/cinema.drawio`, trang 7. Dưới đây là đặc tả văn bản cho 8 luồng quan trọng nhất. Mã tiêu chí `AC-nn.n` trỏ về [user-stories.md](user-stories.md).
 
 Lưu ý về vai trò: hệ thống chỉ có 3 role (`Admin`, `TheaterStaff`, `Customer`). "Seller", "GateKeeper" và "Approver" là nhóm quyền trong `RoleNames.cs`, không phải role: `Sellers` và `GateKeepers` = `Admin,TheaterStaff`, `Approvers` = chỉ `Admin` (xem [roles-permissions.md](roles-permissions.md)).
 

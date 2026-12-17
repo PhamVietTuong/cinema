@@ -1,6 +1,6 @@
 # Công nghệ sử dụng (Tech Stack)
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../03-technical/tech-stack.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/03-technical/tech-stack.md)
 
 > Mục đích: Ngôn ngữ, framework và các thư viện chính kèm phiên bản.
 > Nguồn: cinemabe/**/*.csproj, cinemafe/package.json

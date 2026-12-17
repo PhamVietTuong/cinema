@@ -7,7 +7,7 @@ import type { APIResponse } from '@playwright/test';
 
 // API: the role matrix for every action of the three controllers.
 //
-// Rules proved (docs/01-business/roles-permissions.md, api-spec.md conventions):
+// Rules proved (docs/en/01-business/roles-permissions.md, api-spec.md conventions):
 //   BR-AUTH-10  a role mismatch is 403, never 401; 401 means "no valid token" (the frontend logs out on every 401)
 //   API-ROLES   anonymous => 401, Customer => 403, TheaterStaff vs Admin exactly as documented, public reads open to all
 //

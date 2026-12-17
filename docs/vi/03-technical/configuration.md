@@ -1,6 +1,6 @@
 # Tham chiếu cấu hình
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../03-technical/configuration.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/03-technical/configuration.md)
 
 > Mục đích: Mọi biến môi trường / khóa cấu hình mà backend và các app frontend sử dụng — mục đích, bắt buộc hay tùy chọn, giá trị mặc định.
 > Nguồn: `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/appsettings.json` (chỉ tên khóa — `appsettings.Development.json`/`appsettings.Production.json` có tồn tại nhưng bị git-ignore và không được đọc giá trị), `Program.cs`, `cinemabe/Cinema/3-Data/Cinema.Data/Contexts/CinemaContextDesignTimeFactory.cs`, `cinemafe/projects/*/src/environments/environment*.ts`, `docker-compose.yml`, `.github/workflows/ci.yml`

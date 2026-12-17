@@ -1,6 +1,6 @@
 # Triển khai (Deployment)
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../05-process/deployment.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/05-process/deployment.md)
 
 > Mục đích: Các thông tin về build, môi trường và pipeline thực sự kiểm chứng được từ cấu hình trong repo.
 > Nguồn: E:\cinema\docker-compose.yml, E:\cinema\.github\workflows\ci.yml, E:\cinema\CLAUDE.md, E:\cinema\README.md
@@ -9,7 +9,7 @@
 ## Pipeline CI/CD: các cổng chất lượng, không có bước deploy
 
 `.github/workflows/ci.yml` định nghĩa một workflow GitHub Actions (`name: CI`) chạy khi push/PR vào
-`master`, gồm năm job sau (không có job `e2e`: nó đã bị gỡ ngày 2026-12-02, nên hãy chạy bộ Playwright trong `e2e/` ở máy local trước khi push, xem `docs/05-process/testing.md`):
+`master`, gồm năm job sau (không có job `e2e`: nó đã bị gỡ ngày 2026-12-02, nên hãy chạy bộ Playwright trong `e2e/` ở máy local trước khi push, xem `docs/en/05-process/testing.md`):
 
 | Job | Công việc |
 |---|---|
@@ -63,7 +63,7 @@ Các giá trị đáng chú ý được cài cứng trong `docker-compose.yml` (
 - `JWT__Secret`: `"compose-dev-signing-key-not-for-production-change-me-1234567890"` — chú thích ghi
   "override for any real deployment."
 - `AllowedOrigins__0`/`__1`/`__2`: `http://localhost:4202` (CinemaUser), `4201` (CinemaAdmin), `4203` (CinemaStaff).
-- `cinemabe/Dockerfile`: nhiều giai đoạn, publish `dotnet/sdk:9.0` (Release) -> runtime `dotnet/aspnet:9.0`, cổng 8080, `ENV TZ=Asia/Ho_Chi_Minh` (múi giờ của container, khớp với `Business:TimeZoneId` trong `docs/03-technical/configuration.md`); được build bởi job `docker` của CI (không push). Log đi vào `/app/logs/` (compose gắn named volume `cinema-logs` vào đó để chúng được giữ lại).
+- `cinemabe/Dockerfile`: nhiều giai đoạn, publish `dotnet/sdk:9.0` (Release) -> runtime `dotnet/aspnet:9.0`, cổng 8080, `ENV TZ=Asia/Ho_Chi_Minh` (múi giờ của container, khớp với `Business:TimeZoneId` trong `docs/en/03-technical/configuration.md`); được build bởi job `docker` của CI (không push). Log đi vào `/app/logs/` (compose gắn named volume `cinema-logs` vào đó để chúng được giữ lại).
 
 ## Lệnh build/chạy thủ công (từ CLAUDE.md, không có lớp bọc CI/CD)
 

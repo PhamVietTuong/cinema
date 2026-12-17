@@ -1,6 +1,6 @@
 # Kiến trúc Backend
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../03-technical/architecture.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/03-technical/architecture.md)
 
 > Mục đích: `cinemabe` được chia tầng như thế nào, một request đi từ đầu đến cuối ra sao, và cách nối dây cho xác thực/realtime/xử lý lỗi.
 > Nguồn: `cinemabe/Cinema/**/*.csproj`, `1-Service/Cinema.Service.WebApiHost/Program.cs`, `2-Business/Cinema.Business/DependencyInjection.cs`, `2-Business/Cinema.Business/Managers/BookingManager.cs`, `3-Data/Cinema.Data/DependencyInjection.cs`, `3-Data/Cinema.Data/ApplicationUnitOfWork.cs`, `3-Data/Cinema.Data/Contexts/CinemaContext.cs`, `3-Data/Cinema.Data/Services/JwtTokenService.cs`, `1-Service/Cinema.Service.WebApiHost/{Controllers,Hubs,Middlewares,Services}/*`, `E:\cinema\CLAUDE.md`

@@ -1,6 +1,6 @@
 # Kiểm thử (Testing)
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../05-process/testing.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/05-process/testing.md)
 
 > Mục đích: Các framework kiểm thử, cách chạy, và các bộ test hiện có bao phủ những gì.
 > Nguồn: E:\cinema\AGENTS.md, E:\cinema\.github\workflows\ci.yml, E:\cinema\cinemabe\Cinema\2-Business\Cinema.Business.Tests\*.cs, E:\cinema\e2e\
@@ -106,7 +106,7 @@ Khi thêm một endpoint công khai được dự định là ẩn danh: thêm `
 
 Mọi test chứng minh một quy tắc nghiệp vụ đều mang `[Trait("Req", "BR-xx-nn")]` (xUnit, ở mức class hoặc method) hoặc
 `tag: ['@BR-xx-nn']` của Playwright. Các ID được định nghĩa trong bảng dưới đây; nội dung quy tắc nằm trong
-`docs/01-business/business-rules.md`. Trait ở mức class khá thô: bộ lọc chọn cả class, không chỉ các
+`docs/en/01-business/business-rules.md`. Trait ở mức class khá thô: bộ lọc chọn cả class, không chỉ các
 test chứng minh quy tắc đó. Lọc theo quy tắc: `dotnet test --filter "Req=BR-PAY-03"`,
 `npx playwright test --grep @BR-PAY-02`.
 

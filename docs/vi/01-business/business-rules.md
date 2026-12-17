@@ -1,6 +1,6 @@
 # Quy tắc nghiệp vụ (Business Rules)
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../01-business/business-rules.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/01-business/business-rules.md)
 
 > Mục đích: Mục lục dễ quét về các kiểm tra hợp lệ, phép tính, máy trạng thái, giới hạn và các điều kiện được phép/bị chặn.
 > Nguồn: `cinemabe/Cinema/2-Business/Cinema.Business/Managers/BookingManager.cs`, `BookingHub.cs`, `PendingBookingReaper.cs`, `Cinema.Service.WebApiHost/Controllers/PaymentController.cs`, `Cinema.Service.WebApiHost/Controllers/CinemaController.cs`, `Cinema.Business.Payments/{VnPayGateway,SandboxPaymentGateway}.cs`, `ShowTimeManager.cs`, `PromotionProgramManager.cs`, `TheaterManager.cs`, `PatronCategoryManager.cs`, `LoyaltySettingManager.cs`/`LoyaltyRates`, `AuthManager.cs`, `JwtTokenService.cs`, `ClaimsPrincipalExtensions.cs`, `Cinema.Data.Entities/Enums/*.cs`, `Cinema.Data/CinemaContext.cs`, `SplashBannerManager.cs`
@@ -145,5 +145,5 @@ Mỗi dòng: **Quy tắc → Mô tả → Thực thi tại (file:function)**. T�
 
 ## 9. Các sai lệch đã biết phát hiện trong lần rà soát này
 
-- `PaymentController.ValidateTicket` chỉ dành cho `Admin` trong khi `CinemaController.Gate.Scan` (luồng quét vé ở cổng của nhân viên) là `RoleNames.GateKeepers` (`Admin,TheaterStaff`) — xem `docs/01-business/roles-permissions.md` §5. Cần ý kiến chủ dự án: việc `ValidateTicket` chỉ dành cho Admin có chủ ý hay không.
+- `PaymentController.ValidateTicket` chỉ dành cho `Admin` trong khi `CinemaController.Gate.Scan` (luồng quét vé ở cổng của nhân viên) là `RoleNames.GateKeepers` (`Admin,TheaterStaff`) — xem `docs/en/01-business/roles-permissions.md` §5. Cần ý kiến chủ dự án: việc `ValidateTicket` chỉ dành cho Admin có chủ ý hay không.
 - `RoleNames.BackOffice` và `RoleNames.StockApprovers` được định nghĩa nhưng không có thuộc tính `[Authorize]` nào đang dùng chúng trong `CinemaController`/`PaymentController`/`IdentityController` hiện tại (các tính năng kế hoạch kho/duyệt tồn kho mà comment tài liệu của chúng nhắc tới không tồn tại trong mã). `RoleNames.BackOffice` được đọc bởi `ClaimsPrincipalExtensions._backOfficeRoles` (helper `TryGetBackOfficeScope`, được test trong `StaffScopeTests`); `RoleNames.StockApprovers` chỉ được tham chiếu bởi `RoleNamesTests`. Cần ý kiến chủ dự án: `StockApprovers` được để dành cho một tính năng dự kiến hay là mã chết cần gỡ.

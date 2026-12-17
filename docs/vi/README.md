@@ -1,6 +1,6 @@
 # Mục lục tài liệu (Documentation Index)
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../README.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../en/README.md)
 
 > Mục đích: Mục lục cơ sở tri thức của dự án — nghiệp vụ, sản phẩm và kỹ thuật.
 > Nguồn: được tạo ngày 2026-11-01 từ `cinemabe/`, `cinemafe/`, `ROADMAP.md`, `AGENTS.md` (được `CLAUDE.md` import), `.github/workflows/ci.yml`, `docker-compose.yml`.
@@ -57,7 +57,7 @@ Các tài liệu trong `01-business/` là bản tham chiếu quy tắc nghiệp 
 | [configuration.md](03-technical/configuration.md) | Mọi biến môi trường / khóa cấu hình, mục đích, bắt buộc/tùy chọn. |
 | [tech-stack.md](03-technical/tech-stack.md) | Ngôn ngữ, framework, thư viện chính kèm phiên bản. |
 | [diagrams.md](03-technical/diagrams.md) | Sơ đồ Mermaid: bối cảnh hệ thống, ERD, trình tự đặt vé → VNPay IPN → xác nhận, triển khai. |
-| [drawio/cinema.drawio](../03-technical/drawio/cinema.drawio) | Sơ đồ hệ thống nguồn draw.io (mở bằng diagrams.net). |
+| [drawio/cinema.drawio](../en/03-technical/drawio/cinema.drawio) | Sơ đồ hệ thống nguồn draw.io (mở bằng diagrams.net). |
 
 ## 04-decisions
 

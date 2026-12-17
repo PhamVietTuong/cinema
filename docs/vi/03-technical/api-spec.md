@@ -1,6 +1,6 @@
 # Đặc tả API
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../03-technical/api-spec.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/03-technical/api-spec.md)
 
 > Mục đích: Liệt kê mọi endpoint trên ba controller backend, kèm route, xác thực, dạng request/response và các trường hợp lỗi đáng chú ý.
 > Nguồn: `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/Controllers/{CinemaController,IdentityController,PaymentController,ApiControllerBase}.cs`, `.../Hubs/StaffHub.cs`, `.../Helpers/RateLimitPolicies.cs`, `cinemafe/projects/{CinemaAdmin,CinemaStaff}` (kiểm tra nơi sử dụng), `cinemabe/Cinema/2-Business/Cinema.Business/Managers/BookingManager.cs`, `cinemabe/Cinema/2-Business/Cinema.Business/Managers/Auth/AuthManager.cs`, `cinemabe/Cinema/2-Business/Cinema.Business.DTO/Auth/RoleNames.cs`

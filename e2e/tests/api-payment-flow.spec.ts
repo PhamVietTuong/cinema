@@ -21,7 +21,7 @@ import {
 
 // API: the payment flow from Pending invoice to Paid ticket, and every way it can be refused.
 //
-// Business rules proved (docs/01-business/business-rules.md sections 2 and 3):
+// Business rules proved (docs/en/01-business/business-rules.md sections 2 and 3):
 //   BR-BOOK-05 only Pending can be paid, owner only      BR-BOOK-08 Paid side effects (loyalty accrued ONCE)
 //   BR-BOOK-11 no refunds                                BR-BOOK-12 Failed is never set by a flow
 //   BR-BOOK-13 constrained admin status moves            BR-PAY-01 callback-authoritative (Sandbox vs VNPay)

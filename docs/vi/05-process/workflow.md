@@ -1,6 +1,6 @@
 # Quy trình làm việc
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../05-process/workflow.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/05-process/workflow.md)
 
 > Mục đích: Quy trình và cách làm việc của nhóm (sprint, review, các buổi họp).
 > Nguồn: `AGENTS.md` (phần Git), `.github/workflows/ci.yml`. Nhịp sprint và các buổi review không thể suy ra từ repository.

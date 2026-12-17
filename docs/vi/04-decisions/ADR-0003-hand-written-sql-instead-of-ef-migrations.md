@@ -1,6 +1,6 @@
 # ADR-0003: Thay đổi schema là các script SQL viết tay, không dùng EF Core migrations
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../04-decisions/ADR-0003-hand-written-sql-instead-of-ef-migrations.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/04-decisions/ADR-0003-hand-written-sql-instead-of-ef-migrations.md)
 
 - **Ngày:** 2026-08-30 (`7065d9c` xóa migration cuối cùng). Tác giả cần xác nhận đây là ngày ra quyết định.
 - **Trạng thái:** Đề xuất (bản nháp được dựng lại từ repository, chưa được tác giả xác nhận)

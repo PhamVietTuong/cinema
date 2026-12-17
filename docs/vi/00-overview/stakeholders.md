@@ -1,6 +1,6 @@
 # Các bên liên quan (Stakeholders)
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../00-overview/stakeholders.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/00-overview/stakeholders.md)
 
 > Mục đích: Những ai tham gia hoặc chịu ảnh hưởng bởi dự án này (chủ dự án, người dùng, người ra quyết định).
 > Nguồn: chưa có. Không thể suy ra từ repository; chủ dự án cần cung cấp.

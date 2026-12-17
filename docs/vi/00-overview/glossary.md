@@ -1,6 +1,6 @@
 # Bảng thuật ngữ
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../00-overview/glossary.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/00-overview/glossary.md)
 
 > Mục đích: Các thuật ngữ nghiệp vụ và kỹ thuật được ánh xạ tới ý nghĩa và vị trí tương ứng trong code.
 > Nguồn: E:\cinema\cinemabe\Cinema\3-Data\Cinema.Data.Entities, E:\cinema\cinemabe\Cinema\1-Service\Cinema.Service.WebApiHost\Services\PendingBookingReaper.cs, E:\cinema\CLAUDE.md

@@ -13,7 +13,7 @@ Style reference: `E:\augure\augure-fe\e2e\tests` (`aug-38-champion-challenger.sp
 
 ## 2. How a spec reads (detail is the point)
 
-- Open the file with a comment block: what the feature is, which business rules (`docs/01-business/business-rules.md`)
+- Open the file with a comment block: what the feature is, which business rules (`docs/en/01-business/business-rules.md`)
   it proves, what data it needs and what it leaves behind.
 - Walk a real flow with banner comments, like augure: `// ── Step 1 · Choose seats ──────`. Every assertion that is
   not obvious gets a one-line **why** (the rule, the bug it guards, the finding that made it necessary).
@@ -87,5 +87,5 @@ twice in a row before calling it done: it must pass the second time on the data 
 - Features, business rules and user stories are tracked by hand, one file per area: `coverage/user.md`,
   `coverage/admin.md`, `coverage/staff.md`, `coverage/api.md`. Each is a table `| Item | Source | Spec | Status |`
   where Status is `Covered`, `Partial (why)` or `Gap (why)`. The agent or person who owns an area creates its file
-  first (rows from `docs/02-product/features.md`, `docs/01-business/business-rules.md`, `docs/01-business/user-stories.md`
+  first (rows from `docs/en/02-product/features.md`, `docs/en/01-business/business-rules.md`, `docs/en/01-business/user-stories.md`
   and the app's route table) and keeps it current: change a row in the same change as its spec.

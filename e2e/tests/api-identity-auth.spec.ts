@@ -5,7 +5,7 @@ import type { APIResponse, APIRequestContext } from '@playwright/test';
 
 // API: accounts — register, sign in, lockout, tokens, 2FA, profile and the admin user endpoints.
 //
-// Business rules proved (docs/01-business/business-rules.md section 6, 8):
+// Business rules proved (docs/en/01-business/business-rules.md section 6, 8):
 //   BR-AUTH-01 lockout after 5 failures for 15 min      BR-AUTH-02 only Active accounts sign in (token dies at once)
 //   BR-AUTH-04 wrong password message                   BR-AUTH-05 email confirmation gates password login only
 //   BR-AUTH-06/-07 social login input handling          BR-AUTH-08 2FA code format and the single error message

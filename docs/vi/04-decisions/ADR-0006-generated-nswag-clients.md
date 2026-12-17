@@ -1,6 +1,6 @@
 # ADR-0006: Các API client được NSwag sinh tự động và không bao giờ sửa tay
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../04-decisions/ADR-0006-generated-nswag-clients.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/04-decisions/ADR-0006-generated-nswag-clients.md)
 
 - **Ngày:** Tác giả cần xác nhận. Bằng chứng đầu tiên trong git: script sinh code có từ `bdc6ab4` (2026-05-24); các lần sinh lại xuất hiện xuyên suốt lịch sử (`git log --grep="NSwag"`).
 - **Trạng thái:** Đề xuất (bản nháp được dựng lại từ repository, chưa được tác giả xác nhận)

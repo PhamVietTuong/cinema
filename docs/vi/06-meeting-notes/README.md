@@ -1,6 +1,6 @@
 # Biên bản họp (Meeting Notes)
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../06-meeting-notes/README.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/06-meeting-notes/README.md)
 
 > Mục đích: Mục lục và quy ước đặt tên cho biên bản họp/thảo luận.
 > Nguồn: chưa có (chưa ghi nhận biên bản họp nào)

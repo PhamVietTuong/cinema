@@ -1,6 +1,6 @@
 # Bản đồ mã nguồn
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../03-technical/codebase-map.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/03-technical/codebase-map.md)
 
 > Mục đích: Thư mục/module → trách nhiệm, kèm hướng dẫn "muốn đổi X thì sửa ở đâu".
 > Nguồn: cinemabe/Cinema/**, cinemafe/projects/**, AGENTS.md
@@ -39,7 +39,7 @@
 
 ## E2E (`e2e/`)
 
-Bộ Playwright được theo dõi trong git (API + CinemaUser/Admin/Staff, stack thật, chạy tuần tự): `e2e/tests/*.spec.ts` (mỗi tính năng một file, 91 file), `tests/{fixtures,helpers,data,signalr-client}.ts` cùng các file theo từng app `admin-helpers.ts`, `staff-helpers.ts`, `user-support.ts`, `global-setup.ts`, `playwright.config.ts`, `scripts/{run-locked,coverage}.mjs`, `coverage/*.md` (ma trận tính năng, quy tắc và story), `AUTHORING.md`. Xem `e2e/README.md` và `docs/05-process/testing.md`.
+Bộ Playwright được theo dõi trong git (API + CinemaUser/Admin/Staff, stack thật, chạy tuần tự): `e2e/tests/*.spec.ts` (mỗi tính năng một file, 91 file), `tests/{fixtures,helpers,data,signalr-client}.ts` cùng các file theo từng app `admin-helpers.ts`, `staff-helpers.ts`, `user-support.ts`, `global-setup.ts`, `playwright.config.ts`, `scripts/{run-locked,coverage}.mjs`, `coverage/*.md` (ma trận tính năng, quy tắc và story), `AUTHORING.md`. Xem `e2e/README.md` và `docs/en/05-process/testing.md`.
 
 ## Frontend (`cinemafe/`)
 

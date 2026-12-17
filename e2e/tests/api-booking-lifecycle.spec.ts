@@ -21,7 +21,7 @@ import {
 
 // API: the online booking lifecycle (CreateBooking) — what the server accepts, what it refuses and why.
 //
-// Business rules proved (docs/01-business/business-rules.md):
+// Business rules proved (docs/en/01-business/business-rules.md):
 //   BR-BOOK-02 online booking starts Pending           BR-BOOK-03 sale window / max seats / age gate / ID-check category
 //   BR-BOOK-05 customers cannot cancel a Pending       BR-BOOK-13 admin status override frees the seats
 //   BR-SEAT-04 DB unique index (two buyers, one seat)  BR-SEAT-05 all-or-nothing on overlapping seat sets

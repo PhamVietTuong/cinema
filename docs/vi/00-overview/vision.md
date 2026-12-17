@@ -1,6 +1,6 @@
 # Tầm nhìn (Vision)
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../00-overview/vision.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/00-overview/vision.md)
 
 > Mục đích: Tầm nhìn sản phẩm và các mục tiêu dài hạn của nền tảng Cinema.
 > Nguồn: chưa có. Không thể suy ra từ repository; chủ dự án cần cung cấp.

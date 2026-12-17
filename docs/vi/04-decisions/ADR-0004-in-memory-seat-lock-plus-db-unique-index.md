@@ -1,6 +1,6 @@
 # ADR-0004: Khóa ghế trong bộ nhớ mang tính tham khảo, với unique index trong cơ sở dữ liệu là bảo đảm thực sự
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../04-decisions/ADR-0004-in-memory-seat-lock-plus-db-unique-index.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/04-decisions/ADR-0004-in-memory-seat-lock-plus-db-unique-index.md)
 
 - **Ngày:** Tác giả cần xác nhận. Bằng chứng đầu tiên trong git: khóa trong bộ nhớ có từ `bdc6ab4` (2026-05-24); index cơ sở dữ liệu được thêm bởi `333e8d8` (2026-07-25).
 - **Trạng thái:** Đề xuất (bản nháp được dựng lại từ repository, chưa được tác giả xác nhận)
@@ -27,7 +27,7 @@ Tác giả cần xác nhận: vì sao chọn khóa trong bộ nhớ thay vì kho
 - Một khóa hết hạn bị loại bỏ khi đọc hoặc bởi đợt quét một phút của `PendingBookingReaper` (đợt quét này phát `SeatUnlocked`), nên một ghế giữ cũ hiển thị tối đa khoảng một phút (`business-rules.md` mục 1).
 - Trong triển khai nhiều instance, khóa sẽ không được chia sẻ, nên người xem trên các instance khác nhau sẽ không thấy các ghế giữ của nhau. Index vẫn ngăn được việc bán trùng.
 - Một đơn đặt vé chưa thanh toán giữ ghế 15 phút (30 phút khi việc thanh toán đã bắt đầu) cho đến khi reaper hủy, đây là một bộ đếm thời gian riêng dựa trên DB (`PendingBookingReaper.cs:14-15`).
-- Lỗi `5901ccf` (xem `docs/05-process/ai-usage-log.md`) đã vá ba lỗ hổng trong chính khóa: không thực thi khi thiếu `ConnectionId`, gia hạn bằng cách khóa lại, và phát sai thông báo mở khóa.
+- Lỗi `5901ccf` (xem `docs/en/05-process/ai-usage-log.md`) đã vá ba lỗ hổng trong chính khóa: không thực thi khi thiếu `ConnectionId`, gia hạn bằng cách khóa lại, và phát sai thông báo mở khóa.
 
 ## Các phương án đã cân nhắc
 

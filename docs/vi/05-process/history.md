@@ -1,6 +1,6 @@
 # Lịch sử các thay đổi gỡ bỏ và thay đổi hành vi
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../05-process/history.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/05-process/history.md)
 
 > Mục đích: Một nhật ký công việc chỉ ghi thêm (append-only) về những gì đã bị gỡ bỏ hoặc thay đổi trong hệ thống và lý do, để các tài liệu theo chủ đề chỉ cần mô tả những gì đang tồn tại hôm nay.
 > Nguồn: `git log` của repository này (mã commit và số pull request bên dưới), `cinemabe/Cinema/3-Data/Cinema.Data.Entities/Enums/*.cs`, `cinemabe/sql/upgrade_db.sql`, `_bmad-output/implementation-artifacts/deferred-work.md`

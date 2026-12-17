@@ -1,6 +1,6 @@
 # Tích hợp bên ngoài
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../03-technical/integrations.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/03-technical/integrations.md)
 
 > Mục đích: Mọi dịch vụ bên thứ ba/bên ngoài mà backend giao tiếp — mục đích, vị trí gọi, và tên các thông tin xác thực cần có (không bao giờ ghi giá trị).
 > Nguồn: `cinemabe/Cinema/2-Business/Cinema.Business/{Payments,Notifications,ExternalRatings,Managers/Auth}/*.cs`, `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/{Program.cs,Hubs/*}`, `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/appsettings.json`, `E:\cinema\CLAUDE.md` ở thư mục gốc

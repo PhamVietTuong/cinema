@@ -1,6 +1,6 @@
 # Quy ước lập trình
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../05-process/coding-conventions.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/05-process/coding-conventions.md)
 
 > Mục đích: Các quy ước lập trình được ép buộc và quan sát được cho backend và frontend.
 > Nguồn: E:\cinema\CLAUDE.md, E:\cinema\cinemabe\.editorconfig, E:\cinema\cinemafe\eslint.config.js, E:\cinema\cinemafe\.editorconfig, E:\cinema\cinemafe\.prettierrc

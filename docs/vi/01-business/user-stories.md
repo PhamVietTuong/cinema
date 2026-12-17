@@ -1,9 +1,9 @@
 # User Stories (Câu chuyện người dùng)
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../01-business/user-stories.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/01-business/user-stories.md)
 
-> Mục đích: Các năng lực trong `docs/01-business/requirements.md` được diễn đạt lại dưới dạng user story với tiêu chí chấp nhận có thể kiểm thử, nhóm theo vai trò.
-> Nguồn: `docs/03-technical/api-spec.md`, `docs/01-business/roles-permissions.md`, `docs/01-business/requirements.md`, `docs/01-business/business-rules.md`, cùng code và test được trích dẫn ở từng tiêu chí
+> Mục đích: Các năng lực trong `docs/en/01-business/requirements.md` được diễn đạt lại dưới dạng user story với tiêu chí chấp nhận có thể kiểm thử, nhóm theo vai trò.
+> Nguồn: `docs/en/03-technical/api-spec.md`, `docs/en/01-business/roles-permissions.md`, `docs/en/01-business/requirements.md`, `docs/en/01-business/business-rules.md`, cùng code và test được trích dẫn ở từng tiêu chí
 > Rà soát lần cuối: 2026-12-13
 
 Định dạng: `As a <role>, I want to <capability>, so that <value>.` (Là một <vai trò>, tôi muốn <năng lực>, để <giá trị>.) Mỗi story ứng với một năng lực đã tồn tại trong hệ thống hiện tại (đã đối chiếu với code) — đây là mô tả hành vi hiện tại, không phải backlog các tính năng chưa xây.
@@ -97,7 +97,7 @@
 
 - **AC-07.1** (success) Cho hóa đơn Pending của chính tôi, khi tôi bắt đầu thanh toán, thì hóa đơn ghi lại cổng sở hữu nó và tôi nhận một URL chuyển hướng. Nguồn: `PaymentCallbackTests.InitiatePaymentAsync_RecordsTheResolvedGatewayAsTheInvoiceOwner`.
 - **AC-07.2** (success) Cho một IPN VNPay có chữ ký hợp lệ cho hóa đơn Pending với đúng số tiền, khi nó đến, thì hóa đơn chuyển thành Paid đúng một lần, một dòng thanh toán được ghi, điểm tích lũy được cộng, và IPN trả lời `{"RspCode":"00","Message":"Confirm Success"}`. Nguồn: `PaymentCallbackTests.HandlePaymentCallbackAsync_ValidPayment_ConfirmsInvoiceAndFinalizes`; `business-rules.md` mục 3.
-- **AC-07.3** (error) Cho một chữ ký bị can thiệp, khi IPN đến, thì không có gì thay đổi và câu trả lời là HTTP 200 với `RspCode` 97. Nguồn: `PaymentCallbackTests.HandlePaymentCallbackAsync_TamperedSignature_ReturnsInvalidSignature_NoInvoiceLookup`; `docs/05-process/testing.md` quy tắc BR-PAY-02.
+- **AC-07.3** (error) Cho một chữ ký bị can thiệp, khi IPN đến, thì không có gì thay đổi và câu trả lời là HTTP 200 với `RspCode` 97. Nguồn: `PaymentCallbackTests.HandlePaymentCallbackAsync_TamperedSignature_ReturnsInvalidSignature_NoInvoiceLookup`; `docs/en/05-process/testing.md` quy tắc BR-PAY-02.
 - **AC-07.4** (error) Cho số tiền khác với hóa đơn, khi IPN đến, thì hóa đơn vẫn là Pending và câu trả lời là `RspCode` 04. Nguồn: `PaymentCallbackTests.HandlePaymentCallbackAsync_AmountMismatch_ReturnsInvalidAmount_InvoiceStaysPending`; `PaymentControllerCallbackTests.PaymentCallback_VnPay_InvalidAmount_ReturnsRspCode04`.
 - **AC-07.5** (boundary) Cho cùng một IPN được gửi hai lần, kể cả cùng lúc, khi cả hai được xử lý, thì các tác dụng phụ chạy một lần và lần thứ hai nhận "already confirmed" (`RspCode` 02). Nguồn: `PaymentCallbackTests.HandlePaymentCallbackAsync_AlreadyPaidInvoice_ReturnsAlreadyConfirmed_NoWrites`, `HandlePaymentCallbackAsync_TwoConcurrentDeliveries_ApplyTheSideEffectsExactlyOnce`.
 - **AC-07.6** (error) Cho một lỗi server không được xử lý khi đang xử lý IPN VNPay, khi nó xảy ra, thì câu trả lời vẫn là HTTP 200 với `RspCode` 99, để VNPay không thử lại dồn dập. Nguồn: `PaymentControllerCallbackTests.PaymentCallback_VnPay_UnhandledException_ReturnsRspCode99_Not500`.
@@ -237,7 +237,7 @@
 - **AC-20.6** (error) Cho một nhóm đối tượng khách có loại ghế thuộc rạp khác, hoặc trùng tên và loại ghế, khi tôi lưu, thì bị từ chối. Nguồn: `PatronCategoryServiceTests.CreateAsync_SeatTypeFromAnotherTheater_Throws`, `CreateAsync_DuplicateNameAndSeatType_Throws`.
 - **AC-20.7** (success) Cho một ngày lễ, khi một suất chiếu rơi vào ngày đó, thì hệ số ngày lễ thắng hoàn toàn và ma trận theo ngày trong tuần không được áp dụng; phụ thu 3D và giá cơ sở theo từng suất chiếu được cộng phẳng sau đó. Nguồn: `BookingServiceTests.GetShowTimePricesAsync_Holiday_OverridesWeekdayMatrixRow`, `GetShowTimePricesAsync_FullFormula_MatchesWorkedExample`.
 - **AC-20.8** (error) Cho một nhóm không có dòng giá cho một hạng phòng, khi khách đặt nó ở đó, thì bị từ chối, không có giá dự phòng. Nguồn: `BookingServiceTests.CreateBookingAsync_RejectsCategoryNotIncludedInRoomType`.
-- **AC-20.9** (error) Cho một người gọi không phải Admin, khi họ gọi một endpoint ghi catalog, thì câu trả lời là 403. Nguồn: `Cinema.Service.WebApiHost.Tests/ControllerAuthorizationCoverageTests.cs` (mọi action đều được bảo vệ hoặc nằm trong danh sách cho phép); `docs/01-business/roles-permissions.md`.
+- **AC-20.9** (error) Cho một người gọi không phải Admin, khi họ gọi một endpoint ghi catalog, thì câu trả lời là 403. Nguồn: `Cinema.Service.WebApiHost.Tests/ControllerAuthorizationCoverageTests.cs` (mọi action đều được bảo vệ hoặc nằm trong danh sách cho phép); `docs/en/01-business/roles-permissions.md`.
 
 ### US-21 Chương trình khuyến mãi
 
@@ -295,7 +295,7 @@
 - **AC-27.1** (success) Cho các mục audit, khi tôi mở log, thì chúng được liệt kê mới nhất trước, có thể lọc theo hành động, khoảng ngày, người thực hiện và rạp. Nguồn: `CinemaController.GetAuditLog` (`CinemaController.cs:2096-2101` phần summary và `[Authorize]`, `:2104-2126`); `StaffReportManager.GetAuditLogAsync` (`StaffReportManager.cs:31`).
 - **AC-27.2** (error) Cho một rạp ngoài phạm vi của tôi, khi tôi lọc theo nó, thì câu trả lời là 403; bản thân endpoint bị giới hạn cho `RoleNames.Reporting` (Admin). Nguồn: `CinemaController.GetAuditLog` (`CinemaController.cs:2101`, kiểm tra phạm vi `:2109-2121`); `RoleNames.cs:33`.
 - **AC-27.3** (success) Cho một lần quét vé ở cổng với bất kỳ kết quả nào, một lần ghi đè giá hoặc một lần chặn ghế, khi nó xảy ra, thì một dòng `AuditLog` tồn tại cho nó. Nguồn: `GateManagerTests.Log_Admitted_StagesOutcome_WithSnapshotAndRequestedShowTimeId`, `BoxOfficeTests.Sell_PriceOverrideByApprover_AppliesTheLowerPriceAndIsAudited`, `OperationsBoardAndIncidentTests.BlockSeat_ByApprover_DeactivatesSeat_ReturnsAffectedTickets_CancelsNothing_AndAudits`.
-- **AC-27.4** (boundary) Cho một user, rạp hoặc thực thể được audit sau đó bị xóa, khi tôi mở log, thì dòng đó vẫn còn, vì bảng không có khóa ngoại. Nguồn: `docs/03-technical/database-schema.md` ("AuditLog (insert-only, no FKs by design)").
+- **AC-27.4** (boundary) Cho một user, rạp hoặc thực thể được audit sau đó bị xóa, khi tôi mở log, thì dòng đó vẫn còn, vì bảng không có khóa ngoại. Nguồn: `docs/en/03-technical/database-schema.md` ("AuditLog (insert-only, no FKs by design)").
 
 ### US-28 Splash banner và mẫu thông báo
 

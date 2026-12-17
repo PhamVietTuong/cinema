@@ -1,12 +1,12 @@
 # Khảo sát thị trường
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../01-business/market-research.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/01-business/market-research.md)
 
 > Mục đích: Các mốc so sánh từ thực tiễn rạp chiếu phim và pháp luật Việt Nam mà các quy tắc nghiệp vụ đã được đối chiếu, kèm nguồn của từng mốc.
 > Nguồn: Nghị định 81/2018/NĐ-CP (được sửa đổi bởi 128/2024/NĐ-CP) và Nghị định 131/2022/NĐ-CP, đọc trên các trang web nêu ở cột Source vào ngày 2026-11-14; các ghi chú rà soát market-fit trong `_bmad-output/implementation-artifacts/deferred-work.md` và các spec trong cùng thư mục; `.claude/agents/market-fit-reviewer.md`. Bất cứ thứ gì không đọc được tại nguồn đều được gắn thẻ `UNVERIFIED`; không có con số nào được ước đoán.
 > Rà soát lần cuối: 2026-11-14
 
-Phạm vi: các chuỗi rạp tham chiếu là CGV, Lotte, Galaxy, BHD, Beta và Cinestar. File này ghi lại những gì đã được kiểm tra và nơi nền tảng tuân theo; nó không phải bảng giá của đối thủ. Các quyết định của chủ sở hữu rút ra từ đó nằm trong `docs/05-process/history.md`.
+Phạm vi: các chuỗi rạp tham chiếu là CGV, Lotte, Galaxy, BHD, Beta và Cinestar. File này ghi lại những gì đã được kiểm tra và nơi nền tảng tuân theo; nó không phải bảng giá của đối thủ. Các quyết định của chủ sở hữu rút ra từ đó nằm trong `docs/en/05-process/history.md`.
 
 ## 1. Mốc pháp lý
 

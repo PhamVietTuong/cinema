@@ -1,6 +1,6 @@
 # ADR-0000: <Tiêu đề quyết định>
 
-> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../04-decisions/template.md)
+> 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/04-decisions/template.md)
 
 - **Ngày:** YYYY-MM-DD
 - **Trạng thái:** Proposed / Accepted / Deprecated / Superseded by ADR-XXXX
