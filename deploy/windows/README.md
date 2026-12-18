@@ -7,7 +7,7 @@ Layout on the server, behind one IP address on port 80:
 | `http://<ip>/` | CinemaUser | IIS site `cinema-web`, folder `C:\cinema\current\web\user` |
 | `http://<ip>/admin/` | CinemaAdmin | IIS application, built with `--base-href /admin/` |
 | `http://<ip>/staff/` | CinemaStaff | IIS application, built with `--base-href /staff/` |
-| `/api`, `/hubs`, `/uploads`, `/seed-assets`, `/health` | Web API | IIS site `cinema-api` on `127.0.0.1:5102` (in-process, ASP.NET Core 9), reached through a URL Rewrite + ARR reverse proxy |
+| `/api`, `/hubs`, `/uploads`, `/seed-assets`, `/health` | Web API | IIS site `cinema-api` on `127.0.0.1:5102` (in-process, ASP.NET Core 9), reached through a URL Rewrite + ARR reverse proxy (`/api/...` loses its first `/api`, see section 6) |
 | SQL Server Express | database `Cinema` | same machine, local connections only, login `cinema_app` |
 
 Everything the apps call is relative (`/api`, `/hubs`), so no frontend setting depends on the IP address.
@@ -62,7 +62,7 @@ Manual rollback on the server: `powershell -File C:\cinema\deploy\rollback.ps1` 
 ## 6. Known limits
 
 - **HTTP only.** An IP address cannot get a trusted certificate. Passwords and tokens travel unencrypted, so use this for a demo and a user study, not with real customers. Buy a domain and add a Let's Encrypt certificate (win-acme) before real use; then set `AllowedOrigins__0` to the https URL.
-- VNPay must be able to call `http://<ip>/api/Payment/PaymentCallback`; set that IPN URL in the VNPay portal. Google and Facebook sign-in need an https origin and are expected not to work on a bare IP.
+- VNPay must be able to call `http://<ip>/api/api/Payment/PaymentCallback?provider=VNPay`; set that IPN URL in the VNPay portal. The doubled `/api` is deliberate: the production apps use `apiUrl: '/api'` and the generated clients add `/api/<Controller>/...`, so `user.web.config` strips the first `/api` before proxying (`/api/api/Cinema/X` reaches the API as `/api/Cinema/X`). Google and Facebook sign-in need an https origin and are expected not to work on a bare IP.
 - The API sits behind a loopback reverse proxy; `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` (set by `setup-server.ps1`) makes it use the visitor's address from `X-Forwarded-For` for rate limiting and for VNPay. Re-running `setup-server.ps1` keeps existing IIS sites and leaves `Payments__EnableSandbox` unchanged unless you pass `-EnableSandboxPayments`.
 - A single server and a single API process: the seat lock is process-local (ADR-0004).
 - Production logging also writes EF Core SQL commands at Information level; lower `Serilog:MinimumLevel:Override:Microsoft.EntityFrameworkCore` before a long run to keep the disk from filling.
