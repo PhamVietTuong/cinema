@@ -1,6 +1,6 @@
 # CinemaAdmin coverage (owner: admin- specs)
 
-Status: `Covered`, `Partial (why)` or `Gap (why)`. Sources: `docs/02-product/features.md` (CinemaAdmin), `business-rules.md` (BR),
+Status: `Covered`, `Partial (why)` or `Gap (why)`. Sources: `docs/en/02-product/features.md` (CinemaAdmin), `business-rules.md` (BR),
 `user-stories.md` (US/AC), `roles-permissions.md`, the route table in `cinemafe/projects/CinemaAdmin/src/app`.
 
 ## Features (features.md, CinemaAdmin section)

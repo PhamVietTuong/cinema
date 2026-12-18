@@ -5,7 +5,7 @@ import { HubClient, rawToken } from './signalr-client';
 
 // API: the SignalR seat-lock hub (/hubs/booking) — the advisory "someone is choosing this seat" layer.
 //
-// Business rules proved (docs/01-business/business-rules.md section 1):
+// Business rules proved (docs/en/01-business/business-rules.md section 1):
 //   BR-SEAT-01 locks are process-local, advisory   BR-SEAT-08 a lock held by someone else blocks CreateBooking
 //   BR-SEAT-09 owner-only unlock, disconnect releases, max 20 locks per connection, SeatLocked never leaks the locker
 //   BR-SEAT-02 5-minute lazy expiry (Partial: see the last test)   BR-AUTH-09 hubs read the JWT from ?access_token

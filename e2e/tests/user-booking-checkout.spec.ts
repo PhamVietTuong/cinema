@@ -9,7 +9,7 @@ import { apiTest as test, addTickets, atEachViewport, expectNoHorizontalScroll, 
 // CinemaUser main booking flow, end to end through the real UI and the real API:
 //   movie -> showtime -> ticket quantities -> seats -> (snack) -> checkout -> Pay -> redirect to VNPay sandbox ->
 //   signed IPN -> payment-return success with one QR per ticket -> the profile lists the ticket.
-// Business rules proved (docs/01-business/business-rules.md):
+// Business rules proved (docs/en/01-business/business-rules.md):
 //   - callback-authoritative payment: the browser redirect/return NEVER marks an invoice Paid; only the signed IPN does
 //   - vnp_Amount = VND x 100 and equals the total the checkout showed; vnp_TxnRef starts with the invoice id (N format)
 //   - an online booking starts Pending and holds its seats; the 5-minute hold timer is visible and, once expired,

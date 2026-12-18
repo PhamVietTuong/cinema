@@ -1,7 +1,7 @@
 # Coverage: CinemaUser (customer app, :4202)
 
 Hand-kept table (see `AUTHORING.md` section 7). Status: `Covered`, `Partial (why)`, `Gap (why)`.
-Sources: `docs/02-product/features.md` (F), `docs/01-business/business-rules.md` (BR), `docs/01-business/user-stories.md` (US), the app route table (R).
+Sources: `docs/en/02-product/features.md` (F), `docs/en/01-business/business-rules.md` (BR), `docs/en/01-business/user-stories.md` (US), the app route table (R).
 
 ## Features (features.md, CinemaUser)
 

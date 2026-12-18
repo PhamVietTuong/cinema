@@ -1,10 +1,10 @@
 # API coverage (owner: api- specs)
 
 Status: `Covered`, `Partial (why)` or `Gap (why)`. Kept by hand, one row changed in the same change as its spec.
-Sources: `docs/01-business/business-rules.md` (br sN = section N), `roles-permissions.md`, `docs/03-technical/api-spec.md`, `AGENTS.md`.
+Sources: `docs/en/01-business/business-rules.md` (br sN = section N), `roles-permissions.md`, `docs/en/03-technical/api-spec.md`, `AGENTS.md`.
 Rule ids (`BR-*`) are the tags used in `{ tag: ['@BR-...'] }`; `API-*` ids group the controller actions.
 
-## Business rules (docs/01-business/business-rules.md)
+## Business rules (docs/en/01-business/business-rules.md)
 
 | Id | Item | Source | Spec | Status |
 |---|---|---|---|---|

@@ -6,7 +6,7 @@ import {
 
 // CinemaStaff: real-time staff channel (StaffHub, `/hubs/staff`; roles-permissions s4, api-spec "StaffHub").
 //
-// What the product really offers (docs/03-technical/api-spec.md, ui-ux-notes.md): ONE server-to-client event,
+// What the product really offers (docs/en/03-technical/api-spec.md, ui-ux-notes.md): ONE server-to-client event,
 // `IncidentRaised`, sent to the `theater:{id}` group of the theater where the incident was reported. A staff connection
 // joins its own theater on connect; an Admin joins theaters with `JoinTheater`; anyone else asking for a theater that is
 // not theirs gets a HubException. There is NO push for "ticket sold" and the schedule board has no live updates (documented),
@@ -178,7 +178,7 @@ test.describe('CinemaStaff: IncidentRaised push', () => {
 });
 
 test.describe('CinemaStaff: no push for ticket sales (documented)', () => {
-  // docs/02-product/ui-ux-notes.md: "there is no live push (`StaffHub` only sends `IncidentRaised`)". If a "ticket sold" event is ever
+  // docs/en/02-product/ui-ux-notes.md: "there is no live push (`StaffHub` only sends `IncidentRaised`)". If a "ticket sold" event is ever
   // added this test must be replaced by one that observes it in the staff app.
   test('a counter-less quiet check: connecting and waiting produces no frames other than IncidentRaised', async () => {
     const client = await HubClient.connect(tokenOf(staffAuth()));

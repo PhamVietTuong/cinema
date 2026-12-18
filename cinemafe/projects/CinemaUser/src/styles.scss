@@ -492,7 +492,7 @@ a {
 }
 
 // Touch targets >= 44px on small screens (seat-map seats are the one documented exception — see
-// docs/02-product/features.md). min-height only, so desktop sizing is unaffected.
+// docs/en/02-product/features.md). min-height only, so desktop sizing is unaffected.
 @include m.tablet-small {
   .btn-primary-cta, .btn-ghost-cta, .mc-btn, .auth-seg, .promo-tab,
   .mat-mdc-button, .mat-mdc-raised-button, .mat-mdc-outlined-button, .mat-mdc-unelevated-button,

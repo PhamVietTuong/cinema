@@ -1,7 +1,7 @@
 # CinemaStaff coverage (owner: staff- specs)
 
 Status: `Covered`, `Partial (why)` or `Gap (why)`. Kept by hand, one row changed in the same change as its spec.
-Sources: `docs/02-product/features.md` (CinemaStaff), `docs/01-business/business-rules.md` section 8, `roles-permissions.md`, `user-stories.md` (US-14..19, 26, 27), staff `app.routes.ts`.
+Sources: `docs/en/02-product/features.md` (CinemaStaff), `docs/en/01-business/business-rules.md` section 8, `roles-permissions.md`, `user-stories.md` (US-14..19, 26, 27), staff `app.routes.ts`.
 
 ## Features (features.md, CinemaStaff table)
 
