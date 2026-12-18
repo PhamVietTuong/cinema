@@ -15,6 +15,10 @@ process.env.TZ = THEATER_TIME_ZONE;
 // Compatibility (cross-browser / cross-platform): the default run is chromium only so CI stays fast. Set
 // E2E_COMPAT=1 (npm run test:compat) to also run on Firefox, WebKit (Safari engine) and mobile emulations.
 const compat = process.env.E2E_COMPAT === '1';
+// Demo helper: E2E_SLOWMO=<ms> inserts a delay between every Playwright action (clicks, fills, ...) so a live
+// presentation is easy to follow. Not used by CI. The test timeout is widened to match, since a slowed-down run
+// of a multi-step spec would otherwise exceed the default 30s.
+const slowMo = process.env.E2E_SLOWMO ? Number(process.env.E2E_SLOWMO) : undefined;
 const projects = [
   { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
   ...(compat
@@ -29,7 +33,7 @@ const projects = [
 
 export default defineConfig({
   testDir: './tests',
-  timeout: 30_000,
+  timeout: slowMo ? 120_000 : 30_000,
   expect: { timeout: 10_000 },
   fullyParallel: false, // shared dev DB — parallel runs would race on the same rows.
   workers: 1,
@@ -45,6 +49,7 @@ export default defineConfig({
     timezoneId: THEATER_TIME_ZONE,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    launchOptions: slowMo ? { slowMo } : undefined,
   },
   projects,
 });

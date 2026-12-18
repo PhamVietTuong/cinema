@@ -1,0 +1,116 @@
+name: Deploy
+
+# Runs after CI is green on master, builds one release and installs it on the Windows server over SSH.
+# Nothing happens until the repository variable DEPLOY_ENABLED is set to 'true' (see deploy/windows/README.md),
+# so this file does not fail before the server exists.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build release and deploy to staging
+    if: vars.DEPLOY_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      deployments: write
+    environment:
+      name: staging
+      url: http://${{ vars.DEPLOY_HOST }}/
+    env:
+      RELEASE_ID: r${{ github.run_number }}-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.12.0'
+          cache: npm
+          cache-dependency-path: cinemafe/package-lock.json
+
+      - name: Name the release
+        run: echo "RELEASE_ID=r${{ github.run_number }}-$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+
+      - name: Publish API
+        working-directory: cinemabe
+        run: dotnet publish Cinema/1-Service/Cinema.Service.WebApiHost -c Release -o "$GITHUB_WORKSPACE/release/api"
+
+      - name: Build the three apps
+        working-directory: cinemafe
+        run: |
+          npm ci
+          npx ng build CinemaUser  --configuration production --base-href /       --output-path "$GITHUB_WORKSPACE/release/web/user-build"
+          npx ng build CinemaAdmin --configuration production --base-href /admin/ --output-path "$GITHUB_WORKSPACE/release/web/admin-build"
+          npx ng build CinemaStaff --configuration production --base-href /staff/ --output-path "$GITHUB_WORKSPACE/release/web/staff-build"
+
+      - name: Assemble the release folder
+        run: |
+          set -e
+          cd release/web
+          for app in user admin staff; do
+            mv "$app-build/browser" "$app"
+            rm -rf "$app-build"
+            cp "$GITHUB_WORKSPACE/deploy/windows/web/$app.web.config" "$app/web.config"
+          done
+          cd "$GITHUB_WORKSPACE/release"
+          mkdir -p sql deploy
+          cp "$GITHUB_WORKSPACE"/cinemabe/sql/*.sql sql/
+          cp "$GITHUB_WORKSPACE"/deploy/windows/*.ps1 deploy/
+          echo "$RELEASE_ID" > VERSION
+          (cd "$GITHUB_WORKSPACE/release" && zip -qr "$GITHUB_WORKSPACE/$RELEASE_ID.zip" .)
+          ls -lh "$GITHUB_WORKSPACE/$RELEASE_ID.zip"
+
+      - name: Prepare SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          # The key goes through the environment, not into the script text; CRLF from a Windows paste is stripped.
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+
+      - name: Upload and install
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+        run: |
+          set -e
+          TARGET="$DEPLOY_USER@$DEPLOY_HOST"
+          SSH=(ssh -i "$HOME/.ssh/id_deploy" -o BatchMode=yes "$TARGET")
+          "${SSH[@]}" 'New-Item -ItemType Directory -Force C:\cinema\incoming, C:\cinema\deploy | Out-Null'
+          scp -i "$HOME/.ssh/id_deploy" "$RELEASE_ID.zip" "$TARGET:C:/cinema/incoming/$RELEASE_ID.zip"
+          scp -i "$HOME/.ssh/id_deploy" deploy/windows/deploy-release.ps1 deploy/windows/rollback.ps1 "$TARGET:C:/cinema/deploy/"
+          "${SSH[@]}" "powershell -ExecutionPolicy Bypass -File C:\\cinema\\deploy\\deploy-release.ps1 -ReleaseZip C:\\cinema\\incoming\\$RELEASE_ID.zip -ReleaseId $RELEASE_ID"
+
+      - name: Check the public address
+        run: |
+          for i in $(seq 1 10); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://${{ vars.DEPLOY_HOST }}/health/ready" || true)
+            echo "attempt $i: HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 6
+          done
+          echo "::error::The site did not answer 200 on /health/ready after the deploy"
+          exit 1
+
+      - name: Tag the release
+        if: success()
+        run: |
+          git tag "deploy-$RELEASE_ID"
+          git push origin "deploy-$RELEASE_ID"

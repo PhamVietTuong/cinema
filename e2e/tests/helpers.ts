@@ -72,15 +72,18 @@ export async function clearSession(page: Page): Promise<void> {
 /**
  * Seeded theaters and movies point their images at third-party hosts (picsum.photos and similar). On a CI runner those
  * requests can stay pending for a long time, so `networkidle` never arrives and the page checks time out for a reason
- * that has nothing to do with the app. Only same-machine media is loaded; the page layout is still rendered.
+ * that has nothing to do with the app. Only same-machine media is loaded (plus the Google Fonts icon/text fonts); the page layout is still rendered.
  */
 export async function blockExternalMedia(page: Page): Promise<void> {
   await page.route('**/*', (route) => {
     const request = route.request();
     const host = new URL(request.url()).hostname;
     const isLocal = host === 'localhost' || host === '127.0.0.1';
+    // The icon glyphs are the Material Icons *font* (ligatures) from Google Fonts: aborting it renders the raw icon
+    // names ("movie", "person") as text, so fonts from that CDN must load. Only images and media stay blocked.
+    const isFontCdn = host === 'fonts.googleapis.com' || host === 'fonts.gstatic.com';
     const isMedia = ['image', 'media', 'font'].includes(request.resourceType());
-    if (!isLocal && isMedia) {
+    if (!isLocal && !isFontCdn && isMedia) {
       return route.abort();
     }
     return route.continue();

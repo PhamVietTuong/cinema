@@ -1,7 +1,7 @@
 # ADR-0003: Schema changes are hand-written SQL scripts, not EF Core migrations
 
 - **Date:** 2026-08-30 (`7065d9c` removes the last migration). Author to confirm that this is the decision date.
-- **Status:** Proposed (draft reconstructed from the repository, not yet confirmed by the author)
+- **Status:** Accepted. The rationale and the alternatives were reviewed and confirmed by the author on 2026-12-15. The decision date above is taken from git and is not separately confirmed.
 
 ## Context
 
@@ -14,16 +14,16 @@
 
 The SQL scripts in `cinemabe/sql/` are the source of truth for the schema. The Fluent configurations in `Cinema.Data/Configurations/` describe the same model and are kept in sync by hand. New `DateTime` columns become SQL `datetime` through `CinemaContext.OnModelCreating`, not by per-column mapping.
 
-Author to confirm: why the project moved away from migrations after adopting them (the commit message of `7065d9c` explains how, not why).
+**Rationale (confirmed by the author):** hand-written scripts give exact control over the schema: filtered indexes such as `IX_InvoiceTicket_ActiveSeat`, Vietnamese seed data, and an idempotent `upgrade_db.sql` that runs the same way in docker-compose and in CI. Migrations made those harder to express.
 
 ## Consequences
 
 - `7065d9c` itself records a cost: the EF model snapshot no longer describes the two columns the scripts created, so a future `migrations add` would emit an `AddColumn` for columns that already exist and that diff would need deleting by hand.
-- Every schema change touches two scripts plus the entity and its configuration, and must be applied to the dev database by hand. Nothing in CI checks that the scripts and the model agree. Author to confirm whether a check is wanted.
+- Every schema change touches two scripts plus the entity and its configuration, and must be applied to the dev database by hand. Nothing in CI checks that the scripts and the model agree. Open question: whether such a check is wanted.
 - Database-only features such as the seat-uniqueness filtered index are plain SQL in the scripts (index `IX_InvoiceTicket_ActiveSeat` in `create_db.sql`).
 
 ## Alternatives considered
 
 - **EF Core migrations.** Adopted on 2026-07-26 by `fc55b29` (with an `InitialBaseline` and the scripts stamping `__EFMigrationsHistory`), then abandoned for new changes by `7065d9c` on 2026-08-30. The baseline migration and snapshot are still in `Cinema.Data/Migrations/`.
 - **Hand-written scripts only, the state before `fc55b29`.** It is the option chosen again; `fc55b29` records its known weakness ("had to be kept in sync by hand").
-- Author to confirm: why migrations were dropped after a month, since the repository shows what changed but not the reason.
+- Rationale for dropping migrations after a month (confirmed): the scripts were already needed for Docker and CI, and filtered indexes and seed data were awkward to express as migrations. Cost: two scripts plus the entity and configuration must be edited by hand for every change.

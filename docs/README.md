@@ -81,6 +81,9 @@ The ADRs are drafts reconstructed from the repository; each marks what only the 
 | [coding-conventions.md](05-process/coding-conventions.md) | Enforced + observed conventions (cites `CLAUDE.md`). |
 | [testing.md](05-process/testing.md) | Test frameworks, how to run tests, what's covered. |
 | [ai-usage-log.md](05-process/ai-usage-log.md) | AI tools and models used, scope, defects caught in AI-assisted code with fixing commits, output-control process, modules the author must be able to explain. |
+| [user-study/plan.md](05-process/user-study/plan.md) | User study design for the real-user experiment: groups, tasks, metrics, SUS form, observation sheet, empty data tables, the `analyze.py` script and the per-session evidence index (`evidence-index.md`). No results yet. |
+| [quality-report.md](05-process/quality-report.md) | Measured lint, duplication, Git-history, secret-scan numbers with the command for each. |
+| [tech-debt.md](05-process/tech-debt.md) | Known technical debt, risk and plan per item. |
 | [deployment.md](05-process/deployment.md) | CI pipeline (`.github/workflows/ci.yml`), Docker Compose; no release/deploy pipeline exists today. |
 | [history.md](05-process/history.md) | Append-only work log, newest first: what was removed or changed in the system, why, and the pull request or commit. The other docs describe only the current system. |
 

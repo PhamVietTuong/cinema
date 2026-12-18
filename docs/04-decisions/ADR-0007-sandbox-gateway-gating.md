@@ -1,7 +1,7 @@
 # ADR-0007: The Sandbox payment gateway exists only in Development or when explicitly enabled
 
 - **Date:** 2026-11-11 (`0f83416`). Author to confirm that this is the decision date.
-- **Status:** Proposed (draft reconstructed from the repository, not yet confirmed by the author)
+- **Status:** Accepted. The rationale and the alternatives were reviewed and confirmed by the author on 2026-12-15. The decision date above is taken from git and is not separately confirmed.
 
 ## Context
 
@@ -16,7 +16,7 @@
 
 The Sandbox gateway is off by default and must be switched on by configuration. Gateway ownership of an invoice is checked on every callback and confirm, in addition to the signature.
 
-Author to confirm: whether the compose demo should keep the Sandbox on, and whether a startup warning or refusal is wanted when it is enabled together with `ASPNETCORE_ENVIRONMENT=Production`.
+**Rationale (confirmed by the author):** the Sandbox exists so the e2e run and demos work without a real merchant account. It is off by default so an unsigned callback can never reach a real deployment. Open questions: whether the compose demo should keep it on, and whether a startup warning or refusal is wanted when it is enabled together with `ASPNETCORE_ENVIRONMENT=Production`.
 
 ## Consequences
 
@@ -28,5 +28,5 @@ Author to confirm: whether the compose demo should keep the Sandbox on, and whet
 ## Alternatives considered
 
 - **Always register the Sandbox gateway.** The state until `0f83416`; it let an unsigned callback reach a production host.
-- **Never register it, and test with a stub.** Not shown in the repository. Author to confirm: whether it was considered; the local e2e run and the compose demo rely on the Sandbox being available behind the switch.
+- **Never register it, and test with a stub.** Not shown in the repository. Rationale (confirmed): a stub would be safer but could not demonstrate the full payment flow; the local e2e run and the compose demo rely on the Sandbox being available behind the switch.
 - **Select it by `Payments:Provider` alone.** That setting picks the default gateway only (`docs/03-technical/configuration.md`); it does not register one.
