@@ -4,9 +4,9 @@
 
 > Mục đích: Các thông tin về build, môi trường và pipeline thực sự kiểm chứng được từ cấu hình trong repo.
 > Nguồn: E:\cinema\docker-compose.yml, E:\cinema\.github\workflows\ci.yml, E:\cinema\CLAUDE.md, E:\cinema\README.md
-> Rà soát lần cuối: 2026-11-12
+> Rà soát lần cuối: 2026-12-15
 
-## Pipeline CI/CD: các cổng chất lượng, không có bước deploy
+## Pipeline CI/CD: các cổng chất lượng (`ci.yml`)
 
 `.github/workflows/ci.yml` định nghĩa một workflow GitHub Actions (`name: CI`) chạy khi push/PR vào
 `master`, gồm năm job sau (không có job `e2e`: nó đã bị gỡ ngày 2026-12-02, nên hãy chạy bộ Playwright trong `e2e/` ở máy local trước khi push, xem `docs/en/05-process/testing.md`):
@@ -40,6 +40,19 @@
 - **Không có giám sát hay cảnh báo**: không có gì theo dõi API đang chạy (endpoint health `/health` có nhưng không ai poll nó), không có theo dõi lỗi, không chuyển log đi nơi khác, không có cảnh báo khi thanh toán thất bại hay lỗi IPN.
 - **Không sửa hàng loạt tồn đọng lint hay analyzer** - chỉ đặt ratchet để nó không thể tăng.
 - Cài đặt repository GitHub (branch protection) không được repo thay đổi; xem khuyến nghị trong `workflow.md`.
+
+## Staging trên Windows Server, không dùng Docker (đã chuẩn bị, chưa chạy)
+
+Ngày 2026-12-15, chủ dự án quyết định không dùng Docker để triển khai mà mua một Windows Server. Mọi thứ cần thiết nằm trong `deploy/windows/`; runbook đầy đủ là `deploy/windows/README.md`.
+
+- `deploy/windows/setup-server.ps1`: chuẩn bị server một lần (múi giờ `SE Asia Standard Time`, IIS kèm WebSockets, URL Rewrite, ARR, ASP.NET Core 9 Hosting Bundle, SQL Server Express, cơ sở dữ liệu `Cinema` từ `cinemabe/sql`, các site IIS, secret trên app pool, OpenSSH, tường lửa).
+- `.github/workflows/deploy.yml`: sau một lần chạy `CI` xanh trên `master` (hoặc chạy tay), build một bản release (publish API, ba ứng dụng Angular với `--base-href /`, `/admin/`, `/staff/`, các script SQL) và cài nó qua SSH. Không hoạt động cho tới khi biến repository `DEPLOY_ENABLED` là `true`. Job dùng GitHub environment `staging`, nên mỗi lần deploy hiện lên như một deployment, và nó gắn tag `deploy-<release id>`.
+- `deploy/windows/deploy-release.ps1`: giải nén, chạy `upgrade_db.sql`, chuyển junction `C:\cinema\current`, kiểm tra health, tự động rollback; giữ 5 bản release. `rollback.ps1` chuyển bản bằng tay.
+- `.github/workflows/uptime.yml`: thăm dò `/health/ready` mỗi 5 phút và mở hoặc đóng một issue `incident`.
+- Bố cục: CinemaUser ở `/`, CinemaAdmin ở `/admin/`, CinemaStaff ở `/staff/`, API nằm sau cùng IP đó qua một reverse proxy cho `/api`, `/hubs`, `/uploads`, `/seed-assets`, `/health`. Proxy bỏ đi `/api` đầu tiên (các ứng dụng gọi `/api/api/<Controller>/...` vì `apiUrl` là `/api` và các client sinh tự động thêm `/api/`), nên URL IPN của VNPay là `http://<ip>/api/api/Payment/PaymentCallback?provider=VNPay`. `staffAppUrl` production trong CinemaAdmin giờ là `/staff`.
+- Giới hạn: chỉ HTTP trên một địa chỉ IP, một server, một tiến trình API. Các script đã được kiểm tra cú pháp và những phần chạy được ngoài server đã được test; các bước trên server chưa được chạy (xem README, mục 7).
+
+`docker-compose.yml` và `cinemabe/Dockerfile` vẫn còn để dùng ở máy local, và job `docker` vẫn build image; chúng không thuộc phần triển khai lên server.
 
 ## Stack local/dev: `docker-compose.yml`
 

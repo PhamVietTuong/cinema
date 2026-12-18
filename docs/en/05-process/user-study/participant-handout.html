@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thử nghiệm website đặt vé xem phim</title>
+<style>
+  :root { --bg:#f6f7fb; --card:#fff; --ink:#1d2433; --muted:#5b6578; --brand:#3b5bdb; --brand-d:#2f49b0; --ok:#2b8a3e; --line:#dde1ea; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--brand); color:#fff; padding:20px 16px; }
+  header h1 { margin:0 auto; max-width:820px; font-size:1.35rem; }
+  main { max-width:820px; margin:0 auto; padding:16px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin:16px 0; }
+  h2 { margin:0 0 10px; font-size:1.2rem; }
+  p { margin:8px 0; }
+  ul { margin:8px 0; padding-left:22px; }
+  .muted { color:var(--muted); font-size:.92rem; }
+  label { display:block; margin:10px 0 4px; font-weight:600; }
+  input[type=text], select, textarea { width:100%; padding:12px; font:inherit; border:1px solid #b9c0cf; border-radius:8px; background:#fff; }
+  textarea { min-height:84px; }
+  button { font:inherit; min-height:48px; padding:10px 18px; border-radius:10px; border:1px solid var(--brand); background:var(--brand); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--brand); }
+  button:disabled { opacity:.45; cursor:default; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:3px solid #ffa94d; outline-offset:2px; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; }
+  .row > * { flex:1 1 220px; }
+  .consent { display:flex; gap:10px; align-items:flex-start; margin-top:12px; }
+  .consent input { width:24px; height:24px; margin-top:3px; flex:none; }
+  .card { border:2px solid var(--brand); border-radius:14px; padding:20px; background:#f2f5ff; font-size:1.12rem; }
+  .card .tag { display:inline-block; background:var(--brand); color:#fff; border-radius:999px; padding:2px 12px; font-size:.9rem; margin-bottom:8px; }
+  .nav { display:flex; justify-content:space-between; gap:12px; margin-top:14px; }
+  .progress { height:8px; background:#e3e7f3; border-radius:99px; overflow:hidden; margin:6px 0 12px; }
+  .progress div { height:100%; background:var(--brand); width:0; transition:width .2s; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { padding:8px 6px; border-bottom:1px solid var(--line); text-align:center; vertical-align:middle; }
+  td.q { text-align:left; width:52%; }
+  .sus-q { padding:12px 0; border-bottom:1px solid var(--line); }
+  .sus-q p { margin:0 0 8px; font-weight:600; }
+  .scale { display:flex; gap:8px; align-items:center; justify-content:space-between; }
+  .scale label { margin:0; font-weight:400; text-align:center; flex:1; border:1px solid #b9c0cf; border-radius:10px; padding:10px 0; cursor:pointer; background:#fff; }
+  .scale input { position:absolute; opacity:0; }
+  .scale label:has(input:checked) { background:var(--brand); color:#fff; border-color:var(--brand); }
+  .scale label:has(input:focus-visible) { outline:3px solid #ffa94d; }
+  .ends { display:flex; justify-content:space-between; gap:8px; font-size:.8rem; color:var(--muted); margin-bottom:4px; }
+  .result { background:#ebfbee; border:1px solid #b2f2bb; border-radius:10px; padding:12px; margin-top:12px; }
+  pre { background:#1d2433; color:#e8ecf6; padding:12px; border-radius:8px; overflow:auto; white-space:pre-wrap; word-break:break-all; font-size:.9rem; }
+  .hide { display:none !important; }
+  #printbox { display:none; }
+  .callout { border-left:5px solid #f08c00; background:#fff9db; padding:10px 14px; border-radius:6px; margin:10px 0; }
+  .test-info td:first-child { text-align:left; font-weight:600; width:34%; }
+  .test-info td { text-align:left; }
+  @media (max-width: 480px) {
+    body { font-size:16px; }
+    section { padding:14px; border-radius:10px; }
+    .scale label { padding:12px 0; }
+  }
+  @media print {
+    header, .nav, .no-print, button { display:none !important; }
+    body { background:#fff; }
+    section { border:1px solid #999; break-inside:avoid; }
+    .card { break-inside:avoid; }
+    #cardbox { display:none; }
+    #printbox { display:block; }
+    #printbox .card { margin:10px 0; }
+  }
+</style>
+</head>
+<body>
+<header><h1>Thử nghiệm website đặt vé xem phim</h1></header>
+<main>
+
+<section id="intro">
+  <h2>Xin chào và cảm ơn bạn</h2>
+  <p>Chúng tôi đang thử nghiệm một <strong>website đặt vé xem phim</strong>. Chúng tôi thử <strong>phần mềm</strong>, không phải thử bạn: nếu có chỗ nào bạn thấy khó, đó là lỗi của phần mềm và rất có ích cho chúng tôi.</p>
+  <ul>
+    <li>Bạn sẽ làm vài việc nhỏ, <strong>từng việc một</strong>. Mỗi việc là một tình huống trên một thẻ.</li>
+    <li>Hãy làm <strong>như khi bạn dùng ở nhà</strong> và nói to những gì bạn đang nghĩ.</li>
+    <li>Người ngồi cạnh sẽ <strong>không chỉ chỗ bấm</strong>, vì chúng tôi cần biết người dùng thật tự làm như thế nào. Nếu bí, cứ làm tiếp theo cách bạn thấy hợp lý.</li>
+    <li>Bạn có thể <strong>dừng hoặc bỏ qua</strong> một việc bất cứ lúc nào, không cần nêu lý do.</li>
+    <li>Mỗi việc có tối đa 5 phút (một số việc 10 phút).</li>
+  </ul>
+  <div class="callout">Chúng tôi chỉ ghi lại câu trả lời và thao tác của bạn, kèm một <strong>mã số</strong> thay cho tên. Không có thông tin nào nhận dạng được bạn.</div>
+  <div class="consent">
+    <input type="checkbox" id="consent">
+    <label for="consent" style="margin:0;font-weight:400">Tôi đã nghe và đồng ý tham gia thử nghiệm.</label>
+  </div>
+</section>
+
+<section id="setup" class="no-print">
+  <h2>Thông tin cho buổi thử <span class="muted">(người điều phối điền)</span></h2>
+  <div class="row">
+    <div><label for="pcode">Mã người tham gia</label><input id="pcode" type="text" placeholder="ví dụ P07" autocomplete="off"></div>
+    <div><label for="round">Vòng</label><select id="round"><option>1</option><option>2</option></select></div>
+    <div><label for="group">Nhóm</label>
+      <select id="group">
+        <option value="A">A. Khách hàng đặt vé</option>
+        <option value="B">B. Nhân viên quầy / soát vé</option>
+        <option value="C">C. Quản trị</option>
+      </select></div>
+  </div>
+  <div class="row">
+    <div><label for="film">Tên phim dùng cho mọi người</label><input id="film" type="text" placeholder="Tên phim" autocomplete="off"></div>
+    <div><label for="url">Địa chỉ website</label><input id="url" type="text" placeholder="http://..." autocomplete="off"></div>
+  </div>
+  <div class="row">
+    <div><label for="acc">Tài khoản thử (email / mật khẩu)</label><input id="acc" type="text" placeholder="chỉ dùng cho thử nghiệm" autocomplete="off"></div>
+    <div><label for="pay">Cách thanh toán thử</label>
+      <select id="pay">
+        <option value="vnpay">Cổng VNPay thử (thẻ ngân hàng NCB thử)</option>
+        <option value="sandbox">Cổng thử nội bộ (chỉ cần xác nhận)</option>
+      </select></div>
+  </div>
+  <p class="muted">Các ô này chỉ hiển thị trên màn hình này, không được lưu hay gửi đi đâu.</p>
+</section>
+
+<section id="testinfo">
+  <h2>Thông tin để bạn thử</h2>
+  <table class="test-info">
+    <tr><td>Địa chỉ website</td><td id="o-url">(người điều phối cho bạn biết)</td></tr>
+    <tr><td>Tài khoản thử</td><td id="o-acc">(người điều phối cho bạn biết)</td></tr>
+    <tr><td>Thanh toán thử</td><td id="o-pay"></td></tr>
+  </table>
+  <div class="callout"><strong>Không nhập thông tin thẻ thật</strong> vào website này. Thẻ thử không trừ tiền thật.</div>
+</section>
+
+<section id="tasks">
+  <h2>Các việc cần làm <span class="muted" id="grouplabel"></span></h2>
+  <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+  <div id="cardbox" class="card" aria-live="polite"></div>
+  <div id="printbox"></div>
+  <div class="nav no-print">
+    <button class="secondary" id="prev">Việc trước</button>
+    <span class="muted" id="counter" style="align-self:center"></span>
+    <button id="next">Việc tiếp theo</button>
+  </div>
+  <p class="muted no-print">Bạn đọc xong thì bấm "Việc tiếp theo" khi người điều phối cho phép. Bấm <a href="#" id="printall">in tất cả thẻ</a> nếu cần bản giấy.</p>
+</section>
+
+<section id="survey" class="no-print">
+  <h2>Phiếu khảo sát sau khi làm xong</h2>
+  <p>Bạn chọn một số từ <strong>1</strong> (hoàn toàn không đồng ý) đến <strong>5</strong> (hoàn toàn đồng ý) cho mỗi câu về website bạn vừa dùng. Không có câu trả lời đúng hay sai.</p>
+  <div id="susbox"></div>
+
+  <div class="sus-q"><p>Mức độ hài lòng chung với website (1 = rất không hài lòng, 5 = rất hài lòng)</p>
+    <div class="scale" role="radiogroup" id="csat"></div></div>
+  <div class="sus-q"><p>Bạn có giới thiệu website này cho bạn bè không? (0 = chắc chắn không, 10 = chắc chắn có)</p>
+    <select id="nps"><option value="">Chọn</option></select></div>
+  <label for="hard">Điều gì khó nhất khi sử dụng?</label><textarea id="hard"></textarea>
+  <label for="change">Bạn muốn thay đổi điều gì?</label><textarea id="change"></textarea>
+
+  <div class="nav"><button id="calc">Tính điểm và tạo dòng số liệu</button></div>
+  <div id="result" class="result hide" aria-live="polite">
+    <p><strong>Điểm SUS: <span id="score"></span> / 100</strong></p>
+    <p class="muted">Người điều phối dán dòng sau vào cuối file <code>data/sus.csv</code>:</p>
+    <pre id="csv"></pre>
+    <button class="secondary" id="copy">Sao chép dòng số liệu</button>
+  </div>
+</section>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var TASKS = {
+    A: [
+      ['C1', 'Bạn nghe nói có một website bán vé xem phim mới. Hãy <strong>tạo cho mình một tài khoản</strong> (hoặc đăng nhập bằng tài khoản ghi ở mục "Thông tin để bạn thử"), sau đó <strong>cho tôi xem những phim đang chiếu</strong>.'],
+      ['C2', 'Bạn muốn xem phim <strong>"<span class="film">[tên phim]</span>"</strong>. Hãy tìm phim đó và cho tôi biết <strong>phim này dành cho độ tuổi nào</strong> và <strong>có suất chiếu nào vào tối mai</strong>.'],
+      ['C3', 'Bạn đi xem cùng một người bạn. Hãy <strong>chọn 2 ghế ngồi cạnh nhau</strong> cho suất chiếu tối mai đó.'],
+      ['C4', 'Bạn đã chọn xong và muốn <strong>trả tiền</strong> để giữ chỗ. Hãy thanh toán bằng <strong>cách thanh toán thử</strong> ghi ở mục "Thông tin để bạn thử". Sau khi trả tiền, cho tôi xem <strong>vé của bạn</strong>.'],
+      ['C5', 'Một tuần sau, bạn muốn xem lại vé đã mua để đưa cho nhân viên soát vé. Hãy <strong>tìm lại vé đó</strong>.']
+    ],
+    B: [
+      ['S1', 'Bạn đang làm ở quầy bán vé. Một khách muốn <strong>2 vé suất 19 giờ hôm nay</strong> và trả <strong>bằng tiền mặt</strong> (khách đưa 500.000 đồng). Hãy <strong>bán vé</strong> cho khách và cho tôi biết <strong>số tiền cần thối lại</strong>.'],
+      ['S2', 'Một khách đưa cho bạn <strong>mã QR của vé</strong> (người điều phối đưa vé). Hãy <strong>cho khách vào rạp</strong> nếu vé hợp lệ.'],
+      ['S3', 'Một khách khác nói họ <strong>mất mã QR nhưng nhớ mã hóa đơn</strong> (người điều phối đọc mã). Hãy <strong>tìm vé của khách</strong> đó.']
+    ],
+    C: [
+      ['A1', 'Bạn quản lý lịch chiếu của rạp. Hãy <strong>thêm một suất chiếu mới vào ngày mai lúc 21:30 ở phòng 1</strong> cho phim "<span class="film">[tên phim]</span>".'],
+      ['A2', 'Giám đốc hỏi <strong>tuần trước rạp thu được bao nhiêu tiền</strong>. Hãy tìm con số đó.']
+    ]
+  };
+  var SUS = [
+    'Tôi nghĩ rằng tôi muốn sử dụng hệ thống này thường xuyên.',
+    'Tôi thấy hệ thống này phức tạp không cần thiết.',
+    'Tôi thấy hệ thống này dễ sử dụng.',
+    'Tôi nghĩ rằng tôi cần sự hỗ trợ của một người có chuyên môn kỹ thuật để sử dụng được hệ thống này.',
+    'Tôi thấy các chức năng của hệ thống này được tích hợp tốt với nhau.',
+    'Tôi thấy hệ thống này có quá nhiều điểm không nhất quán.',
+    'Tôi tưởng tượng hầu hết mọi người sẽ học cách sử dụng hệ thống này rất nhanh.',
+    'Tôi thấy hệ thống này rất cồng kềnh khi sử dụng.',
+    'Tôi cảm thấy rất tự tin khi sử dụng hệ thống này.',
+    'Tôi cần học rất nhiều thứ trước khi có thể bắt đầu sử dụng hệ thống này.'
+  ];
+  var PAY = {
+    vnpay: 'Chọn cổng VNPay. Ngân hàng <strong>NCB</strong>, số thẻ <strong>9704198526191432198</strong>, tên <strong>NGUYEN VAN A</strong>, ngày phát hành <strong>07/15</strong>, mã OTP <strong>123456</strong>. Đây là thẻ thử.',
+    sandbox: 'Chọn cổng thanh toán thử mà website đưa ra, chỉ cần xác nhận thanh toán.'
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var idx = 0;
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  function list() { return TASKS[$('group').value]; }
+
+  function renderCard() {
+    var tasks = list();
+    if (idx >= tasks.length) { idx = tasks.length - 1; }
+    $('cardbox').innerHTML = '<span class="tag">Việc ' + (idx + 1) + ' / ' + tasks.length + ' · ' + tasks[idx][0] + '</span><p>' + tasks[idx][1] + '</p>';
+    var film = $('film').value.trim() || '[tên phim]';
+    var spans = document.querySelectorAll('.film');
+    for (var i = 0; i < spans.length; i++) { spans[i].textContent = film; }
+    $('counter').textContent = 'Việc ' + (idx + 1) + ' / ' + tasks.length;
+    $('bar').style.width = (100 * (idx + 1) / tasks.length) + '%';
+    $('prev').disabled = idx === 0;
+    $('next').disabled = idx === tasks.length - 1;
+  }
+
+  function renderInfo() {
+    $('o-url').textContent = $('url').value.trim() || '(người điều phối cho bạn biết)';
+    $('o-acc').textContent = $('acc').value.trim() || '(người điều phối cho bạn biết)';
+    $('o-pay').innerHTML = PAY[$('pay').value];
+    $('grouplabel').textContent = '(nhóm ' + $('group').value + ')';
+  }
+
+  function buildSurvey() {
+    var box = $('susbox'), html = '';
+    SUS.forEach(function (q, i) {
+      var n = i + 1;
+      html += '<div class="sus-q"><p>' + n + '. ' + esc(q) + '</p><div class="ends"><span>1 = Không đồng ý</span><span>5 = Rất đồng ý</span></div><div class="scale" role="radiogroup" aria-label="Câu ' + n + '">';
+      for (var v = 1; v <= 5; v++) { html += '<label><input type="radio" name="q' + n + '" value="' + v + '">' + v + '</label>'; }
+      html += '</div></div>';
+    });
+    box.innerHTML = html;
+    var c = '';
+    for (var v = 1; v <= 5; v++) { c += '<label><input type="radio" name="csat" value="' + v + '">' + v + '</label>'; }
+    $('csat').innerHTML = c;
+    var o = '';
+    for (var k = 0; k <= 10; k++) { o += '<option value="' + k + '">' + k + '</option>'; }
+    $('nps').innerHTML = '<option value="">Chọn</option>' + o;
+  }
+
+  function checked(name) { var el = document.querySelector('input[name="' + name + '"]:checked'); return el ? Number(el.value) : null; }
+
+  // Same formula as data/analyze.py: odd items contribute answer-1, even items 5-answer, sum x 2.5.
+  function susScore(answers) {
+    var total = 0;
+    answers.forEach(function (a, i) { total += ((i + 1) % 2 === 1) ? (a - 1) : (5 - a); });
+    return total * 2.5;
+  }
+
+  function calc() {
+    var answers = [];
+    for (var i = 1; i <= 10; i++) {
+      var a = checked('q' + i);
+      if (a === null) { alert('Bạn chưa trả lời câu ' + i + '.'); document.querySelector('input[name="q' + i + '"]').focus(); return; }
+      answers.push(a);
+    }
+    var code = $('pcode').value.trim();
+    if (!code) { alert('Người điều phối cần điền Mã người tham gia ở phần trên.'); $('pcode').focus(); return; }
+    var csat = checked('csat'), nps = $('nps').value;
+    var line = [code, $('round').value].concat(answers, [csat === null ? '' : csat, nps]).join(',');
+    $('score').textContent = susScore(answers).toFixed(1);
+    $('csv').textContent = 'participant,round,q1,q2,q3,q4,q5,q6,q7,q8,q9,q10,csat,nps\n' + line;
+    $('result').classList.remove('hide');
+    $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  $('prev').addEventListener('click', function () { if (idx > 0) { idx--; renderCard(); } });
+  $('next').addEventListener('click', function () { if (idx < list().length - 1) { idx++; renderCard(); } });
+  ['group', 'film', 'url', 'acc', 'pay'].forEach(function (id) {
+    $(id).addEventListener('input', function () { if (id === 'group') { idx = 0; } renderInfo(); renderCard(); });
+  });
+  $('calc').addEventListener('click', calc);
+  $('copy').addEventListener('click', function () {
+    var t = $('csv').textContent.split('\n')[1];
+    if (navigator.clipboard) { navigator.clipboard.writeText(t); } else { var r = document.createRange(); r.selectNodeContents($('csv')); getSelection().removeAllRanges(); getSelection().addRange(r); }
+    $('copy').textContent = 'Đã sao chép';
+  });
+  function fillPrintBox() {
+    var html = '';
+    list().forEach(function (t) { html += '<div class="card"><span class="tag">' + t[0] + '</span><p>' + t[1] + '</p></div>'; });
+    $('printbox').innerHTML = html;
+    var film = $('film').value.trim() || '[tên phim]';
+    var spans = document.querySelectorAll('.film');
+    for (var i = 0; i < spans.length; i++) { spans[i].textContent = film; }
+  }
+  $('printall').addEventListener('click', function (e) { e.preventDefault(); fillPrintBox(); window.print(); });
+
+  buildSurvey();
+  renderInfo();
+  renderCard();
+})();
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 > 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/04-decisions/ADR-0008-atomic-status-claims.md)
 
 - **Ngày:** 2026-11-11 đến 2026-11-12 (`d1cb811`, `a3806cd`, `dfdcc2c`). Tác giả cần xác nhận đây là ngày ra quyết định.
-- **Trạng thái:** Đề xuất (bản nháp được dựng lại từ repository, chưa được tác giả xác nhận)
+- **Trạng thái:** Đã chấp nhận. Lý do và các phương án thay thế đã được tác giả rà soát và xác nhận ngày 2026-12-15. Ngày ra quyết định ở trên được lấy từ git và chưa được xác nhận riêng.
 
 ## Bối cảnh
 
@@ -19,7 +19,7 @@
 
 Khi hai bên ghi có thể tranh cùng một dòng, người thắng được quyết định bởi một câu lệnh `UPDATE` có điều kiện duy nhất ở tầng dữ liệu, không phải bởi một lần đọc rồi ghi trong manager. Chỉ người thắng áp dụng các tác dụng phụ (điểm tích lũy, dòng thanh toán, hoàn kho). Người thua nhận một kết quả tường minh (`AlreadyConfirmed`, `NotPending`, "already used", "Not enough loyalty points.").
 
-Tác giả cần xác nhận: vì sao mẫu này được ưu tiên hơn row versioning (EF concurrency token) hoặc mức cô lập transaction mạnh hơn.
+**Lý do (đã được tác giả xác nhận):** một `UPDATE` có điều kiện quyết định bên thắng một cách nguyên tử ngay trong cơ sở dữ liệu, nên nó vẫn đúng khi có hai instance server và dễ suy luận. Số dòng bị ảnh hưởng chính là kết quả phân xử, và chỉ bên thắng mới áp dụng các tác dụng phụ.
 
 ## Hệ quả
 
@@ -31,5 +31,5 @@ Tác giả cần xác nhận: vì sao mẫu này được ưu tiên hơn row ver
 ## Các phương án đã cân nhắc
 
 - **Đọc, kiểm tra, rồi ghi trong manager.** Trạng thái trước `d1cb811`, `a3806cd` và `dfdcc2c`; nó để hai request cùng lọt qua một phép kiểm tra.
-- **Khóa trong tiến trình.** Được dùng cho việc đặt vé (`SemaphoreSlim` theo suất chiếu và phòng, ADR-0004) nhưng không dùng cho thanh toán, điểm tích lũy hay check-in: nó không bảo vệ được hai instance server. Tác giả cần xác nhận: đó có phải là lý do hay không.
-- **EF concurrency token, hoặc mức cô lập transaction mạnh hơn.** Không thấy trong repository. Tác giả cần xác nhận: vì sao UPDATE có điều kiện được ưu tiên.
+- **Khóa trong tiến trình.** Được dùng cho việc đặt vé (`SemaphoreSlim` theo suất chiếu và phòng, ADR-0004) nhưng không dùng cho thanh toán, điểm tích lũy hay check-in: nó không bảo vệ được hai instance server. Lý do (đã xác nhận): một khóa cục bộ trong tiến trình không thể bảo vệ hai instance server.
+- **EF concurrency token, hoặc mức cô lập transaction mạnh hơn.** Không thấy trong repository. Lý do (đã xác nhận): concurrency token và mức cô lập cao hơn phức tạp hơn và lộ ra dưới dạng exception, trong khi `UPDATE` có điều kiện chỉ trả về một số dòng đơn giản.

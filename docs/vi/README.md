@@ -83,6 +83,9 @@ Các ADR là bản nháp được dựng lại từ repository; những gì ch�
 | [coding-conventions.md](05-process/coding-conventions.md) | Các quy ước được thực thi + quan sát được (trích dẫn `CLAUDE.md`). |
 | [testing.md](05-process/testing.md) | Framework test, cách chạy test, phạm vi bao phủ. |
 | [ai-usage-log.md](05-process/ai-usage-log.md) | Công cụ và mô hình AI đã dùng, phạm vi, lỗi phát hiện trong mã do AI hỗ trợ kèm commit sửa, quy trình kiểm soát đầu ra, các module mà tác giả phải giải thích được. |
+| [user-study/plan.md](../en/05-process/user-study/plan.md) | Thiết kế thực nghiệm với người dùng thật: nhóm đối tượng, tác vụ, chỉ số, phiếu SUS, phiếu quan sát, bảng dữ liệu trống, script `analyze.py` và chỉ mục bằng chứng từng buổi (`evidence-index.md`). Chưa có kết quả. Bộ này là một thư mục làm việc duy nhất trong `docs/en/05-process/user-study/`, không nhân bản sang `docs/vi/` (các phiếu cho người tham gia đã viết bằng tiếng Việt). |
+| [quality-report.md](05-process/quality-report.md) | Số liệu đo được về lint, trùng lặp mã, lịch sử Git, quét secret, kèm lệnh đo cho từng mục. |
+| [tech-debt.md](05-process/tech-debt.md) | Nợ kỹ thuật đã biết, rủi ro và kế hoạch xử lý từng mục. |
 | [deployment.md](05-process/deployment.md) | Pipeline CI (`.github/workflows/ci.yml`), Docker Compose; hiện chưa có pipeline phát hành/triển khai. |
 | [history.md](05-process/history.md) | Nhật ký công việc chỉ thêm vào (append-only), mới nhất trước: những gì đã bị gỡ hoặc thay đổi trong hệ thống, lý do, và pull request hoặc commit. Các tài liệu khác chỉ mô tả hệ thống hiện tại. |
 

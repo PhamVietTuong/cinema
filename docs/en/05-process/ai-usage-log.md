@@ -4,7 +4,7 @@
 
 > Purpose: Evidence of how AI tools were used on this project, what they got wrong, how their output was checked, and which parts the author must be able to explain.
 > Sources: `git log` (trailers, dates, paths) as of 2026-11-12, the audit commits cited per row, `.github/workflows/ci.yml`, `docs/en/05-process/testing.md`, `AGENTS.md`.
-> Last reviewed: 2026-11-12
+> Last reviewed: 2026-12-15
 
 Everything below is derived from the repository and its git history. This document set (this log, the ADRs, the acceptance criteria, the NFRs and the diagrams) was itself drafted by an AI agent in the group E session. It is checked by the `Checked against` and `Source` citations in each file and by a hash and line-reference script run once at writing time, not by automated tests in CI. Counts are taken at commit `f20f799` (the baseline of this change; `git rev-list --count f20f799` is 502); recompute them with the commands in section 7. Anything that exists only in the author's head (the prompts typed, what was edited by hand, the licence decision) is a visible `Student input needed:` line, never a guess. Rule of thumb for reading the numbers: a `Co-Authored-By: Claude ...` trailer proves the AI co-authored that **commit**. It does not prove which individual lines are AI-written, and the absence of a trailer does not prove a commit has no AI content.
 
@@ -29,7 +29,7 @@ Models named in commit trailers (counted with `git log --format=%B | grep "^Co-A
 - History spans 2026-05-08 to 2026-11-12.
 - 123 commits carry no Claude trailer, among them the first commit `ee4efc9` (2026-05-08), `bdc6ab4` ("backend init", 2026-05-24) and `d69136a` ("init fe", 2026-05-31).
 - Commits are authored under two names, `VietTuong` (448) and `Phạm Viết Tường` (54). Author to confirm: both are the student's own identities.
-- Student input needed: any AI tool used outside the repository (chat assistants, code completion, translation, image tools). Git cannot show that.
+- AI tools outside the repository: none; the author states only Claude Code was used (section 8.6).
 
 ## 2. Scope: where the AI touched the code
 
@@ -55,9 +55,9 @@ By activity, from commit subjects: feature work across all four layers and the t
 
 | Item | Status |
 |---|---|
-| Main prompts | Student input needed: the prompts you actually typed. They are not stored in the repository; Claude Code session transcripts live outside it and are not committed. This log does not reconstruct prompts. |
+| Main prompts | Recovered from the author's local Claude Code transcripts on 2026-12-15 (not in the repository): see section 8.2, with counts and representative prompts. Transcripts exist only from 2026-08-29 onward; earlier sessions are not retained locally. |
 | AI-generated code | Commit-level evidence only: section 2 and the trailer counts in section 1. For one commit, `git show --stat <hash>` lists exactly what the AI session changed. |
-| What the student changed by hand | Student input needed: which AI output you edited, rejected or rewrote, and why. Git shows every commit under your name, so it cannot separate your edits from the AI's. |
+| What the student changed by hand | Partly evidenced in section 8.3 (interruptions, rejections and course corrections visible in the transcripts, and the 41 non-merge commits with no Claude trailer, counted with a command in section 8.1). Git and transcripts cannot show which individual lines were hand-edited. The author answered "no" (section 8.6). |
 | Direction given to the AI | Recorded in the repository: `AGENTS.md` (policy and conventions the agent must follow, for example exactly three controllers, never hand-edit NSwag output, schema changes by hand into SQL scripts, callback-authoritative payments). These are decisions the student made and enforced. |
 
 ## 4. Defects caught in AI-assisted code (with root cause and fixing commit)
@@ -100,9 +100,9 @@ What the repository itself shows (each item can be checked):
 
 What the repository cannot show, and the author must state:
 
-- Student input needed: the review checklist you personally apply to an AI diff (what you read, what you run before committing).
-- Student input needed: licence check. No `LICENSE` file exists in the repository root and no licence review of AI-suggested code or of added dependencies is recorded. State whether you checked (for example the licences of NuGet and npm packages the AI added, and whether any generated code was copied from a licensed source).
-- Student input needed: confirmation that no personal data, credentials or real customer data were pasted into prompts. The repository side is covered by item 4 (nothing sensitive is committed), but prompts are not in the repository.
+- The review checklist the author applies is evidenced by standing instructions in section 8.5. Student input needed: confirm it matches what you actually do.
+- Licence check: done on 2026-12-15 for the dependency list, result in section 8.4. The point below about the missing `LICENSE` file stays open. Original note: No `LICENSE` file exists in the repository root and no licence review of AI-suggested code or of added dependencies is recorded. State whether you checked (for example the licences of NuGet and npm packages the AI added, and whether any generated code was copied from a licensed source).
+- Prompt hygiene: the author's transcripts were scanned on 2026-12-15, result in section 8.4. Original note: confirmation that no personal data, credentials or real customer data were pasted into prompts. The repository side is covered by item 4 (nothing sensitive is committed), but prompts are not in the repository.
 
 ## 6. Modules the student must be able to explain
 
@@ -139,3 +139,61 @@ git log $B --grep="^Co-Authored-By: Claude" --name-only --format= \
 # first commit that added a symbol, with its trailer
 git log -S"FinalizePaidInvoiceAsync" --reverse --format='%h %ad %s | %(trailers:key=Co-Authored-By,valueonly)' --date=short -- cinemabe | head -1
 ```
+
+## 8. Update 2026-12-15 (evidence added after the 2026-11-12 baseline)
+
+The numbers in sections 1, 2 and 4 are as of `f20f799`; this section adds what was measured or recovered later. Where a number differs from section 1, this section is newer.
+
+### 8.1 Current commit counts (HEAD on 2026-12-15)
+
+| Measure | Value | Command |
+|---|---|---|
+| Non-merge commits | 650 | `git log --no-merges --format=%h \| wc -l` |
+| Claude trailers | 609 (93.7%) | `git log --no-merges --format=%B \| grep -c "^Co-Authored-By: Claude"` |
+| Commits with no Claude trailer | 41 | `git log --no-merges --format='%h' --grep='Co-Authored-By: Claude' --invert-grep` |
+| History span | 2026-05-08 to 2026-12-13 | `git log --no-merges --format=%ad --date=short \| sort \| sed -n '1p;$p'` |
+| Author names (non-merge) | `VietTuong` (650) | `git log --no-merges --format=%an \| sort \| uniq -c` |
+
+Trailers by model: Claude Sonnet 5.5 352, Sonnet 5 161, Opus 4.8 (1M context) 67, Opus 5 (1M context) 21, Opus 5 5, Opus 5.5 3. The jump from 75.5% to 93.7% is partly a counting difference (merge commits are excluded here), so compare with section 1 only with care.
+
+### 8.2 Prompts the author typed (recovered from local transcripts)
+
+- 581 typed prompts across 59 Claude Code sessions, from 2026-08-29 to 2026-12-15 (15 in August, 380 in November, 186 in December). Earlier sessions are not retained on the author's machine, so May to August is covered by git only.
+- Extraction: user-role text messages in the project's session transcripts, excluding tool results and system text. The transcripts are not committed.
+- Representative prompts (Vietnamese, shortened): "giúp tôi check project này cần bảo mật gì nữa be và fe" (2026-11-21, a security review request); "tại admin site, 1 bộ phim có nhiều diễn viên ... giúp tôi design 1 page mới giành riêng cho diễn viên" (2026-11-27, a feature request); "ở showtime hiện tại 8:00 đến 23:00, tôi nghĩ chúng ta nên full time 24h" (2026-11-27, a business-rule change); "bạn viết test xong thì nên test tất cả ko phải viết xong để đó" (2026-12-01, a correction to the agent); "scan code và check mọi thứ đúng với doc, sau đó review xem đúng hết chưa" (2026-12-12, the request that started the docs audit); "trong quá trình check chỗ nào sai or thiếu update vào docs ngay" (2026-12-13).
+
+### 8.3 What the prompts show about control
+
+- The author sets scope and business decisions (for example the 24-hour showtime window, the removal of features recorded in `history.md`), and sends the agent back when work is incomplete (the 2026-12-01 correction about running the tests it wrote).
+- 13 prompts are tool-use interruptions (`[Request interrupted by user for tool use]`), where the author stopped the agent before an action ran.
+- About 69 prompts mention testing, 45 checking and 20 the browser. Several ask the agent to re-verify in a real browser ("please open browser validate chắc chắn nó work", 2026-11-20).
+- Limit: this shows direction and correction, not line-level edits. It does not show which code the author wrote unaided.
+
+### 8.4 Licence and prompt-hygiene checks (done 2026-12-15)
+
+- Frontend: all 36 direct dependencies and dev dependencies in `cinemafe/package.json` that are installed in `node_modules` report a permissive licence in their own `package.json`: MIT 33, Apache-2.0 2, 0BSD 1.
+- Backend: 33 distinct NuGet packages are referenced in the `.csproj` files, mostly Microsoft, Serilog, NSwag, xunit and Moq. Two need a note: `FluentAssertions` is pinned at 7.2.0 (the 7.x line is Apache-2.0; 8.x moved to a commercial licence, so do not upgrade without checking) and `Moq` is 4.20.72 (the version after the SponsorLink telemetry was removed). The NuGet licences were not machine-checked package by package.
+- Still open: there is no `LICENSE` file at the repository root.
+- Prompt hygiene: the 581 prompts were searched for password and secret assignments, connection strings and long hex strings. No password, secret or connection string was found. Four prompts contain an email address (the author's own test account and the seeded `admin@cinema.vn`), and one contains a VNPay sandbox return URL with an invoice id from a test payment. No real customer data was found. This covers typed prompts only, not file contents the agent read.
+
+### 8.5 Review practices the author has put in standing instructions
+
+These are recorded in the author's persistent agent memory and in `AGENTS.md`, so the agent applies them on every task:
+
+- Run the CI jobs locally and get green before any push (lint and analyzer ratchets, coverage floor).
+- Browser-test every UI change at 360 px with screenshots, not only unit tests.
+- Every new feature ships with its own e2e spec and a coverage-matrix row.
+- Run a code review on every pull request created.
+- Delete the test rows created in the dev database after testing.
+- Update the matching `docs/` file in the same change as a business rule, endpoint or schema change.
+
+Student input needed: confirm that you follow these when reading an AI diff, and add anything you check that is not listed.
+
+### 8.6 Author's statements (2026-12-15)
+
+Recorded as the author answered them, without additions.
+
+1. **AI tools used:** only Claude Code. No other AI tool, inside or outside the repository.
+2. **Who wrote the code:** the author states that the AI (Claude Code) wrote all of the code, and that the author's own change was to the wording of commit messages. This replaces the author's earlier remark the same day that a few early commits were written by hand: the "by hand" part was the commit message, not the code. This also explains why 41 of 650 non-merge commits carry no `Co-Authored-By: Claude` trailer: the trailer was lost or removed when the message was rewritten, so a missing trailer does not mean the code was written without AI. Therefore section 1's trailer counts are a lower bound on AI involvement. The 12 no-trailer commits dated on or before 2026-08-29 (`ee4efc9`, `bdc6ab4`, `d69136a`, `a9c19d6`, `69b3149`, `ff0d5b1`, `6b51e58`, `e2adf6b`, `9588dad`, `67eb4f8`, `502a31a`, `0e0d4ce`) fall before the retained session transcripts (section 8.2), so for them git is the only evidence. The author states no AI output was rewritten by hand.
+3. **Modules in section 6:** the author states they can go through all of them and remember them. This is a statement of intent to study, not a claim of unaided explanation today.
+4. **Licence:** the author decided not to add a `LICENSE` file. The repository has none.

@@ -124,7 +124,7 @@ Mỗi app trong ba app (`CinemaUser`, `CinemaAdmin`, `CinemaStaff`) có `environ
 ### Riêng cho CinemaAdmin
 | Khóa | Mục đích | Mặc định dev | Mặc định prod |
 |---|---|---|---|
-| `staffAppUrl` | Liên kết chéo sang CinemaStaff (dùng từ `/forbidden` và thông báo đăng nhập tài khoản nhân viên) | `http://localhost:4203` | `http://localhost:4203` (ghi chú: "Set per deployment" — chưa được tham số hóa cho prod) |
+| `staffAppUrl` | Liên kết chéo sang CinemaStaff (dùng từ `/forbidden` và thông báo đăng nhập tài khoản nhân viên) | `http://localhost:4203` | `/staff` (cùng origin, xem `deploy/windows/README.md`) |
 
 ### Riêng cho CinemaStaff
 | Khóa | Mục đích | Mặc định dev | Mặc định prod |

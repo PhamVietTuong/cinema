@@ -55,7 +55,7 @@ Full-stack cinema booking platform. Monorepo: `cinemabe/` (.NET 9 Web API + EF C
 
 ## Bilingual docs (kept outside the managed block)
 
-- `docs/` is bilingual: English in `docs/en/**`, Vietnamese in `docs/vi/**` (same relative paths). Every add/edit/rename/delete of a doc file must be applied to BOTH languages in the same change; keep identifiers, paths, BR-* IDs, code and config keys untranslated, and keep the `🌐` language-switch line under each H1. Exception: non-markdown assets (e.g. `docs/en/03-technical/drawio/cinema.drawio`) live only under `docs/en/` and are linked from `docs/vi/`.
+- `docs/` is bilingual: English in `docs/en/**`, Vietnamese in `docs/vi/**` (same relative paths). Every add/edit/rename/delete of a doc file must be applied to BOTH languages in the same change; keep identifiers, paths, BR-* IDs, code and config keys untranslated, and keep the `🌐` language-switch line under each H1. Exception: non-markdown assets (e.g. `docs/en/03-technical/drawio/cinema.drawio`) live only under `docs/en/` and are linked from `docs/vi/`; so does the user-study kit `docs/en/05-process/user-study/` (one working folder: Vietnamese participant forms, data CSVs, `analyze.py`, minutes), which is not mirrored.
 
 ## Responsive layout (kept outside the managed block)
 

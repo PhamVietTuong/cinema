@@ -4,7 +4,7 @@
 
 > Mục đích: Bằng chứng về cách các công cụ AI được dùng trong dự án này, chúng đã sai ở đâu, output được kiểm tra thế nào, và những phần nào tác giả phải giải thích được.
 > Nguồn: `git log` (trailer, ngày, đường dẫn) tính đến 2026-11-12, các commit audit được dẫn trong từng dòng, `.github/workflows/ci.yml`, `docs/en/05-process/testing.md`, `AGENTS.md`.
-> Rà soát lần cuối: 2026-11-12
+> Rà soát lần cuối: 2026-12-15
 
 Mọi thứ dưới đây được suy ra từ repository và lịch sử git của nó. Bộ tài liệu này (nhật ký này, các ADR, tiêu chí chấp nhận, các NFR và các sơ đồ) bản thân nó được một agent AI soạn thảo trong phiên group E. Nó được kiểm tra bằng các dẫn chứng `Checked against` và `Source` trong từng tệp và bằng một script kiểm tra hash và tham chiếu dòng chạy một lần lúc viết, không phải bằng test tự động trong CI. Các con số được lấy tại commit `f20f799` (baseline của thay đổi này; `git rev-list --count f20f799` là 502); tính lại chúng bằng các lệnh ở mục 7. Bất cứ thứ gì chỉ tồn tại trong đầu tác giả (các prompt đã gõ, phần sửa tay, quyết định về giấy phép) là một dòng `Student input needed:` hiển thị rõ, không bao giờ đoán. Quy tắc ngón tay cái khi đọc các con số: một trailer `Co-Authored-By: Claude ...` chứng minh AI đồng tác giả **commit** đó. Nó không chứng minh dòng nào cụ thể do AI viết, và việc không có trailer không chứng minh một commit không có nội dung AI.
 
@@ -29,7 +29,7 @@ Các mô hình được nêu trong trailer của commit (đếm bằng `git log 
 - Lịch sử trải từ 2026-05-08 đến 2026-11-12.
 - 123 commit không có trailer Claude, trong đó có commit đầu tiên `ee4efc9` (2026-05-08), `bdc6ab4` ("backend init", 2026-05-24) và `d69136a` ("init fe", 2026-05-31).
 - Các commit được ký dưới hai tên, `VietTuong` (448) và `Phạm Viết Tường` (54). Tác giả cần xác nhận: cả hai đều là danh tính của chính sinh viên.
-- Student input needed: bất kỳ công cụ AI nào dùng ngoài repository (trợ lý chat, hoàn thành code, dịch thuật, công cụ ảnh). Git không thể cho thấy điều đó.
+- Công cụ AI ngoài repository: không có; tác giả nêu rằng chỉ dùng Claude Code (mục 8.6).
 
 ## 2. Phạm vi: AI đã đụng vào code ở đâu
 
@@ -55,9 +55,9 @@ Theo loại hoạt động, từ tiêu đề commit: phát triển tính năng x
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Các prompt chính | Student input needed: các prompt bạn thực sự đã gõ. Chúng không được lưu trong repository; bản ghi phiên của Claude Code nằm ngoài nó và không được commit. Nhật ký này không dựng lại các prompt. |
+| Các prompt chính | Được khôi phục từ bản ghi phiên Claude Code cục bộ của tác giả ngày 2026-12-15 (không nằm trong repository): xem mục 8.2, kèm số liệu và các prompt tiêu biểu. Bản ghi phiên chỉ có từ 2026-08-29 trở đi; các phiên trước đó không được lưu cục bộ. |
 | Code do AI sinh | Chỉ có bằng chứng ở mức commit: mục 2 và số liệu trailer ở mục 1. Với một commit, `git show --stat <hash>` liệt kê chính xác những gì phiên AI đã thay đổi. |
-| Những gì sinh viên đã sửa tay | Student input needed: output AI nào bạn đã sửa, bác bỏ hoặc viết lại, và vì sao. Git cho thấy mọi commit dưới tên bạn, nên không thể tách các chỉnh sửa của bạn khỏi của AI. |
+| Những gì sinh viên đã sửa tay | Có bằng chứng một phần ở mục 8.3 (các lần ngắt, bác bỏ và chỉnh hướng thấy được trong bản ghi phiên, và 41 commit không phải merge không có trailer Claude, đếm bằng một lệnh ở mục 8.1). Git và bản ghi phiên không thể cho thấy dòng nào cụ thể được sửa tay. Tác giả đã trả lời "không" (mục 8.6). |
 | Chỉ dẫn đưa cho AI | Được ghi trong repository: `AGENTS.md` (chính sách và quy ước agent phải theo, ví dụ đúng ba controller, không bao giờ sửa tay output NSwag, thay đổi schema thủ công vào các script SQL, thanh toán do callback quyết định). Đây là các quyết định sinh viên đã đưa ra và thực thi. |
 
 ## 4. Lỗi được phát hiện trong code do AI hỗ trợ (kèm nguyên nhân gốc và commit sửa)
@@ -100,9 +100,9 @@ Những gì chính repository cho thấy (mỗi mục có thể kiểm tra):
 
 Những gì repository không thể cho thấy, và tác giả phải tự nêu:
 
-- Student input needed: checklist review mà cá nhân bạn áp dụng cho một diff của AI (bạn đọc gì, chạy gì trước khi commit).
-- Student input needed: kiểm tra giấy phép. Không có tệp `LICENSE` ở gốc repository và không có đợt rà soát giấy phép nào cho code do AI gợi ý hay cho các dependency được thêm vào được ghi lại. Hãy nêu rõ bạn đã kiểm tra chưa (ví dụ giấy phép của các package NuGet và npm mà AI đã thêm, và liệu code sinh ra có được chép từ nguồn có giấy phép hay không).
-- Student input needed: xác nhận rằng không có dữ liệu cá nhân, thông tin xác thực hay dữ liệu khách hàng thật nào được dán vào prompt. Phía repository đã được bao phủ bởi mục 4 (không có gì nhạy cảm được commit), nhưng prompt không nằm trong repository.
+- Checklist review mà tác giả áp dụng có bằng chứng qua các chỉ dẫn thường trực ở mục 8.5. Student input needed: xác nhận nó khớp với những gì bạn thực sự làm.
+- Kiểm tra giấy phép: đã thực hiện ngày 2026-12-15 cho danh sách dependency, kết quả ở mục 8.4. Điểm dưới đây về việc thiếu tệp `LICENSE` vẫn còn mở. Ghi chú ban đầu: Không có tệp `LICENSE` ở gốc repository và không có đợt rà soát giấy phép nào cho code do AI gợi ý hay cho các dependency được thêm vào được ghi lại. Hãy nêu rõ bạn đã kiểm tra chưa (ví dụ giấy phép của các package NuGet và npm mà AI đã thêm, và liệu code sinh ra có được chép từ nguồn có giấy phép hay không).
+- Vệ sinh prompt: các bản ghi phiên của tác giả đã được quét ngày 2026-12-15, kết quả ở mục 8.4. Ghi chú ban đầu: xác nhận rằng không có dữ liệu cá nhân, thông tin xác thực hay dữ liệu khách hàng thật nào được dán vào prompt. Phía repository đã được bao phủ bởi mục 4 (không có gì nhạy cảm được commit), nhưng prompt không nằm trong repository.
 
 ## 6. Các module sinh viên phải giải thích được
 
@@ -139,3 +139,61 @@ git log $B --grep="^Co-Authored-By: Claude" --name-only --format= \
 # first commit that added a symbol, with its trailer
 git log -S"FinalizePaidInvoiceAsync" --reverse --format='%h %ad %s | %(trailers:key=Co-Authored-By,valueonly)' --date=short -- cinemabe | head -1
 ```
+
+## 8. Cập nhật 2026-12-15 (bằng chứng bổ sung sau baseline 2026-11-12)
+
+Các con số ở mục 1, 2 và 4 tính tại `f20f799`; mục này bổ sung những gì được đo hoặc khôi phục sau đó. Khi một con số khác với mục 1, mục này là số mới hơn.
+
+### 8.1 Số commit hiện tại (HEAD ngày 2026-12-15)
+
+| Chỉ số | Giá trị | Lệnh |
+|---|---|---|
+| Commit không phải merge | 650 | `git log --no-merges --format=%h \| wc -l` |
+| Trailer Claude | 609 (93,7%) | `git log --no-merges --format=%B \| grep -c "^Co-Authored-By: Claude"` |
+| Commit không có trailer Claude | 41 | `git log --no-merges --format='%h' --grep='Co-Authored-By: Claude' --invert-grep` |
+| Khoảng lịch sử | 2026-05-08 đến 2026-12-13 | `git log --no-merges --format=%ad --date=short \| sort \| sed -n '1p;$p'` |
+| Tên tác giả (không tính merge) | `VietTuong` (650) | `git log --no-merges --format=%an \| sort \| uniq -c` |
+
+Trailer theo mô hình: Claude Sonnet 5.5 352, Sonnet 5 161, Opus 4.8 (1M context) 67, Opus 5 (1M context) 21, Opus 5 5, Opus 5.5 3. Bước nhảy từ 75,5% lên 93,7% một phần là do khác cách đếm (ở đây loại các merge commit), nên chỉ so sánh với mục 1 một cách thận trọng.
+
+### 8.2 Các prompt tác giả đã gõ (khôi phục từ bản ghi phiên cục bộ)
+
+- 581 prompt đã gõ trong 59 phiên Claude Code, từ 2026-08-29 đến 2026-12-15 (15 trong tháng Tám, 380 trong tháng Mười Một, 186 trong tháng Mười Hai). Các phiên trước đó không còn được lưu trên máy tác giả, nên giai đoạn tháng Năm đến tháng Tám chỉ có git làm bằng chứng.
+- Cách trích xuất: các tin nhắn văn bản vai trò user trong bản ghi phiên của dự án, loại trừ kết quả công cụ và văn bản hệ thống. Các bản ghi phiên không được commit.
+- Các prompt tiêu biểu (tiếng Việt, rút gọn): "giúp tôi check project này cần bảo mật gì nữa be và fe" (2026-11-21, một yêu cầu review bảo mật); "tại admin site, 1 bộ phim có nhiều diễn viên ... giúp tôi design 1 page mới giành riêng cho diễn viên" (2026-11-27, một yêu cầu tính năng); "ở showtime hiện tại 8:00 đến 23:00, tôi nghĩ chúng ta nên full time 24h" (2026-11-27, một thay đổi quy tắc nghiệp vụ); "bạn viết test xong thì nên test tất cả ko phải viết xong để đó" (2026-12-01, một lần chỉnh hướng agent); "scan code và check mọi thứ đúng với doc, sau đó review xem đúng hết chưa" (2026-12-12, yêu cầu khởi động đợt audit tài liệu); "trong quá trình check chỗ nào sai or thiếu update vào docs ngay" (2026-12-13).
+
+### 8.3 Các prompt cho thấy gì về việc kiểm soát
+
+- Tác giả đặt phạm vi và các quyết định nghiệp vụ (ví dụ khung suất chiếu 24 giờ, việc gỡ bỏ các tính năng được ghi trong `history.md`), và yêu cầu agent làm lại khi công việc chưa xong (lần chỉnh hướng ngày 2026-12-01 về việc chạy các test nó đã viết).
+- 13 prompt là các lần ngắt khi dùng công cụ (`[Request interrupted by user for tool use]`), khi tác giả dừng agent trước khi một hành động được chạy.
+- Khoảng 69 prompt nhắc đến kiểm thử, 45 nhắc đến kiểm tra và 20 nhắc đến trình duyệt. Một số yêu cầu agent kiểm chứng lại trên trình duyệt thật ("please open browser validate chắc chắn nó work", 2026-11-20).
+- Giới hạn: điều này cho thấy sự định hướng và chỉnh sửa, không phải chỉnh sửa ở mức từng dòng. Nó không cho thấy code nào tác giả tự viết mà không có trợ giúp.
+
+### 8.4 Kiểm tra giấy phép và vệ sinh prompt (thực hiện 2026-12-15)
+
+- Frontend: cả 36 dependency và dev dependency trực tiếp trong `cinemafe/package.json` được cài trong `node_modules` đều khai báo một giấy phép dễ dãi trong `package.json` của chính nó: MIT 33, Apache-2.0 2, 0BSD 1.
+- Backend: 33 package NuGet khác nhau được tham chiếu trong các tệp `.csproj`, phần lớn là Microsoft, Serilog, NSwag, xunit và Moq. Hai package cần lưu ý: `FluentAssertions` được ghim ở 7.2.0 (dòng 7.x là Apache-2.0; 8.x đã chuyển sang giấy phép thương mại, nên đừng nâng cấp mà không kiểm tra) và `Moq` là 4.20.72 (phiên bản sau khi telemetry SponsorLink bị gỡ bỏ). Giấy phép NuGet chưa được kiểm tra tự động từng package một.
+- Vẫn còn mở: không có tệp `LICENSE` ở gốc repository.
+- Vệ sinh prompt: 581 prompt đã được tìm kiếm các phép gán mật khẩu và secret, chuỗi kết nối và các chuỗi hex dài. Không tìm thấy mật khẩu, secret hay chuỗi kết nối nào. Bốn prompt chứa một địa chỉ email (tài khoản test của chính tác giả và `admin@cinema.vn` được seed), và một prompt chứa URL trả về của VNPay sandbox với id hóa đơn từ một lần thanh toán test. Không tìm thấy dữ liệu khách hàng thật nào. Việc này chỉ bao phủ các prompt đã gõ, không bao gồm nội dung tệp mà agent đã đọc.
+
+### 8.5 Các thực hành review tác giả đã đưa vào chỉ dẫn thường trực
+
+Các thực hành này được ghi trong bộ nhớ agent lâu dài của tác giả và trong `AGENTS.md`, nên agent áp dụng chúng ở mọi tác vụ:
+
+- Chạy các job CI cục bộ và đạt xanh trước mọi lần push (lint và analyzer ratchet, ngưỡng coverage tối thiểu).
+- Kiểm thử trên trình duyệt mọi thay đổi UI ở 360 px kèm ảnh chụp màn hình, không chỉ unit test.
+- Mỗi tính năng mới đi kèm spec e2e riêng và một dòng trong ma trận coverage.
+- Chạy code review trên mọi pull request được tạo.
+- Xóa các dòng dữ liệu test đã tạo trong dev database sau khi test.
+- Cập nhật tệp `docs/` tương ứng trong cùng thay đổi với một thay đổi về quy tắc nghiệp vụ, endpoint hoặc schema.
+
+Student input needed: xác nhận rằng bạn tuân theo những điều này khi đọc một diff của AI, và bổ sung bất cứ điều gì bạn kiểm tra mà chưa được liệt kê.
+
+### 8.6 Tuyên bố của tác giả (2026-12-15)
+
+Được ghi lại đúng như tác giả đã trả lời, không thêm bớt.
+
+1. **Công cụ AI đã dùng:** chỉ Claude Code. Không có công cụ AI nào khác, trong hay ngoài repository.
+2. **Ai đã viết code:** tác giả nêu rằng AI (Claude Code) đã viết toàn bộ code, và thay đổi của chính tác giả là cách diễn đạt các commit message. Điều này thay thế nhận xét trước đó cùng ngày của tác giả rằng một vài commit ban đầu được viết tay: phần "viết tay" là commit message, không phải code. Điều này cũng giải thích vì sao 41 trong 650 commit không phải merge không mang trailer `Co-Authored-By: Claude`: trailer đã bị mất hoặc bị xóa khi message được viết lại, nên việc thiếu trailer không có nghĩa là code được viết mà không có AI. Do đó số liệu trailer ở mục 1 là cận dưới của mức độ tham gia của AI. 12 commit không có trailer có ngày từ 2026-08-29 trở về trước (`ee4efc9`, `bdc6ab4`, `d69136a`, `a9c19d6`, `69b3149`, `ff0d5b1`, `6b51e58`, `e2adf6b`, `9588dad`, `67eb4f8`, `502a31a`, `0e0d4ce`) nằm trước các bản ghi phiên còn lưu (mục 8.2), nên với chúng git là bằng chứng duy nhất. Tác giả nêu rằng không có output AI nào được viết lại bằng tay.
+3. **Các module ở mục 6:** tác giả nêu rằng mình có thể đi qua tất cả và ghi nhớ chúng. Đây là tuyên bố về ý định học, không phải khẳng định rằng hôm nay đã tự giải thích được.
+4. **Giấy phép:** tác giả quyết định không thêm tệp `LICENSE`. Repository không có tệp này.

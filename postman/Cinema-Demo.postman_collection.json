@@ -1,0 +1,117 @@
+{
+  "info": {
+    "name": "Cinema - Demo API (Newman)",
+    "_postman_id": "c1nema-demo-0001-0000-000000000000",
+    "description": "Bo test API nho de demo truc tiep (5 phut): health check, API cong khai, dang nhap sai, va 1 ca co tinh Fail de minh hoa bug BB-01 (Jira CTEST-24). Chay bang Newman: newman run postman/Cinema-Demo.postman_collection.json -e postman/Cinema-Local.postman_environment.json",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Health check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Catalog cong khai: GetNowShowingMovies",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/Cinema/GetNowShowingMovies",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"pageIndex\": 1, \"pageSize\": 5}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Response has results array', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json).to.have.property('results');",
+              "    pm.expect(json.results).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Dang nhap sai mat khau (tra 401, khong lo tai khoan)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/Identity/Login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"emailOrPhone\": \"{{existingEmail}}\", \"password\": \"MatKhauSai@123\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 401', function () {",
+              "    pm.response.to.have.status(401);",
+              "});",
+              "pm.test('Thong bao loi dung chuan, khong lo tai khoan', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.error).to.eql('Invalid credentials.');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - [Fail co y - Bug BB-01 / CTEST-24] Dang ky voi email 201 ky tu",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/Identity/Register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"Name\": \"FP Test BB01\", \"Email\": \"{{email201}}\", \"Phone\": \"{{phoneNewman}}\", \"Password\": \"Fp@Test1234\", \"ConfirmPassword\": \"Fp@Test1234\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// Theo DTO [StringLength(256)], email 201 ky tu phai duoc chap nhan (200) hoac bi tu choi hop le (400).",
+              "// Bug BB-01 (Jira CTEST-24): API dang tra ve HTTP 500 do cot DB nvarchar(200) ngan hon DTO. Test nay CO Y de Fail",
+              "// de minh hoa dung bug that trong bao cao, khong phai loi script.",
+              "pm.test('[BB-01 / CTEST-24] Khong duoc tra loi 500 (hien dang Fail that su)', function () {",
+              "    pm.expect(pm.response.code).to.not.eql(500);",
+              "});",
+              "pm.test('Ghi log HTTP status thuc te de doi chieu voi bug report', function () {",
+              "    console.log('Actual status:', pm.response.code, '| Expected: 200 hoac 400 | Jira: CTEST-24');",
+              "    pm.expect([200, 400]).to.include(pm.response.code);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

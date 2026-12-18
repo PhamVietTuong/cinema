@@ -4,7 +4,7 @@
 
 > Mục đích: `cinemabe` được chia tầng như thế nào, một request đi từ đầu đến cuối ra sao, và cách nối dây cho xác thực/realtime/xử lý lỗi.
 > Nguồn: `cinemabe/Cinema/**/*.csproj`, `1-Service/Cinema.Service.WebApiHost/Program.cs`, `2-Business/Cinema.Business/DependencyInjection.cs`, `2-Business/Cinema.Business/Managers/BookingManager.cs`, `3-Data/Cinema.Data/DependencyInjection.cs`, `3-Data/Cinema.Data/ApplicationUnitOfWork.cs`, `3-Data/Cinema.Data/Contexts/CinemaContext.cs`, `3-Data/Cinema.Data/Services/JwtTokenService.cs`, `1-Service/Cinema.Service.WebApiHost/{Controllers,Hubs,Middlewares,Services}/*`, `E:\cinema\CLAUDE.md`
-> Rà soát lần cuối: 2026-12-12
+> Rà soát lần cuối: 2026-12-15
 
 ## 1. Bốn tầng đánh số
 
@@ -92,7 +92,7 @@ Hai hub, đều được map trong `Program.cs` (`app.MapHub<BookingHub>("/hubs/
 
 ## 5. Controller (đúng 3 — được ép buộc, không bao giờ thêm cái thứ 4)
 
-`1-Service/Cinema.Service.WebApiHost/Controllers/`: `ApiControllerBase.cs` (`HandleException` dùng chung), `CinemaController.cs` (danh mục/đặt vé/nhân viên — 91 action `[Authorize(Roles = RoleNames.Admin)]` cộng 18 action bị chặn bằng role composite (`Approvers` 2, `GateKeepers` 2, `Reporting` 4, `Sellers` 4, `StaffApp` 6) trong các `#region` Gate/BoxOffice/StaffReport/Operations (109 attribute `[Authorize(Roles = …)]` tính đến 2026-12-12); không có region Workforce), `IdentityController.cs` (xác thực/hồ sơ), `PaymentController.cs` (khởi tạo/callback/quản trị cổng thanh toán). Mọi route: `api/[controller]/[action]`; endpoint danh sách/tìm kiếm là POST với body `PagingSearchDTO`, còn đọc theo id dùng GET và cập nhật/xóa dùng PUT/DELETE. `ControllerArchitectureTests.OnlyThreeControllersExist` ép buộc số lượng. Xem `api-spec.md` để biết đầy đủ ma trận vai trò/phân quyền và `01-business/roles-permissions.md` để biết mô hình vai trò.
+`1-Service/Cinema.Service.WebApiHost/Controllers/`: `ApiControllerBase.cs` (`HandleException` dùng chung), `CinemaController.cs` (danh mục/đặt vé/nhân viên — 93 action `[Authorize(Roles = RoleNames.Admin)]` cộng 18 action bị chặn bằng role composite (`Approvers` 2, `GateKeepers` 2, `Reporting` 4, `Sellers` 4, `StaffApp` 6) trong các `#region` Gate/BoxOffice/StaffReport/Operations (111 attribute `[Authorize(Roles = …)]` tính đến 2026-12-15); không có region Workforce), `IdentityController.cs` (xác thực/hồ sơ), `PaymentController.cs` (khởi tạo/callback/quản trị cổng thanh toán). Mọi route: `api/[controller]/[action]`; endpoint danh sách/tìm kiếm là POST với body `PagingSearchDTO`, còn đọc theo id dùng GET và cập nhật/xóa dùng PUT/DELETE. `ControllerArchitectureTests.OnlyThreeControllersExist` ép buộc số lượng. Xem `api-spec.md` để biết đầy đủ ma trận vai trò/phân quyền và `01-business/roles-permissions.md` để biết mô hình vai trò.
 
 NSwag phát ra một tài liệu OpenAPI cho mỗi nhóm `[ApiExplorerSettings(GroupName=...)]` (`cinema`, `identity`, `payment` — cấu hình trong `Program.cs`), được phục vụ tại `/swagger/{group}/swagger.json`; Swagger UI (`/swagger`) và ReDoc (`/redoc`) chỉ có ở môi trường dev (`app.Environment.IsDevelopment()`).
 

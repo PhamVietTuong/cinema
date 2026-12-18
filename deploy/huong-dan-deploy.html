@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hướng dẫn deploy Cinema từ đầu</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1b; --muted: #5f5f5a; --line: #e3e2dd;
+    --accent: #b4232c; --accent-soft: #fbeaea; --code-bg: #1e1f22; --code-ink: #e6e6e6;
+    --warn-bg: #fff6e0; --warn-line: #e0a800; --ok-bg: #eaf6ec; --ok-line: #2e8b47; --info-bg: #eaf1fb; --info-line: #2f6fd1;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--bg); }
+  .layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: 100vh; }
+  nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--panel); border-right: 1px solid var(--line); padding: 24px 18px; }
+  nav h2 { font-size: 15px; margin: 0 0 12px; letter-spacing: .02em; }
+  nav ol { margin: 0; padding-left: 20px; font-size: 14px; }
+  nav li { margin: 4px 0; }
+  nav a { color: var(--ink); text-decoration: none; }
+  nav a:hover { color: var(--accent); }
+  main { padding: 40px 56px 96px; max-width: 1040px; }
+  h1 { font-size: 32px; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  h2.sec { font-size: 24px; margin: 56px 0 12px; padding-top: 12px; border-top: 2px solid var(--line); }
+  h2.sec .num { display: inline-block; min-width: 36px; height: 36px; line-height: 36px; text-align: center; border-radius: 50%; background: var(--accent); color: #fff; font-size: 17px; margin-right: 10px; }
+  h3 { font-size: 18px; margin: 28px 0 8px; }
+  p, li { max-width: 78ch; }
+  code { font-family: Consolas, "Cascadia Code", monospace; font-size: .9em; background: #ecebe6; padding: 1px 5px; border-radius: 4px; }
+  .code { position: relative; margin: 12px 0 18px; }
+  .code .lang { position: absolute; top: 6px; left: 12px; font-size: 11px; color: #9a9a9a; text-transform: uppercase; letter-spacing: .06em; }
+  .code pre { margin: 0; background: var(--code-bg); color: var(--code-ink); padding: 30px 16px 14px; border-radius: 8px; overflow-x: auto; font: 13.5px/1.55 Consolas, "Cascadia Code", monospace; }
+  .code pre .c { color: #7f9f7f; }
+  .copy { position: absolute; top: 6px; right: 8px; border: 1px solid #444; background: #2b2c30; color: #ddd; font-size: 12px; padding: 3px 10px; border-radius: 5px; cursor: pointer; }
+  .copy:hover { background: #3a3b40; }
+  .box { border-left: 4px solid; padding: 12px 16px; border-radius: 6px; margin: 14px 0; }
+  .box.warn { background: var(--warn-bg); border-color: var(--warn-line); }
+  .box.ok { background: var(--ok-bg); border-color: var(--ok-line); }
+  .box.info { background: var(--info-bg); border-color: var(--info-line); }
+  .box.danger { background: var(--accent-soft); border-color: var(--accent); }
+  .box strong:first-child { display: block; margin-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0 18px; font-size: 14.5px; background: var(--panel); }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f0efea; }
+  .tag { display: inline-block; font-size: 12px; padding: 0 7px; border-radius: 10px; font-weight: 600; }
+  .tag.req { background: var(--accent-soft); color: var(--accent); }
+  .tag.opt { background: #ecebe6; color: var(--muted); }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin: 16px 0; overflow-x: auto; }
+  .diagram svg { display: block; min-width: 720px; width: 100%; height: auto; }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps > li { counter-increment: s; position: relative; padding-left: 40px; margin: 14px 0; }
+  .steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 13px; text-align: center; line-height: 26px; }
+  .check li { list-style: none; margin-left: -20px; }
+  .check input { margin-right: 8px; transform: scale(1.15); }
+  footer { margin-top: 64px; color: var(--muted); font-size: 13px; }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    main { padding: 24px 16px 64px; }
+  }
+  @media print { nav, .copy { display: none; } .layout { display: block; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+  <h2>Mục lục</h2>
+  <ol>
+    <li><a href="#tong-quan">Tổng quan và kiến trúc</a></li>
+    <li><a href="#chuan-bi">Chuẩn bị công cụ và server</a></li>
+    <li><a href="#domain">Tên miền (domain) và DNS</a></li>
+    <li><a href="#build-be">Build Backend (.NET 9)</a></li>
+    <li><a href="#build-fe">Build Frontend (Angular 21)</a></li>
+    <li><a href="#database">Tạo database SQL Server</a></li>
+    <li><a href="#config">Cấu hình Backend cho production</a></li>
+    <li><a href="#run-api">Chạy API trên server</a></li>
+    <li><a href="#nginx">Nginx, domain và HTTPS</a></li>
+    <li><a href="#upload-fe">Đưa Frontend lên server</a></li>
+    <li><a href="#sau-deploy">Việc cần làm sau deploy</a></li>
+    <li><a href="#kiem-tra">Kiểm tra sau deploy</a></li>
+    <li><a href="#cap-nhat">Cập nhật phiên bản mới</a></li>
+    <li><a href="#loi">Lỗi thường gặp</a></li>
+    <li><a href="#checklist">Checklist tổng</a></li>
+  </ol>
+</nav>
+
+<main>
+<h1>Hướng dẫn deploy Cinema từ đầu</h1>
+<p class="sub">Từ máy dev (Windows) lên một server Linux (Ubuntu): build backend và frontend, tạo database, cấu hình, Nginx, HTTPS, kiểm tra và cập nhật phiên bản. Viết dựa trên code trong repo ngày 18/12/2026.</p>
+
+<!-- ============ 1 ============ -->
+<h2 class="sec" id="tong-quan"><span class="num">1</span>Tổng quan và kiến trúc</h2>
+
+<p>Hệ thống gồm 5 phần cần chạy trên production:</p>
+<table>
+  <tr><th>Thành phần</th><th>Nguồn</th><th>Khi deploy thành</th></tr>
+  <tr><td>Web API</td><td><code>cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost</code></td><td>Một process .NET (Docker container hoặc systemd service), cổng nội bộ 8080</td></tr>
+  <tr><td>Database</td><td><code>cinemabe/sql/*.sql</code></td><td>SQL Server 2022 (Docker hoặc server có sẵn)</td></tr>
+  <tr><td>CinemaUser (khách hàng)</td><td><code>cinemafe/projects/CinemaUser</code></td><td>File tĩnh, phục vụ ở <code>/</code></td></tr>
+  <tr><td>CinemaAdmin (quản trị)</td><td><code>cinemafe/projects/CinemaAdmin</code></td><td>File tĩnh, phục vụ ở <code>/admin/</code></td></tr>
+  <tr><td>CinemaStaff (nhân viên quầy)</td><td><code>cinemafe/projects/CinemaStaff</code></td><td>File tĩnh, phục vụ ở <code>/staff/</code></td></tr>
+</table>
+
+<div class="diagram">
+<svg viewBox="0 0 900 330" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif" font-size="13">
+  <defs><marker id="a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+  <rect x="20" y="130" width="130" height="60" rx="8" fill="#eaf1fb" stroke="#2f6fd1"/>
+  <text x="85" y="157" text-anchor="middle" font-weight="600">Trình duyệt</text>
+  <text x="85" y="175" text-anchor="middle" fill="#555">https://cinema.vn</text>
+  <rect x="210" y="40" width="250" height="250" rx="10" fill="#fff" stroke="#999"/>
+  <text x="335" y="64" text-anchor="middle" font-weight="600">Nginx (HTTPS :443)</text>
+  <text x="228" y="98" fill="#333">/            → dist/CinemaUser</text>
+  <text x="228" y="122" fill="#333">/admin/      → dist/CinemaAdmin</text>
+  <text x="228" y="146" fill="#333">/staff/      → dist/CinemaStaff</text>
+  <text x="228" y="182" fill="#b4232c">/api/        → API (bỏ 1 lần /api)</text>
+  <text x="228" y="206" fill="#b4232c">/hubs/       → API (WebSocket)</text>
+  <text x="228" y="230" fill="#b4232c">/uploads/    → API</text>
+  <text x="228" y="254" fill="#b4232c">/seed-assets/ → API</text>
+  <rect x="530" y="130" width="160" height="70" rx="8" fill="#fbeaea" stroke="#b4232c"/>
+  <text x="610" y="158" text-anchor="middle" font-weight="600">Cinema Web API</text>
+  <text x="610" y="178" text-anchor="middle" fill="#555">127.0.0.1:5102 → :8080</text>
+  <rect x="750" y="130" width="130" height="70" rx="8" fill="#eaf6ec" stroke="#2e8b47"/>
+  <text x="815" y="158" text-anchor="middle" font-weight="600">SQL Server</text>
+  <text x="815" y="178" text-anchor="middle" fill="#555">DB "Cinema"</text>
+  <rect x="530" y="245" width="160" height="50" rx="8" fill="#fff6e0" stroke="#e0a800"/>
+  <text x="610" y="267" text-anchor="middle" font-weight="600">VNPay</text>
+  <text x="610" y="284" text-anchor="middle" fill="#555">gọi IPN về /api/...</text>
+  <line x1="150" y1="160" x2="208" y2="160" stroke="#555" marker-end="url(#a)"/>
+  <line x1="460" y1="200" x2="528" y2="168" stroke="#555" marker-end="url(#a)"/>
+  <line x1="690" y1="165" x2="748" y2="165" stroke="#555" marker-end="url(#a)"/>
+  <line x1="530" y1="262" x2="462" y2="240" stroke="#555" marker-end="url(#a)"/>
+</svg>
+</div>
+
+<p>Tất cả chạy trên <b>một domain</b> (ví dụ <code>cinema.vn</code>). Frontend gọi API bằng đường dẫn tương đối, nên không cần cấu hình CORS phức tạp.</p>
+
+<div class="box info"><strong>Về <code>docker-compose.yml</code> trong repo</strong>
+File này chỉ dùng để <b>chạy thử ở máy local</b>, không phải để deploy: mật khẩu SA và JWT secret là giá trị dev viết cứng, cổng thanh toán Sandbox đang bật (<code>Payments__EnableSandbox: "true"</code>, cho phép thanh toán giả không cần chữ ký), và không có frontend.</div>
+<div class="box info"><strong>Hướng dẫn này và <code>deploy/windows/</code></strong>
+Repo đã có sẵn bộ script deploy tự động lên <b>Windows Server + IIS</b> (<code>deploy/windows/</code>, chạy qua workflow <code>.github/workflows/deploy.yml</code>, xem <code>deploy/windows/README.md</code>). Bộ đó dùng IP trần và HTTP. Hướng dẫn này là con đường <b>thủ công trên Linux</b> (Docker + Nginx + domain + HTTPS), giúp hiểu từng bước. Chọn một trong hai, không cần làm cả hai.</div>
+
+<div class="box danger"><strong>Phát hiện khi viết hướng dẫn: Kestrel bỏ qua <code>ASPNETCORE_URLS</code></strong>
+<code>appsettings.json</code> có sẵn <code>Kestrel:Endpoints</code> (<code>http://localhost:5102</code> và <code>https://localhost:7068</code>). ASP.NET ưu tiên cấu hình này hơn <code>ASPNETCORE_URLS=http://+:8080</code> trong Dockerfile. Mình đã chạy thử ở chế độ Production và log in ra: <code>Overriding address(es) 'http://+:8080'</code>, sau đó API nghe ở <code>localhost:5102</code> và <code>https://localhost:7068</code>. Trong container, API sẽ không nhận được request từ ngoài, còn endpoint HTTPS thì cần certificate mà container không có. Cách khắc phục (đã thử, chạy đúng): đặt thêm 2 biến môi trường
+<code>Kestrel__Endpoints__Http__Url=http://+:8080</code> và <code>Kestrel__Endpoints__Https__Url=http://127.0.0.1:8081</code>. Các lệnh trong hướng dẫn này đã có sẵn 2 biến đó. (Mình chưa chạy được Docker trên máy này nên chưa kiểm chứng trực tiếp bằng <code>docker compose up</code>.)</div>
+
+<!-- ============ 2 ============ -->
+<h2 class="sec" id="chuan-bi"><span class="num">2</span>Chuẩn bị công cụ và server</h2>
+
+<h3>2.1 Trên máy build (máy dev Windows)</h3>
+<table>
+  <tr><th>Công cụ</th><th>Phiên bản</th><th>Ghi chú</th></tr>
+  <tr><td>.NET SDK</td><td>9.0.306 trở lên (<code>cinemabe/global.json</code>)</td><td><code>dotnet --version</code></td></tr>
+  <tr><td>Node.js</td><td>22.12.0 (<code>.nvmrc</code>), npm ≥ 10.9</td><td>Node hệ thống (v14) quá cũ. Đừng chạy <code>nvm use</code> trong script vì nó bật hộp thoại UAC. Chỉ cần thêm thư mục v22 vào PATH (xem bên dưới).</td></tr>
+  <tr><td>Git</td><td>bất kỳ</td><td></td></tr>
+  <tr><td>sqlcmd</td><td>mssql-tools18</td><td>Để chạy file SQL (hoặc chạy ngay trên server)</td></tr>
+  <tr><td>Docker Desktop</td><td>tuỳ chọn</td><td>Chỉ cần nếu build image ở máy dev</td></tr>
+</table>
+<div class="code"><span class="lang">powershell</span><pre>$env:PATH = "$env:APPDATA\nvm\v22.12.0;$env:PATH"
+node -v      <span class="c"># phải ra v22.12.0</span>
+dotnet --version</pre></div>
+
+<h3>2.2 Server</h3>
+<ul>
+  <li>VPS Ubuntu 22.04/24.04, tối thiểu <b>2 vCPU, 4 GB RAM</b>. SQL Server cần ≥ 2 GB RAM; nếu SQL Server nằm ở máy khác thì 2 GB là đủ.</li>
+  <li>Một <b>domain</b> trỏ bản ghi A về IP server (ví dụ <code>cinema.vn</code>).</li>
+  <li>Mở firewall cổng 22, 80, 443. <b>Không</b> mở 1433 (SQL) hay 5102 (API) ra Internet.</li>
+</ul>
+<div class="code"><span class="lang">bash (server)</span><pre>sudo apt update &amp;&amp; sudo apt -y upgrade
+sudo timedatectl set-timezone Asia/Ho_Chi_Minh     <span class="c"># suất chiếu lưu theo giờ VN</span>
+
+<span class="c"># Docker + compose plugin</span>
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER      <span class="c"># đăng xuất/đăng nhập lại để có hiệu lực</span>
+
+<span class="c"># Nginx + Certbot</span>
+sudo apt -y install nginx certbot python3-certbot-nginx
+
+<span class="c"># Firewall</span>
+sudo ufw allow OpenSSH &amp;&amp; sudo ufw allow 'Nginx Full' &amp;&amp; sudo ufw enable
+
+<span class="c"># Thư mục làm việc</span>
+sudo mkdir -p /opt/cinema/{web/user,web/admin,web/staff,uploads,logs,sql,backup}
+sudo chown -R $USER:$USER /opt/cinema</pre></div>
+
+<!-- ============ 3 DOMAIN ============ -->
+<h2 class="sec" id="domain"><span class="num">3</span>Tên miền (domain) và DNS</h2>
+
+<p>Bố cục khuyên dùng: <b>một domain</b>, 3 app nằm ở các đường dẫn khác nhau. Code hiện tại đã sẵn cho kiểu này (<code>apiUrl: '/api'</code>, <code>adminAppUrl: '/admin'</code>).</p>
+<table>
+  <tr><th>Địa chỉ</th><th>Thành phần</th></tr>
+  <tr><td><code>https://cinema.vn</code></td><td>CinemaUser (khách đặt vé)</td></tr>
+  <tr><td><code>https://cinema.vn/admin/</code></td><td>CinemaAdmin</td></tr>
+  <tr><td><code>https://cinema.vn/staff/</code></td><td>CinemaStaff</td></tr>
+  <tr><td><code>https://cinema.vn/api/…</code>, <code>/hubs/…</code></td><td>Web API, SignalR</td></tr>
+  <tr><td><code>https://www.cinema.vn</code></td><td>Chuyển hướng về <code>cinema.vn</code></td></tr>
+</table>
+
+<h3>3.1 Mua tên miền</h3>
+<ul>
+  <li><b>Đuôi <code>.vn</code> / <code>.com.vn</code></b>: mua qua nhà đăng ký được VNNIC công nhận, ví dụ PA Vietnam, Mắt Bão, Tenten, iNET, Nhân Hòa. Cần khai báo thông tin chủ thể (CCCD với cá nhân, giấy phép kinh doanh với công ty). Kích hoạt thường mất vài giờ đến 1 ngày.</li>
+  <li><b>Đuôi <code>.com</code>, <code>.net</code>, …</b>: mua ở Cloudflare Registrar, Namecheap, Porkbun… hoặc các nhà đăng ký Việt Nam ở trên.</li>
+  <li>Chỉ để demo hoặc làm đồ án: có thể dùng tên miền miễn phí kiểu <code>duckdns.org</code>, hoặc dùng tạm ngrok (đã dùng cho VNPay khi dev). Cách này không phù hợp để chạy thật.</li>
+  <li>Bật <b>tự động gia hạn</b> và khoá chuyển tên miền (Transfer Lock). Tên miền hết hạn thì toàn bộ hệ thống ngừng hoạt động, kể cả IPN của VNPay.</li>
+</ul>
+
+<h3>3.2 Trỏ DNS về server</h3>
+<p>Vào trang quản lý DNS của nhà đăng ký (hoặc của Cloudflare nếu dùng Cloudflare ở mục 3.4), tạo các bản ghi sau, thay <code>203.0.113.10</code> bằng IP public của VPS:</p>
+<table>
+  <tr><th>Loại</th><th>Tên (Host)</th><th>Giá trị</th><th>TTL</th><th>Mục đích</th></tr>
+  <tr><td>A</td><td><code>@</code></td><td><code>203.0.113.10</code></td><td>300</td><td><code>cinema.vn</code> → server</td></tr>
+  <tr><td>A</td><td><code>www</code></td><td><code>203.0.113.10</code></td><td>300</td><td><code>www.cinema.vn</code> → server (hoặc CNAME <code>www</code> → <code>cinema.vn</code>)</td></tr>
+  <tr><td>AAAA</td><td><code>@</code>, <code>www</code></td><td>IPv6 của VPS</td><td>300</td><td>Chỉ thêm nếu VPS có IPv6 <b>và</b> Nginx có <code>listen [::]:80</code>; IPv6 sai thì một số mạng sẽ không vào được trang</td></tr>
+  <tr><td>CAA</td><td><code>@</code></td><td><code>0 issue "letsencrypt.org"</code></td><td>3600</td><td>Tuỳ chọn: chỉ cho Let's Encrypt cấp chứng chỉ</td></tr>
+</table>
+<p>Xoá các bản ghi A/CNAME mặc định của nhà đăng ký (trang "parking") nếu chúng trùng tên <code>@</code> hoặc <code>www</code>. Để TTL 300 giây trong lúc thiết lập cho dễ sửa, chạy ổn định rồi có thể nâng lên 3600.</p>
+
+<h3>3.3 Kiểm tra DNS đã trỏ đúng chưa</h3>
+<div class="code"><span class="lang">powershell (máy dev)</span><pre>nslookup cinema.vn 1.1.1.1
+nslookup www.cinema.vn 8.8.8.8
+Resolve-DnsName cinema.vn -Server 1.1.1.1 -Type A</pre></div>
+<div class="code"><span class="lang">bash (server)</span><pre>dig +short cinema.vn A
+dig +short www.cinema.vn A
+curl -I http://cinema.vn        <span class="c"># sau khi Nginx chạy (mục 9), phải trả từ server của bạn</span></pre></div>
+<p>DNS thường cập nhật trong vài phút, chậm nhất khoảng 24–48 giờ. <b>Chỉ chạy Certbot (mục 9) sau khi cả <code>cinema.vn</code> và <code>www.cinema.vn</code> đã trả đúng IP</b>; nếu chưa, Let's Encrypt báo lỗi xác thực, và chạy sai nhiều lần liên tiếp sẽ bị khoá tạm.</p>
+
+<h3>3.4 (Tuỳ chọn) Dùng Cloudflare phía trước</h3>
+<p>Cloudflare miễn phí giúp ẩn IP server, chống DDoS và cache file tĩnh. Cách làm: thêm site vào Cloudflare, rồi đổi <b>nameserver</b> ở nhà đăng ký sang 2 nameserver Cloudflare cấp (với <code>.vn</code>, việc này làm trong trang quản lý của nhà đăng ký). Sau đó tạo các bản ghi ở mục 3.2 ngay trong Cloudflare.</p>
+<ul>
+  <li><b>SSL/TLS mode: Full (strict).</b> Không dùng "Flexible": API chạy ở Production có bật HTTPS redirect, nên dễ bị vòng lặp chuyển hướng.</li>
+  <li>Chứng chỉ trên server: hoặc vẫn dùng Certbot (để bản ghi ở chế độ <b>DNS only</b>, mây xám, trong lúc cấp lần đầu, rồi bật lại proxy), hoặc dùng <b>Cloudflare Origin Certificate</b> (hạn 15 năm) đặt vào Nginx.</li>
+  <li>WebSocket (SignalR <code>/hubs/</code>) chạy qua Cloudflare bình thường; không cần cấu hình thêm.</li>
+  <li>Nên tạo rule <b>Bypass cache</b> cho <code>/api/*</code> và <code>/hubs/*</code>.</li>
+  <li>Khi bật proxy, IP khách mà API thấy là IP của Cloudflare. Rate limit đăng nhập (10 lần/phút/IP) có thể bị chia chung giữa nhiều khách; xem dòng 429 trong bảng lỗi ở mục 14.</li>
+  <li>VNPay gọi IPN đến domain này; nếu bật tính năng chặn bot hoặc "Under Attack" của Cloudflare, hãy loại trừ đường dẫn <code>/api/api/Payment/PaymentCallback</code>.</li>
+</ul>
+
+<h3>3.5 Những chỗ phải điền tên miền</h3>
+<p>Khi đã có domain (hoặc khi đổi domain), phải cập nhật <b>tất cả</b> các chỗ sau, nếu không sẽ gặp lỗi CORS, link email sai hoặc thanh toán không về:</p>
+<table>
+  <tr><th>Ở đâu</th><th>Giá trị</th><th>Mục</th></tr>
+  <tr><td>Nginx <code>server_name</code></td><td><code>cinema.vn www.cinema.vn</code></td><td>9</td></tr>
+  <tr><td>Certbot <code>-d</code></td><td><code>-d cinema.vn -d www.cinema.vn</code></td><td>9</td></tr>
+  <tr><td><code>api.env</code>: <code>CINEMA_PUBLIC_URL</code></td><td><code>https://cinema.vn</code> (link trong email vé)</td><td>7.2</td></tr>
+  <tr><td><code>api.env</code>: <code>AllowedOrigins__0</code></td><td><code>https://cinema.vn</code> (thêm <code>__1=https://www.cinema.vn</code> nếu không redirect www)</td><td>7.2</td></tr>
+  <tr><td><code>api.env</code>: <code>Payments__VnPay__ReturnUrl</code></td><td><code>https://cinema.vn/booking/payment-return</code></td><td>7.2</td></tr>
+  <tr><td>Cổng merchant VNPay: IPN URL</td><td><code>https://cinema.vn/api/api/Payment/PaymentCallback?provider=VNPay</code></td><td>11</td></tr>
+  <tr><td>Google Cloud Console: Authorized JavaScript origins</td><td><code>https://cinema.vn</code></td><td>11</td></tr>
+  <tr><td>Facebook Developers: App Domains, Site URL</td><td><code>cinema.vn</code>, <code>https://cinema.vn/</code></td><td>11</td></tr>
+  <tr><td><code>Smtp__From</code></td><td><code>Cinema &lt;noreply@cinema.vn&gt;</code> (xem mục 3.6)</td><td>7.2</td></tr>
+  <tr><td>Uptime monitor</td><td><code>https://cinema.vn/api/health</code></td><td>11</td></tr>
+</table>
+<p>Frontend <b>không</b> cần build lại khi đổi domain: cả 3 app gọi API bằng đường dẫn tương đối (<code>/api</code>, <code>/hubs</code>, <code>/admin</code>, <code>/staff</code>).</p>
+
+<h3>3.6 (Tuỳ chọn) Email theo tên miền</h3>
+<p>Nếu gửi email vé hoặc xác nhận tài khoản từ địa chỉ <code>@cinema.vn</code>, cần thêm bản ghi DNS xác thực, nếu không email sẽ vào thư rác hoặc bị từ chối:</p>
+<table>
+  <tr><th>Loại</th><th>Tên</th><th>Giá trị (ví dụ)</th></tr>
+  <tr><td>TXT (SPF)</td><td><code>@</code></td><td><code>v=spf1 include:_spf.google.com ~all</code> (thay theo nhà cung cấp SMTP)</td></tr>
+  <tr><td>TXT/CNAME (DKIM)</td><td>do nhà cung cấp SMTP cấp</td><td>khoá DKIM do nhà cung cấp SMTP sinh ra</td></tr>
+  <tr><td>TXT (DMARC)</td><td><code>_dmarc</code></td><td><code>v=DMARC1; p=none; rua=mailto:admin@cinema.vn</code></td></tr>
+  <tr><td>MX</td><td><code>@</code></td><td>Chỉ cần nếu muốn <b>nhận</b> mail ở domain này (Google Workspace, Zoho Mail…)</td></tr>
+</table>
+<p>Cách dễ nhất là dùng dịch vụ gửi mail (SendGrid, Mailgun, Amazon SES, Brevo) hoặc Google Workspace: họ hướng dẫn chính xác các bản ghi cần thêm. Gmail cá nhân chỉ gửi được từ địa chỉ <code>@gmail.com</code>.</p>
+
+<h3>3.7 (Khác) Dùng subdomain thay vì đường dẫn</h3>
+<p>Có thể tách thành <code>admin.cinema.vn</code> và <code>staff.cinema.vn</code> (thêm 2 bản ghi A, 2 block <code>server</code> Nginx, <code>--base-href /</code> cho cả 3 app). Tuy nhiên khi đó phải sửa <code>environment.prod.ts</code>: <code>apiUrl</code> thành <code>'https://cinema.vn/api'</code>, <code>hubUrl</code> thành <code>'https://cinema.vn/hubs'</code>, <code>adminAppUrl</code>/<code>staffAppUrl</code> thành URL đầy đủ, thêm các subdomain vào <code>AllowedOrigins__*</code>, và kiểm tra lại SignalR qua CORS. Hướng dẫn này dùng bố cục một domain vì nó khớp với code hiện tại.</p>
+
+<!-- ============ 4 ============ -->
+<h2 class="sec" id="build-be"><span class="num">4</span>Build Backend (.NET 9)</h2>
+
+<p>Backend có 4 tầng: <code>1-Service</code> (WebApiHost) → <code>2-Business</code> → <code>3-Data</code> → <code>4-Foundation</code>. Chỉ cần publish project <b>WebApiHost</b>, các tầng còn lại đi kèm theo dạng DLL.</p>
+
+<h3>4.1 Build và test (giống CI)</h3>
+<div class="code"><span class="lang">powershell (máy dev)</span><pre>cd E:\cinema\cinemabe
+git pull
+dotnet restore Cinema.sln
+dotnet build Cinema.sln -c Release --no-restore
+dotnet test Cinema/2-Business/Cinema.Business.Tests -c Release --no-build
+dotnet test Cinema/1-Service/Cinema.Service.WebApiHost.Tests -c Release --no-build</pre></div>
+<p>Chỉ deploy khi build không lỗi và test xanh.</p>
+
+<h3>4.2 Cách A: build Docker image (khuyên dùng)</h3>
+<p><code>cinemabe/Dockerfile</code> build 2 giai đoạn: SDK 9.0 để <code>dotnet publish</code>, sau đó runtime <code>aspnet:9.0</code>. Image đã đặt sẵn <code>TZ=Asia/Ho_Chi_Minh</code> và cổng 8080.</p>
+<div class="code"><span class="lang">bash (ngay trên server, sau khi git clone repo)</span><pre>cd /opt/cinema
+git clone &lt;url-repo&gt; src            <span class="c"># lần sau: cd src &amp;&amp; git pull</span>
+docker build -t cinema-api:$(git -C src rev-parse --short HEAD) -t cinema-api:latest ./src/cinemabe</pre></div>
+<div class="box warn"><strong>Lưu ý: file cấu hình local có thể lọt vào image</strong>
+<code>.dockerignore</code> <b>không</b> loại trừ <code>appsettings.Development.json</code> và <code>appsettings.Production.json</code>. Nếu build trên máy dev đang có 2 file này (chứa connection string và JWT secret thật), chúng sẽ bị copy vào image. Nên build trên server từ một bản clone sạch như ở trên. Nếu bắt buộc phải build ở máy dev, thêm 2 dòng <code>**/appsettings.Development.json</code> và <code>**/appsettings.Production.json</code> vào <code>cinemabe/.dockerignore</code>.</div>
+
+<h3>4.3 Cách B: publish ra thư mục (không dùng Docker)</h3>
+<div class="code"><span class="lang">powershell (máy dev)</span><pre>cd E:\cinema\cinemabe
+dotnet publish Cinema/1-Service/Cinema.Service.WebApiHost -c Release -o E:\cinema\publish\api
+<span class="c"># Xoá 2 file cấu hình local khỏi bản publish, secret sẽ được cấp qua biến môi trường</span>
+Remove-Item E:\cinema\publish\api\appsettings.Development.json, E:\cinema\publish\api\appsettings.Production.json -ErrorAction SilentlyContinue</pre></div>
+<p>Thư mục kết quả có <code>Cinema.Service.WebApiHost.dll</code>, các DLL tầng dưới, <code>appsettings.json</code> và <code>wwwroot/seed-assets</code> (ảnh banner seed). API khởi động sẽ báo lỗi nếu thiếu thư mục <code>wwwroot/seed-assets</code>, nên phải chạy API với <b>thư mục làm việc là chính thư mục publish</b>.</p>
+
+<!-- ============ 4 ============ -->
+<h2 class="sec" id="build-fe"><span class="num">5</span>Build Frontend (Angular 21)</h2>
+
+<p>Workspace <code>cinemafe/</code> có 4 project: thư viện dùng chung <code>CinemaLib</code> và 3 app. Mỗi app có <code>environment.ts</code> (dev) và <code>environment.prod.ts</code>; khi build với <code>--configuration production</code>, Angular tự thay bằng bản prod.</p>
+
+<h3>5.1 Sửa <code>environment.prod.ts</code> trước khi build</h3>
+<table>
+  <tr><th>App</th><th>Key</th><th>Giá trị hiện tại</th><th>Cần đặt</th></tr>
+  <tr><td>Cả 3</td><td><code>apiUrl</code></td><td><code>'/api'</code></td><td>Giữ nguyên (Nginx xử lý)</td></tr>
+  <tr><td>Cả 3</td><td><code>hubUrl</code></td><td><code>'/hubs'</code></td><td>Giữ nguyên</td></tr>
+  <tr><td>CinemaUser</td><td><code>googleClientId</code></td><td><code>''</code></td><td>Client ID Google OAuth (để trống thì tắt nút Google)</td></tr>
+  <tr><td>CinemaUser</td><td><code>facebookAppId</code></td><td><code>''</code></td><td>App ID Facebook (để trống thì tắt)</td></tr>
+  <tr><td>CinemaAdmin</td><td><code>staffAppUrl</code></td><td><code>'/staff'</code></td><td>Giữ nguyên (đúng với bố cục một domain)</td></tr>
+  <tr><td>CinemaStaff</td><td><code>adminAppUrl</code></td><td><code>'/admin'</code></td><td>Giữ nguyên</td></tr>
+</table>
+<div class="box info"><strong>Vì sao <code>/api</code> bị lặp thành <code>/api/api/...</code>?</strong>
+Client NSwag sinh ra URL dạng <code>baseUrl + "/api/Cinema/..."</code>. Với <code>apiUrl = '/api'</code>, trình duyệt sẽ gọi <code>/api/api/Cinema/GetMovies</code>. Nginx bỏ đi tiền tố <code>/api</code> đầu tiên (<code>proxy_pass http://127.0.0.1:5102/;</code> có dấu <code>/</code> ở cuối) nên API nhận đúng <code>/api/Cinema/GetMovies</code>. Đây là chủ ý, đừng sửa file NSwag (file sinh tự động, không được sửa tay).</div>
+
+<h3>5.2 Cài thư viện và build</h3>
+<div class="code"><span class="lang">powershell (máy dev)</span><pre>$env:PATH = "$env:APPDATA\nvm\v22.12.0;$env:PATH"
+cd E:\cinema\cinemafe
+npm ci --legacy-peer-deps                 <span class="c"># --legacy-peer-deps: workspace có lệch peer version Angular đã biết</span>
+
+<span class="c"># (tuỳ chọn, giống CI) lint + test</span>
+npm run lint:ci
+npx ng build CinemaLib
+npx ng test CinemaUser --watch=false
+
+<span class="c"># Build production 3 app, base-href khớp với đường dẫn trên Nginx</span>
+npx ng build CinemaUser  --configuration production --base-href /
+npx ng build CinemaAdmin --configuration production --base-href /admin/
+npx ng build CinemaStaff --configuration production --base-href /staff/</pre></div>
+<p>Kết quả nằm ở <code>cinemafe/dist/&lt;App&gt;/browser/</code> (<code>index.html</code> + file JS/CSS có hash). Chỉ cần copy <b>nội dung thư mục <code>browser</code></b> lên server.</p>
+<div class="box warn"><strong>Quan trọng: <code>--base-href</code></strong>
+Admin và Staff phục vụ ở thư mục con, nên phải build với <code>--base-href /admin/</code> và <code>/staff/</code> (có dấu <code>/</code> ở cuối). Nếu thiếu, trang chỉ hiện màn hình trắng và console báo 404 cho các file <code>main-*.js</code>.</div>
+<div class="box info"><strong>Lỗi vượt budget</strong>
+<code>angular.json</code> giới hạn bundle ban đầu 1.4 MB. Nếu build báo lỗi budget, cần giảm kích thước bundle (lazy load), đừng nâng giới hạn cho xong.</div>
+
+<!-- ============ 5 ============ -->
+<h2 class="sec" id="database"><span class="num">6</span>Tạo database SQL Server</h2>
+
+<p>Repo <b>không dùng EF migrations</b>. Schema nằm trong 3 file SQL viết tay, chạy <b>đúng thứ tự</b>:</p>
+<table>
+  <tr><th>Thứ tự</th><th>File</th><th>Tác dụng</th><th>Khi nào chạy</th></tr>
+  <tr><td>1</td><td><code>create_db.sql</code></td><td>Tạo toàn bộ bảng. <b>Có DROP bảng</b></td><td>Chỉ lần đầu, trên DB trống</td></tr>
+  <tr><td>2</td><td><code>upgrade_db.sql</code></td><td>Nâng schema, idempotent (chạy lại nhiều lần vẫn an toàn)</td><td>Lần đầu và <b>mỗi lần cập nhật</b></td></tr>
+  <tr><td>3</td><td><code>insert_db.sql</code></td><td>Dữ liệu mẫu: phim, rạp, tài khoản admin/user/staff</td><td>Chỉ lần đầu</td></tr>
+</table>
+<div class="box danger"><strong>Không bao giờ chạy <code>create_db.sql</code> trên DB đang có dữ liệu thật</strong>
+File này xoá bảng. Từ lần deploy thứ 2 trở đi chỉ chạy <code>upgrade_db.sql</code>, và luôn <b>backup trước</b>.</div>
+
+<h3>6.1 Chạy SQL Server bằng Docker trên server</h3>
+<div class="code"><span class="lang">bash (server)</span><pre><span class="c"># Mật khẩu SA mạnh: ≥ 8 ký tự, có hoa, thường, số, ký tự đặc biệt. Lưu vào trình quản lý mật khẩu.</span>
+export SA_PWD='&lt;mat-khau-SA-manh&gt;'
+
+docker network create cinema-net
+
+docker run -d --name cinema-db --network cinema-net --restart unless-stopped \
+  -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$SA_PWD" -e TZ=Asia/Ho_Chi_Minh \
+  -v cinema-mssql:/var/opt/mssql -v /opt/cinema/backup:/backup \
+  mcr.microsoft.com/mssql/server:2022-latest
+<span class="c"># Không -p 1433:1433: DB chỉ truy cập được trong mạng docker cinema-net</span></pre></div>
+
+<h3>6.2 Tạo DB và chạy 3 file SQL</h3>
+<div class="code"><span class="lang">bash (server)</span><pre>cp /opt/cinema/src/cinemabe/sql/*.sql /opt/cinema/sql/
+S="docker exec -i cinema-db /opt/mssql-tools18/bin/sqlcmd -C -I -b -S localhost -U sa -P $SA_PWD -f 65001"
+
+$S -Q "IF DB_ID('Cinema') IS NULL CREATE DATABASE [Cinema];"
+for f in create_db upgrade_db insert_db; do
+  echo "== $f"; $S -d Cinema &lt; /opt/cinema/sql/$f.sql || break
+done
+
+<span class="c"># Kiểm tra</span>
+$S -d Cinema -Q "SELECT COUNT(*) AS SoBang FROM sys.tables; SELECT TOP 5 Title FROM Movie;"</pre></div>
+<p>Ý nghĩa các cờ: <code>-I</code> bật QUOTED_IDENTIFIER (filtered index cần), <code>-b</code> dừng ngay khi có lỗi SQL, <code>-f 65001</code> đọc file dạng UTF-8 để chữ tiếng Việt trong <code>N'...'</code> không bị lỗi font, <code>-C</code> tin certificate tự ký.</p>
+<div class="box info"><strong>Dùng SQL Server có sẵn (máy khác hoặc dịch vụ cloud)?</strong>
+Chạy đúng 3 file trên bằng <code>sqlcmd -S &lt;host&gt; -U &lt;user&gt; -P &lt;pwd&gt; -d Cinema -C -I -b -f 65001 -i create_db.sql</code> (lần lượt từng file). Nên tạo login riêng cho app (quyền <code>db_datareader</code>, <code>db_datawriter</code>, EXECUTE), đừng dùng <code>sa</code> trong connection string.</div>
+
+<!-- ============ 6 ============ -->
+<h2 class="sec" id="config"><span class="num">7</span>Cấu hình Backend cho production</h2>
+
+<p>Mọi key trong <code>appsettings.json</code> đều ghi đè được bằng biến môi trường, với dấu <code>:</code> thay bằng <code>__</code> (ví dụ <code>JWT:Secret</code> → <code>JWT__Secret</code>). <b>Không commit secret vào git.</b> Đặt tất cả vào một file <code>/opt/cinema/api.env</code> (quyền 600).</p>
+
+<h3>7.1 Tạo JWT secret</h3>
+<div class="code"><span class="lang">bash</span><pre>openssl rand -base64 64 | tr -d '\n'; echo</pre></div>
+<p>API <b>từ chối khởi động</b> nếu <code>JWT:Secret</code> trống hoặc bằng giá trị mặc định cũ.</p>
+
+<h3>7.2 File <code>/opt/cinema/api.env</code></h3>
+<div class="code"><span class="lang">env</span><pre><span class="c"># --- Bắt buộc ---</span>
+ASPNETCORE_ENVIRONMENT=Production
+ConnectionStrings__CinemaDatabase=Server=cinema-db;Database=Cinema;User ID=sa;Password=&lt;mat-khau-SA&gt;;TrustServerCertificate=True;MultipleActiveResultSets=true
+JWT__Secret=&lt;chuỗi từ openssl rand ở bước 7.1&gt;
+
+<span class="c"># Bắt buộc vì appsettings.json đặt sẵn Kestrel:Endpoints (xem mục 1)</span>
+Kestrel__Endpoints__Http__Url=http://+:8080
+Kestrel__Endpoints__Https__Url=http://127.0.0.1:8081
+
+<span class="c"># Đọc X-Forwarded-For/Proto từ Nginx: IP thật của khách (rate limit, VNPay) và scheme https (URL ảnh upload)</span>
+ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+
+<span class="c"># Domain thật (link trong email vé, CORS)</span>
+CINEMA_PUBLIC_URL=https://cinema.vn
+AllowedOrigins__0=https://cinema.vn
+TZ=Asia/Ho_Chi_Minh
+
+<span class="c"># --- Thanh toán VNPay ---</span>
+Payments__Provider=VNPay
+Payments__EnableSandbox=false
+Payments__VnPay__TmnCode=&lt;mã terminal&gt;
+Payments__VnPay__HashSecret=&lt;hash secret&gt;
+Payments__VnPay__PayUrl=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+Payments__VnPay__ReturnUrl=https://cinema.vn/booking/payment-return
+
+<span class="c"># --- Tuỳ chọn ---</span>
+Smtp__Host=smtp.gmail.com
+Smtp__Port=587
+Smtp__User=&lt;email&gt;
+Smtp__Password=&lt;app password&gt;
+Smtp__From=Cinema &lt;noreply@cinema.vn&gt;
+Google__ClientId=
+Facebook__AppId=
+Facebook__AppSecret=
+OMDb__ApiKey=</pre></div>
+<div class="code"><span class="lang">bash</span><pre>chmod 600 /opt/cinema/api.env</pre></div>
+
+<h3>7.3 Bảng các key</h3>
+<table>
+  <tr><th>Biến</th><th></th><th>Ý nghĩa và cách xử lý khi trống</th></tr>
+  <tr><td><code>ConnectionStrings__CinemaDatabase</code></td><td><span class="tag req">bắt buộc</span></td><td>Chuỗi kết nối SQL Server</td></tr>
+  <tr><td><code>JWT__Secret</code></td><td><span class="tag req">bắt buộc</span></td><td>Khoá ký token, app không chạy nếu trống</td></tr>
+  <tr><td><code>Kestrel__Endpoints__*__Url</code></td><td><span class="tag req">bắt buộc</span></td><td>Ghi đè địa chỉ <code>localhost</code> có sẵn trong appsettings</td></tr>
+  <tr><td><code>ASPNETCORE_ENVIRONMENT</code></td><td><span class="tag req">bắt buộc</span></td><td><code>Production</code>: tắt Swagger/ReDoc, bật HSTS, mặc định tắt Sandbox</td></tr>
+  <tr><td><code>ASPNETCORE_FORWARDEDHEADERS_ENABLED</code></td><td><span class="tag req">nên có</span></td><td><code>true</code>: API đọc IP thật và scheme https từ header Nginx gửi kèm. Thiếu thì rate limit tính chung cho mọi khách, URL ảnh upload bị <code>http://</code></td></tr>
+  <tr><td><code>CINEMA_PUBLIC_URL</code></td><td><span class="tag req">nên có</span></td><td>Link trong email, mặc định <code>http://localhost:4202</code> (sai trên production)</td></tr>
+  <tr><td><code>AllowedOrigins__0..n</code></td><td><span class="tag opt">tuỳ chọn</span></td><td>CORS. Cùng domain thì không bắt buộc, nhưng nên đặt domain thật</td></tr>
+  <tr><td><code>Payments__EnableSandbox</code></td><td><span class="tag req">phải false</span></td><td>Bật lên thì ai cũng tự xác nhận "đã thanh toán" được</td></tr>
+  <tr><td><code>Payments__VnPay__*</code></td><td><span class="tag opt">tuỳ chọn</span></td><td>Thiếu TmnCode/HashSecret thì VNPay báo chưa cấu hình</td></tr>
+  <tr><td><code>Smtp__*</code></td><td><span class="tag opt">tuỳ chọn</span></td><td>Không có Host thì email chỉ được ghi vào log. Có Host mà thiếu trường khác thì app không khởi động</td></tr>
+  <tr><td><code>Sms__Twilio__*</code></td><td><span class="tag opt">tuỳ chọn</span></td><td>Tương tự SMTP. AccountSid phải bắt đầu bằng <code>AC</code></td></tr>
+  <tr><td><code>Google__ClientId</code>, <code>Facebook__*</code></td><td><span class="tag opt">tuỳ chọn</span></td><td>Trống thì đăng nhập mạng xã hội trả 400</td></tr>
+  <tr><td><code>RateLimiting__AuthPermitLimit</code></td><td><span class="tag opt">tuỳ chọn</span></td><td>Mặc định 10 request/phút/IP cho login, register...</td></tr>
+  <tr><td><code>Business__TimeZoneId</code>, <code>Business__DayCutoffHour</code></td><td><span class="tag opt">tuỳ chọn</span></td><td>Mặc định <code>Asia/Ho_Chi_Minh</code> và 6 giờ sáng</td></tr>
+</table>
+<p>Danh sách đầy đủ có trong <code>docs/vi/03-technical/configuration.md</code>.</p>
+
+<!-- ============ 7 ============ -->
+<h2 class="sec" id="run-api"><span class="num">8</span>Chạy API trên server</h2>
+
+<h3>8.1 Cách A: Docker (khuyên dùng)</h3>
+<div class="code"><span class="lang">bash (server)</span><pre>docker run -d --name cinema-api --network cinema-net --restart unless-stopped \
+  --env-file /opt/cinema/api.env \
+  -p 127.0.0.1:5102:8080 \
+  -v /opt/cinema/uploads:/app/wwwroot/uploads \
+  -v /opt/cinema/logs:/app/logs \
+  cinema-api:latest
+
+docker logs -f cinema-api       <span class="c"># phải thấy: Now listening on: http://[::]:8080</span>
+curl -s http://127.0.0.1:5102/health</pre></div>
+<ul>
+  <li><code>-p 127.0.0.1:5102:8080</code>: chỉ Nginx trên chính server gọi được API, Internet không truy cập trực tiếp được.</li>
+  <li><code>-v .../uploads</code>: <b>bắt buộc</b>. Ảnh admin upload (poster, banner) được lưu ở <code>wwwroot/uploads</code>; không mount volume thì mỗi lần deploy lại sẽ mất hết ảnh.</li>
+  <li><code>-v .../logs</code>: log Serilog xoay vòng theo ngày, file <code>cinema-YYYYMMDD.log</code>.</li>
+</ul>
+<p>Muốn gom DB và API vào một file, có thể viết <code>docker-compose.prod.yml</code> riêng với 2 service <code>db</code> và <code>api</code> như trên, dùng <code>env_file: /opt/cinema/api.env</code>. Đừng dùng lại <code>docker-compose.yml</code> của repo cho production.</p>
+
+<h3>8.2 Cách B: systemd (không Docker)</h3>
+<div class="code"><span class="lang">bash (server)</span><pre><span class="c"># Cài ASP.NET Core Runtime 9</span>
+sudo apt -y install aspnetcore-runtime-9.0
+
+<span class="c"># Copy bản publish (mục 4.3) từ máy dev lên</span>
+<span class="c">#   scp -r E:\cinema\publish\api\* user@server:/opt/cinema/api/</span>
+ln -sfn /opt/cinema/uploads /opt/cinema/api/wwwroot/uploads</pre></div>
+<div class="code"><span class="lang">/etc/systemd/system/cinema-api.service</span><pre>[Unit]
+Description=Cinema Web API
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/cinema/api
+ExecStart=/usr/bin/dotnet /opt/cinema/api/Cinema.Service.WebApiHost.dll
+EnvironmentFile=/opt/cinema/api.env
+Environment=Kestrel__Endpoints__Http__Url=http://127.0.0.1:5102
+Restart=always
+RestartSec=5
+User=www-data
+
+[Install]
+WantedBy=multi-user.target</pre></div>
+<div class="code"><span class="lang">bash</span><pre>sudo chown -R www-data:www-data /opt/cinema/api /opt/cinema/uploads
+sudo systemctl daemon-reload &amp;&amp; sudo systemctl enable --now cinema-api
+journalctl -u cinema-api -f</pre></div>
+<p>Với cách B, connection string dùng <code>Server=127.0.0.1,1433</code> (khi đó container DB cần thêm <code>-p 127.0.0.1:1433:1433</code>) hoặc host của SQL Server có sẵn.</p>
+
+<!-- ============ 8 ============ -->
+<h2 class="sec" id="nginx"><span class="num">9</span>Nginx, domain và HTTPS</h2>
+
+<div class="code"><span class="lang">/etc/nginx/sites-available/cinema</span><pre>map $http_upgrade $connection_upgrade { default upgrade; '' close; }
+
+upstream cinema_api { server 127.0.0.1:5102; keepalive 16; }
+
+<span class="c"># www.cinema.vn → cinema.vn (một địa chỉ chuẩn, tránh lỗi CORS/cookie giữa 2 tên)</span>
+server {
+    listen 80;
+    server_name www.cinema.vn;
+    return 301 https://cinema.vn$request_uri;
+}
+
+server {
+    listen 80;
+    server_name cinema.vn;
+
+    client_max_body_size 10m;          <span class="c"># upload ảnh poster</span>
+    root /opt/cinema/web/user;
+
+    <span class="c"># ---- API: bỏ 1 lần /api ( /api/api/Cinema/X  →  /api/Cinema/X ) ----</span>
+    location /api/ {
+        proxy_pass http://cinema_api/;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    <span class="c"># ---- SignalR (giữ ghế realtime, màn hình staff): cần WebSocket ----</span>
+    location /hubs/ {
+        proxy_pass http://cinema_api;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade    $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host       $host;
+        proxy_read_timeout 3600s;
+    }
+
+    <span class="c"># ---- Ảnh upload + ảnh seed do API phục vụ ----</span>
+    location /uploads/     { proxy_pass http://cinema_api; proxy_set_header Host $host; }
+    location /seed-assets/ { proxy_pass http://cinema_api; proxy_set_header Host $host; }
+
+    <span class="c"># ---- 3 app Angular (SPA: mọi route đều trả về index.html) ----</span>
+    <span class="c"># ^~ : không để location regex bên dưới "cướp" file JS của admin/staff</span>
+    location ^~ /admin/ {
+        alias /opt/cinema/web/admin/;
+        try_files $uri $uri/ /admin/index.html;
+    }
+    location ^~ /staff/ {
+        alias /opt/cinema/web/staff/;
+        try_files $uri $uri/ /staff/index.html;
+    }
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    <span class="c"># File JS/CSS có hash (app User) cache lâu; index.html thì không</span>
+    location ~* \.(?:js|css|woff2?)$ {
+        try_files $uri =404;
+        expires 30d; add_header Cache-Control "public, immutable";
+    }
+}</pre></div>
+<div class="box warn"><strong>Lưu ý khi cache file tĩnh</strong>
+Với Nginx, location regex (<code>~*</code>) được ưu tiên hơn location prefix thường. Vì vậy <code>/admin/</code> và <code>/staff/</code> phải dùng <code>^~</code>; nếu không, file <code>/admin/main-xxx.js</code> sẽ bị tìm trong thư mục của app User và trả 404.</div>
+<div class="code"><span class="lang">bash</span><pre>sudo ln -s /etc/nginx/sites-available/cinema /etc/nginx/sites-enabled/
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t &amp;&amp; sudo systemctl reload nginx
+
+<span class="c"># HTTPS miễn phí Let's Encrypt (certbot tự sửa config và tự gia hạn)</span>
+<span class="c"># Chỉ chạy khi DNS của cả 2 tên đã trỏ đúng IP (mục 3.3)</span>
+sudo certbot --nginx -d cinema.vn -d www.cinema.vn --redirect
+sudo certbot renew --dry-run      <span class="c"># kiểm tra tự gia hạn chạy được</span></pre></div>
+<p>Certbot cấp một chứng chỉ chung cho cả <code>cinema.vn</code> và <code>www.cinema.vn</code>, rồi tự thêm <code>listen 443 ssl</code> vào cả 2 block <code>server</code>. Truy cập <code>https://www.cinema.vn</code> sẽ được chuyển về <code>https://cinema.vn</code>. Domain, DNS và Cloudflare: xem <a href="#domain">mục 3</a>.</p>
+<p>Ở chế độ Production, API bật HSTS và HTTPS redirect. Nginx đã lo HTTPS nên API chỉ cần nghe HTTP nội bộ; khi đó API không biết cổng HTTPS nào để chuyển hướng nên sẽ bỏ qua redirect. Log có thể có dòng cảnh báo <code>Failed to determine the https port</code>, cảnh báo này vô hại.</p>
+
+<!-- ============ 9 ============ -->
+<h2 class="sec" id="upload-fe"><span class="num">10</span>Đưa Frontend lên server</h2>
+<div class="code"><span class="lang">powershell (máy dev)</span><pre>cd E:\cinema\cinemafe\dist
+scp -r CinemaUser\browser\*  user@server:/opt/cinema/web/user/
+scp -r CinemaAdmin\browser\* user@server:/opt/cinema/web/admin/
+scp -r CinemaStaff\browser\* user@server:/opt/cinema/web/staff/</pre></div>
+<p>Hoặc build ngay trên server (cài Node 22 qua <code>nvm</code> trên Linux; ở đó <code>nvm use</code> không gây vấn đề gì), rồi <code>rsync -a --delete dist/CinemaUser/browser/ /opt/cinema/web/user/</code>. Dùng <code>--delete</code> để xoá file hash cũ.</p>
+<p>Không cần restart Nginx sau khi copy file tĩnh.</p>
+
+<!-- ============ 10 ============ -->
+<h2 class="sec" id="sau-deploy"><span class="num">11</span>Việc cần làm sau deploy</h2>
+<ol class="steps">
+  <li><b>Đổi mật khẩu tài khoản seed ngay.</b> <code>insert_db.sql</code> tạo sẵn <code>admin@cinema.vn</code> / <code>Admin@123</code> và <code>user@cinema.vn</code> / <code>User@123</code>. Mật khẩu này có trong repo nên ai cũng biết. Đăng nhập CinemaAdmin, đổi mật khẩu admin, xoá hoặc khoá tài khoản user mẫu và các tài khoản staff mẫu.</li>
+  <li><b>Xoá dữ liệu demo</b> (phim, suất chiếu, khuyến mãi mẫu) nếu chạy thật, hoặc giữ lại nếu chỉ để demo.</li>
+  <li><b>Cấu hình VNPay IPN</b> trong cổng quản lý merchant VNPay (sandbox: <code>sandbox.vnpayment.vn</code>):<br>
+    IPN URL = <code>https://cinema.vn/api/api/Payment/PaymentCallback?provider=VNPay</code><br>
+    (lặp <code>/api</code> 2 lần vì Nginx bỏ đi 1 lần, xem mục 5.1). Chỉ IPN có chữ ký mới đánh dấu hoá đơn "Đã thanh toán", trang redirect của trình duyệt không làm được việc này. Khi lên VNPay thật thì đổi <code>PayUrl</code>, <code>TmnCode</code>, <code>HashSecret</code> sang bộ production.</li>
+  <li><b>Google/Facebook login:</b> thêm <code>https://cinema.vn</code> vào Authorized JavaScript origins (Google Cloud Console) và App Domains (Facebook), đồng thời đặt cùng Client ID ở cả backend (<code>Google__ClientId</code>) và <code>environment.prod.ts</code> của CinemaUser.</li>
+  <li><b>Backup DB tự động</b> hằng ngày (cron):
+<div class="code"><span class="lang">crontab -e</span><pre>0 3 * * * docker exec cinema-db /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P '&lt;mat-khau-SA&gt;' -Q "BACKUP DATABASE [Cinema] TO DISK='/backup/cinema-$(date +\%F).bak' WITH COMPRESSION, INIT" &amp;&amp; find /opt/cinema/backup -name '*.bak' -mtime +14 -delete</pre></div>
+  Sao chép thêm file backup ra nơi khác (máy khác hoặc cloud storage). Backup chỉ nằm trên cùng server thì không an toàn.</li>
+  <li><b>Giám sát:</b> repo chưa có monitoring. Tối thiểu nên dùng một dịch vụ uptime (UptimeRobot, Better Stack...) ping <code>https://cinema.vn/api/health</code> mỗi 5 phút.</li>
+</ol>
+
+<!-- ============ 11 ============ -->
+<h2 class="sec" id="kiem-tra"><span class="num">12</span>Kiểm tra sau deploy</h2>
+<div class="code"><span class="lang">bash</span><pre>curl -s https://cinema.vn/api/health          <span class="c"># Healthy</span>
+curl -s https://cinema.vn/api/health/ready    <span class="c"># Healthy (có kiểm tra kết nối DB)</span>
+curl -s -o /dev/null -w "%{http_code}\n" -X POST https://cinema.vn/api/api/Cinema/GetMovies \
+     -H "Content-Type: application/json" -d '{"pageIndex":1,"pageSize":5}'</pre></div>
+<ul class="check">
+  <li><label><input type="checkbox"> <code>https://cinema.vn</code> mở trang chủ, có danh sách phim và ảnh</label></li>
+  <li><label><input type="checkbox"> F5 ở một trang con (ví dụ <code>/movies/...</code>) không bị 404</label></li>
+  <li><label><input type="checkbox"> Đăng ký, đăng nhập được (email xác nhận gửi đi, hoặc có dòng <code>[Notification]</code> trong log nếu chưa cấu hình SMTP)</label></li>
+  <li><label><input type="checkbox"> Mở sơ đồ ghế ở 2 trình duyệt: chọn ghế bên này, bên kia thấy ghế bị khoá (SignalR chạy). Trong DevTools → Network → WS, <code>/hubs/booking</code> trả 101</label></li>
+  <li><label><input type="checkbox"> Đặt vé, thanh toán VNPay bằng thẻ test NCB; hoá đơn chuyển sang Paid nhờ IPN; email vé có link <code>https://cinema.vn/...</code></label></li>
+  <li><label><input type="checkbox"> <code>https://cinema.vn/admin/</code>: đăng nhập admin, upload poster, ảnh hiện ra và vẫn còn sau khi restart container</label></li>
+  <li><label><input type="checkbox"> <code>https://cinema.vn/staff/</code>: đăng nhập staff, quét vé, bán tại quầy</label></li>
+  <li><label><input type="checkbox"> Giờ suất chiếu hiển thị đúng giờ Việt Nam</label></li>
+  <li><label><input type="checkbox"> <code>/swagger</code> trả 404 (đúng, vì Production tắt Swagger)</label></li>
+  <li><label><input type="checkbox"> Kiểm tra trên điện thoại (màn hình 360px)</label></li>
+</ul>
+
+<!-- ============ 12 ============ -->
+<h2 class="sec" id="cap-nhat"><span class="num">13</span>Cập nhật phiên bản mới</h2>
+<ol class="steps">
+  <li><b>Ở máy dev:</b> merge vào <code>master</code>, CI xanh, và chạy e2e local (<code>cd e2e &amp;&amp; npm test</code>, vì CI không chạy e2e).</li>
+  <li><b>Backup DB</b> (chạy lệnh BACKUP ở mục 11 thủ công).</li>
+  <li><b>Nâng schema</b> (chỉ <code>upgrade_db.sql</code>):
+<div class="code"><span class="lang">bash (server)</span><pre>cd /opt/cinema/src &amp;&amp; git pull
+docker exec -i cinema-db /opt/mssql-tools18/bin/sqlcmd -C -I -b -S localhost -U sa -P "$SA_PWD" -f 65001 -d Cinema &lt; cinemabe/sql/upgrade_db.sql</pre></div></li>
+  <li><b>Build và thay API:</b>
+<div class="code"><span class="lang">bash (server)</span><pre>TAG=$(git rev-parse --short HEAD)
+docker build -t cinema-api:$TAG -t cinema-api:latest ./cinemabe
+docker rm -f cinema-api
+docker run -d --name cinema-api --network cinema-net --restart unless-stopped \
+  --env-file /opt/cinema/api.env -p 127.0.0.1:5102:8080 \
+  -v /opt/cinema/uploads:/app/wwwroot/uploads -v /opt/cinema/logs:/app/logs \
+  cinema-api:$TAG</pre></div>
+  Trong vài giây chạy lại container, API sẽ không phản hồi. Khoá giữ ghế nằm trong RAM của process (<code>BookingManager</code>) nên sẽ mất khi restart: nên deploy vào giờ vắng khách.</li>
+  <li><b>Build lại frontend</b> (mục 5) và copy đè (mục 10).</li>
+  <li><b>Chạy lại checklist</b> ở mục 12.</li>
+</ol>
+<div class="box ok"><strong>Rollback</strong>
+API: <code>docker rm -f cinema-api</code> rồi <code>docker run ...</code> với tag cũ (<code>docker images cinema-api</code> để xem các tag). Frontend: giữ bản build cũ, copy lại. Database: <code>upgrade_db.sql</code> không có bước đảo ngược, nên nếu cần thì restore từ file <code>.bak</code> đã backup ở bước 2.</div>
+
+<!-- ============ 13 ============ -->
+<h2 class="sec" id="loi"><span class="num">14</span>Lỗi thường gặp</h2>
+<table>
+  <tr><th>Triệu chứng</th><th>Nguyên nhân</th><th>Cách sửa</th></tr>
+  <tr><td>Container chạy nhưng <code>curl 127.0.0.1:5102</code> bị từ chối; log có <code>Overriding address(es)</code> hoặc lỗi certificate HTTPS</td><td><code>Kestrel:Endpoints</code> trong appsettings.json thắng <code>ASPNETCORE_URLS</code></td><td>Đặt <code>Kestrel__Endpoints__Http__Url</code> và <code>Kestrel__Endpoints__Https__Url</code> (mục 7.2)</td></tr>
+  <tr><td>API dừng ngay, báo lỗi <code>JWT:Secret</code></td><td>Thiếu secret hoặc đang dùng giá trị mặc định cũ</td><td>Đặt <code>JWT__Secret</code> bằng chuỗi ngẫu nhiên</td></tr>
+  <tr><td>API dừng, báo lỗi Smtp/Twilio</td><td>Cấu hình SMTP/SMS thiếu một nửa</td><td>Điền đủ các trường, hoặc xoá toàn bộ section</td></tr>
+  <tr><td><code>DirectoryNotFoundException ... wwwroot/seed-assets</code></td><td>Chạy dll sai thư mục làm việc</td><td>Đặt <code>WorkingDirectory</code> là thư mục publish</td></tr>
+  <tr><td><code>/health/ready</code> trả 503</td><td>Không kết nối được DB</td><td>Kiểm tra connection string, mạng docker <code>cinema-net</code>, mật khẩu</td></tr>
+  <tr><td>Mọi API trả 404</td><td>Nginx không bỏ <code>/api</code> (thiếu <code>/</code> cuối <code>proxy_pass</code>)</td><td><code>proxy_pass http://cinema_api/;</code></td></tr>
+  <tr><td>Admin/Staff trắng trang, 404 file JS</td><td>Build thiếu <code>--base-href</code></td><td>Build lại với <code>--base-href /admin/</code>, <code>/staff/</code></td></tr>
+  <tr><td>F5 ở trang con bị 404</td><td>Thiếu <code>try_files ... index.html</code></td><td>Xem config Nginx ở mục 9</td></tr>
+  <tr><td>Ghế không cập nhật realtime, console báo lỗi WebSocket</td><td>Nginx thiếu header Upgrade/Connection</td><td>Block <code>location /hubs/</code> ở mục 9</td></tr>
+  <tr><td>Upload ảnh lỗi 413</td><td><code>client_max_body_size</code> quá nhỏ</td><td>Tăng lên 10m</td></tr>
+  <tr><td>Ảnh mới upload có URL <code>http://</code> trên trang HTTPS</td><td>API ghép URL từ <code>Request.Scheme</code>; thiếu biến ForwardedHeaders nên API không biết khách đang dùng https</td><td>Đặt <code>ASPNETCORE_FORWARDEDHEADERS_ENABLED=true</code> trong <code>api.env</code>, và trong Nginx có <code>proxy_set_header X-Forwarded-Proto $scheme;</code> cho <code>/api/</code></td></tr>
+  <tr><td>Ảnh upload mất sau khi deploy</td><td>Không mount volume <code>uploads</code></td><td><code>-v /opt/cinema/uploads:/app/wwwroot/uploads</code></td></tr>
+  <tr><td>Chữ tiếng Việt thành <code>?</code> hoặc <code>Ã¡</code></td><td>Chạy sqlcmd thiếu <code>-f 65001</code></td><td>Chạy lại với <code>-f 65001</code> (dữ liệu đã hỏng thì phải seed lại)</td></tr>
+  <tr><td>Giờ suất chiếu lệch 7 tiếng</td><td>Process không chạy ở múi giờ VN</td><td><code>TZ=Asia/Ho_Chi_Minh</code> (Docker đã có sẵn; với systemd thì đặt timezone server)</td></tr>
+  <tr><td>Hoá đơn VNPay mãi "Chờ thanh toán"</td><td>VNPay không gọi được IPN (sai URL, chưa có HTTPS, firewall)</td><td>Kiểm tra IPN URL ở mục 11 và log <code>PaymentCallback</code></td></tr>
+  <tr><td><code>npm ci</code> báo lỗi peer dependency</td><td>Thiếu cờ</td><td><code>npm ci --legacy-peer-deps</code></td></tr>
+  <tr><td>Build FE báo lỗi cú pháp lạ</td><td>Đang dùng Node 14 của hệ thống</td><td>Thêm thư mục Node 22.12.0 vào PATH (mục 2.1)</td></tr>
+  <tr><td>Login báo 429 Too Many Requests</td><td>Rate limit 10 lần/phút/IP</td><td>Bình thường khi thử sai nhiều lần. Nếu mọi khách cùng bị 429 thì API đang thấy chung một IP (IP của proxy): kiểm tra <code>ASPNETCORE_FORWARDEDHEADERS_ENABLED=true</code> và header <code>X-Forwarded-For</code> trong Nginx</td></tr>
+</table>
+
+<!-- ============ 14 ============ -->
+<h2 class="sec" id="checklist"><span class="num">15</span>Checklist tổng</h2>
+<ul class="check">
+  <li><label><input type="checkbox"> Server Ubuntu, timezone VN, Docker, Nginx, Certbot, firewall 22/80/443</label></li>
+  <li><label><input type="checkbox"> Đã mua domain, bật tự gia hạn; bản ghi A <code>@</code> + <code>www</code> trỏ về IP server, <code>nslookup</code> trả đúng</label></li>
+  <li><label><input type="checkbox"> Đã điền domain vào mọi chỗ ở mục 3.5 (Nginx, api.env, VNPay, Google/Facebook)</label></li>
+  <li><label><input type="checkbox"> SQL Server chạy, mật khẩu SA mạnh, không mở cổng 1433 ra Internet</label></li>
+  <li><label><input type="checkbox"> Đã chạy create → upgrade → insert với <code>-I -b -f 65001</code></label></li>
+  <li><label><input type="checkbox"> <code>/opt/cinema/api.env</code>: connection string, JWT secret, Kestrel URL, CINEMA_PUBLIC_URL, Sandbox = false (quyền 600)</label></li>
+  <li><label><input type="checkbox"> Image API build từ clone sạch, container chạy với volume uploads + logs</label></li>
+  <li><label><input type="checkbox"> <code>environment.prod.ts</code>: <code>staffAppUrl = '/staff'</code>, Google/Facebook ID (nếu dùng)</label></li>
+  <li><label><input type="checkbox"> Build 3 app với đúng <code>--base-href</code>, copy vào <code>/opt/cinema/web/*</code></label></li>
+  <li><label><input type="checkbox"> Nginx: /api/ (bỏ tiền tố), /hubs/ (WebSocket), /uploads/, /seed-assets/, 3 SPA; <code>nginx -t</code> OK</label></li>
+  <li><label><input type="checkbox"> HTTPS bằng Certbot</label></li>
+  <li><label><input type="checkbox"> Đổi mật khẩu admin seed, khoá tài khoản mẫu</label></li>
+  <li><label><input type="checkbox"> IPN URL VNPay đã cấu hình và đã test thanh toán</label></li>
+  <li><label><input type="checkbox"> Backup DB tự động, có bản sao ra ngoài server</label></li>
+  <li><label><input type="checkbox"> Uptime monitor ping <code>/api/health</code></label></li>
+</ul>
+
+<footer>
+  Nguồn: <code>cinemabe/Dockerfile</code>, <code>docker-compose.yml</code>, <code>.github/workflows/ci.yml</code>, <code>appsettings.json</code>, <code>Program.cs</code>, <code>cinemafe/angular.json</code>, <code>environment.prod.ts</code>, <code>docs/vi/05-process/deployment.md</code>, <code>docs/vi/03-technical/configuration.md</code>. Domain <code>cinema.vn</code>, mật khẩu và đường dẫn <code>/opt/cinema</code> chỉ là ví dụ, hãy thay bằng giá trị thật của bạn.
+</footer>
+</main>
+</div>
+
+<script>
+  document.querySelectorAll('.code').forEach(function (box) {
+    var btn = document.createElement('button');
+    btn.className = 'copy'; btn.type = 'button'; btn.textContent = 'Copy';
+    btn.addEventListener('click', function () {
+      var text = box.querySelector('pre').innerText;
+      navigator.clipboard.writeText(text).then(function () {
+        btn.textContent = 'Đã copy'; setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+      });
+    });
+    box.appendChild(btn);
+  });
+</script>
+</body>
+</html>

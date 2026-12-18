@@ -3,7 +3,7 @@
 > 🌐 Language: English | [Tiếng Việt](../../vi/04-decisions/ADR-0005-callback-authoritative-payments.md)
 
 - **Date:** Author to confirm. First evidence in git: gateway seam in `3c92257` (2026-07-19); IPN contract made spec-compliant by `2df415b` (2026-10-23).
-- **Status:** Proposed (draft reconstructed from the repository, not yet confirmed by the author)
+- **Status:** Accepted. The rationale and the alternatives were reviewed and confirmed by the author on 2026-12-15. The decision date above is taken from git and is not separately confirmed.
 
 ## Context
 
@@ -17,7 +17,7 @@
 
 An invoice becomes `Paid` only through `PaymentCallback` to `HandlePaymentCallbackAsync`, after the gateway's own signature check and an amount check. The IPN answer for VNPay is the exact `RspCode`/`Message` JSON, HTTP 200 even on an internal error (`RspCode` 99), so the gateway does not retry in a storm. The callback is accepted only when the resolved gateway owns the invoice (`Invoice.PaymentMethod`).
 
-Author to confirm: why this rule was adopted (for example VNPay's own requirement, or a security review) and who signed it off.
+**Rationale (confirmed by the author):** the browser is not trusted, so a redirect URL can be forged or replayed. Only the signed server-to-server callback (HMAC-SHA512 plus order and amount checks) proves the money arrived, and VNPay's integration contract expects that exact response.
 
 ## Consequences
 
@@ -31,4 +31,4 @@ Author to confirm: why this rule was adopted (for example VNPay's own requiremen
 - **Trusting the browser redirect or a synchronous confirm.** Still present for the Sandbox gateway only (`ConfirmPayment`, `SandboxPaymentGateway`), which is why the Sandbox is gated (ADR-0007); a real gateway's `VerifyPaymentAsync` always refuses.
 - **A generic callback response for every provider.** What the code did before `2df415b`; VNPay never saw success and retried.
 - **Other gateways.** Only VNPay and the dev Sandbox gateway sit behind the `IPaymentGateway` seam.
-- Author to confirm: why polling the invoice on the return page was chosen over any other way of showing the result.
+- Polling the invoice on the return page (confirmed): it is the simplest way to show the result without trusting the redirect, and it degrades to "payment pending" if the IPN is late.

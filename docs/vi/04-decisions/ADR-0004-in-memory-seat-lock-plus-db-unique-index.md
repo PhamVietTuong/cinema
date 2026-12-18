@@ -3,7 +3,7 @@
 > 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/04-decisions/ADR-0004-in-memory-seat-lock-plus-db-unique-index.md)
 
 - **Ngày:** Tác giả cần xác nhận. Bằng chứng đầu tiên trong git: khóa trong bộ nhớ có từ `bdc6ab4` (2026-05-24); index cơ sở dữ liệu được thêm bởi `333e8d8` (2026-07-25).
-- **Trạng thái:** Đề xuất (bản nháp được dựng lại từ repository, chưa được tác giả xác nhận)
+- **Trạng thái:** Đã chấp nhận. Lý do và các phương án thay thế đã được tác giả rà soát và xác nhận ngày 2026-12-15. Ngày ra quyết định ở trên được lấy từ git và chưa được xác nhận riêng.
 
 ## Bối cảnh
 
@@ -19,7 +19,7 @@ Hai tầng với hai nhiệm vụ khác nhau:
 1. Một khóa tham khảo trong bộ nhớ tiến trình, thời hạn 5 phút, không được gia hạn bằng cách khóa lại (`SeatLockRegistry._seatLockTtl`), cộng với một `SemaphoreSlim` cho mỗi cặp suất chiếu-phòng để tuần tự hóa thao tác kiểm tra-rồi-chèn trong một tiến trình. Nó cải thiện trải nghiệm nhưng không bảo đảm gì giữa các instance.
 2. Một unique index trong cơ sở dữ liệu trên các vé đang hoạt động. Đây là bảo đảm duy nhất chống đặt trùng ghế giữa các instance.
 
-Tác giả cần xác nhận: vì sao chọn khóa trong bộ nhớ thay vì kho dùng chung, và liệu một instance server duy nhất có phải là mô hình triển khai dự kiến hay không.
+**Lý do (đã được tác giả xác nhận):** khóa tham khảo chỉ để người xem thấy trực tiếp các ghế đang bị giữ, nên nó cần nhanh và được đẩy qua SignalR, không cần bền vững. Tính đúng đắn đến từ unique index trong cơ sở dữ liệu, nên việc mất khóa khi khởi động lại không thể gây bán trùng ghế. Mô hình triển khai dự kiến là một instance server duy nhất; nếu có nhiều instance thì chỉ phần hiển thị ghế đang giữ theo thời gian thực là khác nhau.
 
 ## Hệ quả
 
@@ -32,5 +32,5 @@ Tác giả cần xác nhận: vì sao chọn khóa trong bộ nhớ thay vì kho
 ## Các phương án đã cân nhắc
 
 - **Chỉ dùng khóa trong tiến trình.** Đây là trạng thái cho đến `333e8d8`, commit nói rằng semaphore trong bộ nhớ "only guards one process"; index cơ sở dữ liệu được thêm để bù phần đó.
-- **Khóa phân tán hoặc cache dùng chung (Redis, `IDistributedCache`).** Không có gì như vậy trong backend (`business-rules.md` mục 1). Tác giả cần xác nhận: vì sao không chọn.
-- **Chỉ khóa bằng cơ sở dữ liệu, không có khóa tham khảo.** Không thấy trong repository. Tác giả cần xác nhận: phương án này đã được cân nhắc chưa; khóa tham khảo tồn tại để phản hồi trực tiếp trên sơ đồ ghế.
+- **Khóa phân tán hoặc cache dùng chung (Redis, `IDistributedCache`).** Không có gì như vậy trong backend (`business-rules.md` mục 1). Lý do (đã xác nhận): nó thêm hạ tầng phải chạy và vận hành cho một tính năng mà tính đúng đắn vốn đã dựa vào index của cơ sở dữ liệu.
+- **Chỉ khóa bằng cơ sở dữ liệu, không có khóa tham khảo.** Không thấy trong repository. Lý do (đã xác nhận): chỉ dùng cơ sở dữ liệu thì ngăn được đặt trùng nhưng không cho phản hồi trực tiếp trên sơ đồ ghế, đó là lý do khóa tham khảo tồn tại.

@@ -3,7 +3,7 @@
 > 🌐 Language: English | [Tiếng Việt](../../vi/04-decisions/ADR-0004-in-memory-seat-lock-plus-db-unique-index.md)
 
 - **Date:** Author to confirm. First evidence in git: the in-memory lock exists from `bdc6ab4` (2026-05-24); the database index was added by `333e8d8` (2026-07-25).
-- **Status:** Proposed (draft reconstructed from the repository, not yet confirmed by the author)
+- **Status:** Accepted. The rationale and the alternatives were reviewed and confirmed by the author on 2026-12-15. The decision date above is taken from git and is not separately confirmed.
 
 ## Context
 
@@ -19,7 +19,7 @@ Two layers with different jobs:
 1. An advisory lock in process memory, lifetime 5 minutes, not renewed by re-locking (`SeatLockRegistry._seatLockTtl`), plus a per-showtime-room `SemaphoreSlim` that serializes the check-then-insert inside one process. It improves the experience but guarantees nothing across instances.
 2. A database unique index on active tickets. It is the only guarantee against double booking across instances.
 
-Author to confirm: why an in-memory lock was chosen over a shared store, and whether a single server instance is the intended deployment.
+**Rationale (confirmed by the author):** the advisory lock only gives viewers live feedback on held seats, so it needs to be fast and pushed over SignalR, not durable. Correctness comes from the database unique index, so losing the lock on a restart cannot cause a double sale. A single server instance is the intended deployment; with several instances only the live hold display would differ.
 
 ## Consequences
 
@@ -32,5 +32,5 @@ Author to confirm: why an in-memory lock was chosen over a shared store, and whe
 ## Alternatives considered
 
 - **An in-process lock only.** This was the state until `333e8d8`, which says the in-memory semaphore "only guards one process"; the database index was added to cover that.
-- **A distributed lock or shared cache (Redis, `IDistributedCache`).** None exists anywhere in the backend (`business-rules.md` section 1). Author to confirm: why it was not chosen.
-- **Database locking only, no advisory lock.** Not shown in the repository. Author to confirm: whether it was considered; the advisory lock exists for the live seat-map feedback.
+- **A distributed lock or shared cache (Redis, `IDistributedCache`).** None exists anywhere in the backend (`business-rules.md` section 1). Rationale (confirmed): it adds infrastructure to run and operate for a feature whose correctness already rests on the database index.
+- **Database locking only, no advisory lock.** Not shown in the repository. Rationale (confirmed): a database-only approach prevents double booking but gives no live feedback on the seat map, which is why the advisory lock exists.

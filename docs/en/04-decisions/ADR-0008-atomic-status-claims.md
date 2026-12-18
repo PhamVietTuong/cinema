@@ -3,7 +3,7 @@
 > 🌐 Language: English | [Tiếng Việt](../../vi/04-decisions/ADR-0008-atomic-status-claims.md)
 
 - **Date:** 2026-11-11 to 2026-11-12 (`d1cb811`, `a3806cd`, `dfdcc2c`). Author to confirm that this is the decision date.
-- **Status:** Proposed (draft reconstructed from the repository, not yet confirmed by the author)
+- **Status:** Accepted. The rationale and the alternatives were reviewed and confirmed by the author on 2026-12-15. The decision date above is taken from git and is not separately confirmed.
 
 ## Context
 
@@ -19,7 +19,7 @@
 
 Where two writers can contend for the same row, the winner is decided by one conditional `UPDATE` in the data layer, not by a read followed by a write in the manager. Only the winner applies side effects (loyalty points, payment rows, restocking). The loser gets an explicit outcome (`AlreadyConfirmed`, `NotPending`, "already used", "Not enough loyalty points.").
 
-Author to confirm: why this pattern was preferred over row versioning (EF concurrency tokens) or stronger transaction isolation.
+**Rationale (confirmed by the author):** one conditional `UPDATE` decides the winner atomically in the database, so it stays correct with two server instances and is simple to reason about. The affected row count is the verdict, and only the winner applies side effects.
 
 ## Consequences
 
@@ -31,5 +31,5 @@ Author to confirm: why this pattern was preferred over row versioning (EF concur
 ## Alternatives considered
 
 - **Read, check, then write in the manager.** The state before `d1cb811`, `a3806cd` and `dfdcc2c`; it let two requests pass the same check.
-- **An in-process lock.** Used for booking (`SemaphoreSlim` per showtime and room, ADR-0004) but not for payment, points or check-in: it cannot protect two server instances. Author to confirm: whether that was the reason.
-- **EF concurrency tokens, or a stronger transaction isolation level.** Not shown in the repository. Author to confirm: why the conditional `UPDATE` was preferred.
+- **An in-process lock.** Used for booking (`SemaphoreSlim` per showtime and room, ADR-0004) but not for payment, points or check-in: it cannot protect two server instances. Reason (confirmed): a process-local lock cannot protect two server instances.
+- **EF concurrency tokens, or a stronger transaction isolation level.** Not shown in the repository. Rationale (confirmed): concurrency tokens and higher isolation levels are more complex and surface as exceptions, while the conditional `UPDATE` returns a plain row count.

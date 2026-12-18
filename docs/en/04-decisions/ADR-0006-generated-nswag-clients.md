@@ -3,7 +3,7 @@
 > 🌐 Language: English | [Tiếng Việt](../../vi/04-decisions/ADR-0006-generated-nswag-clients.md)
 
 - **Date:** Author to confirm. First evidence in git: the generator script exists from `bdc6ab4` (2026-05-24); regenerations appear throughout the history (`git log --grep="NSwag"`).
-- **Status:** Proposed (draft reconstructed from the repository, not yet confirmed by the author)
+- **Status:** Accepted. The rationale and the alternatives were reviewed and confirmed by the author on 2026-12-15. The decision date above is taken from git and is not separately confirmed.
 
 ## Context
 
@@ -15,16 +15,16 @@
 
 The frontend and any .NET client call the API only through generated clients. A change to a controller, DTO or enum is carried to the clients by regeneration, in a separate `chore(...): regenerate NSwag clients` commit.
 
-Author to confirm: why generation was chosen over hand-written HTTP services (for example keeping the Angular and C# contracts in step with the controllers).
+**Rationale (confirmed by the author):** generation keeps the Angular and C# contracts in step with the controllers, so DTOs and enums are not typed twice.
 
 ## Consequences
 
 - Frontend types and enum values come from the backend, so a renamed DTO field fails the Angular build at compile time instead of at run time.
-- Generated files make large diffs and must be regenerated whenever an endpoint or DTO changes; a stale client would call an old contract. Nothing in CI regenerates and compares them. Author to confirm whether it should.
+- Generated files make large diffs and must be regenerated whenever an endpoint or DTO changes; a stale client would call an old contract. Nothing in CI regenerates and compares them. Open question: whether it should.
 - Enum-to-label lookups for the generated enums are centralized in `CinemaLib`'s `cinema.model.ts` (`AGENTS.md`).
 - Regeneration needs the host stopped and a specific working directory, which is an extra manual step.
 
 ## Alternatives considered
 
-- **Hand-written HTTP services and DTO types in each app.** Not shown in the repository. Author to confirm: why generation was chosen over them.
-- **One document and client for the whole API.** The repository used a separate `staff` document until `14246b5` removed it, and keeps `cinema`, `identity` and `payment` as separate documents. Author to confirm: why three documents rather than one.
+- **Hand-written HTTP services and DTO types in each app.** Not shown in the repository. Rationale (confirmed): hand-written services are quicker at first but drift from the controllers when the API changes.
+- **One document and client for the whole API.** The repository used a separate `staff` document until `14246b5` removed it, and keeps `cinema`, `identity` and `payment` as separate documents. Rationale (confirmed): three documents follow the three controllers and give three smaller clients.

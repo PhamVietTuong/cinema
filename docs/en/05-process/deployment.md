@@ -4,9 +4,9 @@
 
 > Purpose: Build, environment, and pipeline facts that are actually verifiable from config in the repo.
 > Sources: E:\cinema\docker-compose.yml, E:\cinema\.github\workflows\ci.yml, E:\cinema\CLAUDE.md, E:\cinema\README.md
-> Last reviewed: 2026-11-12
+> Last reviewed: 2026-12-15
 
-## CI/CD pipeline: quality gates, no deploy step
+## CI/CD pipeline: quality gates (`ci.yml`)
 
 `.github/workflows/ci.yml` defines a GitHub Actions workflow (`name: CI`) triggered on push/PR to
 `master`, with these five jobs (there is no `e2e` job: it was removed on 2026-12-02, so run the Playwright suite in `e2e/` locally before pushing, see `docs/en/05-process/testing.md`):
@@ -40,6 +40,19 @@
 - **No monitoring or alerting**: nothing watches the running API (health endpoint `/health` exists, nothing polls it), no error tracking, no log shipping, no alerts on failed payments or IPN errors.
 - **No mass fix of the lint or analyzer backlog** - only ratcheted so it cannot grow.
 - GitHub repository settings (branch protection) are not changed by the repo; see the recommendation in `workflow.md`.
+
+## Staging on a Windows Server, without Docker (prepared, not yet run)
+
+The owner decided on 2026-12-15 not to use Docker for deployment and to buy a Windows Server. Everything needed is in `deploy/windows/`; the full runbook is `deploy/windows/README.md`.
+
+- `deploy/windows/setup-server.ps1`: one-time server preparation (time zone `SE Asia Standard Time`, IIS with WebSockets, URL Rewrite, ARR, ASP.NET Core 9 Hosting Bundle, SQL Server Express, the `Cinema` database from `cinemabe/sql`, IIS sites, secrets on the app pool, OpenSSH, firewall).
+- `.github/workflows/deploy.yml`: after a green `CI` run on `master` (or by hand), builds a release (API publish, three Angular apps with `--base-href /`, `/admin/`, `/staff/`, SQL scripts) and installs it over SSH. Inactive until the repository variable `DEPLOY_ENABLED` is `true`. The job uses the GitHub environment `staging`, so each deploy shows as a deployment, and it tags `deploy-<release id>`.
+- `deploy/windows/deploy-release.ps1`: extract, `upgrade_db.sql`, switch the `C:\cinema\current` junction, health check, automatic rollback; keeps 5 releases. `rollback.ps1` switches manually.
+- `.github/workflows/uptime.yml`: probes `/health/ready` every 5 minutes and opens or closes an `incident` issue.
+- Layout: CinemaUser at `/`, CinemaAdmin at `/admin/`, CinemaStaff at `/staff/`, the API behind the same IP through a reverse proxy for `/api`, `/hubs`, `/uploads`, `/seed-assets`, `/health`. The proxy strips the first `/api` (the apps call `/api/api/<Controller>/...` because `apiUrl` is `/api` and the generated clients add `/api/`), so the VNPay IPN URL is `http://<ip>/api/api/Payment/PaymentCallback?provider=VNPay`. The production `staffAppUrl` in CinemaAdmin is now `/staff`.
+- Limits: HTTP only on an IP address, one server, one API process. Scripts were syntax-checked and the pieces that run off a server were tested; the server steps have not run yet (see the README, section 7).
+
+`docker-compose.yml` and `cinemabe/Dockerfile` still exist for local use, and the `docker` job still builds the image; they are not part of the server deployment.
 
 ## Local/dev stack: `docker-compose.yml`
 

@@ -2,11 +2,11 @@
 
 > 🌐 Language: English | [Tiếng Việt](../../vi/03-technical/diagrams.md)
 
-> Purpose: Four views of the system as Mermaid diagrams: system context, data model (ERD), the booking-to-VNPay-IPN sequence, and deployment.
+> Purpose: Five views of the system as Mermaid diagrams: system context, data model (ERD), the booking-to-VNPay-IPN sequence, concurrent booking (two customers, one seat), and deployment.
 > Sources: `docker-compose.yml`, `.github/workflows/ci.yml`, `cinemabe/sql/create_db.sql`, `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/{Program.cs,Controllers/PaymentController.cs,Hubs/BookingHub.cs,Services/PendingBookingReaper.cs}`, `cinemabe/Cinema/2-Business/Cinema.Business/{Managers/BookingManager.cs,Payments/VnPayGateway.cs}`, `cinemabe/Cinema/3-Data/Cinema.Data/Stores/InvoiceStore.cs`, `docs/en/03-technical/{architecture,integrations,database-schema}.md`
-> Last reviewed: 2026-11-14
+> Last reviewed: 2026-12-15
 
-A draw.io set (13 pages) for Word or slides is in [`drawio/cinema.drawio`](drawio/cinema.drawio); open it in app.diagrams.net and export PNG/SVG. Pages 1-7 are technical (architecture, ERD, booking swimlane, VNPay sequence, state machines, use cases); pages 8-13 are business (pricing, promotions and loyalty, counter sale and gate scan, showtime scheduling, sign-in and 2FA, business model canvas). The canvas marks the cells the docs cannot fill (revenue model, costs, market size) as owner input.
+A draw.io set (13 pages) for Word or slides is in [`drawio/cinema.drawio`](drawio/cinema.drawio); open it in app.diagrams.net and export PNG/SVG. Pages 1-7 are technical (architecture, ERD overview, ERD booking and payment detail, booking swimlane, VNPay sequence, state machines, use cases); pages 8-13 are business (pricing, promotions and loyalty, counter sale and gate scan, showtime scheduling, sign-in and 2FA, business model canvas). The canvas marks the cells the docs cannot fill (revenue model, costs, market size) as owner input.
 
 The layer dependency graph (a fifth view) is in [`architecture.md`](architecture.md) section 2. Each diagram below lists what it was checked against, so a reader can re-verify it.
 
@@ -96,7 +96,7 @@ erDiagram
     Movie ||--o{ Evaluation : receives
 
     UserType ||--o{ User : "role of"
-    MemberShip ||--o{ User : "tier of"
+    MemberShip |o--o{ User : "tier of"
     User |o--o{ Invoice : "places (customer optional)"
     Theater |o--o{ Invoice : "sold at"
     PromotionProgram |o--o{ Invoice : "applied to"
@@ -170,7 +170,7 @@ sequenceDiagram
 
     C->>A: InitiatePayment (invoice id)
     A->>B: InitiatePaymentAsync (owner and Pending checked)
-    B->>D: store PaymentMethod = VNPay
+    B->>D: store PaymentMethod and PaymentReference (TxnRef)
     B-->>A: signed pay URL (TxnRef per attempt, expires in 15 min)
     A-->>C: redirect URL
     C->>V: pays on the VNPay page
@@ -219,7 +219,7 @@ sequenceDiagram
     participant M as BookingManager
     participant D as SQL Server
 
-    Note over A,D: Layer 1 - advisory lock (5 min, UX only)
+    Note over A,D: Layer 1 - advisory lock (5 min, max 20 per connection, UX only)
     A->>H: LockSeat A1
     H-->>B: SeatLocked A1 (B's seat map shows it held)
 
@@ -247,7 +247,7 @@ sequenceDiagram
 | Layer | Where | Survives several instances? | What it protects |
 |---|---|---|---|
 | Advisory lock | `_lockedSeats` in `SeatLockRegistry`, broadcast by `BookingHub` | No | Tells other viewers a seat is being chosen; a UX hint, not a guarantee |
-| Booking gate | `_bookingGates`, `BookingManager.BookingGate` | No | Stops two requests in one process both passing the "seat free" check |
+| Booking gate | `_bookingGates`, `BookingManager.BookingGate` (taken by both `CreateBookingAsync` and `SellAtCounterAsync`, which has the same `SeatUnavailableException` catch) | No | Stops two requests in one process both passing the "seat free" check |
 | Unique filtered index | `IX_InvoiceTicket_ActiveSeat` on `(ShowTimeId, RoomId, SeatId) WHERE IsActive = 1` | Yes | A seat can be active on one ticket only, whichever instance writes it |
 
 All-or-nothing: the check and the ticket inserts share one transaction, so a booking that loses on any seat is rolled back whole and keeps none of its other seats.
@@ -269,17 +269,17 @@ flowchart TB
     end
 
     subgraph Compose["docker compose"]
-        Init["db-init: runs create_db, upgrade_db, insert_db once, then exits"]
+        Init["db-init: fresh database runs create_db, upgrade_db, insert_db and writes the dbo.__DbInit marker; otherwise only the idempotent upgrade_db; then exits"]
         Db[("db: SQL Server 2022, port 1433, volume cinema-mssql")]
         Api["api: built from cinemabe/Dockerfile, host port 5102 to container 8080, volume cinema-logs, Payments__EnableSandbox=true (demo only)"]
     end
 
     subgraph GH["GitHub Actions (ci.yml, on push and pull request to master)"]
-        J1["backend: build, analyzer ratchet, tests, 73% coverage gate"]
+        J1["backend: build, analyzer ratchet, NuGet vulnerability audit, tests (integration tests on a SQL Server service container), 73% coverage gate"]
         J2["secrets: gitleaks scan"]
         J3["docker: image build only, no push"]
         J4["frontend: lint ratchet, unit tests, production builds"]
-        J6["db-upgrade: old schema, upgrade_db.sql twice, assert result"]
+        J5["db-upgrade: old schema, upgrade_db.sql twice, assert result"]
     end
 
     VNPaySandbox["VNPay sandbox"]

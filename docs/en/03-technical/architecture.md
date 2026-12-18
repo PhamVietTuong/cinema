@@ -4,7 +4,7 @@
 
 > Purpose: How `cinemabe` is layered, how a request flows end to end, and how auth/realtime/error-handling are wired.
 > Sources: `cinemabe/Cinema/**/*.csproj`, `1-Service/Cinema.Service.WebApiHost/Program.cs`, `2-Business/Cinema.Business/DependencyInjection.cs`, `2-Business/Cinema.Business/Managers/BookingManager.cs`, `3-Data/Cinema.Data/DependencyInjection.cs`, `3-Data/Cinema.Data/ApplicationUnitOfWork.cs`, `3-Data/Cinema.Data/Contexts/CinemaContext.cs`, `3-Data/Cinema.Data/Services/JwtTokenService.cs`, `1-Service/Cinema.Service.WebApiHost/{Controllers,Hubs,Middlewares,Services}/*`, `E:\cinema\CLAUDE.md`
-> Last reviewed: 2026-12-12
+> Last reviewed: 2026-12-15
 
 ## 1. The 4 numbered layers
 
@@ -92,7 +92,7 @@ Two hubs, both mapped in `Program.cs` (`app.MapHub<BookingHub>("/hubs/booking")`
 
 ## 5. Controllers (exactly 3 — enforced, never add a 4th)
 
-`1-Service/Cinema.Service.WebApiHost/Controllers/`: `ApiControllerBase.cs` (shared `HandleException`), `CinemaController.cs` (catalog/booking/staff — 91 `[Authorize(Roles = RoleNames.Admin)]` actions plus 18 role-composite-gated ones (`Approvers` 2, `GateKeepers` 2, `Reporting` 4, `Sellers` 4, `StaffApp` 6) in the Gate/BoxOffice/StaffReport/Operations `#region`s (109 `[Authorize(Roles = …)]` attributes as of 2026-12-12); there is no Workforce region), `IdentityController.cs` (auth/profile), `PaymentController.cs` (gateway initiate/callback/admin). All routes: `api/[controller]/[action]`; list/search endpoints are POST with a `PagingSearchDTO` body, while by-id reads use GET and updates/deletes use PUT/DELETE. `ControllerArchitectureTests.OnlyThreeControllersExist` enforces the count. See `api-spec.md` for the full role/authorization matrix and `01-business/roles-permissions.md` for the role model.
+`1-Service/Cinema.Service.WebApiHost/Controllers/`: `ApiControllerBase.cs` (shared `HandleException`), `CinemaController.cs` (catalog/booking/staff — 93 `[Authorize(Roles = RoleNames.Admin)]` actions plus 18 role-composite-gated ones (`Approvers` 2, `GateKeepers` 2, `Reporting` 4, `Sellers` 4, `StaffApp` 6) in the Gate/BoxOffice/StaffReport/Operations `#region`s (111 `[Authorize(Roles = …)]` attributes as of 2026-12-15); there is no Workforce region), `IdentityController.cs` (auth/profile), `PaymentController.cs` (gateway initiate/callback/admin). All routes: `api/[controller]/[action]`; list/search endpoints are POST with a `PagingSearchDTO` body, while by-id reads use GET and updates/deletes use PUT/DELETE. `ControllerArchitectureTests.OnlyThreeControllersExist` enforces the count. See `api-spec.md` for the full role/authorization matrix and `01-business/roles-permissions.md` for the role model.
 
 NSwag emits one OpenAPI document per `[ApiExplorerSettings(GroupName=...)]` group (`cinema`, `identity`, `payment` — configured in `Program.cs`), surfaced at `/swagger/{group}/swagger.json`; Swagger UI (`/swagger`) and ReDoc (`/redoc`) are dev-only (`app.Environment.IsDevelopment()`).
 

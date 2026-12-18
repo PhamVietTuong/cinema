@@ -3,7 +3,7 @@
 > 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/04-decisions/ADR-0005-callback-authoritative-payments.md)
 
 - **Ngày:** Tác giả cần xác nhận. Bằng chứng đầu tiên trong git: gateway seam ở `3c92257` (2026-07-19); hợp đồng IPN được làm đúng đặc tả bởi `2df415b` (2026-10-23).
-- **Trạng thái:** Đề xuất (bản nháp được dựng lại từ repository, chưa được tác giả xác nhận)
+- **Trạng thái:** Đã chấp nhận. Lý do và các phương án thay thế đã được tác giả rà soát và xác nhận ngày 2026-12-15. Ngày ra quyết định ở trên được lấy từ git và chưa được xác nhận riêng.
 
 ## Bối cảnh
 
@@ -17,7 +17,7 @@
 
 Một hóa đơn chỉ trở thành `Paid` thông qua `PaymentCallback` tới `HandlePaymentCallbackAsync`, sau khi kiểm tra chữ ký của chính cổng thanh toán và kiểm tra số tiền. Câu trả lời IPN cho VNPay là JSON `RspCode`/`Message` chính xác, HTTP 200 kể cả khi có lỗi nội bộ (`RspCode` 99), để cổng thanh toán không thử lại dồn dập. Callback chỉ được chấp nhận khi cổng thanh toán được phân giải là cổng sở hữu hóa đơn (`Invoice.PaymentMethod`).
 
-Tác giả cần xác nhận: vì sao quy tắc này được áp dụng (ví dụ yêu cầu của chính VNPay, hoặc một đợt review bảo mật) và ai đã phê duyệt.
+**Lý do (đã được tác giả xác nhận):** trình duyệt không đáng tin, nên một URL chuyển hướng có thể bị giả mạo hoặc phát lại. Chỉ callback server-to-server có chữ ký (HMAC-SHA512 cộng với kiểm tra đơn hàng và số tiền) mới chứng minh tiền đã về, và hợp đồng tích hợp của VNPay đòi hỏi đúng response đó.
 
 ## Hệ quả
 
@@ -31,4 +31,4 @@ Tác giả cần xác nhận: vì sao quy tắc này được áp dụng (ví d�
 - **Tin vào chuyển hướng của trình duyệt hoặc một xác nhận đồng bộ.** Vẫn còn, chỉ cho cổng Sandbox (`ConfirmPayment`, `SandboxPaymentGateway`), vì vậy Sandbox bị kiểm soát (ADR-0007); `VerifyPaymentAsync` của cổng thật luôn từ chối.
 - **Một phản hồi callback chung cho mọi nhà cung cấp.** Điều code đã làm trước `2df415b`; VNPay không bao giờ thấy thành công và thử lại.
 - **Các cổng khác.** Chỉ VNPay và cổng Sandbox dành cho dev nằm sau seam `IPaymentGateway`.
-- Tác giả cần xác nhận: vì sao việc poll hóa đơn trên trang quay về được chọn thay vì cách hiển thị kết quả khác.
+- Poll hóa đơn trên trang quay về (đã xác nhận): đây là cách đơn giản nhất để hiển thị kết quả mà không tin vào chuyển hướng, và nó lùi về trạng thái "đang chờ thanh toán" nếu IPN đến trễ.

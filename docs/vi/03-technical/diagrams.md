@@ -2,11 +2,11 @@
 
 > 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/03-technical/diagrams.md)
 
-> Mục đích: Bốn góc nhìn về hệ thống dưới dạng sơ đồ Mermaid: ngữ cảnh hệ thống, mô hình dữ liệu (ERD), chuỗi đặt vé đến VNPay IPN, và triển khai.
+> Mục đích: Năm góc nhìn về hệ thống dưới dạng sơ đồ Mermaid: ngữ cảnh hệ thống, mô hình dữ liệu (ERD), chuỗi đặt vé đến VNPay IPN, đặt vé đồng thời (hai khách hàng, một ghế), và triển khai.
 > Nguồn: `docker-compose.yml`, `.github/workflows/ci.yml`, `cinemabe/sql/create_db.sql`, `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/{Program.cs,Controllers/PaymentController.cs,Hubs/BookingHub.cs,Services/PendingBookingReaper.cs}`, `cinemabe/Cinema/2-Business/Cinema.Business/{Managers/BookingManager.cs,Payments/VnPayGateway.cs}`, `cinemabe/Cinema/3-Data/Cinema.Data/Stores/InvoiceStore.cs`, `docs/en/03-technical/{architecture,integrations,database-schema}.md`
-> Rà soát lần cuối: 2026-11-14
+> Rà soát lần cuối: 2026-12-15
 
-Bộ draw.io (13 trang) dùng cho Word hoặc slide nằm ở [`drawio/cinema.drawio`](../../en/03-technical/drawio/cinema.drawio); mở bằng app.diagrams.net và xuất PNG/SVG. Trang 1-7 là kỹ thuật (kiến trúc, ERD, swimlane đặt vé, chuỗi VNPay, máy trạng thái, use case); trang 8-13 là nghiệp vụ (tính giá, khuyến mãi và tích điểm, bán vé tại quầy và quét vé tại cổng, lên lịch suất chiếu, đăng nhập và 2FA, business model canvas). Canvas đánh dấu các ô mà docs không điền được (mô hình doanh thu, chi phí, quy mô thị trường) là phần chủ dự án cần bổ sung.
+Bộ draw.io (13 trang) dùng cho Word hoặc slide nằm ở [`drawio/cinema.drawio`](../../en/03-technical/drawio/cinema.drawio); mở bằng app.diagrams.net và xuất PNG/SVG. Trang 1-7 là kỹ thuật (kiến trúc, tổng quan ERD, chi tiết ERD đặt vé và thanh toán, swimlane đặt vé, chuỗi VNPay, máy trạng thái, use case); trang 8-13 là nghiệp vụ (tính giá, khuyến mãi và tích điểm, bán vé tại quầy và quét vé tại cổng, lên lịch suất chiếu, đăng nhập và 2FA, business model canvas). Canvas đánh dấu các ô mà docs không điền được (mô hình doanh thu, chi phí, quy mô thị trường) là phần chủ dự án cần bổ sung.
 
 Sơ đồ phụ thuộc giữa các tầng (góc nhìn thứ năm) nằm ở [`architecture.md`](architecture.md) mục 2. Mỗi sơ đồ dưới đây liệt kê những gì nó đã được đối chiếu, để người đọc có thể tự kiểm chứng lại.
 
@@ -96,7 +96,7 @@ erDiagram
     Movie ||--o{ Evaluation : receives
 
     UserType ||--o{ User : "role of"
-    MemberShip ||--o{ User : "tier of"
+    MemberShip |o--o{ User : "tier of"
     User |o--o{ Invoice : "places (customer optional)"
     Theater |o--o{ Invoice : "sold at"
     PromotionProgram |o--o{ Invoice : "applied to"
@@ -170,7 +170,7 @@ sequenceDiagram
 
     C->>A: InitiatePayment (invoice id)
     A->>B: InitiatePaymentAsync (kiểm tra chủ sở hữu và Pending)
-    B->>D: lưu PaymentMethod = VNPay
+    B->>D: lưu PaymentMethod và PaymentReference (TxnRef)
     B-->>A: URL thanh toán có chữ ký (TxnRef cho mỗi lần thử, hết hạn sau 15 phút)
     A-->>C: URL redirect
     C->>V: thanh toán trên trang VNPay
@@ -219,7 +219,7 @@ sequenceDiagram
     participant M as BookingManager
     participant D as SQL Server
 
-    Note over A,D: Lớp 1 - khóa tư vấn (5 phút, chỉ cho UX)
+    Note over A,D: Lớp 1 - khóa tư vấn (5 phút, tối đa 20 ghế mỗi kết nối, chỉ cho UX)
     A->>H: LockSeat A1
     H-->>B: SeatLocked A1 (sơ đồ ghế của B hiện ghế đang được giữ)
 
@@ -247,7 +247,7 @@ sequenceDiagram
 | Lớp | Ở đâu | Còn đúng khi có nhiều instance? | Bảo vệ điều gì |
 |---|---|---|---|
 | Khóa tư vấn | `_lockedSeats` trong `SeatLockRegistry`, broadcast bởi `BookingHub` | Không | Báo cho những người xem khác biết một ghế đang được chọn; là gợi ý UX, không phải đảm bảo |
-| Booking gate | `_bookingGates`, `BookingManager.BookingGate` | Không | Ngăn hai request trong cùng một tiến trình cùng vượt qua bước kiểm tra "ghế còn trống" |
+| Booking gate | `_bookingGates`, `BookingManager.BookingGate` (được dùng bởi cả `CreateBookingAsync` và `SellAtCounterAsync`, vốn có cùng khối catch `SeatUnavailableException`) | Không | Ngăn hai request trong cùng một tiến trình cùng vượt qua bước kiểm tra "ghế còn trống" |
 | Unique filtered index | `IX_InvoiceTicket_ActiveSeat` trên `(ShowTimeId, RoomId, SeatId) WHERE IsActive = 1` | Có | Một ghế chỉ có thể hoạt động trên một vé, bất kể instance nào ghi |
 
 Tất cả hoặc không gì: bước kiểm tra và các lần chèn vé dùng chung một transaction, nên một booking thua ở bất kỳ ghế nào đều bị rollback toàn bộ và không giữ lại ghế nào khác.
@@ -269,17 +269,17 @@ flowchart TB
     end
 
     subgraph Compose["docker compose"]
-        Init["db-init: chạy create_db, upgrade_db, insert_db một lần rồi thoát"]
+        Init["db-init: database mới thì chạy create_db, upgrade_db, insert_db và ghi marker dbo.__DbInit; nếu không thì chỉ chạy upgrade_db (idempotent); rồi thoát"]
         Db[("db: SQL Server 2022, cổng 1433, volume cinema-mssql")]
         Api["api: build từ cinemabe/Dockerfile, cổng host 5102 tới container 8080, volume cinema-logs, Payments__EnableSandbox=true (chỉ demo)"]
     end
 
     subgraph GH["GitHub Actions (ci.yml, khi push và pull request vào master)"]
-        J1["backend: build, analyzer ratchet, test, ngưỡng coverage 73%"]
+        J1["backend: build, analyzer ratchet, kiểm tra lỗ hổng NuGet, test (integration test trên một service container SQL Server), ngưỡng coverage 73%"]
         J2["secrets: quét gitleaks"]
         J3["docker: chỉ build image, không push"]
         J4["frontend: lint ratchet, unit test, production build"]
-        J6["db-upgrade: schema cũ, chạy upgrade_db.sql hai lần, kiểm tra kết quả"]
+        J5["db-upgrade: schema cũ, chạy upgrade_db.sql hai lần, kiểm tra kết quả"]
     end
 
     VNPaySandbox["VNPay sandbox"]

@@ -3,7 +3,7 @@
 > 🌐 Ngôn ngữ: Tiếng Việt | [English](../../en/04-decisions/ADR-0007-sandbox-gateway-gating.md)
 
 - **Ngày:** 2026-11-11 (`0f83416`). Tác giả cần xác nhận đây là ngày ra quyết định.
-- **Trạng thái:** Đề xuất (bản nháp được dựng lại từ repository, chưa được tác giả xác nhận)
+- **Trạng thái:** Đã chấp nhận. Lý do và các phương án thay thế đã được tác giả rà soát và xác nhận ngày 2026-12-15. Ngày ra quyết định ở trên được lấy từ git và chưa được xác nhận riêng.
 
 ## Bối cảnh
 
@@ -18,7 +18,7 @@
 
 Cổng Sandbox mặc định tắt và phải được bật bằng cấu hình. Quyền sở hữu hóa đơn của cổng được kiểm tra ở mọi callback và xác nhận, bên cạnh chữ ký.
 
-Tác giả cần xác nhận: liệu bản demo compose có nên giữ Sandbox bật hay không, và liệu có muốn một cảnh báo khi khởi động hoặc từ chối chạy khi nó được bật cùng với `ASPNETCORE_ENVIRONMENT=Production` hay không.
+**Lý do (đã được tác giả xác nhận):** Sandbox tồn tại để lần chạy e2e và các buổi demo hoạt động được mà không cần tài khoản merchant thật. Nó mặc định tắt để một callback không chữ ký không bao giờ tới được một bản triển khai thật. Câu hỏi còn mở: liệu bản demo compose có nên giữ nó bật hay không, và liệu có muốn một cảnh báo khi khởi động hoặc từ chối chạy khi nó được bật cùng với `ASPNETCORE_ENVIRONMENT=Production` hay không.
 
 ## Hệ quả
 
@@ -30,5 +30,5 @@ Tác giả cần xác nhận: liệu bản demo compose có nên giữ Sandbox b
 ## Các phương án đã cân nhắc
 
 - **Luôn đăng ký cổng Sandbox.** Trạng thái cho đến `0f83416`; nó để một callback không chữ ký tới được host production.
-- **Không bao giờ đăng ký nó, và test bằng một stub.** Không thấy trong repository. Tác giả cần xác nhận: phương án này đã được cân nhắc chưa; lần chạy e2e cục bộ và bản demo compose dựa vào việc Sandbox có sẵn sau công tắc.
+- **Không bao giờ đăng ký nó, và test bằng một stub.** Không thấy trong repository. Lý do (đã xác nhận): một stub sẽ an toàn hơn nhưng không thể trình diễn toàn bộ luồng thanh toán; lần chạy e2e cục bộ và bản demo compose dựa vào việc Sandbox có sẵn sau công tắc.
 - **Chọn nó chỉ bằng `Payments:Provider`.** Cài đặt đó chỉ chọn cổng mặc định (`docs/en/03-technical/configuration.md`); nó không đăng ký cổng nào.
