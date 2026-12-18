@@ -2,7 +2,7 @@
 
 > Purpose: Design of the experiment with real users: who takes part, which tasks, what is measured, how data is collected and how an improvement round is compared before and after.
 > Sources: `docs/01-business/user-stories.md` (the stories and acceptance criteria each task exercises), `docs/01-business/requirements-spec.md`, `docs/05-process/testing.md`
-> Last reviewed: 2026-12-15
+> Last reviewed: 2026-12-18
 
 **Status: designed, not yet run.** This folder holds the plan, the forms and empty data files. No participant data, scores or results exist yet; none may be written here that did not come from a real session. `report.md` is filled in only after the sessions.
 
@@ -16,7 +16,7 @@
 | Collection method | Moderated 25-minute session, think-aloud, observer fills `observation-sheet.md` (no hints; a hint = failure), participant fills `sus-form.md` | section 4, `moderator-script.md` |
 | Metrics and thresholds | Success rate (4: 80%, 5: 90%), SUS (4: 68, 5: 80), time, errors, CSAT, NPS | section 1 |
 | Rounds | Round 1 (at least 5 people), fix the top findings, round 2 (at least 5 other people), before/after comparison | section 5, `report.md` |
-| Evidence produced | Anonymous participant list, one minutes file per session, CSV data, `analyze.py` output, `report.md` | `data/`, `minutes/` |
+| Evidence produced | Anonymous participant list, one minutes file per session, CSV data, `analyze.py` output, `report.md`; originals (signed consent, filled sheets, SUS forms or Google Form export, screen captures) in the team Drive, indexed per session | `data/`, `minutes/`, `evidence-index.md` |
 
 Per-session minutes use `session-minutes-template.md`: copy it to `minutes/Pxx-round<n>.md` and fill it in the same day. Fill `data/participants.csv` first (one row per person, code only); the source of each recruit (for example "colleague", "family friend") goes in the minutes, never a name.
 
@@ -89,6 +89,7 @@ For a Mức 5 result the study needs at least 10 participants in total and one r
 - Use the test environment only and accounts created for the study. After each round delete the bookings and test accounts you created, as the project rule says for test data.
 - Do not record screens or voices unless the participant agrees in writing.
 - Keep the filled sheets private; publish only the anonymous CSV files and the aggregated report.
+- Keep every original as evidence, outside git, in the team Drive folder described in `evidence-index.md` (one sub-folder per session: signed consent with the name blurred, observation sheet, SUS form or Google Form export, optional screen captures). Add the session's row to `evidence-index.md` and the folder link to its minutes the same day. Consent is written (signed sheet or a ticked Google Form), not only spoken.
 
 ## 7. Where the system runs
 
@@ -105,4 +106,5 @@ Participants need a copy of the system they can reach: the staging server (`depl
 | `observation-sheet.md` | The observer's sheet per participant |
 | `data/participants.csv`, `data/task-results.csv`, `data/sus.csv` | Empty tables with their columns; one row per participant or per task attempt |
 | `analyze.py` | Reads the CSV files and prints the metrics; `python analyze.py data` |
+| `evidence-index.md` | Where each session's originals are kept (team Drive, not git) and a per-session checklist of which originals exist |
 | `report.md` | Written after the sessions, from the template inside it |

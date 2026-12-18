@@ -26,7 +26,7 @@ Chọn **một tên phim** và dùng cho mọi người, để số liệu so s�
 
 ## 3. Trong buổi: lời thoại
 
-1. Đọc "Phần 1. Giới thiệu" của tờ hướng dẫn, đúng nguyên văn. Xin đồng ý tham gia.
+1. Đọc "Phần 1. Giới thiệu" của tờ hướng dẫn, đúng nguyên văn. Xin đồng ý tham gia **bằng văn bản**: người tham gia ký phiếu đồng ý (ghi mã, không cần ghi tên đầy đủ) hoặc tick trên Google Form. Đồng ý bằng lời không đủ làm bằng chứng.
 2. Hỏi 5 câu ở "Phần 2" và ghi vào `data/participants.csv` (không hỏi tên).
 3. Với mỗi tác vụ: đưa thẻ, nói "Bạn có thể bắt đầu khi sẵn sàng", **bấm giờ khi họ bắt đầu thao tác**. Dừng giờ khi tiêu chí thành công đã đạt, hoặc khi họ nói "xong", hoặc khi hết giờ.
 4. Sau tác vụ cuối, đưa phiếu `sus-form.md` để họ tự điền. Không giải thích câu hỏi ngoài việc đọc lại đúng chữ.
@@ -68,6 +68,7 @@ Không bao giờ: chỉ trỏ, dùng tên nút ("bạn bấm Thanh toán"), cư�
 2. Trả lại ghế đã giữ (hóa đơn đang chờ sẽ tự hủy sau 15 phút, nhưng nên dọn ngay).
 3. Nhập vào `data/task-results.csv` (một dòng mỗi tác vụ) và `data/sus.csv` ngay trong ngày, khi còn nhớ. Kiểm tra bằng `python analyze.py data`.
 4. Ghi các điểm đau vào `report.md` mục "Findings".
+5. Lưu bằng chứng gốc trong ngày: chụp phiếu đồng ý (che tên), phiếu quan sát, phiếu SUS (hoặc xuất dòng Google Form) vào thư mục Drive `P__-round__/` như `evidence-index.md` mô tả; thêm một dòng vào bảng của `evidence-index.md` và ghi đường dẫn thư mục vào mục "Bằng chứng gốc" của biên bản. Xin người tham gia ký tắt xác nhận biên bản.
 
 ## 7. Số người cần có cho Mức 5
 
