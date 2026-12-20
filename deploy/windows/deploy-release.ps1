@@ -27,6 +27,8 @@ param(
     [Parameter(Mandatory = $true)][string]$ReleaseId,
     [string]$Root = 'C:\cinema',
     [int]$KeepReleases = 2, [int]$KeepBackups = 2,
+    # Off by default: the database is upgraded by hand (see README). With the switch the script backs up and runs upgrade_db.sql first.
+    [switch]$UpgradeDatabase,
     [int]$HealthTimeoutSeconds = 90
 )
 $ErrorActionPreference = 'Stop'
@@ -94,7 +96,8 @@ foreach ($d in 'api', 'web\user', 'web\admin', 'web\staff', 'sql') {
     if (-not (Test-Path "$releaseDir\$d")) { throw "Release is missing the folder $d" }
 }
 
-# 2. database backup, then upgrade (idempotent). A failure of the upgrade stops the deploy before anything is switched.
+# 2. database backup, then upgrade (idempotent), only with -UpgradeDatabase. A failure of the upgrade stops the deploy before anything is switched.
+if ($UpgradeDatabase) {
 $connStr = Get-ConnectionString
 try {
     New-Item -ItemType Directory -Force "$Root\backups" | Out-Null
@@ -118,6 +121,9 @@ try {
     }
 } finally { $conn.Close() }
 Log 'upgrade_db.sql applied'
+} else {
+    Log 'Database NOT touched (no -UpgradeDatabase): run upgrade_db.sql by hand if this release changes the schema.'
+}
 
 # 3. switch: snapshot the live files, then mirror the release over them
 Stop-WebAppPool $pool -ErrorAction SilentlyContinue
