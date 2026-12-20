@@ -10,9 +10,9 @@
   Server layout (the IIS sites point at the live folders, they never move):
       C:\cinema\api          live API   (IIS site cinema-api)
       C:\cinema\web\user|admin|staff   live web apps (IIS site cinema-web and its /admin, /staff applications)
-      C:\cinema\releases\<id>  the extracted release, newest 2 kept (and the 2 newest database backups)
+      C:\cinema\releases\<id>  the extracted release, newest 2 kept
       C:\cinema\previous       snapshot of the live files taken just before the switch (what a rollback restores)
-  Order: extract -> backup + upgrade_db.sql (idempotent, aborts the deploy on error) -> stop pool -> snapshot live to
+  Order: extract -> upgrade_db.sql only with -UpgradeDatabase (idempotent, aborts the deploy on error) -> stop pool -> snapshot live to
   `previous` -> mirror the release into the live folders -> start pool -> health check. If the health check fails the
   snapshot is restored and the script exits 1.
 
@@ -26,8 +26,8 @@ param(
     [Parameter(Mandatory = $true)][string]$ReleaseZip,
     [Parameter(Mandatory = $true)][string]$ReleaseId,
     [string]$Root = 'C:\cinema',
-    [int]$KeepReleases = 2, [int]$KeepBackups = 2,
-    # Off by default: the database is upgraded by hand (see README). With the switch the script backs up and runs upgrade_db.sql first.
+    [int]$KeepReleases = 2,
+    # Off by default: the database is upgraded by hand (see README). With the switch the script runs upgrade_db.sql first (no automatic backup: back up by hand first).
     [switch]$UpgradeDatabase,
     [int]$HealthTimeoutSeconds = 90
 )
@@ -96,20 +96,9 @@ foreach ($d in 'api', 'web\user', 'web\admin', 'web\staff', 'sql') {
     if (-not (Test-Path "$releaseDir\$d")) { throw "Release is missing the folder $d" }
 }
 
-# 2. database backup, then upgrade (idempotent), only with -UpgradeDatabase. A failure of the upgrade stops the deploy before anything is switched.
+# 2. database upgrade (idempotent), only with -UpgradeDatabase; there is no automatic backup, back up by hand first (README). A failure of the upgrade stops the deploy before anything is switched.
 if ($UpgradeDatabase) {
 $connStr = Get-ConnectionString
-try {
-    New-Item -ItemType Directory -Force "$Root\backups" | Out-Null
-    $bak = "$Root\backups\Cinema-$ReleaseId.bak"
-    $bc = New-Object System.Data.SqlClient.SqlConnection $connStr
-    $bc.Open()
-    $bcmd = $bc.CreateCommand(); $bcmd.CommandTimeout = 1200
-    $bcmd.CommandText = "BACKUP DATABASE [Cinema] TO DISK = N'$bak' WITH INIT"
-    [void]$bcmd.ExecuteNonQuery(); $bc.Close()
-    Log "Database backup written to $bak"
-    Get-ChildItem "$Root\backups" -Filter 'Cinema-*.bak' | Sort-Object CreationTime -Descending | Select-Object -Skip $KeepBackups | Remove-Item -Force
-} catch { Log "WARNING: database backup failed ($($_.Exception.Message)); continuing" }
 $sqlText = [System.IO.File]::ReadAllText("$releaseDir\sql\upgrade_db.sql", [System.Text.Encoding]::UTF8)
 $batches = [regex]::Split($sqlText, '^\s*GO\s*$', [System.Text.RegularExpressions.RegexOptions]'Multiline,IgnoreCase')
 $conn = New-Object System.Data.SqlClient.SqlConnection $connStr
@@ -147,10 +136,10 @@ if (Test-Health $HealthTimeoutSeconds) {
     Start-WebAppPool $pool; Wait-Pool $pool 'Started'
     if (Test-Health 60) {
         Add-Content "$Root\data\logs\releases.log" ("{0} ROLLED-BACK {1}" -f (Get-Date -Format 's'), $ReleaseId)
-        Log 'Rollback complete: the previous files are healthy again. The database upgrade was NOT undone; a backup of the state before it is in C:\cinema\backups.'
+        Log 'Rollback complete: the previous files are healthy again. The database upgrade was NOT undone; restore the backup you took by hand before upgrading.'
     } else {
         Add-Content "$Root\data\logs\releases.log" ("{0} ROLLBACK-UNHEALTHY {1}" -f (Get-Date -Format 's'), $ReleaseId)
-        Log 'ERROR: the previous files are also unhealthy after the rollback. A non-additive schema change may be the cause; restore the newest .bak from C:\cinema\backups.'
+        Log 'ERROR: the previous files are also unhealthy after the rollback. A non-additive schema change may be the cause; restore the backup you took by hand before upgrading.'
     }
     exit 1
 }
