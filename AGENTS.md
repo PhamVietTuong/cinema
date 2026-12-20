@@ -49,7 +49,7 @@ Full-stack cinema booking platform. Monorepo: `cinemabe/` (.NET 9 Web API + EF C
 
 - SignalR JWT auth comes via the `access_token` query string for `/hubs/*` paths, not the `Authorization` header.
 - Git: `fetch` + `pull` before creating a new branch; work on `feature/<name>`; merge to `master` when done; ask whether to open a PR after finishing a feature; commit at each compiling milestone, not one giant commit per task.
-- Save generated screenshots to `E:\cinema\tasks`; redirect run/serve/QA logs to `E:\cinema\logs` — both are git-ignored, never write them into tracked project folders.
+- Save generated screenshots to `E:\cinema\.local\tasks`; redirect run/serve/QA logs to `E:\cinema\.local\logs` — both are git-ignored, never write them into tracked project folders.
 
 <!-- /bmad:context -->
 

@@ -216,6 +216,6 @@ export function checkStatus(res, expected, name) {
 export function summaryTo(name) {
   return (data) => ({
     stdout: textSummary(data, { indent: ' ', enableColors: false }),
-    [`logs/k6-${name}-summary.json`]: JSON.stringify(data, null, 2),
+    [`.local/logs/k6-${name}-summary.json`]: JSON.stringify(data, null, 2),
   });
 }

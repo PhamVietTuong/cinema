@@ -10,7 +10,7 @@
 
 - Chạy `git fetch` + `git pull` trước khi tạo branch; làm việc trên `feature/<name>`; merge vào `master` khi tính năng hoàn tất; hỏi xem có mở PR hay không sau khi xong một tính năng.
 - Commit ở mỗi mốc biên dịch được, không gộp cả task thành một commit khổng lồ.
-- Ảnh chụp màn hình sinh ra lưu vào `E:\cinema\tasks`, log chạy/serve/QA lưu vào `E:\cinema\logs` (cả hai đều bị git bỏ qua).
+- Ảnh chụp màn hình sinh ra lưu vào `E:\cinema\.local\tasks`, log chạy/serve/QA lưu vào `E:\cinema\.local\logs` (cả hai đều bị git bỏ qua).
 
 Cần chủ dự án cung cấp: nhịp sprint, các buổi review và ai là người duyệt merge (repository không ghi lại những điều này).
 

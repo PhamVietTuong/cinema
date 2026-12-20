@@ -2,7 +2,7 @@
 
 Install k6 (`winget install k6`), start the API (prefer `-c Release`), then run from the repo root `E:\cinema`.
 Run against a dev/staging DB only, never production. Override the target with `-e CINEMA_API_URL=http://host:5102`.
-Each script writes `logs/k6-<name>-summary.json` (git-ignored); redirect console output to `E:\cinema\logs` too.
+Each script writes `.local/logs/k6-<name>-summary.json` (git-ignored); redirect console output to `E:\cinema\.local\logs` too.
 
 Run everything with one command and get a pass/fail table:
 
@@ -95,7 +95,7 @@ It serves each production build with `serve-dist.mjs` (gzip, cache headers, SPA 
 creates a throwaway customer and showtime, and removes them afterwards. For every page, on desktop (1280x800) and mobile
 (360x740, 4x CPU slowdown, Slow 4G): TTFB, FCP, LCP, CLS, TBT, JS/total kB, request count, JS heap, console errors and failed API
 calls, plus on the seat map the time until the map is drawn and until a click shows the seat as selected. Output:
-`logs/web-perf.md` and `logs/web-perf.json`. Budgets (Web Vitals "good": LCP 2.5 s desktop / 4 s mobile, CLS 0.1, TBT 200 / 600 ms,
+`.local/logs/web-perf.md` and `.local/logs/web-perf.json`. Budgets (Web Vitals "good": LCP 2.5 s desktop / 4 s mobile, CLS 0.1, TBT 200 / 600 ms,
 JS 800 kB) are the `BUDGET` constant at the top of the script; a page redirected away by an auth guard is flagged, not judged.
 
 ## What these tests found (and the fixes)

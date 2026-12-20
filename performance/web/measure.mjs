@@ -5,7 +5,7 @@
 //     --apps user,admin,staff   which sites (default all)       --runs 3    cold loads per route, the MEDIAN is reported
 //     --profiles desktop,mobile (default both)                  --strict    exit 1 when any budget is exceeded
 //     --routes home,"seat map"  only pages with these names (see routesFor)
-//     --api http://localhost:5102   --dist cinemafe/dist        --out logs
+//     --api http://localhost:5102   --dist cinemafe/dist        --out .local/logs
 //
 // Why a production build behind serve-dist.mjs: `ng serve` is unminified and uncompressed, so its numbers say nothing about
 // what a visitor downloads. The API must be running (same start-up as performance/README.md).
@@ -36,7 +36,7 @@ const PROFILES = arg('profiles', 'desktop,mobile').split(',');
 const RUNS = Number(arg('runs', '3'));
 const ROUTE_FILTER = arg('routes', '') ? arg('routes', '').split(',') : null; // page names, e.g. --routes home,"seat map"
 const DIST = path.resolve(repo, arg('dist', 'cinemafe/dist'));
-const OUT = path.resolve(repo, arg('out', 'logs'));
+const OUT = path.resolve(repo, arg('out', '.local/logs'));
 const ADMIN_EMAIL = arg('admin-email', process.env.ADMIN_EMAIL);
 const ADMIN_PASSWORD = arg('admin-password', process.env.ADMIN_PASSWORD);
 if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
