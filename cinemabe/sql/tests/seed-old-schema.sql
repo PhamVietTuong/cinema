@@ -67,6 +67,11 @@ VALUES ('40000000-0000-0000-0000-000000000001', @RoomType, @ChildCat, 35000, @no
        ('40000000-0000-0000-0000-000000000003', @RoomType, @AdultCat, 85000, @now);
 
 INSERT INTO [FoodAndDrink] ([Id],[TheaterId],[Name],[Price],[IsAvailable],[CreationTime]) VALUES (@Food, @Theater, N'Popcorn', 50000, 1, @now);
+-- Opening-stock block of upgrade_db.sql: a pre-cutoff item with no ledger row must get 50, a post-cutoff one must stay untracked.
+-- Fixed dates (not @now) so the harness does not depend on the day it runs.
+INSERT INTO [FoodAndDrink] ([Id],[TheaterId],[Name],[Price],[IsAvailable],[CreationTime]) VALUES
+  ('70000000-0000-0000-0000-000000000001', @Theater, N'Harness Old Item', 20000, 1, '20260101'),
+  ('70000000-0000-0000-0000-000000000002', @Theater, N'Harness New Item', 20000, 1, '20270101');
 INSERT INTO [GiftCard] ([Id],[Code],[InitialBalance],[Balance],[CreationTime]) VALUES (@GiftCard, N'GC-HARNESS', 100000, 40000, @now);
 INSERT INTO [PromotionProgram] ([Id],[Title],[StartDate],[EndDate],[StacksWithMembershipDiscount],[CreationTime])
 VALUES (@Promo, N'Harness Promo', @now, DATEADD(DAY,30,@now), 1, @now);
