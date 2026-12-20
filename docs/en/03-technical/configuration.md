@@ -16,6 +16,7 @@ No secret values are reproduced anywhere below — only key names, defaults as c
 | `Kestrel:Endpoints:Http:Url` | HTTP listen address | optional | `http://localhost:5102` |
 | `Kestrel:Endpoints:Https:Url` | HTTPS listen address | optional | `https://localhost:7068` |
 | `AllowedOrigins` | CORS allow-list (array), policy `AllowFrontend` | required for cross-origin frontend calls | `localhost:4200`–`4203` (http+https) |
+| `App:PublicUrl` | Base URL of the CinemaUser app; the verify-email and reset-password e-mails build their absolute links from it (no trailing slash needed) | set it in staging/production, otherwise links point at localhost | `http://localhost:4202` |
 | `AllowedHosts` | ASP.NET host filtering | optional | `*` |
 
 ### Database

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Configuration;
 using Cinema.Business.Contracts;
 using Cinema.Business.Contracts.Auth;
 using Cinema.Business.DTO;
@@ -8,6 +9,7 @@ using Cinema.Business.DTO.Auth;
 using Cinema.Business.DTO.Requests;
 using Cinema.Business.DTO.Staff;
 using Cinema.Business.Extensions;
+using Cinema.Business.Notifications;
 using Cinema.Business.Security;
 using Cinema.Data.Contracts;
 using Cinema.Data.Entities;
@@ -24,6 +26,8 @@ public class AuthManager : IAuthManager
     private readonly IGoogleTokenValidator _googleValidator;
     private readonly IFacebookTokenValidator _facebookValidator;
     private readonly IAuditLogger _audit;
+    // Base URL of the CinemaUser app, used to build the absolute links in account emails.
+    private readonly string? _publicUrl;
 
     public AuthManager(
         IApplicationUnitOfWork uow,
@@ -32,8 +36,10 @@ public class AuthManager : IAuthManager
         ISmsNotificationService sms,
         IGoogleTokenValidator googleValidator,
         IFacebookTokenValidator facebookValidator,
-        IAuditLogger? audit = null)
+        IAuditLogger? audit = null,
+        IConfiguration? configuration = null)
     {
+        _publicUrl = configuration?["App:PublicUrl"];
         _uow = uow;
         _tokenService = tokenService;
         _notifications = notifications;
@@ -226,11 +232,12 @@ public class AuthManager : IAuthManager
 
     private Task SendVerificationEmailAsync(User user, string rawToken)
     {
+        var link = AccountEmailTemplates.BuildLink(_publicUrl, "/auth/verify-email", user.Email, rawToken);
         return _notifications.SendAsync(
             user.Email,
-            "Verify your Cinema email",
-            "Confirm your email address (valid 24 hours): " +
-            $"/auth/verify-email?email={Uri.EscapeDataString(user.Email)}&token={rawToken}");
+            "Xác nhận email tài khoản Midnight Premium",
+            AccountEmailTemplates.VerifyEmail(user.Email, link, 24),
+            Array.Empty<EmailInlineImage>());
     }
 
     public async Task ConfirmEmailAsync(ConfirmEmailRequest request)
@@ -546,11 +553,12 @@ public class AuthManager : IAuthManager
         await _uow.UserStore.UpdateAsync(user);
         await _uow.SaveChangesAsync();
 
+        var resetLink = AccountEmailTemplates.BuildLink(_publicUrl, "/auth/reset-password", user.Email, rawToken);
         await _notifications.SendAsync(
             user.Email,
-            "Reset your Cinema password",
-            $"Use this link to reset your password (valid 1 hour): " +
-            $"/auth/reset-password?email={Uri.EscapeDataString(user.Email)}&token={rawToken}");
+            "Đặt lại mật khẩu Midnight Premium",
+            AccountEmailTemplates.ResetPassword(user.Email, resetLink, 1),
+            Array.Empty<EmailInlineImage>());
     }
 
     public async Task ResetPasswordAsync(ResetPasswordRequest request)

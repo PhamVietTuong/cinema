@@ -201,6 +201,8 @@ $envVars = [ordered]@{
     'ConnectionStrings__CinemaDatabase'   = $connectionString
     'JWT__Secret'                         = $jwt
     'AllowedOrigins__0'                   = "$scheme`://$PublicHost"
+    # Base URL of the CinemaUser app: the verify-email / reset-password links in e-mails are built from it.
+    'App__PublicUrl'                      = "$scheme`://$PublicHost"
     # Behind the ARR proxy every request comes from 127.0.0.1: trust the loopback proxy's X-Forwarded-For so rate limiting
     # and the VNPay client address see the real visitor.
     'ASPNETCORE_FORWARDEDHEADERS_ENABLED' = 'true'

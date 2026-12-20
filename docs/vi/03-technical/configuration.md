@@ -16,6 +16,7 @@ Không có giá trị bí mật nào được chép lại ở bất kỳ đâu b
 | `Kestrel:Endpoints:Http:Url` | Địa chỉ lắng nghe HTTP | tùy chọn | `http://localhost:5102` |
 | `Kestrel:Endpoints:Https:Url` | Địa chỉ lắng nghe HTTPS | tùy chọn | `https://localhost:7068` |
 | `AllowedOrigins` | Danh sách cho phép CORS (mảng), policy `AllowFrontend` | bắt buộc cho các lời gọi frontend khác origin | `localhost:4200`–`4203` (http+https) |
+| `App:PublicUrl` | URL gốc của app CinemaUser; email xác thực và đặt lại mật khẩu dùng nó để tạo liên kết tuyệt đối (không cần dấu `/` cuối) | cần đặt ở staging/production, nếu không liên kết sẽ trỏ về localhost | `http://localhost:4202` |
 | `AllowedHosts` | Lọc host của ASP.NET | tùy chọn | `*` |
 
 ### Cơ sở dữ liệu
