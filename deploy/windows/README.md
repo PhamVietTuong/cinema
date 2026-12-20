@@ -65,8 +65,14 @@ Manual rollback on the server: `powershell -File C:\cinema\deploy\rollback.ps1` 
 
 The deploy never changes the schema on its own (the `cinema_app` login has no rights to create or restore databases, and `upgrade_db.sql` can delete legacy data). When a release changes `cinemabe/sql/upgrade_db.sql`, do this on the server **before** deploying, as an administrator:
 
-1. Back up: `sqlcmd -S .\SQLEXPRESS -E -Q "BACKUP DATABASE [Cinema] TO DISK = N'C:\cinema\backups\Cinema-before-upgrade.bak' WITH INIT"`
-2. Copy the new `upgrade_db.sql` to `C:\cinema\sql` and run it: `sqlcmd -S .\SQLEXPRESS -E -d Cinema -f 65001 -b -i C:\cinema\sql\upgrade_db.sql` (the script is idempotent; `-b` stops at the first error).
+1. Back up (the commands create `C:\cinema\backups` if it is missing and let the SQL Server service write to it; run them one line at a time):
+   ```powershell
+   New-Item -ItemType Directory -Force C:\cinema\backups | Out-Null
+   icacls C:\cinema\backups /grant 'NT SERVICE\MSSQL$SQLEXPRESS:(OI)(CI)M'
+   sqlcmd -S .\SQLEXPRESS -E -C -b -Q "BACKUP DATABASE [Cinema] TO DISK = N'C:\cinema\backups\Cinema-before-upgrade.bak' WITH INIT"
+   ```
+   `-C` trusts the server certificate (ODBC Driver 18 refuses the self-signed one otherwise). `WITH INIT` overwrites the previous file of that name, so rename it first if you want to keep it.
+2. Copy the new `upgrade_db.sql` to `C:\cinema\sql` and run it: `sqlcmd -S .\SQLEXPRESS -E -C -d Cinema -f 65001 -b -i C:\cinema\sql\upgrade_db.sql` (the script is idempotent; `-b` stops at the first error).
 3. Deploy. If the new code needs a column that is missing, the health check fails and the files roll back.
 
 ## 5. Monitoring
