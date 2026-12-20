@@ -2,7 +2,7 @@ import { ChangeDetectorRef, Component, Inject } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { Observable, of } from 'rxjs';
-import { map, switchMap } from 'rxjs/operators';
+import { map, switchMap, tap } from 'rxjs/operators';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { CinemaServiceAgent, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 import { ImageUploadService } from '../../../../shared/image-upload.service';
@@ -36,6 +36,14 @@ export class FoodAndDrinkDialog {
   readonly isTracked: boolean;
   comboRowsError = false;
 
+  /** The current load of the exact stock failed (edit mode): saving then leaves the stock untouched. */
+  stockLoadFailed = false;
+  /**
+   * What the server holds for the stock fields. Null = unknown (still loading, load failed, or a combo, which
+   * holds no stock), in which case save() never sends a stock change.
+   */
+  private _stockBaseline: { track: boolean; qty: number } | null = null;
+
   uploading = false;
   uploadError = '';
 
@@ -63,6 +71,8 @@ export class FoodAndDrinkDialog {
         disabled: !!_data.presetCombo || !!_data.foodAndDrink?.trackInventory,
       }],
       components: this._fb.array([]),
+      trackStock: [false],
+      stockQuantity: [{ value: 0, disabled: true }, [Validators.required, Validators.min(0), Validators.max(1000000), Validators.pattern(/^\d+$/)]],
     });
     this.isTracked = !!_data.foodAndDrink?.trackInventory;
     if (_data.presetCombo) {
@@ -72,6 +82,49 @@ export class FoodAndDrinkDialog {
     if (_data.foodAndDrink?.isCombo && this.editingId) {
       this._loadRecipe(this.editingId);
     }
+    if (!this.showComboControls) {
+      this._initStock();
+    }
+  }
+
+  /** Create mode starts untracked; edit mode loads the exact stock (the public list only shows a capped number). */
+  private _initStock(): void {
+    if (!this.editingId) {
+      this._stockBaseline = { track: false, qty: 0 };
+      return;
+    }
+    this.form.controls['trackStock'].disable();
+    this._svc.getFoodStock(this.editingId).subscribe({
+      next: stock => {
+        this._applyStock(!!stock.trackInventory, stock.quantityOnHand ?? 0);
+        this.form.controls['trackStock'].enable();
+        this._syncQuantityControl();
+        this._cdr.markForCheck();
+      },
+      error: error => {
+        this.stockLoadFailed = true;
+        this._store.dispatch(showException({ error }));
+        this._cdr.markForCheck();
+      },
+    });
+  }
+
+  private _applyStock(track: boolean, qty: number): void {
+    this._stockBaseline = { track, qty };
+    this.form.patchValue({ trackStock: track, stockQuantity: qty });
+  }
+
+  private _syncQuantityControl(): void {
+    const quantity = this.form.controls['stockQuantity'];
+    if (this.form.controls['trackStock'].value) {
+      quantity.enable();
+    } else {
+      quantity.disable();
+    }
+  }
+
+  onTrackToggle(): void {
+    this._syncQuantityControl();
   }
 
   get rows(): FormArray {
@@ -183,13 +236,14 @@ export class FoodAndDrinkDialog {
     saved$.pipe(
       switchMap(id => {
         if (!isCombo && !wasCombo) {
-          return of(null);
+          return of(id);
         }
         const components = isCombo
           ? this.rows.controls.map(c => CinemaServiceAgent.ComboComponentItem.fromJS({ componentId: c.value.componentId, quantity: Number(c.value.quantity) }))
           : [];
-        return this._svc.saveComboComposition(CinemaServiceAgent.SaveComboRequest.fromJS({ comboId: id, isCombo, components }));
+        return this._svc.saveComboComposition(CinemaServiceAgent.SaveComboRequest.fromJS({ comboId: id, isCombo, components })).pipe(map(() => id));
       }),
+      switchMap(id => this._saveStock(id, isCombo)),
     ).subscribe({
       next: () => {
         this._store.dispatch(showSuccess({}));
@@ -197,6 +251,24 @@ export class FoodAndDrinkDialog {
       },
       error: error => this._store.dispatch(showException({ error })),
     }).add(() => this._store.dispatch(hideLoading()));
+  }
+
+  /** Sends the stock fields only when they differ from what the server holds; a combo never carries stock. */
+  private _saveStock(id: string, isCombo: boolean): Observable<unknown> {
+    const baseline = this._stockBaseline;
+    if (isCombo || !baseline) {
+      return of(null);
+    }
+    const raw = this.form.getRawValue();
+    const track = !!raw.trackStock;
+    const qty = track ? Number(raw.stockQuantity) : 0;
+    if (track === baseline.track && (!track || qty === baseline.qty)) {
+      return of(null);
+    }
+    return this._svc.setFoodStock(CinemaServiceAgent.SetFoodStockRequest.fromJS({ foodAndDrinkId: id, trackInventory: track, quantity: qty })).pipe(
+      // A retry after a later failure must not resend what the server already holds.
+      tap(stock => { this._stockBaseline = { track: !!stock.trackInventory, qty: stock.quantityOnHand ?? 0 }; }),
+    );
   }
 
   cancel(): void {
