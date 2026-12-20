@@ -271,7 +271,7 @@ TheaterId (Cascade), Name (200), Price (double), ImageUrl?, Description?, IsAvai
 ComboId (Cascade, FK → FoodAndDrink "Combo"), ComponentId (NoAction, FK → FoodAndDrink "Component"), Quantity (int, default 1). **Unique** (ComboId, ComponentId). Check constraints: `Quantity > 0`, `ComboId <> ComponentId`.
 
 ### StockMovement (insert-only ledger)
-FoodAndDrinkId (NoAction), TheaterId (denormalized, no FK object), Type (StockMovementType: Receive=0/Sale=1/SaleReversal=2/Adjust=3/Waste=4), Quantity (int, **signed**), ReasonCode (StockReasonCode?, Adjust/Waste only), Reason (500)?, InvoiceId (Guid?, no FK), StoragePlanId (Guid?), UserId (Guid?, null = system/expiry reaper).
+FoodAndDrinkId (NoAction), TheaterId (denormalized, no FK object), Type (StockMovementType: Receive=0/Sale=1/SaleReversal=2/Adjust=3/Waste=4), Quantity (int, **signed**), ReasonCode (StockReasonCode?, Adjust/Waste only), Reason (500)?, InvoiceId (Guid?, no FK), StoragePlanId (Guid?), UserId (Guid?, null = system/expiry reaper). Written today by: `Sale` (booking), `SaleReversal` (`FoodStockRestorer`) and `Adjust` (`FoodAndDrinkManager.SetStockAsync`, the admin stock count; `ReasonCode` = `OpeningBalance` / `StockCountCorrection`). `Receive`, `Waste` and `StoragePlanId` have no writer yet.
 
 ## 7. Staff / Operations
 

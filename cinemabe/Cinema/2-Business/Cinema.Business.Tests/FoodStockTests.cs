@@ -164,6 +164,30 @@ public class FoodStockTests
     }
 
     [Fact]
+    public async Task Delete_IsRefused_WhenTheItemHasStockHistory()
+    {
+        var food = Known(tracked: true, onHand: 3);
+        _uowMock.Setup(u => u.ComboItemStore.GetCombosUsingAsync(food.Id)).ReturnsAsync(new List<(Guid ComboId, string ComboName)>());
+        _uowMock.Setup(u => u.StockMovementStore.ExistsAsync(It.IsAny<Expression<Func<StockMovement, bool>>>())).ReturnsAsync(true);
+
+        var act = () => _foods.DeleteAsync(food.Id);
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*stock history*");
+        _uowMock.Verify(u => u.FoodAndDrinkStore.DeleteAsync(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Delete_Succeeds_WhenTheItemNeverHadStock()
+    {
+        var food = Known();
+        _uowMock.Setup(u => u.ComboItemStore.GetCombosUsingAsync(food.Id)).ReturnsAsync(new List<(Guid ComboId, string ComboName)>());
+
+        await _foods.DeleteAsync(food.Id);
+
+        _uowMock.Verify(u => u.FoodAndDrinkStore.DeleteAsync(food.Id), Times.Once);
+    }
+
+    [Fact]
     public async Task GetStock_ReturnsExactQuantity_OnlyWhileTracked()
     {
         var tracked = Known(tracked: true, onHand: 42);

@@ -69,7 +69,9 @@
               <label class="dlg-label" for="fd-stockQuantity">{{ 'theaters.food.stockQuantity' | translate }}</label>
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <input matInput id="fd-stockQuantity" type="number" min="0" step="1" inputmode="numeric" formControlName="stockQuantity">
-                <mat-error *ngIf="form.controls['stockQuantity'].invalid">{{ 'common.required' | translate }}</mat-error>
+                @if (form.controls['stockQuantity'].invalid) {
+                  <mat-error>{{ 'common.required' | translate }}</mat-error>
+                }
               </mat-form-field>
             </div>
           </div>

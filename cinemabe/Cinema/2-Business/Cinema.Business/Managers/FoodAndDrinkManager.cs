@@ -136,6 +136,11 @@ public class FoodAndDrinkManager : IFoodAndDrinkManager
         {
             throw new InvalidOperationException($"Used in combo(s): {string.Join(", ", usedIn.Select(u => u.ComboName))}");
         }
+        // The ledger is insert-only and keeps its FK to the item (NoAction), so an item with stock history cannot go.
+        if (await _uow.StockMovementStore.ExistsAsync(m => m.FoodAndDrinkId == id))
+        {
+            throw new InvalidOperationException("Cannot delete: the item has stock history. Take it off sale instead.");
+        }
         await _uow.FoodAndDrinkStore.DeleteAsync(id);
     }
 

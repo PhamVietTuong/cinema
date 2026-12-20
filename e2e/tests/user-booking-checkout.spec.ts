@@ -276,24 +276,30 @@ test.describe('CinemaUser: booking checkout and payment', () => {
     await expect(page.locator('#age-confirm')).toHaveCount(0);
   });
 
-  test('an out-of-stock combo cannot be added; a server stock refusal shows an error banner and keeps Pay usable', { tag: ['@BR-FOOD-01'] }, async ({ page, request }) => {
+  test('an out-of-stock item or combo is not offered; a server stock refusal shows an error banner and keeps Pay usable', { tag: ['@BR-FOOD-01'] }, async ({ page, request }) => {
     const labels = pickSeats(await getSeats(request, fx.showTimeId, fx.roomId), 1, seatsA).map(seatLabel);
-    // The stock level is dev data we must not mutate, so the combo list is stubbed: the first combo is sold out.
+    // The stock level is dev data we must not mutate, so the food list is stubbed: the first entry is sold out.
+    let soldOutName = '';
+    let expectedCards = 0;
     await page.route('**/api/Cinema/GetFoodAndDrinks', async (route) => {
       const res = await route.fetch();
       const body = await res.json();
       const results = body.results?.length ? body.results : [{ id: '11111111-1111-1111-1111-111111111111', name: 'e2e combo', price: 50000, isAvailable: true }];
       results[0].isOutOfStock = true;
       results[0].isAvailable = true;
+      soldOutName = results[0].name;
+      expectedCards = results.filter((f: { isAvailable: boolean; isOutOfStock?: boolean }) => f.isAvailable && !f.isOutOfStock).length;
       await route.fulfill({ response: res, json: { ...body, results } });
     });
     await page.route('**/api/Payment/CreateBooking', (route) => route.fulfill({ status: 400, contentType: 'text/plain', body: 'Food e2e combo is out of stock.' }));
+    const foodsLoaded = page.waitForResponse((r) => r.url().includes('/api/Cinema/GetFoodAndDrinks'), { timeout: 15_000 });
     await openShowTimePanel(page, fx);
+    await foodsLoaded;
     await dismissSplashBanner(page);
-    const sold = page.locator('.food-card.sold-out').first();
-    await expect(sold, 'the sold-out combo is marked').toBeVisible({ timeout: 15_000 });
-    await expect(sold.locator('.sold-out-badge')).toBeVisible();
-    await expect(sold.locator('.option-qty button').nth(1), 'its + button is disabled').toBeDisabled();
+    // A sold-out item or combo (a combo is out when any component runs short) is not listed at all, so it cannot be added.
+    // Waiting for the response first keeps this from passing vacuously before the list has rendered.
+    await expect(page.locator('.food-card').filter({ hasText: soldOutName }), 'the sold-out entry is hidden').toHaveCount(0);
+    await expect(page.locator('.food-card'), 'every in-stock entry is still offered').toHaveCount(expectedCards);
 
     // The server is the authority: when it still reports a stock problem at checkout, the banner says so.
     await addTickets(page, 1);
