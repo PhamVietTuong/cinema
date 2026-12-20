@@ -53,7 +53,7 @@ From then on every green CI run on `staging` triggers `.github/workflows/deploy.
 ## 4. What a deployment does
 
 1. Builds a release on GitHub: API (`dotnet publish`), the three Angular apps, `upgrade_db.sql`, the scripts. Release id `r<run>-<short sha>`.
-2. Copies the zip to `C:\cinema\incoming` and runs `deploy-release.ps1`: extract to `C:\cinema\releases\<id>`, stop the app pool, snapshot the live files into `C:\cinema\previous`, mirror the release into the live folders `C:\cinema\api` and `C:\cinema\web\*` (never touching `appsettings.Staging.json`, the API `web.config`, `logs` and `uploads`), start the pool, then check `/health/ready` and the site. The database is **not touched** by default (see "Upgrading the database by hand"); `-UpgradeDatabase` makes the script run `upgrade_db.sql` first (there is no automatic backup), using the connection string in `C:\cinema\api\appsettings.Staging.json`.
+2. Copies the zip to `C:\cinema\incoming` and runs `deploy-release.ps1`: extract to `C:\cinema\releases\<id>`, stop the app pool, snapshot the live files into `C:\cinema\previous`, mirror the release into the live folders `C:\cinema\api` and `C:\cinema\web\*` (never touching `appsettings.Staging.json`, the API `web.config`, `logs` and `uploads`), start the pool, then check `/health/ready` and the site. The database is **never touched** by a deploy (see "Upgrading the database by hand").
 3. If the check fails the script restores the snapshot by itself, checks that it is healthy too (and logs an error if not), and the workflow fails. Otherwise the workflow tags `deploy-<id>` and shows a deployment in the repository's Environments.
 4. The 2 newest releases are kept under `C:\cinema\releases`, plus the `previous` snapshot, so a rollback is instant.
 

@@ -6,20 +6,19 @@
   Called over SSH by .github/workflows/deploy.yml, or by hand:
       powershell -ExecutionPolicy Bypass -File C:\cinema\deploy\deploy-release.ps1 -ReleaseZip C:\cinema\incoming\r42-abc1234.zip -ReleaseId r42-abc1234
 
-  The zip holds api\, web\user\, web\admin\, web\staff\, sql\upgrade_db.sql and deploy\ (this script, rollback.ps1).
+  The zip holds api\, web\user\, web\admin\, web\staff\, sql\ and deploy\ (this script, rollback.ps1).
   Server layout (the IIS sites point at the live folders, they never move):
       C:\cinema\api          live API   (IIS site cinema-api)
       C:\cinema\web\user|admin|staff   live web apps (IIS site cinema-web and its /admin, /staff applications)
       C:\cinema\releases\<id>  the extracted release, newest 2 kept
       C:\cinema\previous       snapshot of the live files taken just before the switch (what a rollback restores)
-  Order: extract -> upgrade_db.sql only with -UpgradeDatabase (idempotent, aborts the deploy on error) -> stop pool -> snapshot live to
+  Order: extract -> stop pool -> snapshot live to
   `previous` -> mirror the release into the live folders -> start pool -> health check. If the health check fails the
   snapshot is restored and the script exits 1.
 
   Never overwritten by a deploy (they belong to the server, not to the release): api\appsettings.Staging.json (and
   Development/Production), api\web.config, api\logs, any folder named `uploads`.
-  The database connection string is read from api\appsettings.Staging.json (ConnectionStrings:CinemaDatabase), or from
-  the ConnectionStrings__CinemaDatabase environment variable of the app pool when the file does not have it.
+  The database is never touched: back it up and run cinemabe/sql/upgrade_db.sql by hand before deploying (see README).
 #>
 [CmdletBinding()]
 param(
@@ -27,8 +26,6 @@ param(
     [Parameter(Mandatory = $true)][string]$ReleaseId,
     [string]$Root = 'C:\cinema',
     [int]$KeepReleases = 2,
-    # Off by default: the database is upgraded by hand (see README). With the switch the script runs upgrade_db.sql first (no automatic backup: back up by hand first).
-    [switch]$UpgradeDatabase,
     [int]$HealthTimeoutSeconds = 90
 )
 $ErrorActionPreference = 'Stop'
@@ -53,16 +50,6 @@ function Copy-Apps([string]$from, [string]$to) {
         if ($LASTEXITCODE -ge 8) { throw "robocopy failed for $a (exit $LASTEXITCODE)" }
     }
     $global:LASTEXITCODE = 0
-}
-function Get-ConnectionString {
-    $file = "$Root\api\appsettings.Staging.json"
-    if (Test-Path $file) {
-        $json = Get-Content $file -Raw -Encoding UTF8 | ConvertFrom-Json
-        if ($json.ConnectionStrings -and $json.ConnectionStrings.CinemaDatabase) { return [string]$json.ConnectionStrings.CinemaDatabase }
-    }
-    $v = Get-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Filter "system.applicationHost/applicationPools/add[@name='cinema-api']/environmentVariables/add[@name='ConnectionStrings__CinemaDatabase']" -Name value
-    if ($v) { return $v.ToString() }
-    throw 'No connection string: put ConnectionStrings:CinemaDatabase in C:\cinema\api\appsettings.Staging.json'
 }
 function Test-Health([int]$seconds) {
     $deadline = (Get-Date).AddSeconds($seconds)
@@ -96,25 +83,7 @@ foreach ($d in 'api', 'web\user', 'web\admin', 'web\staff', 'sql') {
     if (-not (Test-Path "$releaseDir\$d")) { throw "Release is missing the folder $d" }
 }
 
-# 2. database upgrade (idempotent), only with -UpgradeDatabase; there is no automatic backup, back up by hand first (README). A failure of the upgrade stops the deploy before anything is switched.
-if ($UpgradeDatabase) {
-$connStr = Get-ConnectionString
-$sqlText = [System.IO.File]::ReadAllText("$releaseDir\sql\upgrade_db.sql", [System.Text.Encoding]::UTF8)
-$batches = [regex]::Split($sqlText, '^\s*GO\s*$', [System.Text.RegularExpressions.RegexOptions]'Multiline,IgnoreCase')
-$conn = New-Object System.Data.SqlClient.SqlConnection $connStr
-$conn.Open()
-try {
-    foreach ($b in $batches) {
-        if ([string]::IsNullOrWhiteSpace($b)) { continue }
-        $cmd = $conn.CreateCommand(); $cmd.CommandTimeout = 1200; $cmd.CommandText = $b; [void]$cmd.ExecuteNonQuery()
-    }
-} finally { $conn.Close() }
-Log 'upgrade_db.sql applied'
-} else {
-    Log 'Database NOT touched (no -UpgradeDatabase): run upgrade_db.sql by hand if this release changes the schema.'
-}
-
-# 3. switch: snapshot the live files, then mirror the release over them
+# 2. switch: snapshot the live files, then mirror the release over them
 Stop-WebAppPool $pool -ErrorAction SilentlyContinue
 Wait-Pool $pool 'Stopped'
 if (Test-Path "$Root\previous") { Remove-Item "$Root\previous" -Recurse -Force }
@@ -125,7 +94,7 @@ Start-WebAppPool $pool
 Wait-Pool $pool 'Started'
 Log "Switched live folders to $ReleaseId (snapshot of the previous files in $Root\previous)"
 
-# 4. health check, automatic rollback
+# 3. health check, automatic rollback
 if (Test-Health $HealthTimeoutSeconds) {
     Add-Content "$Root\data\logs\releases.log" ("{0} OK {1}" -f (Get-Date -Format 's'), $ReleaseId)
     Log "Deploy $ReleaseId healthy"
@@ -144,7 +113,7 @@ if (Test-Health $HealthTimeoutSeconds) {
     exit 1
 }
 
-# 5. keep the newest releases
+# 4. keep the newest releases
 Get-ChildItem "$Root\releases" -Directory | Sort-Object CreationTime -Descending | Select-Object -Skip $KeepReleases |
     Where-Object { $_.Name -ne '0-initial' } |
     ForEach-Object { Log "Removing old release $($_.Name)"; cmd /c rmdir "$($_.FullName)\api\wwwroot\uploads" 2>$null; cmd /c rmdir "$($_.FullName)\api\logs" 2>$null; Remove-Item $_.FullName -Recurse -Force }
