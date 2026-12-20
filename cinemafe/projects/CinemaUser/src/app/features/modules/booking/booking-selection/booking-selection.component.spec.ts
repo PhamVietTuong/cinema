@@ -785,12 +785,12 @@ describe('BookingSelectionComponent', () => {
       expect(c.foodQty['f1'] ?? 0).toBe(0);
     });
 
-    it('keeps sold-out items listed and clamps an exceeding quantity on reload', () => {
+    it('hides sold-out items and combos, and clamps an exceeding quantity on reload', () => {
       const c = build([seat({})]);
       c.foodQty['f1'] = 6;
       cinema.getFoodAndDrinks.mockReturnValue(of({ results: [food({ availableQuantity: 2 }), food({ id: 'f2', isOutOfStock: true, availableQuantity: 0 })] }));
       (c as unknown as { _load: () => void })._load();
-      expect(c.foods.map(f => f.id)).toEqual(['f1', 'f2']);
+      expect(c.foods.map(f => f.id)).toEqual(['f1']);
       expect(c.foodQty['f1']).toBe(2);
     });
   });

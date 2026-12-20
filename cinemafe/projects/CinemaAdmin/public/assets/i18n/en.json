@@ -478,6 +478,10 @@
       "descPlaceholder": "Short description...",
       "available": "On sale",
       "isDrink": "This is a drink",
+      "trackStock": "Track stock",
+      "stockQuantity": "Quantity on hand",
+      "stockHint": "Enter the quantity you counted in the warehouse. Every change is recorded in the stock ledger. At zero the item cannot be ordered.",
+      "stockLoadFailed": "Could not load the current stock. Saving now will not change the stock.",
       "onSale": "On Sale",
       "offSale": "Off Sale",
       "empty": "This theater has no items yet."

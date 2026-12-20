@@ -271,7 +271,7 @@ TheaterId (Cascade), Name (200), Price (double), ImageUrl?, Description?, IsAvai
 ComboId (Cascade, FK → FoodAndDrink "Combo"), ComponentId (NoAction, FK → FoodAndDrink "Component"), Quantity (int, mặc định 1). **Unique** (ComboId, ComponentId). Check constraint: `Quantity > 0`, `ComboId <> ComponentId`.
 
 ### StockMovement (sổ cái chỉ thêm)
-FoodAndDrinkId (NoAction), TheaterId (phi chuẩn hóa, không có đối tượng FK), Type (StockMovementType: Receive=0/Sale=1/SaleReversal=2/Adjust=3/Waste=4), Quantity (int, **có dấu**), ReasonCode (StockReasonCode?, chỉ Adjust/Waste), Reason (500)?, InvoiceId (Guid?, không có FK), StoragePlanId (Guid?), UserId (Guid?, null = hệ thống/reaper hết hạn).
+FoodAndDrinkId (NoAction), TheaterId (phi chuẩn hóa, không có đối tượng FK), Type (StockMovementType: Receive=0/Sale=1/SaleReversal=2/Adjust=3/Waste=4), Quantity (int, **có dấu**), ReasonCode (StockReasonCode?, chỉ Adjust/Waste), Reason (500)?, InvoiceId (Guid?, không có FK), StoragePlanId (Guid?), UserId (Guid?, null = hệ thống/reaper hết hạn). Hiện được ghi bởi: `Sale` (đặt vé), `SaleReversal` (`FoodStockRestorer`) và `Adjust` (`FoodAndDrinkManager.SetStockAsync`, kiểm đếm tồn kho của admin; `ReasonCode` = `OpeningBalance` / `StockCountCorrection`). `Receive`, `Waste` và `StoragePlanId` chưa có nơi ghi.
 
 ## 7. Nhân viên / Vận hành (Staff / Operations)
 

@@ -192,14 +192,16 @@ export const FIXTURE_THEATER = 'e2e-fixture-theater';
  * the API and there is no reactivate call, so instead of leaving one dead theater per spec per run, the suite keeps a
  * single, stable `e2e-fixture-theater` (found by name, created through the real API the first time) and every spec
  * creates and removes its OWN children (rooms, prices, categories...) inside it. It has no rooms/showtimes of its own.
+ * A spec whose children cannot be removed (e.g. food items that carry stock ledger rows) passes its own `name` so the
+ * leftovers stay out of the shared theater (see `admin-food-stock.spec.ts`).
  */
-export async function ensureFixtureTheater(request: APIRequestContext): Promise<{ id: string; name: string }> {
-  const found = (await adminList<any>(request, 'GetTheaters', { name: FIXTURE_THEATER })).find((t) => t.name === FIXTURE_THEATER);
+export async function ensureFixtureTheater(request: APIRequestContext, name: string = FIXTURE_THEATER): Promise<{ id: string; name: string }> {
+  const found = (await adminList<any>(request, 'GetTheaters', { name })).find((t) => t.name === name);
   if (found) {
     return { id: found.id, name: found.name };
   }
   const res = await adminApi(request, 'POST', 'CreateTheater', {
-    data: { name: FIXTURE_THEATER, address: '1 E2E Street', city: 'E2E City', maxSeatsPerBooking: 10 },
+    data: { name, address: '1 E2E Street', city: 'E2E City', maxSeatsPerBooking: 10 },
   });
   expect(res.status(), await res.text()).toBe(200);
   const t = await res.json();

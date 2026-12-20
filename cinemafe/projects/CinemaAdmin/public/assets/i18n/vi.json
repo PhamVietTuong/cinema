@@ -478,6 +478,10 @@
       "descPlaceholder": "Mô tả ngắn...",
       "available": "Đang bán",
       "isDrink": "Là đồ uống",
+      "trackStock": "Theo dõi tồn kho",
+      "stockQuantity": "Số lượng tồn",
+      "stockHint": "Nhập số lượng đếm được trong kho. Mỗi lần đổi số lượng được ghi vào sổ kho. Khi hết hàng, món sẽ không đặt được.",
+      "stockLoadFailed": "Không tải được tồn kho hiện tại. Lưu lúc này sẽ không thay đổi tồn kho.",
       "onSale": "Đang Bán",
       "offSale": "Ngừng Bán",
       "empty": "Rạp này chưa có món nào."

@@ -58,6 +58,30 @@
         </div>
       }
 
+      @if (!isCombo && !showComboControls) {
+        <div class="dlg-switch">
+          <span class="dlg-switch-label" id="fd-trackStock-lbl">{{ 'theaters.food.trackStock' | translate }}</span>
+          <mat-slide-toggle formControlName="trackStock" aria-labelledby="fd-trackStock-lbl" (change)="onTrackToggle()"></mat-slide-toggle>
+        </div>
+        @if (form.controls['trackStock'].value) {
+          <div class="dlg-row">
+            <div class="dlg-field">
+              <label class="dlg-label" for="fd-stockQuantity">{{ 'theaters.food.stockQuantity' | translate }}</label>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <input matInput id="fd-stockQuantity" type="number" min="0" step="1" inputmode="numeric" formControlName="stockQuantity">
+                @if (form.controls['stockQuantity'].invalid) {
+                  <mat-error>{{ 'common.required' | translate }}</mat-error>
+                }
+              </mat-form-field>
+            </div>
+          </div>
+          <p class="dlg-hint">{{ 'theaters.food.stockHint' | translate }}</p>
+        }
+        @if (stockLoadFailed) {
+          <p class="dlg-hint" style="color: var(--ml-danger-ink, #c62828);">{{ 'theaters.food.stockLoadFailed' | translate }}</p>
+        }
+      }
+
       <ng-container *ngIf="showComboControls">
         <div class="dlg-switch">
           <span class="dlg-switch-label" id="fd-isCombo-lbl">{{ 'combo.isCombo' | translate }}</span>

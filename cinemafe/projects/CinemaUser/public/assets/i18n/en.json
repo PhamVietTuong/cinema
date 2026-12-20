@@ -328,8 +328,7 @@
       "ageNotConfirmed": "Please tick the age confirmation before paying: this film is rated {{age}}+.",
       "bookingFailed": "Booking failed. Please try again.",
       "paymentFailed": "Payment could not be started. Please try again.",
-      "outOfStock": "Some snacks or combos in your order are sold out or no longer available in that quantity. Go back to adjust your order - your seats are still held.",
-      "soldOut": "Sold out"
+      "outOfStock": "Some snacks or combos in your order are sold out or no longer available in that quantity. Go back to adjust your order - your seats are still held."
     }
   },
   "home": {

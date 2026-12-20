@@ -434,7 +434,8 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
             .pipe(takeUntil(this._destroy$))
             .subscribe(r => {
               if (seq !== this._loadSeq) { return; }
-              this.foods = (r.results ?? []).filter(f => f.isAvailable);
+              // Sold-out items and combos (a combo is out when any component runs short) are not offered at all.
+              this.foods = (r.results ?? []).filter(f => f.isAvailable && !f.isOutOfStock);
               this._clampFoodQty();
               this._restoreFoods();
               this._cdr.markForCheck();

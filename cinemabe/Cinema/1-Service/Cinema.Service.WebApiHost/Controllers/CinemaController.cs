@@ -1590,6 +1590,34 @@ public class CinemaController : ApiControllerBase
         }
         return await RunNoContent(nameof(DeleteFoodAndDrink), () => _foodAndDrinks.DeleteAsync(id));
     }
+
+    /// <summary>Exact tracked flag and quantity on hand. Admin-only: the public list caps what it shows at 10.</summary>
+    [Authorize(Roles = RoleNames.Admin)]
+    [HttpGet]
+    [ProducesResponseType(typeof(FoodStockDTO), 200)]
+    public async Task<IActionResult> GetFoodStock([FromQuery] Guid id)
+    {
+        var notFound = await EnsureExistsAsync(() => _foodAndDrinks.ExistsAsync(id), nameof(GetFoodStock), nameof(FoodAndDrink), id);
+        if (notFound != null)
+        {
+            return notFound;
+        }
+        return await Run(nameof(GetFoodStock), () => _foodAndDrinks.GetStockAsync(id));
+    }
+
+    /// <summary>Sets the tracked flag and counted quantity; the change is recorded in the stock ledger.</summary>
+    [Authorize(Roles = RoleNames.Admin)]
+    [HttpPut]
+    [ProducesResponseType(typeof(FoodStockDTO), 200)]
+    public async Task<IActionResult> SetFoodStock([FromBody] SetFoodStockRequest request)
+    {
+        var notFound = await EnsureExistsAsync(() => _foodAndDrinks.ExistsAsync(request.FoodAndDrinkId), nameof(SetFoodStock), nameof(FoodAndDrink), request.FoodAndDrinkId);
+        if (notFound != null)
+        {
+            return notFound;
+        }
+        return await Run(nameof(SetFoodStock), () => _foodAndDrinks.SetStockAsync(request, User.GetUserId()));
+    }
     #endregion
 
     #region Room

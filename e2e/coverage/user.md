@@ -68,7 +68,7 @@ Sources: `docs/en/02-product/features.md` (F), `docs/en/01-business/business-rul
 | Callback-authoritative payment (redirect never marks Paid) | BR payment | user-booking-checkout | Covered |
 | VNPay amount x100, IPN contract | BR payment | user-booking-checkout (+ api-payment-callback) | Covered |
 | Age attestation (MinAge >= 13) required at checkout | BR consent | user-booking-checkout | Covered |
-| Out-of-stock combo | BR booking | user-booking-checkout | Partial (sold-out UI covered; the server stock-error banner is a coverage gap: no theater tracks inventory on this database, so the case cannot be produced) |
+| Out-of-stock item or combo is hidden from the booking page | BR booking (food ordering and stock) | user-booking-checkout | Partial (hiding covered with a stubbed list; the server stock-error banner is a coverage gap: no theater tracks inventory on this database, so the case cannot be produced) |
 | One promotion per invoice, no tier percentage | BR promotions | user-checkout-discount-points, user-membership | Covered |
 | Loyalty points redeem limits (min of request, balance, amount) | BR promotions | user-checkout-discount-points | Partial (loyalty-point stepper skipped: needs a theater with a loyalty setting; code validity stubbed, no customer code in dev DB) |
 | Zero-amount checkout skips gateway | BR payment | none | Gap (needs a 100% code or full points) |

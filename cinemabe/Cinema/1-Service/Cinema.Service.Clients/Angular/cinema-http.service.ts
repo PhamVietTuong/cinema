@@ -133,6 +133,8 @@ export interface IHttpService {
     createFoodAndDrink(request: CreateFoodAndDrinkRequest): Observable<FoodAndDrinkDTO>;
     updateFoodAndDrink(request: UpdateFoodAndDrinkRequest): Observable<FoodAndDrinkDTO>;
     deleteFoodAndDrink(id?: string | undefined): Observable<void>;
+    getFoodStock(id?: string | undefined): Observable<FoodStockDTO>;
+    setFoodStock(request: SetFoodStockRequest): Observable<FoodStockDTO>;
     getRooms(search: PagingSearchDTO): Observable<DefaultSearchResultsOfRoomDTO>;
     getRoom(id?: string | undefined): Observable<RoomDTO>;
     createRoom(request: CreateRoomRequest): Observable<RoomDTO>;
@@ -6051,6 +6053,110 @@ export class HttpService implements IHttpService {
         if (status === 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             return _observableOf(null as any);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    getFoodStock(id?: string | undefined): Observable<FoodStockDTO> {
+        let url_ = this.baseUrl + "/api/Cinema/GetFoodStock?";
+        if (id === null)
+            throw new Error("The parameter 'id' cannot be null.");
+        else if (id !== undefined)
+            url_ += "id=" + encodeURIComponent("" + id) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetFoodStock(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetFoodStock(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<FoodStockDTO>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<FoodStockDTO>;
+        }));
+    }
+
+    protected processGetFoodStock(response: HttpResponseBase): Observable<FoodStockDTO> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = FoodStockDTO.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    setFoodStock(request: SetFoodStockRequest): Observable<FoodStockDTO> {
+        let url_ = this.baseUrl + "/api/Cinema/SetFoodStock";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(request);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processSetFoodStock(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processSetFoodStock(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<FoodStockDTO>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<FoodStockDTO>;
+        }));
+    }
+
+    protected processSetFoodStock(response: HttpResponseBase): Observable<FoodStockDTO> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = FoodStockDTO.fromJS(resultData200);
+            return _observableOf(result200);
             }));
         } else if (status !== 200 && status !== 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -15378,6 +15484,94 @@ export interface IUpdateFoodAndDrinkRequest {
     description?: string | undefined;
     isAvailable?: boolean;
     isDrink?: boolean;
+}
+
+export class FoodStockDTO implements IFoodStockDTO {
+    foodAndDrinkId?: string;
+    trackInventory?: boolean;
+    quantityOnHand?: number;
+
+    constructor(data?: IFoodStockDTO) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.foodAndDrinkId = _data["foodAndDrinkId"];
+            this.trackInventory = _data["trackInventory"];
+            this.quantityOnHand = _data["quantityOnHand"];
+        }
+    }
+
+    static fromJS(data: any): FoodStockDTO {
+        data = typeof data === 'object' ? data : {};
+        let result = new FoodStockDTO();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["foodAndDrinkId"] = this.foodAndDrinkId;
+        data["trackInventory"] = this.trackInventory;
+        data["quantityOnHand"] = this.quantityOnHand;
+        return data;
+    }
+}
+
+export interface IFoodStockDTO {
+    foodAndDrinkId?: string;
+    trackInventory?: boolean;
+    quantityOnHand?: number;
+}
+
+export class SetFoodStockRequest implements ISetFoodStockRequest {
+    foodAndDrinkId?: string;
+    trackInventory?: boolean;
+    quantity?: number;
+
+    constructor(data?: ISetFoodStockRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (<any>this)[property] = (<any>data)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.foodAndDrinkId = _data["foodAndDrinkId"];
+            this.trackInventory = _data["trackInventory"];
+            this.quantity = _data["quantity"];
+        }
+    }
+
+    static fromJS(data: any): SetFoodStockRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new SetFoodStockRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["foodAndDrinkId"] = this.foodAndDrinkId;
+        data["trackInventory"] = this.trackInventory;
+        data["quantity"] = this.quantity;
+        return data;
+    }
+}
+
+export interface ISetFoodStockRequest {
+    foodAndDrinkId?: string;
+    trackInventory?: boolean;
+    quantity?: number;
 }
 
 export abstract class BaseSearchResultsOfRoomDTO implements IBaseSearchResultsOfRoomDTO {
