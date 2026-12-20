@@ -81,6 +81,17 @@ IF NOT EXISTS (SELECT 1 FROM [User] WHERE [Id] = '10000000-0000-0000-0000-000000
 BEGIN THROW 50019, 'existing user NotifyPromotionEmails value changed', 1; END
 PRINT 'ok: NotifyPromotionEmails default ((0)) named DF_User_NotifyPromotionEmails, stored value unchanged';
 
+-- 8b. opening stock: pre-cutoff item without ledger -> tracked, 50, one OpeningBalance Adjust row; item with ledger and post-cutoff item untouched
+IF NOT EXISTS (SELECT 1 FROM [FoodAndDrink] WHERE [Id] = '70000000-0000-0000-0000-000000000001' AND [TrackInventory] = 1 AND [QuantityOnHand] = 50)
+BEGIN THROW 50041, 'old item was not given opening stock 50', 1; END
+IF (SELECT COUNT(*) FROM [StockMovement] WHERE [FoodAndDrinkId] = '70000000-0000-0000-0000-000000000001' AND [Type] = 3 AND [Quantity] = 50 AND [ReasonCode] = 6) <> 1
+BEGIN THROW 50042, 'old item must have exactly one OpeningBalance Adjust row', 1; END
+IF NOT EXISTS (SELECT 1 FROM [FoodAndDrink] WHERE [Id] = '70000000-0000-0000-0000-000000000002' AND [TrackInventory] = 0 AND [QuantityOnHand] = 0)
+BEGIN THROW 50043, 'post-cutoff item must stay untracked', 1; END
+IF EXISTS (SELECT 1 FROM [FoodAndDrink] f JOIN [InvoiceFoodAndDrink] i ON i.[FoodAndDrinkId] = f.[Id] WHERE f.[TrackInventory] = 1 AND f.[QuantityOnHand] = 50 AND f.[Name] = N'Popcorn')
+BEGIN THROW 50044, 'item that already had ledger rows must not be re-stocked', 1; END
+PRINT 'ok: opening stock applied once to the old item only';
+
 -- 9. snapshot / idempotence
 IF OBJECT_ID('dbo.HarnessSnapshot', 'U') IS NULL BEGIN CREATE TABLE [HarnessSnapshot] ([Name] varchar(60) PRIMARY KEY, [Cnt] bigint NOT NULL); END
 DECLARE @now TABLE ([Name] varchar(60), [Cnt] bigint);

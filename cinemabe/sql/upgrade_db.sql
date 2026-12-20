@@ -1574,6 +1574,49 @@ END
 -- ===== end list-page sort indexes =====
 
 -- ============================================================
+-- Opening stock: every existing food/drink item starts with 50 units
+-- ============================================================
+-- Until now no item could be given a quantity, so every item was untracked (sold without any stock check). This gives each
+-- existing single item an opening balance of 50 and turns tracking on, recorded the way the app does it: one signed
+-- `Adjust` StockMovement row (Type 3, ReasonCode 6 = OpeningBalance, Quantity +50) per item, in the same transaction as the
+-- new FoodAndDrink.QuantityOnHand, so the ledger invariant (QuantityOnHand only changes with a StockMovement) holds.
+-- Combos are skipped: they hold no stock, their components do.
+-- One-time in effect although this script runs on every deploy: only an item that is still untracked, has no ledger row at
+-- all and was created before the cutoff below is touched, and once it has its opening row a second run skips it. The cutoff
+-- keeps an item an admin adds later, and deliberately leaves untracked (unlimited), from being stocked by a later deploy.
+-- Dynamic SQL so the batch compiles on a database where the stock columns are only added earlier in this same script.
+IF COL_LENGTH('dbo.FoodAndDrink', 'TrackInventory') IS NOT NULL AND OBJECT_ID('dbo.StockMovement', 'U') IS NOT NULL
+BEGIN
+    EXEC('
+    SET XACT_ABORT ON;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        DECLARE @OpeningStock TABLE ([Id] uniqueidentifier PRIMARY KEY, [TheaterId] uniqueidentifier NOT NULL);
+        INSERT INTO @OpeningStock ([Id], [TheaterId])
+        SELECT f.[Id], f.[TheaterId]
+        FROM [FoodAndDrink] f
+        WHERE f.[IsCombo] = 0
+          AND f.[TrackInventory] = 0
+          AND f.[CreationTime] < ''20261222''
+          AND NOT EXISTS (SELECT 1 FROM [StockMovement] m WHERE m.[FoodAndDrinkId] = f.[Id]);
+
+        UPDATE f SET f.[TrackInventory] = 1, f.[QuantityOnHand] = 50, f.[LastUpdatedTime] = GETUTCDATE()
+        FROM [FoodAndDrink] f JOIN @OpeningStock o ON o.[Id] = f.[Id];
+
+        INSERT INTO [StockMovement] ([Id], [FoodAndDrinkId], [TheaterId], [Type], [Quantity], [ReasonCode], [Reason], [CreationTime])
+        SELECT NEWID(), o.[Id], o.[TheaterId], 3, 50, 6, N''Opening balance'', GETUTCDATE()
+        FROM @OpeningStock o;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+    ');
+END
+-- ===== end opening stock =====
+
+-- ============================================================
 -- Row-versioned reads: readers must not block on, or deadlock with, writers
 -- ============================================================
 -- The booked-seat read (SELECT DISTINCT SeatId FROM InvoiceTicket JOIN Invoice ...) takes shared locks under the default
