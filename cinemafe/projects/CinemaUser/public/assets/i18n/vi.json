@@ -193,7 +193,11 @@
       "error": "Liên kết xác thực không hợp lệ hoặc đã hết hạn.",
       "resendSubtitle": "Nhập email để nhận lại liên kết xác thực",
       "resent": "Nếu tài khoản tồn tại và chưa xác thực, chúng tôi đã gửi lại liên kết.",
-      "resendSubmit": "Gửi Lại Liên Kết"
+      "resendSubmit": "Gửi Lại Liên Kết",
+      "spamHint": "Chưa thấy thư? Kiểm tra mục Spam / Quảng cáo.",
+      "openGmail": "Mở Gmail",
+      "goLogin": "Đăng nhập",
+      "admit": "ADMIT ONE · XÁC THỰC"
     }
   },
   "booking": {

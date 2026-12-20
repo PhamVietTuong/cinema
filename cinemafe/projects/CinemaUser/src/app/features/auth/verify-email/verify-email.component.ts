@@ -11,7 +11,7 @@ import { environment } from '../../../../environments/environment';
   standalone: true,
   imports: [SharedModule],
   templateUrl: './verify-email.component.html',
-  styleUrl: '../login/login.component.scss',
+  styleUrls: ['../login/login.component.scss', './verify-email.component.scss'],
 })
 export class VerifyEmailComponent {
   private _http = inject(HttpClient);
