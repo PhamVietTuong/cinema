@@ -6,7 +6,7 @@ Layout on the server:
 
 | URL | What | How |
 |---|---|---|
-| `https://cinema-ute.ap.vn/` | CinemaUser | IIS site `cinema-web`, folder `C:\cinema\current\web\user` |
+| `https://cinema-ute.ap.vn/` | CinemaUser | IIS site `cinema-web`, folder `C:\cinema\web\user` |
 | `https://cinema-ute.ap.vn/admin/` | CinemaAdmin | IIS application, built with `--base-href /admin/` |
 | `https://cinema-ute.ap.vn/staff/` | CinemaStaff | IIS application, built with `--base-href /staff/` |
 | `/api`, `/hubs`, `/uploads`, `/seed-assets`, `/health` | Web API | IIS site `cinema-api` on `127.0.0.1:5102` (in-process, ASP.NET Core 9), reached through a URL Rewrite + ARR reverse proxy (`/api/...` loses its first `/api`, see section 6) |
@@ -53,13 +53,13 @@ From then on every green CI run on `staging` triggers `.github/workflows/deploy.
 ## 4. What a deployment does
 
 1. Builds a release on GitHub: API (`dotnet publish`), the three Angular apps, `upgrade_db.sql`, the scripts. Release id `r<run>-<short sha>`.
-2. Copies the zip to `C:\cinema\incoming` and runs `deploy-release.ps1`: extract to `C:\cinema\releases\<id>`, link uploads and logs from `C:\cinema\data`, back up the database to `C:\cinema\backups` (last 5 kept), run `upgrade_db.sql`, stop the app pool, repoint `C:\cinema\current` (a junction), start it, then check `/health/ready` and the site.
-3. If the check fails the script restores the previous release by itself, checks that one is healthy too (and logs an error if not), and the workflow fails. Otherwise the workflow tags `deploy-<id>` and shows a deployment in the repository's Environments.
-4. The 5 newest releases are kept, so a rollback is instant.
+2. Copies the zip to `C:\cinema\incoming` and runs `deploy-release.ps1`: extract to `C:\cinema\releases\<id>`, back up the database to `C:\cinema\backups` (2 newest kept), run `upgrade_db.sql`, stop the app pool, snapshot the live files into `C:\cinema\previous`, mirror the release into the live folders `C:\cinema\api` and `C:\cinema\web\*` (never touching `appsettings.Staging.json`, the API `web.config`, `logs` and `uploads`), start the pool, then check `/health/ready` and the site. The connection string for the backup and upgrade is read from `C:\cinema\api\appsettings.Staging.json`.
+3. If the check fails the script restores the snapshot by itself, checks that it is healthy too (and logs an error if not), and the workflow fails. Otherwise the workflow tags `deploy-<id>` and shows a deployment in the repository's Environments.
+4. The 2 newest releases are kept under `C:\cinema\releases`, plus the `previous` snapshot, so a rollback is instant.
 
 A rollback restores the program files only. If a release made a non-additive schema change, restore the newest `.bak` from `C:\cinema\backups` as well.
 
-Manual rollback on the server: `powershell -File C:\cinema\deploy\rollback.ps1` lists releases, then `-ReleaseId r41-9f3c2ab` switches to one. The database upgrade scripts are additive and are not undone.
+Manual rollback on the server: `powershell -File C:\cinema\deploy\rollback.ps1` lists what can be restored; `-Previous` restores the snapshot taken before the last deploy, `-ReleaseId r41-9f3c2ab` restores one of the kept releases. The database upgrade scripts are additive and are not undone.
 
 ## 5. Monitoring
 

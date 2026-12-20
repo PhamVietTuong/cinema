@@ -11,7 +11,7 @@
     2. Installs IIS with WebSockets, then URL Rewrite, ARR and the ASP.NET Core 9 Hosting Bundle.
     3. Installs SQL Server Express unless instance SQLEXPRESS exists (loopback only), creates the Cinema database and a dedicated login,
        and runs create_db.sql, upgrade_db.sql, insert_db.sql ONLY when the database has no schema.
-    4. Creates C:\cinema\{releases,data\uploads,data\logs}, two IIS sites and the API app pool with its settings
+    4. Creates C:\cinema\{api,web,releases,data\uploads,data\logs}, two IIS sites and the API app pool with its settings
        (secrets are stored on the app pool, never in the repository).
     5. Installs the OpenSSH server so GitHub Actions can deliver a release, and opens ports 80, 443 and 22.
     6. Downloads win-acme for Let's Encrypt HTTPS (when PublicHost is a domain, not an IP).
@@ -226,23 +226,20 @@ foreach ($k in $envVars.Keys) {
 # Folder for the pre-upgrade database backups written by deploy-release.ps1; the SQL Server service must be able to write to it.
 New-Item -ItemType Directory -Force "$Root\backups" | Out-Null
 icacls "$Root\backups" /grant 'NT SERVICE\MSSQL$SQLEXPRESS:(OI)(CI)M' | Out-Null
-
-# Persistent folders: uploads and logs live outside the release folder and are linked into every release by deploy-release.ps1.
-# `current` is a junction to the live release folder. The first release is an empty placeholder so the sites can be created.
-$placeholder = "$Root\releases\0-initial"
-New-Item -ItemType Directory -Force "$placeholder\api", "$placeholder\web\user", "$placeholder\web\admin", "$placeholder\web\staff" | Out-Null
-if (-not (Test-Path "$Root\current")) { cmd /c mklink /J "$Root\current" $placeholder | Out-Null }
+# The IIS sites point at the live folders C:\cinema\api and C:\cinema\web\{user,admin,staff}; deploy-release.ps1 mirrors each
+# release into them in place (and keeps a snapshot of the previous files in C:\cinema\previous for rollback).
+New-Item -ItemType Directory -Force "$Root\api", "$Root\web\user", "$Root\web\admin", "$Root\web\staff" | Out-Null
 
 # Sites are created only when missing, so a re-run keeps bindings and settings you changed by hand.
 if (Test-Path 'IIS:\Sites\Default Web Site') { Remove-WebSite 'Default Web Site' }
 # The API listens on loopback only: the public site proxies /api, /hubs, /uploads, /seed-assets to it.
-if (-not (Test-Path 'IIS:\Sites\cinema-api')) { New-WebSite -Name 'cinema-api' -PhysicalPath "$Root\current\api" -ApplicationPool $poolName -Port 5102 -IPAddress '127.0.0.1' | Out-Null }
+if (-not (Test-Path 'IIS:\Sites\cinema-api')) { New-WebSite -Name 'cinema-api' -PhysicalPath "$Root\api" -ApplicationPool $poolName -Port 5102 -IPAddress '127.0.0.1' | Out-Null }
 if (-not (Test-Path 'IIS:\AppPools\cinema-web')) { New-WebAppPool 'cinema-web' | Out-Null }
 Set-ItemProperty 'IIS:\AppPools\cinema-web' -Name managedRuntimeVersion -Value ''
-if (-not (Test-Path 'IIS:\Sites\cinema-web')) { New-WebSite -Name 'cinema-web' -PhysicalPath "$Root\current\web\user" -ApplicationPool 'cinema-web' -Port 80 | Out-Null }
+if (-not (Test-Path 'IIS:\Sites\cinema-web')) { New-WebSite -Name 'cinema-web' -PhysicalPath "$Root\web\user" -ApplicationPool 'cinema-web' -Port 80 | Out-Null }
 # /admin and /staff are IIS applications (not virtual directories) so each keeps its own web.config and rewrite scope.
-if (-not (Get-WebApplication -Site 'cinema-web' -Name 'admin')) { New-WebApplication -Site 'cinema-web' -Name 'admin' -PhysicalPath "$Root\current\web\admin" -ApplicationPool 'cinema-web' | Out-Null }
-if (-not (Get-WebApplication -Site 'cinema-web' -Name 'staff')) { New-WebApplication -Site 'cinema-web' -Name 'staff' -PhysicalPath "$Root\current\web\staff" -ApplicationPool 'cinema-web' | Out-Null }
+if (-not (Get-WebApplication -Site 'cinema-web' -Name 'admin')) { New-WebApplication -Site 'cinema-web' -Name 'admin' -PhysicalPath "$Root\web\admin" -ApplicationPool 'cinema-web' | Out-Null }
+if (-not (Get-WebApplication -Site 'cinema-web' -Name 'staff')) { New-WebApplication -Site 'cinema-web' -Name 'staff' -PhysicalPath "$Root\web\staff" -ApplicationPool 'cinema-web' | Out-Null }
 # SignalR streams: do not let ARR buffer responses.
 & $appcmd set config -section:system.webServer/proxy /responseBufferLimit:0 /commit:apphost | Out-Null
 # user.web.config sets X-Forwarded-Proto through a rewrite server variable, which IIS only allows when listed here.
