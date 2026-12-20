@@ -5,7 +5,7 @@
 # '' deletes the variable and changes nothing): these scripts create hundreds of users and
 # bookings, and with SMTP configured each one sends a real e-mail and exhausts the mailbox's daily quota (see README.md).
 # Write-path scripts create their own throwaway showtime and users and remove them again (see performance/README.md).
-# Logs and summaries go to E:\cinema\logs (git-ignored). Stress, spike, soak and breakpoint push the API to its limits
+# Logs and summaries go to E:\cinema\.local\logs (git-ignored). Stress, spike, soak and breakpoint push the API to its limits
 # on purpose, so they are skipped unless -Heavy is given.
 param(
     [Parameter(Mandatory)] [string] $AdminEmail,
@@ -18,7 +18,7 @@ param(
 
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
-New-Item -ItemType Directory -Force "$root\logs" | Out-Null
+New-Item -ItemType Directory -Force "$root\.local\logs" | Out-Null
 
 $suite = @(
     @{ Name = 'smoke';              Args = @() },
@@ -58,7 +58,7 @@ foreach ($item in $suite) {
         continue
     }
     Write-Host "=== $label"
-    $log = "$root\logs\k6-$label.txt"
+    $log = "$root\.local\logs\k6-$label.txt"
     k6 run --quiet -e "ADMIN_EMAIL=$AdminEmail" -e "ADMIN_PASSWORD=$AdminPassword" -e "USERS=$Users" @($item.Args) "performance/k6/$($item.Name).js" *> $log
     $results += [pscustomobject]@{ Script = $label; ExitCode = $LASTEXITCODE; Log = $log }
 }

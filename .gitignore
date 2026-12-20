@@ -23,7 +23,6 @@ QA-tests/
 CLAUDE.md
 .playwright-mcp/
 pagelist.txt
-/tasks/
 /.claude/
 /QA-tests/
 /.playwright-mcp/
@@ -41,6 +40,8 @@ _bmad-output/
 /skills-lock.json
 publish/
 
-# Personal invoices and rubric scans (local only)
+# Personal invoices (local only)
 /bkns-*.pdf
-/Rubric/
+
+# All local-only scratch (screenshots, run logs, manual publish output, course rubric): one folder
+/.local/

@@ -10,7 +10,7 @@
 
 - Run `git fetch` + `git pull` before creating a branch; work on `feature/<name>`; merge to `master` when the feature is done; ask whether to open a PR after finishing a feature.
 - Commit at each compiling milestone, not one giant commit per task.
-- Generated screenshots go to `E:\cinema\tasks`, run/serve/QA logs to `E:\cinema\logs` (both git-ignored).
+- Generated screenshots go to `E:\cinema\.local\tasks`, run/serve/QA logs to `E:\cinema\.local\logs` (both git-ignored).
 
 Owner input needed: sprint cadence, review ceremonies and who approves merges (nothing in the repository records them).
 

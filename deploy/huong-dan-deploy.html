@@ -512,12 +512,12 @@ dotnet test Cinema/2-Business/Cinema.Business.Tests -c Release --no-build</pre><
 <p>Chỉ deploy khi build không lỗi và test xanh.</p>
 
 <h3>8.2 Publish ra thư mục</h3>
-<div class="code"><span class="lang">powershell (máy dev)</span><pre>dotnet publish Cinema/1-Service/Cinema.Service.WebApiHost -c Release -o E:\cinema\publish\api
+<div class="code"><span class="lang">powershell (máy dev)</span><pre>dotnet publish Cinema/1-Service/Cinema.Service.WebApiHost -c Release -o E:\cinema\.local\publish\api
 
 <span class="c"># Xoá file cấu hình dev/production — giữ appsettings.Staging.json (cấu hình server staging)</span>
-Remove-Item E:\cinema\publish\api\appsettings.Development.json -ErrorAction SilentlyContinue
-Remove-Item E:\cinema\publish\api\appsettings.Production.json -ErrorAction SilentlyContinue</pre></div>
-<p>Kết quả: thư mục <code>E:\cinema\publish\api\</code> chứa <code>Cinema.Service.WebApiHost.dll</code>, các DLL tầng dưới, <code>appsettings.json</code>, <code>appsettings.Staging.json</code> và <code>wwwroot/seed-assets</code> (ảnh banner seed).</p>
+Remove-Item E:\cinema\.local\publish\api\appsettings.Development.json -ErrorAction SilentlyContinue
+Remove-Item E:\cinema\.local\publish\api\appsettings.Production.json -ErrorAction SilentlyContinue</pre></div>
+<p>Kết quả: thư mục <code>E:\cinema\.local\publish\api\</code> chứa <code>Cinema.Service.WebApiHost.dll</code>, các DLL tầng dưới, <code>appsettings.json</code>, <code>appsettings.Staging.json</code> và <code>wwwroot/seed-assets</code> (ảnh banner seed).</p>
 
 <!-- ============ 9 ============ -->
 <h2 class="sec" id="build-fe"><span class="num">9</span>Build Frontend (máy dev)</h2>
@@ -572,11 +572,11 @@ Dù cách nào, bước giải nén và tạo junction link trên server vẫn p
 
 <h3>10.1 Copy API</h3>
 <p><b>Trên máy dev:</b> Nén thư mục publish thành zip:</p>
-<div class="code"><span class="lang">powershell (máy dev)</span><pre>Compress-Archive -Path E:\cinema\publish\api\* -DestinationPath E:\cinema\publish\api.zip -Force</pre></div>
+<div class="code"><span class="lang">powershell (máy dev)</span><pre>Compress-Archive -Path E:\cinema\.local\publish\api\* -DestinationPath E:\cinema\.local\publish\api.zip -Force</pre></div>
 <div class="box warn"><strong>Nén nội dung, không nén cả thư mục</strong>
-Nếu nén bằng tay (click phải → Send to → Compressed folder): mở thư mục <code>E:\cinema\publish\api\</code>, bấm <b>Ctrl+A</b> chọn toàn bộ file bên trong rồi mới nén. Nếu click phải chính thư mục <code>api</code>, zip sẽ có thêm một cấp <code>api\</code> và khi giải nén ra <code>C:\cinema\api</code> bạn thành <code>C:\cinema\api\api\...</code>. Khi đó IIS không thấy <code>web.config</code> và <code>.dll</code> (lỗi 404 handler StaticFile). Đoạn lệnh giải nén bên dưới tự sửa trường hợp này.</div>
+Nếu nén bằng tay (click phải → Send to → Compressed folder): mở thư mục <code>E:\cinema\.local\publish\api\</code>, bấm <b>Ctrl+A</b> chọn toàn bộ file bên trong rồi mới nén. Nếu click phải chính thư mục <code>api</code>, zip sẽ có thêm một cấp <code>api\</code> và khi giải nén ra <code>C:\cinema\api</code> bạn thành <code>C:\cinema\api\api\...</code>. Khi đó IIS không thấy <code>web.config</code> và <code>.dll</code> (lỗi 404 handler StaticFile). Đoạn lệnh giải nén bên dưới tự sửa trường hợp này.</div>
 <p>Copy file <code>api.zip</code> lên server vào <code>C:\cinema\</code> (bằng RDP / USB / scp):</p>
-<div class="code"><span class="lang">powershell (máy dev) — scp</span><pre>scp E:\cinema\publish\api.zip Administrator@cinema-ute.ap.vn:C:/cinema/api.zip</pre></div>
+<div class="code"><span class="lang">powershell (máy dev) — scp</span><pre>scp E:\cinema\.local\publish\api.zip Administrator@cinema-ute.ap.vn:C:/cinema/api.zip</pre></div>
 <p><b>Trên server:</b> Giải nén và tạo junction link (bắt buộc dùng lệnh cho junction):</p>
 <div class="code"><span class="lang">powershell (server)</span><pre><span class="c"># Giải nén, giữ thư mục uploads (ảnh đã upload)</span>
 if (Test-Path C:\cinema\api\wwwroot\uploads) {
@@ -718,7 +718,7 @@ Copy-Item appsettings.Staging.example.json appsettings.Staging.json</pre></div>
   <tr><td><code>AllowedOrigins</code></td><td><code>["https://cinema-ute.ap.vn"]</code></td></tr>
 </table>
 <div class="box warn"><strong>Git-ignored, không commit</strong>
-File này nằm trong <code>.gitignore</code> nên <code>git status</code> không hiện. Chạy publish (mục 8.2) sau khi tạo file: nó tự vào <code>E:\cinema\publish\api\</code> và theo <code>api.zip</code> lên server. Ai lấy được <code>api.zip</code> hoặc <code>C:\cinema\api\</code> sẽ đọc được secret, nên chỉ chép file qua kênh riêng tư (RDP/USB) và xoá <code>api.zip</code> sau khi giải nén.</div>
+File này nằm trong <code>.gitignore</code> nên <code>git status</code> không hiện. Chạy publish (mục 8.2) sau khi tạo file: nó tự vào <code>E:\cinema\.local\publish\api\</code> và theo <code>api.zip</code> lên server. Ai lấy được <code>api.zip</code> hoặc <code>C:\cinema\api\</code> sẽ đọc được secret, nên chỉ chép file qua kênh riêng tư (RDP/USB) và xoá <code>api.zip</code> sau khi giải nén.</div>
 <div class="box info"><strong>Không cấu hình SMTP/SMS</strong>
 Bỏ trống thì email vé chỉ ghi log, không gửi thật. Nếu muốn gửi email, điền đủ <code>Smtp:Host/User/Password/From</code> (điền thiếu một nửa thì API sẽ không khởi động).</div>
 

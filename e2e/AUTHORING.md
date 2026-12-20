@@ -64,7 +64,7 @@ test.use({ storageState: SESSION.user });         // signed-in specs reuse the s
 - Dates and times are theater time: `playwright.config.ts` sets `TZ` and the browser `timezoneId` to `Asia/Ho_Chi_Minh` (the API's `BusinessCalendar`). Use the local `Date` getters for "today / tomorrow / 20:00"; `toISOString().slice(0, 10)` is the UTC day and can differ from the theater day, so avoid it for anything the API compares to a business date.
 - Timeouts: default 30 s per test. Long flows call `test.setTimeout(...)` with a comment saying why.
 - Responsive checks use `page.setViewportSize` at 360, 768 and 1024 px and assert no page-level horizontal scroll.
-- Save screenshots to `E:\cinema\tasks`, logs to `E:\cinema\logs`. Never write into tracked folders.
+- Save screenshots to `E:\cinema\.local\tasks`, logs to `E:\cinema\.local\logs`. Never write into tracked folders.
 - TypeScript must pass `npx tsc --noEmit` from `e2e/`.
 
 ## 6. Running your spec
