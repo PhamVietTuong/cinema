@@ -16,8 +16,9 @@
   position: relative;
   overflow: hidden;
   @include m.tablet { min-height: 535px; }
-  @include m.tablet-small { min-height: 540px; }
-  @include m.phone { min-height: 570px; }
+  // Stacked layouts below also show the poster (~250px) above the text.
+  @include m.tablet-small { min-height: 800px; }
+  @include m.phone { min-height: 800px; }
 }
 
 .hero-inner {
@@ -523,7 +524,7 @@ app-scroll-row.row-cards {
 // ── Responsive ────────────────────────────────────────────────────────────────
 @include m.tablet {
   .hero-inner { padding: 56px 24px; gap: 40px; }
-  .hero-visual { display: none; }
+  .poster-wrap, .poster-img { width: 220px; }
   .section { padding: 48px 24px; }
   .section--dark { .section-header, app-scroll-row { padding-left: 24px; padding-right: 24px; } }
   .membership { padding: 56px 24px; }
@@ -534,6 +535,9 @@ app-scroll-row.row-cards {
   .hero-title { font-size: 2.4rem; }
   .hero-inner { padding: 48px 20px; flex-direction: column; gap: 32px; text-align: center; }
   .hero-content { max-width: 100%; }
+  // Poster first, centred, above the text.
+  .hero-visual { order: -1; }
+  .poster-wrap, .poster-img { width: 180px; }
   // Stacked hero: the absolute top-right pills would sit on top of the centred age pill.
   .hero-corner-badges { position: static; justify-content: center; }
   .hero-actions { justify-content: center; }
@@ -548,6 +552,8 @@ app-scroll-row.row-cards {
 @include m.phone {
   .hero-title { font-size: 2rem; }
   .hero-inner { padding: 36px 16px; }
+  .poster-wrap, .poster-img { width: 150px; }
+  .poster-rating { top: 8px; right: 8px; padding: 4px 9px; font-size: 0.8rem; }
   .section { padding: 32px 16px; }
   .section--dark { .section-header, app-scroll-row { padding-left: 16px; padding-right: 16px; } }
   .section-title { font-size: 1.35rem; }
