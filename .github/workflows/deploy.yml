@@ -52,7 +52,7 @@ jobs:
       - name: Build the three apps
         working-directory: cinemafe
         run: |
-          npm ci
+          npm ci --legacy-peer-deps
           npx ng build CinemaUser  --configuration staging --base-href /       --output-path "$GITHUB_WORKSPACE/release/web/user-build"
           npx ng build CinemaAdmin --configuration staging --base-href /admin/ --output-path "$GITHUB_WORKSPACE/release/web/admin-build"
           npx ng build CinemaStaff --configuration staging --base-href /staff/ --output-path "$GITHUB_WORKSPACE/release/web/staff-build"
