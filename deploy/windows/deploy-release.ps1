@@ -36,6 +36,14 @@ $apps = @('api', 'web\user', 'web\admin', 'web\staff')
 $keepFiles = @('appsettings.Staging.json', 'appsettings.Development.json', 'appsettings.Production.json')
 
 function Log($m) { $line = "{0} {1}" -f (Get-Date -Format 's'), $m; Write-Host $line; Add-Content -Path "$Root\data\logs\deploy.log" -Value $line }
+# Detaches a directory junction (releases made by an older script link uploads and logs into C:\cinema\data). Only the link is
+# removed, never what it points to; a real folder or a missing path is left alone. No native command, so no stderr surprises.
+function Remove-Junction([string]$path) {
+    if (Test-Path $path) {
+        $item = Get-Item $path -Force
+        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { [IO.Directory]::Delete($path) }
+    }
+}
 function Wait-Pool([string]$name, [string]$state) {
     for ($i = 0; $i -lt 30; $i++) { if ((Get-WebAppPoolState $name).Value -eq $state) { return }; Start-Sleep -Seconds 1 }
     throw "App pool $name did not reach state $state"
@@ -75,7 +83,7 @@ Log "Deploy $ReleaseId started"
 # 1. extract
 if (Test-Path $releaseDir) {
     # A re-run of the same release id: detach any junction first, or the recursive delete could empty shared data.
-    foreach ($j in "$releaseDir\api\wwwroot\uploads", "$releaseDir\api\logs") { if (Test-Path $j) { cmd /c rmdir "$j" | Out-Null } }
+    foreach ($j in "$releaseDir\api\wwwroot\uploads", "$releaseDir\api\logs") { Remove-Junction $j }
     Remove-Item $releaseDir -Recurse -Force
 }
 # The zip is only a carrier: once its content is in releases\<id> it is deleted, also when the extraction fails.
@@ -117,5 +125,5 @@ if (Test-Health $HealthTimeoutSeconds) {
 # 4. keep the newest releases
 Get-ChildItem "$Root\releases" -Directory | Sort-Object CreationTime -Descending | Select-Object -Skip $KeepReleases |
     Where-Object { $_.Name -ne '0-initial' } |
-    ForEach-Object { Log "Removing old release $($_.Name)"; cmd /c rmdir "$($_.FullName)\api\wwwroot\uploads" 2>$null; cmd /c rmdir "$($_.FullName)\api\logs" 2>$null; Remove-Item $_.FullName -Recurse -Force }
+    ForEach-Object { Log "Removing old release $($_.Name)"; Remove-Junction "$($_.FullName)\api\wwwroot\uploads"; Remove-Junction "$($_.FullName)\api\logs"; Remove-Item $_.FullName -Recurse -Force }
 exit 0
