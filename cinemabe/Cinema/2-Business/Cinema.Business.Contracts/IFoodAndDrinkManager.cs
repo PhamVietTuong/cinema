@@ -12,4 +12,6 @@ public interface IFoodAndDrinkManager
     Task<FoodAndDrinkDTO>                       CreateAsync(CreateFoodAndDrinkRequest request);
     Task<FoodAndDrinkDTO>                       UpdateAsync(UpdateFoodAndDrinkRequest request);
     Task                                        DeleteAsync(Guid id);
+    Task<FoodStockDTO>                          GetStockAsync(Guid id);
+    Task<FoodStockDTO>                          SetStockAsync(SetFoodStockRequest request, Guid userId);
 }

@@ -5,6 +5,7 @@ using Cinema.Business.Extensions;
 using Cinema.Business.Helpers;
 using Cinema.Data.Contracts;
 using Cinema.Data.Entities;
+using Cinema.Data.Enums;
 
 namespace Cinema.Business.Managers;
 
@@ -136,6 +137,112 @@ public class FoodAndDrinkManager : IFoodAndDrinkManager
             throw new InvalidOperationException($"Used in combo(s): {string.Join(", ", usedIn.Select(u => u.ComboName))}");
         }
         await _uow.FoodAndDrinkStore.DeleteAsync(id);
+    }
+
+    public async Task<FoodStockDTO> GetStockAsync(Guid id)
+    {
+        var entity = await _uow.FoodAndDrinkStore.GetByIdAsync(id);
+        if (entity == null)
+        {
+            throw new KeyNotFoundException($"FoodAndDrink {id} not found.");
+        }
+        return ToStockDTO(entity);
+    }
+
+    /// <summary>
+    /// Admin stock count: switches tracking on/off and sets the quantity on hand. Every change of the quantity is
+    /// recorded as one signed <see cref="StockMovementType.Adjust"/> row in the same transaction, so the ledger
+    /// invariant ("QuantityOnHand only changes together with a StockMovement") holds. The first count of an item
+    /// is the opening balance; later ones are stock-count corrections.
+    /// </summary>
+    public async Task<FoodStockDTO> SetStockAsync(SetFoodStockRequest request, Guid userId)
+    {
+        if (request.Quantity < 0)
+        {
+            throw new InvalidOperationException("Quantity cannot be negative.");
+        }
+
+        await _uow.BeginTransactionAsync();
+        try
+        {
+            var food = await _uow.FoodAndDrinkStore.GetByIdAsync(request.FoodAndDrinkId);
+            if (food == null)
+            {
+                throw new KeyNotFoundException($"FoodAndDrink {request.FoodAndDrinkId} not found.");
+            }
+
+            if (!request.TrackInventory)
+            {
+                // Turning tracking off keeps the counted quantity and writes no movement: untracked items are
+                // sold without stock checks, so nothing moves until tracking is switched back on.
+                if (food.TrackInventory)
+                {
+                    food.TrackInventory = false;
+                    await _uow.FoodAndDrinkStore.UpdateAsync(food);
+                }
+                await _uow.CommitTransactionAsync();
+                return ToStockDTO(food);
+            }
+
+            if (food.IsCombo)
+            {
+                throw new InvalidOperationException("A combo holds no stock: its components are tracked instead.");
+            }
+
+            var wasTracked = food.TrackInventory;
+            var delta = request.Quantity - food.QuantityOnHand;
+            var hadHistory = await _uow.StockMovementStore.ExistsAsync(m => m.FoodAndDrinkId == food.Id);
+
+            if (!wasTracked)
+            {
+                // Flag first, then the relative quantity update below, so the entity write cannot clobber the quantity.
+                food.TrackInventory = true;
+                await _uow.FoodAndDrinkStore.UpdateAsync(food);
+            }
+
+            if (delta != 0)
+            {
+                // Relative, conditional UPDATE: a sale that lands between the read and here is not overwritten.
+                if (!await _uow.FoodAndDrinkStore.TryApplyStockDeltaAsync(food.Id, delta))
+                {
+                    throw new InvalidOperationException($"'{food.Name}' stock changed while saving. Reload and count again.");
+                }
+
+                await _uow.StockMovementStore.CreateRangeAsync(new List<StockMovement>
+                {
+                    new StockMovement
+                    {
+                        FoodAndDrinkId = food.Id,
+                        TheaterId      = food.TheaterId,
+                        Type           = StockMovementType.Adjust,
+                        Quantity       = delta,
+                        ReasonCode     = hadHistory ? StockReasonCode.StockCountCorrection : StockReasonCode.OpeningBalance,
+                        Reason         = hadHistory ? "Stock count" : "Opening balance",
+                        UserId         = userId,
+                    }
+                });
+            }
+
+            await _uow.CommitTransactionAsync();
+
+            var fresh = await _uow.FoodAndDrinkStore.GetByIdsAsync(new[] { food.Id });
+            return ToStockDTO(fresh.TryGetValue(food.Id, out var current) ? current : food);
+        }
+        catch
+        {
+            await _uow.RollbackTransactionAsync();
+            throw;
+        }
+    }
+
+    private static FoodStockDTO ToStockDTO(FoodAndDrink food)
+    {
+        return new FoodStockDTO
+        {
+            FoodAndDrinkId = food.Id,
+            TrackInventory = food.TrackInventory,
+            QuantityOnHand = food.TrackInventory ? food.QuantityOnHand : 0,
+        };
     }
 
     /// <summary>
