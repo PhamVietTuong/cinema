@@ -4209,6 +4209,83 @@
         ]
       }
     },
+    "/api/Cinema/GetFoodStock": {
+      "get": {
+        "tags": [
+          "Cinema"
+        ],
+        "operationId": "Cinema_GetFoodStock",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodStockDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [
+              "Admin"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/Cinema/SetFoodStock": {
+      "put": {
+        "tags": [
+          "Cinema"
+        ],
+        "operationId": "Cinema_SetFoodStock",
+        "requestBody": {
+          "x-name": "request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetFoodStockRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodStockDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [
+              "Admin"
+            ]
+          }
+        ]
+      }
+    },
     "/api/Cinema/GetRooms": {
       "post": {
         "tags": [
@@ -9632,6 +9709,42 @@
           },
           "isDrink": {
             "type": "boolean"
+          }
+        }
+      },
+      "FoodStockDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "foodAndDrinkId": {
+            "type": "string",
+            "format": "guid"
+          },
+          "trackInventory": {
+            "type": "boolean"
+          },
+          "quantityOnHand": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "SetFoodStockRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "foodAndDrinkId": {
+            "type": "string",
+            "format": "guid"
+          },
+          "trackInventory": {
+            "type": "boolean"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 1000000.0,
+            "minimum": 0.0
           }
         }
       },
