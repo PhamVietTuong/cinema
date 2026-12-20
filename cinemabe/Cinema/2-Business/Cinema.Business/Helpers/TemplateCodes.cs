@@ -6,4 +6,6 @@ public static class TemplateCodes
 {
     public const string BookingConfirmationEmail = "BookingConfirmationEmail";
     public const string BookingConfirmationSms = "BookingConfirmationSms";
+    public const string VerifyEmailEmail = "VerifyEmailEmail";
+    public const string ResetPasswordEmail = "ResetPasswordEmail";
 }

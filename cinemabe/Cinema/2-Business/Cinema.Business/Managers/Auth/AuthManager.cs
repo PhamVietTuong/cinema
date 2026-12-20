@@ -9,6 +9,8 @@ using Cinema.Business.DTO.Auth;
 using Cinema.Business.DTO.Requests;
 using Cinema.Business.DTO.Staff;
 using Cinema.Business.Extensions;
+using Cinema.Foundation.Logging;
+using Cinema.Business.Helpers;
 using Cinema.Business.Notifications;
 using Cinema.Business.Security;
 using Cinema.Data.Contracts;
@@ -233,11 +235,52 @@ public class AuthManager : IAuthManager
     private Task SendVerificationEmailAsync(User user, string rawToken)
     {
         var link = AccountEmailTemplates.BuildLink(_publicUrl, "/auth/verify-email", user.Email, rawToken);
-        return _notifications.SendAsync(
+        return SendAccountEmailAsync(
             user.Email,
+            TemplateCodes.VerifyEmailEmail,
+            link,
+            "24 giờ",
             "Xác nhận email tài khoản Midnight Premium",
-            AccountEmailTemplates.VerifyEmail(user.Email, link, 24),
-            Array.Empty<EmailInlineImage>());
+            AccountEmailTemplates.VerifyEmail(user.Email, link, 24));
+    }
+
+    // Renders the admin-editable Template row (Template table, Code = templateCode) with {{Email}}, {{Link}} and
+    // {{ValidFor}}. Falls back to the built-in layout when the row is missing, inactive, not an e-mail template,
+    // or rendering fails, so a template problem can never block sign-up or password reset.
+    private async Task SendAccountEmailAsync(string to, string templateCode, string link, string validFor, string fallbackSubject, string fallbackBody)
+    {
+        var subject = fallbackSubject;
+        var body = fallbackBody;
+        try
+        {
+            var template = (await _uow.TemplateStore.GetActiveByCodesAsync(new[] { templateCode }))
+                .FirstOrDefault(t => t.Code == templateCode && t.Channel == TemplateChannel.Email);
+            if (template != null)
+            {
+                var values = new Dictionary<string, string>
+                {
+                    ["Email"] = to,
+                    ["Link"] = link,
+                    ["ValidFor"] = validFor,
+                };
+                var renderedSubject = TemplateRenderer.Render(template.Subject, values, encodeHtml: false);
+                if (!string.IsNullOrWhiteSpace(renderedSubject))
+                {
+                    subject = renderedSubject;
+                }
+                var renderedBody = TemplateRenderer.Render(template.Body, values);
+                if (!string.IsNullOrWhiteSpace(renderedBody))
+                {
+                    body = renderedBody;
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            LogProvider.Current.Warning(e, $"{nameof(AuthManager)}.{nameof(SendAccountEmailAsync)} template {templateCode} lookup/render failed, using built-in layout: {e.Message}");
+        }
+
+        await _notifications.SendAsync(to, subject, body, Array.Empty<EmailInlineImage>());
     }
 
     public async Task ConfirmEmailAsync(ConfirmEmailRequest request)
@@ -554,11 +597,13 @@ public class AuthManager : IAuthManager
         await _uow.SaveChangesAsync();
 
         var resetLink = AccountEmailTemplates.BuildLink(_publicUrl, "/auth/reset-password", user.Email, rawToken);
-        await _notifications.SendAsync(
+        await SendAccountEmailAsync(
             user.Email,
+            TemplateCodes.ResetPasswordEmail,
+            resetLink,
+            "1 giờ",
             "Đặt lại mật khẩu Midnight Premium",
-            AccountEmailTemplates.ResetPassword(user.Email, resetLink, 1),
-            Array.Empty<EmailInlineImage>());
+            AccountEmailTemplates.ResetPassword(user.Email, resetLink, 1));
     }
 
     public async Task ResetPasswordAsync(ResetPasswordRequest request)
