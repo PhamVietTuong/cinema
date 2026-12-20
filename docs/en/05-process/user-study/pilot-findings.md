@@ -1,7 +1,7 @@
 # Pilot findings (author walk-through, not part of the participant count)
 
 > Purpose: Issues the author found by walking the customer tasks C1-C4 alone in a real browser at 360 px, before round 1. These are not user-study results and are not counted as participants.
-> Sources: Playwright run on 2026-12-16 against the local dev stack (screenshots in `tasks/pilot-*.png`, git-ignored)
+> Sources: Playwright run on 2026-12-16 against the local dev stack (screenshots in `.local/tasks/pilot-*.png`, git-ignored)
 > Last reviewed: 2026-12-16
 
 Scope reached: C1 (register, login, movie list), C2 (movie page, date tabs, showtimes), C3 (ticket quantity, seat map), start of C4 (checkout page). S1-S3 and A1-A2 were not walked.
