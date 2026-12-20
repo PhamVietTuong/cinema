@@ -193,7 +193,11 @@
       "error": "The verification link is invalid or has expired.",
       "resendSubtitle": "Enter your email to receive a new verification link",
       "resent": "If the account exists and is unverified, we've resent the link.",
-      "resendSubmit": "Resend Link"
+      "resendSubmit": "Resend Link",
+      "spamHint": "Can't find it? Check your Spam / Promotions folder.",
+      "openGmail": "Open Gmail",
+      "goLogin": "Log In",
+      "admit": "ADMIT ONE · VERIFY"
     }
   },
   "booking": {

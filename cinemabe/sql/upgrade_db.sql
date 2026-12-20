@@ -714,6 +714,41 @@ BEGIN
     (NEWID(), N'BookingConfirmationSms', N'Xác nhận đặt vé (SMS)', 2, NULL,
 N'Cinema: dat ve {{BookingCode}} thanh cong. {{MovieTitle}} {{ShowTime}} {{RoomName}}, ghe {{SeatLabels}}. Tong {{TotalAmount}}. Xuat trinh ma QR tai cong soat ve.', 1, GETUTCDATE());
 END
+-- Account e-mails (verify e-mail, reset password): tokens {{Email}}, {{Link}}, {{ValidFor}}. Admin-editable in the Template screen.
+IF NOT EXISTS (SELECT 1 FROM [Template] WHERE [Code] = N'VerifyEmailEmail')
+BEGIN
+    INSERT INTO [Template] ([Id], [Code], [Name], [Channel], [Subject], [Body], [IsActive], [CreationTime]) VALUES
+    (NEWID(), N'VerifyEmailEmail', N'Xác nhận email (Email)', 1, N'Xác nhận email tài khoản Midnight Premium',
+N'<div style="margin:0;padding:24px 12px;background:#f6f2ec;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e4dccf;">
+<tr><td style="background:#1c1613;padding:22px 32px;font:bold 14px Arial,Helvetica,sans-serif;letter-spacing:3px;color:#e5a63a;">MIDNIGHT PREMIUM</td></tr>
+<tr><td style="padding:34px 32px 6px;text-align:center;"><div style="display:inline-block;width:64px;height:64px;line-height:64px;border-radius:50%;background:#fbf1dc;font-size:30px;">&#9993;</div></td></tr>
+<tr><td style="padding:10px 32px;text-align:center;font:bold 24px Arial,Helvetica,sans-serif;color:#1c1613;">Xác nhận địa chỉ email</td></tr>
+<tr><td style="padding:0 40px 8px;text-align:center;font:15px/1.6 Arial,Helvetica,sans-serif;color:#5b5047;">Cảm ơn bạn đã đăng ký. Hãy xác nhận email để bảo vệ tài khoản và bắt đầu đặt vé xem phim.</td></tr>
+<tr><td style="padding:0 40px 24px;text-align:center;font:14px/1.6 Arial,Helvetica,sans-serif;color:#1c1613;"><b>{{Email}}</b></td></tr>
+<tr><td align="center" style="padding:0 32px 26px;"><a href="{{Link}}" style="display:inline-block;background:#e5a63a;color:#1c1613;font:bold 16px Arial,Helvetica,sans-serif;text-decoration:none;padding:15px 40px;border-radius:8px;">Xác nhận email</a></td></tr>
+<tr><td style="padding:0 40px 28px;text-align:center;font:13px/1.6 Arial,Helvetica,sans-serif;color:#8a7e73;">Liên kết hết hạn sau <b>{{ValidFor}}</b>.<br>Nút không hoạt động? Sao chép liên kết này vào trình duyệt:<br><a href="{{Link}}" style="color:#b97d12;word-break:break-all;">{{Link}}</a></td></tr>
+<tr><td style="background:#f6f2ec;padding:18px 32px;text-align:center;font:12px/1.6 Arial,Helvetica,sans-serif;color:#8a7e73;">Nếu bạn không đăng ký tài khoản, hãy bỏ qua email này.<br>&copy; Midnight Premium</td></tr>
+</table>
+</div>', 1, GETUTCDATE());
+END
+IF NOT EXISTS (SELECT 1 FROM [Template] WHERE [Code] = N'ResetPasswordEmail')
+BEGIN
+    INSERT INTO [Template] ([Id], [Code], [Name], [Channel], [Subject], [Body], [IsActive], [CreationTime]) VALUES
+    (NEWID(), N'ResetPasswordEmail', N'Đặt lại mật khẩu (Email)', 1, N'Đặt lại mật khẩu Midnight Premium',
+N'<div style="margin:0;padding:24px 12px;background:#f6f2ec;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e4dccf;">
+<tr><td style="background:#1c1613;padding:22px 32px;font:bold 14px Arial,Helvetica,sans-serif;letter-spacing:3px;color:#e5a63a;">MIDNIGHT PREMIUM</td></tr>
+<tr><td style="padding:34px 32px 6px;text-align:center;"><div style="display:inline-block;width:64px;height:64px;line-height:64px;border-radius:50%;background:#fbf1dc;font-size:30px;">&#128273;</div></td></tr>
+<tr><td style="padding:10px 32px;text-align:center;font:bold 24px Arial,Helvetica,sans-serif;color:#1c1613;">Đặt lại mật khẩu</td></tr>
+<tr><td style="padding:0 40px 8px;text-align:center;font:15px/1.6 Arial,Helvetica,sans-serif;color:#5b5047;">Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn. Bấm nút bên dưới để chọn mật khẩu mới.</td></tr>
+<tr><td style="padding:0 40px 24px;text-align:center;font:14px/1.6 Arial,Helvetica,sans-serif;color:#1c1613;"><b>{{Email}}</b></td></tr>
+<tr><td align="center" style="padding:0 32px 26px;"><a href="{{Link}}" style="display:inline-block;background:#e5a63a;color:#1c1613;font:bold 16px Arial,Helvetica,sans-serif;text-decoration:none;padding:15px 40px;border-radius:8px;">Đặt lại mật khẩu</a></td></tr>
+<tr><td style="padding:0 40px 28px;text-align:center;font:13px/1.6 Arial,Helvetica,sans-serif;color:#8a7e73;">Liên kết hết hạn sau <b>{{ValidFor}}</b>.<br>Nút không hoạt động? Sao chép liên kết này vào trình duyệt:<br><a href="{{Link}}" style="color:#b97d12;word-break:break-all;">{{Link}}</a></td></tr>
+<tr><td style="background:#f6f2ec;padding:18px 32px;text-align:center;font:12px/1.6 Arial,Helvetica,sans-serif;color:#8a7e73;">Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này — mật khẩu hiện tại vẫn được giữ nguyên.<br>&copy; Midnight Premium</td></tr>
+</table>
+</div>', 1, GETUTCDATE());
+END
 -- ===== end notification templates =====
 
 -- ============================================================

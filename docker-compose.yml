@@ -80,6 +80,7 @@ services:
       # Local demo only: the Sandbox gateway approves unsigned callbacks. Never enable it on a real deployment
       # (Payments__EnableSandbox is off by default outside Development).
       Payments__EnableSandbox: "true"
+      App__PublicUrl: "http://localhost:4202"
       AllowedOrigins__0: "http://localhost:4202"
       AllowedOrigins__1: "http://localhost:4201"
       AllowedOrigins__2: "http://localhost:4203"

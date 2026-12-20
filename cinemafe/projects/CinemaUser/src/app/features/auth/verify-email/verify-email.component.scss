@@ -1,0 +1,25 @@
+@use 'lib/theme/mixins' as m;
+
+.verify-admit {
+  display: block;
+  margin-bottom: var(--cx-space-3);
+  font-size: var(--cx-text-xs);
+  letter-spacing: 0.3em;
+  opacity: 0.55;
+}
+
+.verify-hint {
+  margin: var(--cx-space-4) 0 var(--cx-space-3);
+  text-align: center;
+  font-size: var(--cx-text-sm);
+  color: var(--ml-muted);
+}
+
+.verify-mail-row {
+  display: flex;
+  gap: var(--cx-space-3);
+
+  a { flex: 1; min-height: 44px; }
+
+  @include m.phone { flex-direction: column; }
+}

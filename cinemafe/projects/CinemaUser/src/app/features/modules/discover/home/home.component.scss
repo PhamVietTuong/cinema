@@ -16,8 +16,9 @@
   position: relative;
   overflow: hidden;
   @include m.tablet { min-height: 535px; }
-  @include m.tablet-small { min-height: 540px; }
-  @include m.phone { min-height: 570px; }
+  // Stacked layouts below also show the poster (~250px) above the text.
+  @include m.tablet-small { min-height: 800px; }
+  @include m.phone { min-height: 800px; }
 }
 
 .hero-inner {
@@ -53,11 +54,12 @@ app-scroll-row.row-cards {
 
 // Fades + rises in on load; each instance sets its own animation-delay inline for the stagger.
 .hero-fade-up { opacity: 0; }
-@include m.motion-ok {
-  .hero-fade-up { animation: hero-fade-up 0.7s ease forwards; }
-}
+// NOTE: Angular's emulated encapsulation renames @keyframes but only rewrites `animation` names in top-level rules, NOT inside
+// @media. An `animation:` inside m.motion-ok therefore points at a keyframe that no longer exists in production builds (the
+// hero stayed at opacity 0). Declare the animation at top level and switch it off in motion-reduce.
+.hero-fade-up { animation: hero-fade-up 0.7s ease forwards; }
 @include m.motion-reduce {
-  .hero-fade-up { opacity: 1; }
+  .hero-fade-up { animation: none; opacity: 1; }
 }
 
 @keyframes hero-fade-up {
@@ -134,12 +136,10 @@ app-scroll-row.row-cards {
   }
 }
 
-@include m.motion-ok {
-  .hero-dot.is-active::after { animation: hero-dot-sweep 7s linear infinite; }
-  .hero.is-paused .hero-dot.is-active::after { animation-play-state: paused; }
-}
+.hero-dot.is-active::after { animation: hero-dot-sweep 7s linear infinite; }
+.hero.is-paused .hero-dot.is-active::after { animation-play-state: paused; }
 @include m.motion-reduce {
-  .hero-dot.is-active::after { transform: scaleX(1); }
+  .hero-dot.is-active::after { animation: none; transform: scaleX(1); }
 }
 
 @keyframes hero-dot-sweep {
@@ -254,8 +254,9 @@ app-scroll-row.row-cards {
 
 // Slow zoom on the featured poster (the mockup's "backdrop" — this app has no separate backdrop
 // image field on the movie DTO, only posterUrl).
-@include m.motion-ok {
-  .poster-img { animation: hero-ken-burns 22s ease-in-out infinite alternate; }
+.poster-img { animation: hero-ken-burns 22s ease-in-out infinite alternate; }
+@include m.motion-reduce {
+  .poster-img { animation: none; }
 }
 
 @keyframes hero-ken-burns {
@@ -385,8 +386,9 @@ app-scroll-row.row-cards {
   padding: 4px 10px;
   border-radius: var(--ml-r-full);
 }
-@include m.motion-ok {
-  .promo-card.is-revealed .promo-card-badge { animation: mc-badge-fade-in 0.4s ease 0.3s both; }
+.promo-card.is-revealed .promo-card-badge { animation: mc-badge-fade-in 0.4s ease 0.3s both; }
+@include m.motion-reduce {
+  .promo-card.is-revealed .promo-card-badge { animation: none; }
 }
 
 .promo-card-body { padding: 18px 20px 22px; }
@@ -509,8 +511,9 @@ app-scroll-row.row-cards {
   border-color: transparent;
 }
 
-@include m.motion-ok {
-  .tier-chip.is-top { animation: tier-chip-glow 2.4s ease-in-out infinite; }
+.tier-chip.is-top { animation: tier-chip-glow 2.4s ease-in-out infinite; }
+@include m.motion-reduce {
+  .tier-chip.is-top { animation: none; }
 }
 
 @keyframes tier-chip-glow {
@@ -521,7 +524,7 @@ app-scroll-row.row-cards {
 // ── Responsive ────────────────────────────────────────────────────────────────
 @include m.tablet {
   .hero-inner { padding: 56px 24px; gap: 40px; }
-  .hero-visual { display: none; }
+  .poster-wrap, .poster-img { width: 220px; }
   .section { padding: 48px 24px; }
   .section--dark { .section-header, app-scroll-row { padding-left: 24px; padding-right: 24px; } }
   .membership { padding: 56px 24px; }
@@ -532,6 +535,9 @@ app-scroll-row.row-cards {
   .hero-title { font-size: 2.4rem; }
   .hero-inner { padding: 48px 20px; flex-direction: column; gap: 32px; text-align: center; }
   .hero-content { max-width: 100%; }
+  // Poster first, centred, above the text.
+  .hero-visual { order: -1; }
+  .poster-wrap, .poster-img { width: 180px; }
   // Stacked hero: the absolute top-right pills would sit on top of the centred age pill.
   .hero-corner-badges { position: static; justify-content: center; }
   .hero-actions { justify-content: center; }
@@ -546,6 +552,8 @@ app-scroll-row.row-cards {
 @include m.phone {
   .hero-title { font-size: 2rem; }
   .hero-inner { padding: 36px 16px; }
+  .poster-wrap, .poster-img { width: 150px; }
+  .poster-rating { top: 8px; right: 8px; padding: 4px 9px; font-size: 0.8rem; }
   .section { padding: 32px 16px; }
   .section--dark { .section-header, app-scroll-row { padding-left: 16px; padding-right: 16px; } }
   .section-title { font-size: 1.35rem; }

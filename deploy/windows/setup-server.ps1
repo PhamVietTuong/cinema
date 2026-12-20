@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-  One-time preparation of a fresh Windows Server (2019/2022) to host the Cinema stack without Docker.
+  One-time preparation of a Windows 10 or Windows Server (2019/2022) machine to host the Cinema stack without Docker.
 
 .DESCRIPTION
   Run once, in an elevated PowerShell on the server:
-      powershell -ExecutionPolicy Bypass -File .\setup-server.ps1 -PublicHost 203.0.113.10
+      powershell -ExecutionPolicy Bypass -File .\setup-server.ps1 -PublicHost cinema-ute.ap.vn
 
   What it does (each step is safe to re-run):
     1. Sets the Windows time zone to SE Asia Standard Time (the API compares showtimes with DateTime.Now).
@@ -13,7 +13,8 @@
        and runs create_db.sql, upgrade_db.sql, insert_db.sql ONLY when the database has no schema.
     4. Creates C:\cinema\{releases,data\uploads,data\logs}, two IIS sites and the API app pool with its settings
        (secrets are stored on the app pool, never in the repository).
-    5. Installs the OpenSSH server so GitHub Actions can deliver a release, and opens ports 80 and 22.
+    5. Installs the OpenSSH server so GitHub Actions can deliver a release, and opens ports 80, 443 and 22.
+    6. Downloads win-acme for Let's Encrypt HTTPS (when PublicHost is a domain, not an IP).
 
   Secrets are generated here (JWT signing key, database password) or passed as parameters. Nothing is written to
   the repository. The generated values are printed once and saved to C:\cinema\secrets-DO-NOT-COMMIT.txt
@@ -64,14 +65,21 @@ $tmp = Join-Path $env:TEMP 'cinema-setup'
 New-Item -ItemType Directory -Force $tmp, $Root, "$Root\releases", "$Root\data\uploads", "$Root\data\logs" | Out-Null
 
 # ---------------------------------------------------------------- 1. time zone
-Step '1/5 Time zone'
+Step '1/6 Time zone'
 tzutil /s 'SE Asia Standard Time'
 Write-Host ("Time zone is now: " + (tzutil /g))
 
 # ---------------------------------------------------------------- 2. IIS + modules
-Step '2/5 IIS, URL Rewrite, ARR, ASP.NET Core 9 Hosting Bundle'
-$features = 'Web-Server', 'Web-WebSockets', 'Web-Static-Content', 'Web-Default-Doc', 'Web-Http-Errors', 'Web-Http-Logging', 'Web-Filtering', 'Web-Stat-Compression', 'Web-Dyn-Compression', 'Web-Mgmt-Console'
-Install-WindowsFeature -Name $features | Out-Null
+Step '2/6 IIS, URL Rewrite, ARR, ASP.NET Core 9 Hosting Bundle'
+$isServer = (Get-CimInstance Win32_OperatingSystem).ProductType -ne 1
+if ($isServer) {
+    $features = 'Web-Server', 'Web-WebSockets', 'Web-Static-Content', 'Web-Default-Doc', 'Web-Http-Errors', 'Web-Http-Logging', 'Web-Filtering', 'Web-Stat-Compression', 'Web-Dyn-Compression', 'Web-Mgmt-Console'
+    Install-WindowsFeature -Name $features | Out-Null
+} else {
+    $features = 'IIS-WebServer', 'IIS-WebSockets', 'IIS-StaticContent', 'IIS-DefaultDocument', 'IIS-HttpErrors', 'IIS-HttpLogging', 'IIS-RequestFiltering', 'IIS-HttpCompressionStatic', 'IIS-HttpCompressionDynamic', 'IIS-ManagementConsole'
+    Enable-WindowsOptionalFeature -Online -FeatureName $features -All -NoRestart | Out-Null
+    Write-Host 'Windows 10 detected: IIS has a 10 concurrent connection limit (fine for demo/user study).'
+}
 
 $rewriteMsi = Join-Path $tmp 'rewrite.msi'
 if (-not (Test-Path 'C:\Windows\System32\inetsrv\rewrite.dll')) {
@@ -95,7 +103,7 @@ Import-Module WebAdministration
 & "$env:windir\system32\inetsrv\appcmd.exe" set config -section:system.webServer/proxy /enabled:true /commit:apphost | Out-Null
 
 # ---------------------------------------------------------------- 3. SQL Server Express
-Step '3/5 SQL Server Express'
+Step '3/6 SQL Server Express'
 $sa = $null
 $appDbPassword = New-Secret 18
 $svc = Get-Service -Name 'MSSQL$SQLEXPRESS' -ErrorAction SilentlyContinue
@@ -176,7 +184,7 @@ if ($hasMarker -eq 0 -and $hasSchema -eq 0) {
 }
 
 # ---------------------------------------------------------------- 4. IIS sites
-Step '4/5 IIS sites and app pool'
+Step '4/6 IIS sites and app pool'
 $poolName = 'cinema-api'
 if (-not (Test-Path "IIS:\AppPools\$poolName")) { New-WebAppPool $poolName | Out-Null }
 Set-ItemProperty "IIS:\AppPools\$poolName" -Name managedRuntimeVersion -Value ''     # No Managed Code
@@ -186,11 +194,15 @@ Set-ItemProperty "IIS:\AppPools\$poolName" -Name processModel.idleTimeout -Value
 $connectionString = "Server=localhost\SQLEXPRESS;Database=Cinema;User ID=cinema_app;Password=$appDbPassword;TrustServerCertificate=True;MultipleActiveResultSets=true"
 $jwt = New-Secret 48
 $appcmd = "$env:windir\system32\inetsrv\appcmd.exe"
+$isDomain = $PublicHost -match '[a-zA-Z]'
+$scheme = if ($isDomain) { 'https' } else { 'http' }
 $envVars = [ordered]@{
     'ASPNETCORE_ENVIRONMENT'              = 'Production'
     'ConnectionStrings__CinemaDatabase'   = $connectionString
     'JWT__Secret'                         = $jwt
-    'AllowedOrigins__0'                   = "http://$PublicHost"
+    'AllowedOrigins__0'                   = "$scheme`://$PublicHost"
+    # Base URL of the CinemaUser app: the verify-email / reset-password links in e-mails are built from it.
+    'App__PublicUrl'                      = "$scheme`://$PublicHost"
     # Behind the ARR proxy every request comes from 127.0.0.1: trust the loopback proxy's X-Forwarded-For so rate limiting
     # and the VNPay client address see the real visitor.
     'ASPNETCORE_FORWARDEDHEADERS_ENABLED' = 'true'
@@ -233,22 +245,49 @@ if (-not (Get-WebApplication -Site 'cinema-web' -Name 'admin')) { New-WebApplica
 if (-not (Get-WebApplication -Site 'cinema-web' -Name 'staff')) { New-WebApplication -Site 'cinema-web' -Name 'staff' -PhysicalPath "$Root\current\web\staff" -ApplicationPool 'cinema-web' | Out-Null }
 # SignalR streams: do not let ARR buffer responses.
 & $appcmd set config -section:system.webServer/proxy /responseBufferLimit:0 /commit:apphost | Out-Null
+# user.web.config sets X-Forwarded-Proto through a rewrite server variable, which IIS only allows when listed here.
+& $appcmd set config /section:system.webServer/rewrite/allowedServerVariables /+"[name='HTTP_X_FORWARDED_PROTO']" /commit:apphost 2>$null | Out-Null
 # Hide the server header and allow the larger upload size the API accepts.
 & $appcmd set config /section:requestFiltering /requestLimits.maxAllowedContentLength:52428800 /commit:apphost | Out-Null
 
 # ---------------------------------------------------------------- 5. SSH + firewall
-Step '5/5 OpenSSH server and firewall'
-if ((Get-WindowsCapability -Online -Name 'OpenSSH.Server*' | Where-Object State -ne 'Installed')) {
-    Add-WindowsCapability -Online -Name 'OpenSSH.Server~~~~0.0.1.0' | Out-Null
+Step '5/6 OpenSSH server and firewall'
+try {
+    if ((Get-WindowsCapability -Online -Name 'OpenSSH.Server*' | Where-Object State -ne 'Installed')) {
+        Add-WindowsCapability -Online -Name 'OpenSSH.Server~~~~0.0.1.0' | Out-Null
+    }
+} catch {
+    Write-Host "WARNING: Could not install OpenSSH Server ($($_.Exception.Message)). Install it manually from Settings > Apps > Optional Features, or deploy without SSH." -ForegroundColor Yellow
 }
 Set-Service sshd -StartupType Automatic
 Start-Service sshd
 # Make PowerShell the default SSH shell so deploy commands are plain PowerShell.
 New-ItemProperty -Path 'HKLM:\SOFTWARE\OpenSSH' -Name DefaultShell -Value "$env:windir\System32\WindowsPowerShell\v1.0\powershell.exe" -PropertyType String -Force | Out-Null
-foreach ($rule in @(@{ n = 'Cinema HTTP'; p = 80 }, @{ n = 'Cinema SSH'; p = 22 })) {
+foreach ($rule in @(@{ n = 'Cinema HTTP'; p = 80 }, @{ n = 'Cinema HTTPS'; p = 443 }, @{ n = 'Cinema SSH'; p = 22 })) {
     if (-not (Get-NetFirewallRule -DisplayName $rule.n -ErrorAction SilentlyContinue)) {
         New-NetFirewallRule -DisplayName $rule.n -Direction Inbound -Protocol TCP -LocalPort $rule.p -Action Allow | Out-Null
     }
+}
+
+# ---------------------------------------------------------------- 6. HTTPS (Let's Encrypt via win-acme) for domain hosts
+Step '6/6 HTTPS (Let''s Encrypt via win-acme)'
+if ($isDomain) {
+    $wacs = "$env:ProgramFiles\win-acme"
+    if (-not (Test-Path "$wacs\wacs.exe")) {
+        $wacsZip = Join-Path $tmp 'win-acme.zip'
+        Download 'https://github.com/win-acme/win-acme/releases/download/v2.2.9.1701/win-acme.v2.2.9.1701.x64.pluggable.zip' $wacsZip
+        New-Item -ItemType Directory -Force $wacs | Out-Null
+        Expand-Archive -Path $wacsZip -DestinationPath $wacs -Force
+    }
+    Write-Host "win-acme installed at $wacs"
+    Write-Host "Run the following command to get a certificate (after DNS points $PublicHost to this server):"
+    Write-Host "  & `"$wacs\wacs.exe`" --target manual --host $PublicHost --installation iis --siteid (Get-IISSite 'cinema-web').Id --store certificatestore --certificatestore My" -ForegroundColor Yellow
+    Write-Host 'win-acme sets up auto-renewal as a scheduled task. After the cert is installed, HTTPS binding is added to IIS automatically.'
+    Write-Host ''
+    Write-Host 'If you want to run it non-interactively (after DNS is ready):'
+    Write-Host "  & `"$wacs\wacs.exe`" --source manual --host $PublicHost --store certificatestore --installation iis --siteid 0 --accepttos --emailaddress admin@$PublicHost" -ForegroundColor Yellow
+} else {
+    Write-Host 'PublicHost is an IP address: skipping HTTPS. Buy a domain and re-run with the domain name to enable HTTPS.' -ForegroundColor Yellow
 }
 
 # ---------------------------------------------------------------- summary
@@ -258,7 +297,7 @@ Cinema server secrets, generated $(Get-Date -Format s)
 SQL sa password       : $(if ($sa) { $sa } else { '(unchanged / not generated on this run)' })
 SQL cinema_app login  : cinema_app / $appDbPassword
 JWT signing secret    : $jwt
-Public host           : $PublicHost
+Public host           : $PublicHost ($scheme)
 "@ | Set-Content -Path $secretFile -Encoding UTF8
 icacls $secretFile /inheritance:r /grant:r 'BUILTIN\Administrators:(F)' | Out-Null
 Write-Host "`nDone. Secrets were saved to $secretFile (Administrators only). Move them to a password manager and delete the file." -ForegroundColor Green

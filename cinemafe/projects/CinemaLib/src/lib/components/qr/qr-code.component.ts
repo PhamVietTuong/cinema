@@ -37,7 +37,8 @@ export class QrCodeComponent {
       }
       // Lazy: the qrcode library (~25 kB) is only fetched when a QR is actually shown.
       import('qrcode')
-        .then(QRCode => QRCode.toDataURL(text, { margin, width }))
+        // qrcode is CommonJS: a production build exposes it only as `default` (no named exports), dev as both.
+        .then(mod => (mod.default ?? mod).toDataURL(text, { margin, width }))
         .then(url => {
           if (seq === this._seq) {
             this.dataUrl.set(url);
