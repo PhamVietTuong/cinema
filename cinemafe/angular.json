@@ -144,6 +144,27 @@
             ]
           },
           "configurations": {
+            "staging": {
+              "fileReplacements": [
+                {
+                  "replace": "projects/CinemaAdmin/src/environments/environment.ts",
+                  "with": "projects/CinemaAdmin/src/environments/environment.staging.ts"
+                }
+              ],
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "1.2MB",
+                  "maximumError": "1.4MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "outputHashing": "all"
+            },
             "production": {
               "fileReplacements": [
                 {
@@ -179,6 +200,9 @@
             "port": 4201
           },
           "configurations": {
+            "staging": {
+              "buildTarget": "CinemaAdmin:build:staging"
+            },
             "production": {
               "buildTarget": "CinemaAdmin:build:production"
             },
@@ -234,6 +258,27 @@
             ]
           },
           "configurations": {
+            "staging": {
+              "fileReplacements": [
+                {
+                  "replace": "projects/CinemaStaff/src/environments/environment.ts",
+                  "with": "projects/CinemaStaff/src/environments/environment.staging.ts"
+                }
+              ],
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "1.2MB",
+                  "maximumError": "1.4MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "outputHashing": "all"
+            },
             "production": {
               "fileReplacements": [
                 {
@@ -269,6 +314,9 @@
             "port": 4203
           },
           "configurations": {
+            "staging": {
+              "buildTarget": "CinemaStaff:build:staging"
+            },
             "production": {
               "buildTarget": "CinemaStaff:build:production"
             },
@@ -321,6 +369,27 @@
             ]
           },
           "configurations": {
+            "staging": {
+              "fileReplacements": [
+                {
+                  "replace": "projects/CinemaUser/src/environments/environment.ts",
+                  "with": "projects/CinemaUser/src/environments/environment.staging.ts"
+                }
+              ],
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "1.2MB",
+                  "maximumError": "1.4MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "12kB",
+                  "maximumError": "20kB"
+                }
+              ],
+              "outputHashing": "all"
+            },
             "production": {
               "fileReplacements": [
                 {
@@ -356,6 +425,9 @@
             "port": 4202
           },
           "configurations": {
+            "staging": {
+              "buildTarget": "CinemaUser:build:staging"
+            },
             "production": {
               "buildTarget": "CinemaUser:build:production"
             },

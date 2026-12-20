@@ -1,13 +1,13 @@
 name: Deploy
 
-# Runs after CI is green on master, builds one release and installs it on the Windows server over SSH.
+# Runs after CI is green on staging (master is reserved for production, which will get its own workflow), builds one release and installs it on the Windows server over SSH.
 # Nothing happens until the repository variable DEPLOY_ENABLED is set to 'true' (see deploy/windows/README.md),
 # so this file does not fail before the server exists.
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches: [master]
+    branches: [staging]
   workflow_dispatch:
 
 concurrency:
@@ -24,7 +24,7 @@ jobs:
       deployments: write
     environment:
       name: staging
-      url: http://${{ vars.DEPLOY_HOST }}/
+      url: https://${{ vars.DEPLOY_HOST }}/
     env:
       RELEASE_ID: r${{ github.run_number }}-${{ github.sha }}
     steps:
@@ -53,9 +53,9 @@ jobs:
         working-directory: cinemafe
         run: |
           npm ci
-          npx ng build CinemaUser  --configuration production --base-href /       --output-path "$GITHUB_WORKSPACE/release/web/user-build"
-          npx ng build CinemaAdmin --configuration production --base-href /admin/ --output-path "$GITHUB_WORKSPACE/release/web/admin-build"
-          npx ng build CinemaStaff --configuration production --base-href /staff/ --output-path "$GITHUB_WORKSPACE/release/web/staff-build"
+          npx ng build CinemaUser  --configuration staging --base-href /       --output-path "$GITHUB_WORKSPACE/release/web/user-build"
+          npx ng build CinemaAdmin --configuration staging --base-href /admin/ --output-path "$GITHUB_WORKSPACE/release/web/admin-build"
+          npx ng build CinemaStaff --configuration staging --base-href /staff/ --output-path "$GITHUB_WORKSPACE/release/web/staff-build"
 
       - name: Assemble the release folder
         run: |
@@ -101,7 +101,7 @@ jobs:
       - name: Check the public address
         run: |
           for i in $(seq 1 10); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' "http://${{ vars.DEPLOY_HOST }}/health/ready" || true)
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://${{ vars.DEPLOY_HOST }}/health/ready" || true)
             echo "attempt $i: HTTP $code"
             [ "$code" = "200" ] && exit 0
             sleep 6

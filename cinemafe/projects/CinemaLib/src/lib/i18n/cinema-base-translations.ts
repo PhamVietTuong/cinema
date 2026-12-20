@@ -226,14 +226,14 @@ function deepMerge(base: TranslationObject, override: TranslationObject): Transl
   return result;
 }
 
-/** Loads the app's `/assets/i18n/{lang}.json` and layers it over {@link CINEMA_BASE_TRANSLATIONS}. */
+/** Loads the app's `assets/i18n/{lang}.json` (relative, so it follows `<base href>`: /admin/, /staff/, /) and layers it over {@link CINEMA_BASE_TRANSLATIONS}. */
 @Injectable()
 export class CinemaTranslateLoader extends TranslateLoader {
   private readonly _http = inject(HttpClient);
 
   getTranslation(lang: string): Observable<TranslationObject> {
     const base = CINEMA_BASE_TRANSLATIONS[lang] ?? {};
-    return this._http.get<TranslationObject>(`/assets/i18n/${lang}.json`).pipe(
+    return this._http.get<TranslationObject>(`assets/i18n/${lang}.json`).pipe(
       map(app => deepMerge(base, app)),
       catchError(() => of(base)),
     );

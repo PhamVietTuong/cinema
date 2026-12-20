@@ -8,8 +8,8 @@
 
 ## CI/CD pipeline: quality gates (`ci.yml`)
 
-`.github/workflows/ci.yml` defines a GitHub Actions workflow (`name: CI`) triggered on push/PR to
-`master`, with these five jobs (there is no `e2e` job: it was removed on 2026-12-02, so run the Playwright suite in `e2e/` locally before pushing, see `docs/en/05-process/testing.md`):
+`.github/workflows/ci.yml` defines a GitHub Actions workflow (`name: CI`) triggered on PR to `master` or `staging` and on push to `master` or `staging`;
+with these five jobs (there is no `e2e` job: it was removed on 2026-12-02, so run the Playwright suite in `e2e/` locally before pushing, see `docs/en/05-process/testing.md`):
 
 | Job | What it does |
 |---|---|
@@ -41,16 +41,16 @@
 - **No mass fix of the lint or analyzer backlog** - only ratcheted so it cannot grow.
 - GitHub repository settings (branch protection) are not changed by the repo; see the recommendation in `workflow.md`.
 
-## Staging on a Windows Server, without Docker (prepared, not yet run)
+## Staging on a Windows Server, without Docker
 
-The owner decided on 2026-12-15 not to use Docker for deployment and to buy a Windows Server. Everything needed is in `deploy/windows/`; the full runbook is `deploy/windows/README.md`.
+Domain: **`cinema-ute.ap.vn`** (BKNS, purchased 2026-12-19). HTTPS via Let's Encrypt (win-acme). No Docker on the server. Everything needed is in `deploy/windows/`; the full runbook is `deploy/windows/README.md`.
 
-- `deploy/windows/setup-server.ps1`: one-time server preparation (time zone `SE Asia Standard Time`, IIS with WebSockets, URL Rewrite, ARR, ASP.NET Core 9 Hosting Bundle, SQL Server Express, the `Cinema` database from `cinemabe/sql`, IIS sites, secrets on the app pool, OpenSSH, firewall).
-- `.github/workflows/deploy.yml`: after a green `CI` run on `master` (or by hand), builds a release (API publish, three Angular apps with `--base-href /`, `/admin/`, `/staff/`, SQL scripts) and installs it over SSH. Inactive until the repository variable `DEPLOY_ENABLED` is `true`. The job uses the GitHub environment `staging`, so each deploy shows as a deployment, and it tags `deploy-<release id>`.
+- `deploy/windows/setup-server.ps1`: one-time preparation (Windows 10 or Server; time zone `SE Asia Standard Time`, IIS with WebSockets, URL Rewrite, ARR, ASP.NET Core 9 Hosting Bundle, SQL Server Express, the `Cinema` database from `cinemabe/sql`, IIS sites, secrets on the app pool, OpenSSH, firewall, win-acme for HTTPS). Auto-detects Windows 10 vs Server for IIS installation.
+- `.github/workflows/deploy.yml`: after a green `CI` run on `staging` (or by hand; `master` is reserved for production and is not deployed), builds a release (API publish, three Angular apps with `--base-href /`, `/admin/`, `/staff/`, SQL scripts) and installs it over SSH. Inactive until the repository variable `DEPLOY_ENABLED` is `true`. The job uses the GitHub environment `staging`, so each deploy shows as a deployment, and it tags `deploy-<release id>`.
 - `deploy/windows/deploy-release.ps1`: extract, `upgrade_db.sql`, switch the `C:\cinema\current` junction, health check, automatic rollback; keeps 5 releases. `rollback.ps1` switches manually.
 - `.github/workflows/uptime.yml`: probes `/health/ready` every 5 minutes and opens or closes an `incident` issue.
-- Layout: CinemaUser at `/`, CinemaAdmin at `/admin/`, CinemaStaff at `/staff/`, the API behind the same IP through a reverse proxy for `/api`, `/hubs`, `/uploads`, `/seed-assets`, `/health`. The proxy strips the first `/api` (the apps call `/api/api/<Controller>/...` because `apiUrl` is `/api` and the generated clients add `/api/`), so the VNPay IPN URL is `http://<ip>/api/api/Payment/PaymentCallback?provider=VNPay`. The production `staffAppUrl` in CinemaAdmin is now `/staff`.
-- Limits: HTTP only on an IP address, one server, one API process. Scripts were syntax-checked and the pieces that run off a server were tested; the server steps have not run yet (see the README, section 7).
+- Layout: CinemaUser at `https://cinema-ute.ap.vn/`, CinemaAdmin at `/admin/`, CinemaStaff at `/staff/`, the API behind the same domain through a reverse proxy for `/api`, `/hubs`, `/uploads`, `/seed-assets`, `/health`. The proxy strips the first `/api` (the apps call `/api/api/<Controller>/...` because `apiUrl` is `/api` and the generated clients add `/api/`), so the VNPay IPN URL is `https://cinema-ute.ap.vn/api/api/Payment/PaymentCallback?provider=VNPay`. The production `staffAppUrl` in CinemaAdmin is now `/staff`.
+- Limits: one server, one API process. HTTPS is auto-renewed by win-acme. Scripts were syntax-checked and the pieces that run off a server were tested; the server steps have not run yet (see the README, section 7).
 
 `docker-compose.yml` and `cinemabe/Dockerfile` still exist for local use, and the `docker` job still builds the image; they are not part of the server deployment.
 
@@ -108,10 +108,5 @@ Only two environment profiles are evidenced in the repo:
   string/JWT secret per developer machine) or `docker-compose.yml`'s hardcoded dev values.
 - **CI** — `.github/workflows/ci.yml`'s throw-away SQL Server service password (`Cinema_CI_Pwd_123!`), used only for the duration of the `backend` and `db-upgrade` jobs.
 
-No staging or production environment configuration (`appsettings.Production.json` contents, a
-production connection string, a production JWT secret source, or a hosting target such as Azure/AWS)
-was found in the repo — secrets for any such environment are expected to be supplied externally
-(user-secrets or env vars, per `README.md`'s "Prerequisites" section), and there is no committed
-evidence of where/how the app is actually deployed outside of a developer's machine or CI.
-
-Owner input needed: whether a production deployment target exists outside this repository (a separate ops repo, a manual VM deploy or a cloud service). Nothing under `E:\cinema` indicates one.
+- **Staging** — Windows 10 at `cinema-ute.ap.vn` (BKNS domain, purchased 2026-12-19). `ASPNETCORE_ENVIRONMENT=Staging`, VNPay **sandbox** (test card, no real money). HTTPS via Let's Encrypt. Secrets (connection string, JWT, OAuth, VNPay sandbox credentials) live in the git-ignored `appsettings.Staging.json` (template: `appsettings.Staging.example.json`); `ASPNETCORE_ENVIRONMENT=Staging` is set by `deploy/windows/web/api.web.config`. Never committed. Frontend is built with `ng build <App> --configuration staging` (`environment.staging.ts`; production uses `environment.prod.ts`). See `deploy/windows/README.md` and `deploy/huong-dan-deploy.html`.
+- **Production** — same infrastructure, switch `ASPNETCORE_ENVIRONMENT=Production`, use real VNPay merchant credentials (`PayUrl` → `vnpayment.vn`), create `appsettings.Production.json` with production `PayUrl`. Requires a VNPay merchant contract.

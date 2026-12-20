@@ -34,7 +34,11 @@ function escapeHtml(value: string): string {
  * and `QrImages` is trusted markup; `cid:` inline-image references are pointed at assets the browser can load. */
 export async function renderTemplatePreview(body: string, isEmail: boolean): Promise<string> {
   const qrDataUrl = isEmail && body.includes('{{QrImages}}')
-    ? await (await import('qrcode')).toDataURL(SAMPLE_VALUES['QrCodes'], { margin: 0, width: 152 })
+    ? await (async () => {
+        // qrcode is CommonJS: a production build exposes it only as `default`.
+        const mod = await import('qrcode');
+        return (mod.default ?? mod).toDataURL(SAMPLE_VALUES['QrCodes'], { margin: 0, width: 152 });
+      })()
     : '';
   const qrImages = qrDataUrl
     ? `<div style="display:inline-block;margin:4px 6px;text-align:center;"><div style="background:#ffffff;border-radius:12px;padding:12px;">` +

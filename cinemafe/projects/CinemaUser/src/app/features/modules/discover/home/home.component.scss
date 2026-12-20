@@ -53,11 +53,12 @@ app-scroll-row.row-cards {
 
 // Fades + rises in on load; each instance sets its own animation-delay inline for the stagger.
 .hero-fade-up { opacity: 0; }
-@include m.motion-ok {
-  .hero-fade-up { animation: hero-fade-up 0.7s ease forwards; }
-}
+// NOTE: Angular's emulated encapsulation renames @keyframes but only rewrites `animation` names in top-level rules, NOT inside
+// @media. An `animation:` inside m.motion-ok therefore points at a keyframe that no longer exists in production builds (the
+// hero stayed at opacity 0). Declare the animation at top level and switch it off in motion-reduce.
+.hero-fade-up { animation: hero-fade-up 0.7s ease forwards; }
 @include m.motion-reduce {
-  .hero-fade-up { opacity: 1; }
+  .hero-fade-up { animation: none; opacity: 1; }
 }
 
 @keyframes hero-fade-up {
@@ -134,12 +135,10 @@ app-scroll-row.row-cards {
   }
 }
 
-@include m.motion-ok {
-  .hero-dot.is-active::after { animation: hero-dot-sweep 7s linear infinite; }
-  .hero.is-paused .hero-dot.is-active::after { animation-play-state: paused; }
-}
+.hero-dot.is-active::after { animation: hero-dot-sweep 7s linear infinite; }
+.hero.is-paused .hero-dot.is-active::after { animation-play-state: paused; }
 @include m.motion-reduce {
-  .hero-dot.is-active::after { transform: scaleX(1); }
+  .hero-dot.is-active::after { animation: none; transform: scaleX(1); }
 }
 
 @keyframes hero-dot-sweep {
@@ -254,8 +253,9 @@ app-scroll-row.row-cards {
 
 // Slow zoom on the featured poster (the mockup's "backdrop" — this app has no separate backdrop
 // image field on the movie DTO, only posterUrl).
-@include m.motion-ok {
-  .poster-img { animation: hero-ken-burns 22s ease-in-out infinite alternate; }
+.poster-img { animation: hero-ken-burns 22s ease-in-out infinite alternate; }
+@include m.motion-reduce {
+  .poster-img { animation: none; }
 }
 
 @keyframes hero-ken-burns {
@@ -385,8 +385,9 @@ app-scroll-row.row-cards {
   padding: 4px 10px;
   border-radius: var(--ml-r-full);
 }
-@include m.motion-ok {
-  .promo-card.is-revealed .promo-card-badge { animation: mc-badge-fade-in 0.4s ease 0.3s both; }
+.promo-card.is-revealed .promo-card-badge { animation: mc-badge-fade-in 0.4s ease 0.3s both; }
+@include m.motion-reduce {
+  .promo-card.is-revealed .promo-card-badge { animation: none; }
 }
 
 .promo-card-body { padding: 18px 20px 22px; }
@@ -509,8 +510,9 @@ app-scroll-row.row-cards {
   border-color: transparent;
 }
 
-@include m.motion-ok {
-  .tier-chip.is-top { animation: tier-chip-glow 2.4s ease-in-out infinite; }
+.tier-chip.is-top { animation: tier-chip-glow 2.4s ease-in-out infinite; }
+@include m.motion-reduce {
+  .tier-chip.is-top { animation: none; }
 }
 
 @keyframes tier-chip-glow {

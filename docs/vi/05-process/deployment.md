@@ -8,8 +8,8 @@
 
 ## Pipeline CI/CD: các cổng chất lượng (`ci.yml`)
 
-`.github/workflows/ci.yml` định nghĩa một workflow GitHub Actions (`name: CI`) chạy khi push/PR vào
-`master`, gồm năm job sau (không có job `e2e`: nó đã bị gỡ ngày 2026-12-02, nên hãy chạy bộ Playwright trong `e2e/` ở máy local trước khi push, xem `docs/en/05-process/testing.md`):
+`.github/workflows/ci.yml` định nghĩa một workflow GitHub Actions (`name: CI`) chạy khi có PR vào `master` và khi push vào `master` hoặc `staging`;
+gồm năm job sau (không có job `e2e`: nó đã bị gỡ ngày 2026-12-02, nên hãy chạy bộ Playwright trong `e2e/` ở máy local trước khi push, xem `docs/en/05-process/testing.md`):
 
 | Job | Công việc |
 |---|---|
@@ -41,16 +41,16 @@
 - **Không sửa hàng loạt tồn đọng lint hay analyzer** - chỉ đặt ratchet để nó không thể tăng.
 - Cài đặt repository GitHub (branch protection) không được repo thay đổi; xem khuyến nghị trong `workflow.md`.
 
-## Staging trên Windows Server, không dùng Docker (đã chuẩn bị, chưa chạy)
+## Staging trên Windows Server, không dùng Docker
 
-Ngày 2026-12-15, chủ dự án quyết định không dùng Docker để triển khai mà mua một Windows Server. Mọi thứ cần thiết nằm trong `deploy/windows/`; runbook đầy đủ là `deploy/windows/README.md`.
+Tên miền: **`cinema-ute.ap.vn`** (BKNS, mua ngày 2026-12-19). HTTPS qua Let's Encrypt (win-acme). Không dùng Docker trên server. Mọi thứ cần thiết nằm trong `deploy/windows/`; runbook đầy đủ là `deploy/windows/README.md`.
 
-- `deploy/windows/setup-server.ps1`: chuẩn bị server một lần (múi giờ `SE Asia Standard Time`, IIS kèm WebSockets, URL Rewrite, ARR, ASP.NET Core 9 Hosting Bundle, SQL Server Express, cơ sở dữ liệu `Cinema` từ `cinemabe/sql`, các site IIS, secret trên app pool, OpenSSH, tường lửa).
-- `.github/workflows/deploy.yml`: sau một lần chạy `CI` xanh trên `master` (hoặc chạy tay), build một bản release (publish API, ba ứng dụng Angular với `--base-href /`, `/admin/`, `/staff/`, các script SQL) và cài nó qua SSH. Không hoạt động cho tới khi biến repository `DEPLOY_ENABLED` là `true`. Job dùng GitHub environment `staging`, nên mỗi lần deploy hiện lên như một deployment, và nó gắn tag `deploy-<release id>`.
+- `deploy/windows/setup-server.ps1`: chuẩn bị một lần (Windows 10 hoặc Server; múi giờ `SE Asia Standard Time`, IIS kèm WebSockets, URL Rewrite, ARR, ASP.NET Core 9 Hosting Bundle, SQL Server Express, cơ sở dữ liệu `Cinema` từ `cinemabe/sql`, các site IIS, secret trên app pool, OpenSSH, tường lửa, win-acme cho HTTPS). Tự nhận diện Windows 10 vs Server để cài IIS đúng cách.
+- `.github/workflows/deploy.yml`: sau một lần chạy `CI` xanh trên `staging` (hoặc chạy tay; `master` dành cho production và không được deploy), build một bản release (publish API, ba ứng dụng Angular với `--base-href /`, `/admin/`, `/staff/`, các script SQL) và cài nó qua SSH. Không hoạt động cho tới khi biến repository `DEPLOY_ENABLED` là `true`. Job dùng GitHub environment `staging`, nên mỗi lần deploy hiện lên như một deployment, và nó gắn tag `deploy-<release id>`.
 - `deploy/windows/deploy-release.ps1`: giải nén, chạy `upgrade_db.sql`, chuyển junction `C:\cinema\current`, kiểm tra health, tự động rollback; giữ 5 bản release. `rollback.ps1` chuyển bản bằng tay.
 - `.github/workflows/uptime.yml`: thăm dò `/health/ready` mỗi 5 phút và mở hoặc đóng một issue `incident`.
-- Bố cục: CinemaUser ở `/`, CinemaAdmin ở `/admin/`, CinemaStaff ở `/staff/`, API nằm sau cùng IP đó qua một reverse proxy cho `/api`, `/hubs`, `/uploads`, `/seed-assets`, `/health`. Proxy bỏ đi `/api` đầu tiên (các ứng dụng gọi `/api/api/<Controller>/...` vì `apiUrl` là `/api` và các client sinh tự động thêm `/api/`), nên URL IPN của VNPay là `http://<ip>/api/api/Payment/PaymentCallback?provider=VNPay`. `staffAppUrl` production trong CinemaAdmin giờ là `/staff`.
-- Giới hạn: chỉ HTTP trên một địa chỉ IP, một server, một tiến trình API. Các script đã được kiểm tra cú pháp và những phần chạy được ngoài server đã được test; các bước trên server chưa được chạy (xem README, mục 7).
+- Bố cục: CinemaUser ở `https://cinema-ute.ap.vn/`, CinemaAdmin ở `/admin/`, CinemaStaff ở `/staff/`, API nằm sau cùng domain đó qua một reverse proxy cho `/api`, `/hubs`, `/uploads`, `/seed-assets`, `/health`. Proxy bỏ đi `/api` đầu tiên (các ứng dụng gọi `/api/api/<Controller>/...` vì `apiUrl` là `/api` và các client sinh tự động thêm `/api/`), nên URL IPN của VNPay là `https://cinema-ute.ap.vn/api/api/Payment/PaymentCallback?provider=VNPay`. `staffAppUrl` production trong CinemaAdmin giờ là `/staff`.
+- Giới hạn: một server, một tiến trình API. HTTPS được win-acme tự động gia hạn. Các script đã được kiểm tra cú pháp và những phần chạy được ngoài server đã được test; các bước trên server chưa được chạy (xem README, mục 7).
 
 `docker-compose.yml` và `cinemabe/Dockerfile` vẫn còn để dùng ở máy local, và job `docker` vẫn build image; chúng không thuộc phần triển khai lên server.
 
@@ -107,6 +107,5 @@ Chỉ có hai profile môi trường được chứng thực trong repo:
 - **Local dev** — `appsettings.Development.json` (bị git-ignore, chứa chuỗi kết nối/JWT secret thật theo từng máy lập trình viên) hoặc các giá trị dev cài cứng trong `docker-compose.yml`.
 - **CI** — mật khẩu SQL Server dùng một lần trong `.github/workflows/ci.yml` (`Cinema_CI_Pwd_123!`), chỉ dùng trong thời gian chạy các job `backend` và `db-upgrade`.
 
-Không tìm thấy cấu hình môi trường staging hay production nào trong repo (nội dung `appsettings.Production.json`, chuỗi kết nối production, nguồn JWT secret production, hay đích lưu trữ như Azure/AWS) — bí mật cho bất kỳ môi trường nào như vậy được kỳ vọng sẽ được cung cấp từ bên ngoài (user-secrets hoặc biến môi trường, theo mục "Prerequisites" của `README.md`), và không có bằng chứng nào được commit về việc ứng dụng thực sự được triển khai ở đâu/thế nào ngoài máy của lập trình viên hoặc CI.
-
-Cần ý kiến chủ sở hữu: liệu có tồn tại một đích triển khai production bên ngoài repo này không (một repo ops riêng, triển khai VM thủ công hay dịch vụ cloud). Không có gì dưới `E:\cinema` cho thấy điều đó.
+- **Staging** — Windows 10 tại `cinema-ute.ap.vn` (tên miền BKNS, mua ngày 2026-12-19). `ASPNETCORE_ENVIRONMENT=Staging`, VNPay **sandbox** (thẻ test, không tiền thật). HTTPS qua Let's Encrypt. Secret (connection string, JWT, OAuth, VNPay sandbox) nằm trong `appsettings.Staging.json` (git-ignored; file mẫu `appsettings.Staging.example.json`); `ASPNETCORE_ENVIRONMENT=Staging` đặt bởi `deploy/windows/web/api.web.config`. Không bao giờ commit. Frontend build bằng `ng build <App> --configuration staging` (`environment.staging.ts`; production dùng `environment.prod.ts`). Xem `deploy/windows/README.md` và `deploy/huong-dan-deploy.html`.
+- **Production** — cùng hạ tầng, đổi `ASPNETCORE_ENVIRONMENT=Production`, dùng VNPay merchant thật (`PayUrl` → `vnpayment.vn`), tạo `appsettings.Production.json` với `PayUrl` production. Cần hợp đồng merchant VNPay.

@@ -17,6 +17,7 @@ cinemabe/Cinema/cinemabe/
 # Environment-specific secrets — connection strings, etc. (never commit)
 **/appsettings.Development.json
 **/appsettings.Production.json
+**/appsettings.Staging.json
 .claude/**
 QA-tests/
 CLAUDE.md
@@ -38,3 +39,8 @@ _bmad-output/
 # TEA skills installed via `npx skills add` (local only)
 /.agents/
 /skills-lock.json
+publish/
+
+# Personal invoices and rubric scans (local only)
+/bkns-*.pdf
+/Rubric/

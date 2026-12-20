@@ -31,7 +31,7 @@ jobs:
         run: |
           ok=false
           for i in 1 2 3; do
-            code=$(curl -s -o /dev/null -m 15 -w '%{http_code}' "http://${{ vars.DEPLOY_HOST }}/health/ready" || true)
+            code=$(curl -s -o /dev/null -m 15 -w '%{http_code}' "https://${{ vars.DEPLOY_HOST }}/health/ready" || true)
             echo "attempt $i: HTTP $code"
             if [ "$code" = "200" ]; then ok=true; break; fi
             sleep 10
@@ -45,7 +45,7 @@ jobs:
         run: |
           gh label create incident --color B60205 --description "Production or staging is down" --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
           open=$(gh issue list --repo "$GITHUB_REPOSITORY" --label incident --state open --json number --jq '.[0].number')
-          body="Probe of http://${{ vars.DEPLOY_HOST }}/health/ready failed at $(date -u +%FT%TZ) (3 attempts)."
+          body="Probe of https://${{ vars.DEPLOY_HOST }}/health/ready failed at $(date -u +%FT%TZ) (3 attempts)."
           if [ -z "$open" ]; then
             gh issue create --repo "$GITHUB_REPOSITORY" --label incident --title "Site down: /health/ready is failing" --body "$body"
           else
