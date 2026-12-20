@@ -78,7 +78,8 @@ if (Test-Path $releaseDir) {
     foreach ($j in "$releaseDir\api\wwwroot\uploads", "$releaseDir\api\logs") { if (Test-Path $j) { cmd /c rmdir "$j" | Out-Null } }
     Remove-Item $releaseDir -Recurse -Force
 }
-Expand-Archive -Path $ReleaseZip -DestinationPath $releaseDir -Force
+# The zip is only a carrier: once its content is in releases\<id> it is deleted, also when the extraction fails.
+try { Expand-Archive -Path $ReleaseZip -DestinationPath $releaseDir -Force } finally { Remove-Item $ReleaseZip -Force -ErrorAction SilentlyContinue }
 foreach ($d in 'api', 'web\user', 'web\admin', 'web\staff', 'sql') {
     if (-not (Test-Path "$releaseDir\$d")) { throw "Release is missing the folder $d" }
 }
@@ -117,5 +118,4 @@ if (Test-Health $HealthTimeoutSeconds) {
 Get-ChildItem "$Root\releases" -Directory | Sort-Object CreationTime -Descending | Select-Object -Skip $KeepReleases |
     Where-Object { $_.Name -ne '0-initial' } |
     ForEach-Object { Log "Removing old release $($_.Name)"; cmd /c rmdir "$($_.FullName)\api\wwwroot\uploads" 2>$null; cmd /c rmdir "$($_.FullName)\api\logs" 2>$null; Remove-Item $_.FullName -Recurse -Force }
-Remove-Item $ReleaseZip -Force -ErrorAction SilentlyContinue
 exit 0
