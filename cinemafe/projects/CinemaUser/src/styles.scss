@@ -560,6 +560,10 @@ a {
   60% { opacity: 1; transform: scale(1.35); box-shadow: 0 0 8px 2px var(--ml-action-ring); }
   100% { opacity: 1; transform: scale(1); }
 }
+@keyframes cu-bulb-chase {
+  0%, 60%, 100% { background: var(--ml-chrome-rule); box-shadow: none; }
+  20% { background: var(--ml-action); box-shadow: 0 0 6px 1px var(--ml-action-ring); }
+}
 @keyframes cu-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 
 // ── Skeleton loaders (replace spinners on list pages) ───────────────────────────

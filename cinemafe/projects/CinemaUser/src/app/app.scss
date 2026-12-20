@@ -67,7 +67,7 @@
 // same .bulb markup elsewhere — login/register/home — stays static).
 @include m.motion-ok {
   .logo-link .marquee-rule .bulb {
-    animation: bulb-chase 1.6s ease-in-out infinite;
+    animation: cu-bulb-chase 1.6s ease-in-out infinite;
   }
   .logo-link .marquee-rule .bulb:nth-child(1) { animation-delay: 0s; }
   .logo-link .marquee-rule .bulb:nth-child(2) { animation-delay: 0.1s; }
@@ -76,10 +76,9 @@
   .logo-link .marquee-rule .bulb:nth-child(5) { animation-delay: 0.4s; }
   .logo-link .marquee-rule .bulb:nth-child(6) { animation-delay: 0.5s; }
 }
-@keyframes bulb-chase {
-  0%, 60%, 100% { background: var(--ml-chrome-rule); box-shadow: none; }
-  20% { background: var(--ml-action); box-shadow: 0 0 6px 1px var(--ml-action-ring); }
-}
+// @keyframes cu-bulb-chase lives in the global styles.scss: Angular's emulated
+// encapsulation renames component-level keyframes but not the animation-name
+// inside the @media block above, so the two never matched in the built app.
 
 .nav-links {
   display: flex;
