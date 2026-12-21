@@ -30,6 +30,7 @@ internal static class SeatLockRegistry
 
     /// <summary>Extends the caller's live locks on <paramref name="seatIds"/> so they last <c>_checkoutHold</c> from now.
     /// Only a lock owned by this connection AND user is touched, and an expired or foreign one is never revived.
+    /// A lock can be extended only once, so checkout cannot be used to keep a seat forever.
     /// Returns how many locks were extended.</summary>
     public static int ExtendLocksForCheckout(Guid showTimeId, Guid roomId, IEnumerable<Guid> seatIds, string connectionId, Guid? userId)
     {
@@ -44,7 +45,7 @@ internal static class SeatLockRegistry
                 && info.ConnectionId == connectionId
                 && info.UserId == userId
                 && now - info.LockedAt <= _seatLockTtl
-                && extendedLockedAt > info.LockedAt
+                && info.LockedAt <= now // a lock already extended (LockedAt in the future) is never extended again
                 && _lockedSeats.TryUpdate(key, (info.ConnectionId, info.UserId, extendedLockedAt), info))
             {
                 extended++;

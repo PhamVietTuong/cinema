@@ -1,5 +1,6 @@
 using System.Reflection;
 using Cinema.Service.WebApiHost.Controllers;
+using Cinema.Service.WebApiHost.Hubs;
 using FluentAssertions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.ActionConstraints;
@@ -15,14 +16,14 @@ namespace Cinema.Service.WebApiHost.Tests;
 /// </summary>
 public class ControllerAuthorizationCoverageTests
 {
-    /// <summary>The only actions that may be called without signing in. Adding one is a deliberate, reviewed decision.</summary>
     // Hub methods a guest may call on purpose: joining a room only lets them WATCH its seat map; every method that
-    // changes state (LockSeat, UnlockSeat) is [Authorize]d individually.
+    // changes state (LockSeat, UnlockSeat, ExtendHold) is [Authorize]d individually.
     private static readonly HashSet<string> AnonymousHubMethodAllowList = new()
     {
-        "BookingHub.JoinRoom",
+        $"{nameof(BookingHub)}.{nameof(BookingHub.JoinRoom)}",
     };
 
+    /// <summary>The only actions that may be called without signing in. Adding one is a deliberate, reviewed decision.</summary>
     private static readonly HashSet<string> AnonymousAllowList = new()
     {
         // CinemaController (public catalog and storefront reads)

@@ -64,7 +64,7 @@ export class BookingHubService implements OnDestroy {
 
     // Re-join the room group after an automatic reconnect (a reconnect uses a new
     // connection that is no longer a member of the group).
-    connection.onreconnected(() => { connection.invoke('JoinRoom', showTimeId, roomId).finally(() => this.reconnected$.next()); });
+    connection.onreconnected(() => { connection.invoke('JoinRoom', showTimeId, roomId).then(() => this.reconnected$.next()).catch(() => { /* still not in the room: nothing to resync against */ }); });
 
     this.connection = connection;
     await connection.start();

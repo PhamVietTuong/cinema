@@ -12,6 +12,7 @@ namespace Cinema.Service.WebApiHost.Hubs;
 /// </summary>
 public class BookingHub : Hub
 {
+    private const int MaxSeatsPerExtend = 20;
     private readonly IBookingManager _bookingManager;
 
     public BookingHub(IBookingManager bookingManager)
@@ -70,7 +71,8 @@ public class BookingHub : Hub
     [Authorize]
     public Task ExtendHold(Guid showTimeId, Guid roomId, Guid[] seatIds)
     {
-        _bookingManager.ExtendLocksForCheckout(showTimeId, roomId, seatIds ?? Array.Empty<Guid>(), Context.ConnectionId, CurrentUserId());
+        // A user can hold at most 20 seats, so a longer list is not a real checkout: ignore the excess.
+        _bookingManager.ExtendLocksForCheckout(showTimeId, roomId, (seatIds ?? Array.Empty<Guid>()).Take(MaxSeatsPerExtend), Context.ConnectionId, CurrentUserId());
         return Task.CompletedTask;
     }
 

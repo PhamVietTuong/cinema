@@ -1585,24 +1585,25 @@ public class BookingServiceTests
     }
 
     [Fact]
-    public void ExtendLocksForCheckout_KeepsTheSeatPastTheFiveMinuteLock_ButOnlyForItsOwner()
+    public void ExtendLocksForCheckout_KeepsTheSeatPastTheFiveMinuteLock_OnlyOnce_AndOnlyForItsOwner()
     {
         var user = Guid.NewGuid();
         var seat = Guid.NewGuid();
         _sut.LockSeat(ShowTimeId1, RoomId1, seat, "owner", user);
         BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(4));
 
-        // Someone else (other connection) cannot extend it.
+        // Someone else (other connection or user) cannot extend it.
         _sut.ExtendLocksForCheckout(ShowTimeId1, RoomId1, new[] { seat }, "intruder", Guid.NewGuid()).Should().Be(0);
         _sut.ExtendLocksForCheckout(ShowTimeId1, RoomId1, new[] { seat }, "owner", user).Should().Be(1);
 
-        // Extended: the lock now ends 15 minutes after the extension. Backdating sets LockedAt directly, so an age of
-        // 4 minutes means 14 minutes after the extension (still live) and 6 minutes means 16 (expired).
+        // The lock now ends about 15 minutes from now: LockedAt moved ~10 minutes into the future (5-minute TTL on top).
+        var lockedAt = LockStore()[KeyFor(ShowTimeId1, RoomId1, seat)].LockedAt;
+        (lockedAt - DateTime.UtcNow).Should().BeCloseTo(TimeSpan.FromMinutes(10), TimeSpan.FromSeconds(5));
         _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat).Should().BeTrue();
-        BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(4));
-        _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat).Should().BeTrue("14 minutes into the 15-minute checkout hold");
-        BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(6));
-        _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat).Should().BeFalse("16 minutes is past the checkout hold");
+
+        // Once only: a second call (script, page reload) does not renew it again.
+        _sut.ExtendLocksForCheckout(ShowTimeId1, RoomId1, new[] { seat }, "owner", user).Should().Be(0);
+        (LockStore()[KeyFor(ShowTimeId1, RoomId1, seat)].LockedAt).Should().Be(lockedAt);
     }
 
     [Fact]
