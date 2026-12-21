@@ -86,11 +86,16 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
   private _switchChain: Promise<void> = Promise.resolve();
 
   /** Countdown to the soonest-expiring real-time seat lock among the seats currently selected
-   * (each seat is locked, and its 5-minute clock starts, independently at click time). Purely
+   * (each seat is locked, and its 8-minute clock starts, independently at click time). Purely
    * informational — the server is the actual authority on lock expiry (IsSeatLocked). */
   holdActive = false;
   holdSecondsLeft = 0;
   holdExpired = false;
+  /** False for a guest: they watch the live seat map but cannot hold a seat (BookingHub only lets a signed-in
+   * customer lock), so picking a seat asks them to sign in instead of selecting it locally. */
+  isAuthenticated = false;
+  /** Shows the "sign in to hold seats" invitation after a guest clicked a seat. */
+  loginPrompt = false;
   private _holdTimer: any;
   private _lockSession?: SeatLockSessionService;
 
@@ -243,6 +248,13 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
     // Long-lived, root-provided subjects — subscribed once regardless of how many showtimes this
     // instance goes on to target; re-subscribing per switch would fire each handler N times over.
     // (The session already drops our own lock broadcasts.)
+    this._subs.add(this._store.select(selectIsAuthenticated).subscribe(isAuthenticated => {
+      this.isAuthenticated = isAuthenticated;
+      if (isAuthenticated) {
+        this.loginPrompt = false;
+      }
+      this._cdr.markForCheck();
+    }));
     this._subs.add(this._session.locked$.subscribe(seatId => this._setLocked(seatId, true)));
     this._subs.add(this._session.unlocked$.subscribe(seatId => this._setLocked(seatId, false)));
     // Our lock attempt lost the race — revert the optimistic selection.
@@ -648,6 +660,13 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
     if (!seat.isSelected && seat.isSelectable === false) {
       return;
     }
+    // A guest cannot hold a seat (the hub refuses an anonymous lock), and a local-only pick would let two guests
+    // choose the same seat — invite them to sign in instead.
+    if (!seat.isSelected && !this.isAuthenticated) {
+      this.loginPrompt = true;
+      this._cdr.markForCheck();
+      return;
+    }
     // Double seats are two linked seats sharing a group id — select/lock them together, as one
     // ticket (one slot), since a couple seat is priced and counted as a single bookable unit.
     const group = seatGroupOf(this.seats, seat);
@@ -686,6 +705,11 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
 
     this._applyGate();
     this._refreshHoldTimer();
+  }
+
+  /** Sends a guest to sign in (or register) and brings them back to this exact showtime afterwards. */
+  goToAuth(page: 'login' | 'register'): void {
+    this._router.navigate(['/auth', page], { queryParams: { returnUrl: this._router.url } });
   }
 
   /** The soonest lock-expiry timestamp (ms epoch) among currently selected seats, or null if none

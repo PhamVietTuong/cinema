@@ -219,6 +219,9 @@
       "continueCta": "Tiếp Tục Thanh Toán",
       "selectMore": "Chọn thêm {{count}} ghế để tiếp tục",
       "capReached": "Bạn đã chọn đủ số vé — tăng số lượng để chọn thêm",
+      "loginToHold": "Đăng nhập để giữ ghế. Khách vãng lai vẫn xem được ghế nào đã có người chọn, nhưng ghế chỉ được giữ cho bạn sau khi đăng nhập.",
+      "loginCta": "Đăng nhập",
+      "registerCta": "Tạo tài khoản",
       "removedByQuantityChange": "Đã bỏ chọn (bạn đã giảm số lượng): {{seats}}",
       "someSeatsUnavailable": "Một số ghế bạn đã chọn trước đó không còn trống — vui lòng chọn ghế khác"
     },

@@ -234,6 +234,39 @@ describe('BookingSelectionComponent', () => {
     });
   });
 
+  describe('guest (not signed in)', () => {
+    it('picking a seat shows the sign-in invitation instead of holding it', () => {
+      component = build([seat({ id: 's1' })]);
+      component.isAuthenticated = false;
+      component.incTicket(component.priceRows[0]);
+
+      component.toggleSeat(component.seats[0]);
+
+      expect(component.loginPrompt).toBe(true);
+      expect(component.seats[0].isSelected).toBeFalsy();
+      expect(component.selectedSeats).toHaveLength(0);
+      expect(hub.lockSeat).not.toHaveBeenCalled();
+      expect(component.holdActive).toBe(false);
+    });
+
+    it('still connects to the hub so the guest sees other customers\' holds live', () => {
+      component = build([seat({ id: 's1' })]);
+
+      expect(hub.startConnection).toHaveBeenCalledWith('st-1', 'room-1');
+    });
+
+    it('the sign-in button returns the guest to this exact showtime', () => {
+      component = build([seat({ id: 's1' })]);
+      (router as any).url = '/movies/zodiac?showTimeId=st-1';
+
+      component.goToAuth('login');
+      component.goToAuth('register');
+
+      expect(router.navigate).toHaveBeenCalledWith(['/auth', 'login'], { queryParams: { returnUrl: '/movies/zodiac?showTimeId=st-1' } });
+      expect(router.navigate).toHaveBeenCalledWith(['/auth', 'register'], { queryParams: { returnUrl: '/movies/zodiac?showTimeId=st-1' } });
+    });
+  });
+
   describe('toggleSeat', () => {
     it('does nothing until at least one ticket is chosen', () => {
       component = build([seat({ id: 's1', price: 90000 })], []);
@@ -567,27 +600,27 @@ describe('BookingSelectionComponent', () => {
       expect(component.holdActive).toBe(false);
     });
 
-    it('starts at 5:00 when a seat is selected and ticks down', () => {
+    it('starts at 8:00 when a seat is selected and ticks down', () => {
       component = build([seat({ id: 's1' })]);
       component.incTicket(component.priceRows[0]);
 
       component.toggleSeat(component.seats[0]);
 
       expect(component.holdActive).toBe(true);
-      expect(component.holdSecondsLeft).toBe(300);
+      expect(component.holdSecondsLeft).toBe(480);
 
       vi.advanceTimersByTime(30_000);
 
-      expect(component.holdSecondsLeft).toBe(270);
+      expect(component.holdSecondsLeft).toBe(450);
       expect(component.holdExpired).toBe(false);
     });
 
-    it('flips to expired once 5 minutes have elapsed', () => {
+    it('flips to expired once 8 minutes have elapsed', () => {
       component = build([seat({ id: 's1' })]);
       component.incTicket(component.priceRows[0]);
       component.toggleSeat(component.seats[0]);
 
-      vi.advanceTimersByTime(5 * 60 * 1000 + 1000);
+      vi.advanceTimersByTime(8 * 60 * 1000 + 1000);
 
       expect(component.holdExpired).toBe(true);
       expect(component.holdSecondsLeft).toBe(0);
@@ -606,7 +639,7 @@ describe('BookingSelectionComponent', () => {
       component.toggleSeat(component.seats[1]);
 
       // s1 was locked 60s before s2, so it still expires first.
-      expect(component.holdSecondsLeft).toBe(240);
+      expect(component.holdSecondsLeft).toBe(420);
     });
 
     it('goes inactive again once every held seat is deselected', () => {

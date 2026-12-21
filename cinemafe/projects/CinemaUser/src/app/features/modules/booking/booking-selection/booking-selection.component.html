@@ -50,6 +50,15 @@
       {{ 'booking.tickets.progress' | translate:{ selected: selectedSeats.length, total: totalTickets } }}
     </p>
     <p class="category-warning" *ngIf="categoryWarning">{{ categoryWarning }}</p>
+    @if (loginPrompt && !isAuthenticated) {
+      <div class="login-prompt" role="status" data-testid="guest-login-prompt">
+        <p class="login-prompt-text">{{ 'booking.tickets.loginToHold' | translate }}</p>
+        <div class="login-prompt-actions">
+          <button type="button" class="login-prompt-btn is-primary" (click)="goToAuth('login')">{{ 'booking.tickets.loginCta' | translate }}</button>
+          <button type="button" class="login-prompt-btn" (click)="goToAuth('register')">{{ 'booking.tickets.registerCta' | translate }}</button>
+        </div>
+      </div>
+    }
   </div>
 </div>
 
