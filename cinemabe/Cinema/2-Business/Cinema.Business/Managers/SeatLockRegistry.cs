@@ -13,17 +13,27 @@ internal static class SeatLockRegistry
     private static readonly ConcurrentDictionary<string, (string ConnectionId, Guid? UserId, DateTime LockedAt)> _lockedSeats = new();
     // May hold stale keys (a lock that expired or was taken over); every use re-checks ownership in _lockedSeats.
     private static readonly ConcurrentDictionary<string, ConcurrentDictionary<string, byte>> _locksByConnection = new();
-    // A single connection may hold at most this many advisory seat locks, so one client cannot lock a whole room.
-    private const int MaxLocksPerConnection = 20;
+    // One USER may hold at most this many advisory seat locks across ALL their connections and tabs, so opening
+    // more tabs cannot lock a whole room. (Without a user — a direct registry call — the cap is per connection.)
+    private const int MaxLocksPerUser = 20;
+    // Lock requests one user may make per minute; stops a script from hammering lock/unlock to churn the room.
+    private const int MaxLockRequestsPerMinute = 30;
+    private static readonly TimeSpan _lockRequestWindow = TimeSpan.FromMinutes(1);
+    // user -> (start of the current one-minute window, lock requests made inside it)
+    private static readonly ConcurrentDictionary<Guid, (DateTime WindowStart, int Count)> _lockRequests = new();
 
     // How long an advisory seat lock lives before another viewer may take the seat.
-    private static readonly TimeSpan _seatLockTtl = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan _seatLockTtl = TimeSpan.FromMinutes(8);
 
     public static bool LockSeat(Guid showTimeId, Guid roomId, Guid seatId, string connectionId, Guid? userId = null)
     {
         var key = SeatKey(showTimeId, roomId, seatId);
         var mine = _locksByConnection.GetOrAdd(connectionId, _ => new ConcurrentDictionary<string, byte>());
-        if (!mine.ContainsKey(key) && CountLiveLocks(connectionId, mine) >= MaxLocksPerConnection)
+        if (userId.HasValue && !TryConsumeLockRequest(userId.Value))
+        {
+            return false;
+        }
+        if (!mine.ContainsKey(key) && CountLiveLocks(connectionId, userId, mine) >= MaxLocksPerUser)
         {
             return false;
         }
@@ -65,9 +75,49 @@ internal static class SeatLockRegistry
         return true;
     }
 
-    // Live (unexpired, still owned) locks of a connection; prunes stale index entries as it goes.
-    private static int CountLiveLocks(string connectionId, ConcurrentDictionary<string, byte> mine)
+    // Counts one request against the user's per-minute budget; false once the budget is spent.
+    private static bool TryConsumeLockRequest(Guid userId)
     {
+        var now = DateTime.UtcNow;
+        var allowed = false;
+        _lockRequests.AddOrUpdate(
+            userId,
+            _ =>
+            {
+                allowed = true;
+                return (now, 1);
+            },
+            (_, current) =>
+            {
+                if (now - current.WindowStart >= _lockRequestWindow)
+                {
+                    allowed = true;
+                    return (now, 1);
+                }
+                allowed = current.Count < MaxLockRequestsPerMinute;
+                return allowed ? (current.WindowStart, current.Count + 1) : current;
+            });
+        return allowed;
+    }
+
+    // Live (unexpired) locks of the user across every connection, or — with no user — of this one connection;
+    // prunes stale per-connection index entries as it goes.
+    private static int CountLiveLocks(string connectionId, Guid? userId, ConcurrentDictionary<string, byte> mine)
+    {
+        if (userId.HasValue)
+        {
+            var now = DateTime.UtcNow;
+            var owned = 0;
+            foreach (var entry in _lockedSeats)
+            {
+                if (entry.Value.UserId == userId && now - entry.Value.LockedAt <= _seatLockTtl)
+                {
+                    owned++;
+                }
+            }
+            return owned;
+        }
+
         var count = 0;
         foreach (var key in mine.Keys)
         {
@@ -165,6 +215,14 @@ internal static class SeatLockRegistry
                 {
                     freed.Add(ids);
                 }
+            }
+        }
+        // Drop request-budget windows that have rolled over, so the table does not grow with every user ever seen.
+        foreach (var window in _lockRequests)
+        {
+            if (now - window.Value.WindowStart >= _lockRequestWindow)
+            {
+                _lockRequests.TryRemove(window);
             }
         }
         // Drop index buckets of connections that no longer hold anything.

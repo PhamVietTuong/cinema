@@ -1526,7 +1526,7 @@ public class BookingServiceTests
     [Fact]
     public void LockSeat_ReLockBySameConnection_DoesNotRenewTheHoldWindow()
     {
-        // A17: re-locking must keep the original LockedAt, so the hold still expires 5 minutes after the first lock.
+        // A17: re-locking must keep the original LockedAt, so the hold still expires 8 minutes after the first lock.
         var seat = Guid.NewGuid();
         _sut.LockSeat(ShowTimeId1, RoomId1, seat, "conn");
         var first = LockedAtOf(ShowTimeId1, RoomId1, seat);
@@ -1543,11 +1543,45 @@ public class BookingServiceTests
         var seat = Guid.NewGuid();
         _sut.LockSeat(ShowTimeId1, RoomId1, seat, "old-conn");
         BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(6));
+        _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat).Should().BeTrue("the hold lasts 8 minutes, so 6 minutes in it is still live");
 
-        _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat).Should().BeFalse("the 5-minute lock has expired");
+        BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(9));
+        _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat).Should().BeFalse("the 8-minute lock has expired");
 
         _sut.LockSeat(ShowTimeId1, RoomId1, seat, "new-conn");
         _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat, excludeConnectionId: "old-conn").Should().BeTrue();
+    }
+
+    [Fact]
+    public void LockSeat_CapIsPerUserAcrossConnections_NotPerConnection()
+    {
+        // Opening more tabs (more connections) must not raise how many seats one customer can hold.
+        var user = Guid.NewGuid();
+        var room = Guid.NewGuid();
+        for (var i = 0; i < 10; i++)
+        {
+            _sut.LockSeat(ShowTimeId1, room, Guid.NewGuid(), "tab-1", user).Should().BeTrue();
+        }
+        for (var i = 0; i < 10; i++)
+        {
+            _sut.LockSeat(ShowTimeId1, room, Guid.NewGuid(), "tab-2", user).Should().BeTrue();
+        }
+
+        _sut.LockSeat(ShowTimeId1, room, Guid.NewGuid(), "tab-3", user).Should().BeFalse("20 seats are already held by this user");
+        _sut.LockSeat(ShowTimeId1, room, Guid.NewGuid(), "someone-else", Guid.NewGuid()).Should().BeTrue("another customer has their own allowance");
+    }
+
+    [Fact]
+    public void LockSeat_BeyondThirtyRequestsAMinute_IsRefused()
+    {
+        var user = Guid.NewGuid();
+        var seat = Guid.NewGuid();
+        for (var i = 0; i < 30; i++)
+        {
+            _sut.LockSeat(ShowTimeId1, RoomId1, seat, "spammer", user).Should().BeTrue($"request {i + 1} is inside the budget");
+        }
+
+        _sut.LockSeat(ShowTimeId1, RoomId1, seat, "spammer", user).Should().BeFalse("the 31st request in a minute is over the budget");
     }
 
     [Fact]
@@ -1566,7 +1600,7 @@ public class BookingServiceTests
         _sut.IsSeatLocked(ShowTimeId1, RoomId1, theirs).Should().BeTrue();
     }
 
-    // The lock store is a private static dictionary; reach into it to read/age a lock without sleeping 5 minutes.
+    // The lock store is a private static dictionary; reach into it to read/age a lock without sleeping 8 minutes.
     private static System.Collections.Concurrent.ConcurrentDictionary<string, (string ConnectionId, Guid? UserId, DateTime LockedAt)> LockStore()
         => (System.Collections.Concurrent.ConcurrentDictionary<string, (string ConnectionId, Guid? UserId, DateTime LockedAt)>)
             typeof(SeatLockRegistry).GetField("_lockedSeats", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
