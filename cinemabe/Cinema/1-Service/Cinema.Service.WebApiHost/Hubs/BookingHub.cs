@@ -5,9 +5,14 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace Cinema.Service.WebApiHost.Hubs;
 
-[Authorize]
+/// <summary>
+/// Real-time seat map of one showtime + room (<c>/hubs/booking</c>). Anyone — guests included — may connect, join the
+/// room and WATCH the lock events; only a signed-in customer may take or release a hold (<c>[Authorize]</c> on
+/// <see cref="LockSeat"/> / <see cref="UnlockSeat"/>), so every lock has an owner and an anonymous client cannot hoard seats.
+/// </summary>
 public class BookingHub : Hub
 {
+    private const int MaxSeatsPerExtend = 20;
     private readonly IBookingManager _bookingManager;
 
     public BookingHub(IBookingManager bookingManager)
@@ -26,6 +31,7 @@ public class BookingHub : Hub
         return Guid.TryParse(value, out var id) ? id : null;
     }
 
+    [Authorize]
     public async Task LockSeat(Guid showTimeId, Guid roomId, Guid seatId)
     {
         var userId = CurrentUserId();
@@ -40,7 +46,7 @@ public class BookingHub : Hub
             // The pre-check above is only a fast path: another viewer may have taken the seat between it and the lock
             // (the lock itself is atomic), so tell the two refusals apart by asking again.
             var heldByOther = _bookingManager.IsSeatLocked(showTimeId, roomId, seatId, Context.ConnectionId, userId);
-            await Clients.Caller.SendAsync("SeatLockFailed", seatId, heldByOther ? "Seat is already locked." : "Too many seats are held on this connection.");
+            await Clients.Caller.SendAsync("SeatLockFailed", seatId, heldByOther ? "Seat is already locked." : "Too many seat holds or requests. Release some seats or slow down.");
             return;
         }
         await Groups.AddToGroupAsync(Context.ConnectionId, RoomGroup(showTimeId, roomId));
@@ -49,6 +55,7 @@ public class BookingHub : Hub
         await Clients.GroupExcept(RoomGroup(showTimeId, roomId), Context.ConnectionId).SendAsync("SeatLocked", seatId);
     }
 
+    [Authorize]
     public async Task UnlockSeat(Guid showTimeId, Guid roomId, Guid seatId)
     {
         // Broadcast only a real release: a non-owner's unlock changes nothing, and announcing it would make
@@ -57,6 +64,16 @@ public class BookingHub : Hub
         {
             await Clients.Group(RoomGroup(showTimeId, roomId)).SendAsync("SeatUnlocked", seatId);
         }
+    }
+
+    /// <summary>Called when the customer reaches checkout: the seats they hold stay locked for the full 15-minute checkout
+    /// hold instead of the 5-minute selection lock. Only the caller's own live locks are extended.</summary>
+    [Authorize]
+    public Task ExtendHold(Guid showTimeId, Guid roomId, Guid[] seatIds)
+    {
+        // A user can hold at most 20 seats, so a longer list is not a real checkout: ignore the excess.
+        _bookingManager.ExtendLocksForCheckout(showTimeId, roomId, (seatIds ?? Array.Empty<Guid>()).Take(MaxSeatsPerExtend), Context.ConnectionId, CurrentUserId());
+        return Task.CompletedTask;
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)

@@ -2128,6 +2128,11 @@ public class BookingManager : IBookingManager
         return SeatLockRegistry.UnlockSeat(showTimeId, roomId, seatId, connectionId, userId);
     }
 
+    public int ExtendLocksForCheckout(Guid showTimeId, Guid roomId, IEnumerable<Guid> seatIds, string connectionId, Guid? userId = null)
+    {
+        return SeatLockRegistry.ExtendLocksForCheckout(showTimeId, roomId, seatIds, connectionId, userId);
+    }
+
     public bool IsSeatLocked(Guid showTimeId, Guid roomId, Guid seatId, string? excludeConnectionId = null, Guid? excludeUserId = null)
     {
         return SeatLockRegistry.IsSeatLocked(showTimeId, roomId, seatId, excludeConnectionId, excludeUserId);

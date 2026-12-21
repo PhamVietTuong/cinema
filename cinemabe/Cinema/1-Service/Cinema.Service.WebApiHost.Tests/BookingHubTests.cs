@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Cinema.Business.Contracts;
 using Cinema.Service.WebApiHost.Hubs;
+using FluentAssertions;
 using Microsoft.AspNetCore.SignalR;
 using Moq;
 
@@ -42,6 +43,26 @@ public class BookingHubTests
     private static void VerifySent<T>(Mock<T> proxy, string method, Times times, params object[] expectedArgs) where T : class, IClientProxy
     {
         proxy.Verify(p => p.SendCoreAsync(method, It.Is<object?[]>(a => a.SequenceEqual(expectedArgs)), It.IsAny<CancellationToken>()), times);
+    }
+
+    [Trait("Req", "BR-SEAT-10")]
+    [Fact]
+    public void Guests_MayWatchTheRoom_ButOnlySignedInCustomersMayHoldSeats()
+    {
+        // The hub itself is open (a guest connects and watches the seat map live) ...
+        typeof(BookingHub).GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), inherit: true)
+            .Should().BeEmpty("a class-level [Authorize] would turn guests away at the handshake");
+        typeof(BookingHub).GetMethod(nameof(BookingHub.JoinRoom))!
+            .GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), inherit: true)
+            .Should().BeEmpty();
+
+        // ... but taking or releasing a hold needs an account, so every lock has an owner.
+        foreach (var method in new[] { nameof(BookingHub.LockSeat), nameof(BookingHub.UnlockSeat) })
+        {
+            typeof(BookingHub).GetMethod(method)!
+                .GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), inherit: true)
+                .Should().NotBeEmpty($"{method} must stay behind [Authorize]");
+        }
     }
 
     [Trait("Req", "BR-SEAT-01")]

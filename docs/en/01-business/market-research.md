@@ -4,7 +4,7 @@
 
 > Purpose: Benchmarks from Vietnamese cinema practice and law that the business rules were checked against, each with its source.
 > Sources: Decree 81/2018/NĐ-CP (as amended by 128/2024/NĐ-CP) and Decree 131/2022/NĐ-CP, read on the web pages named in the Source column on 2026-11-14; the market-fit review notes in `_bmad-output/implementation-artifacts/deferred-work.md` and the specs in the same folder; `.claude/agents/market-fit-reviewer.md`. Anything that could not be read at its source is tagged `UNVERIFIED`; no figure is estimated.
-> Last reviewed: 2026-11-14
+> Last reviewed: 2026-12-21
 
 Scope: the reference chains are CGV, Lotte, Galaxy, BHD, Beta and Cinestar. This file records what was checked and where the platform follows it; it is not a competitor price list. The owner's decisions that came out of it are in `docs/en/05-process/history.md`.
 
@@ -28,7 +28,7 @@ Scope: the reference chains are CGV, Lotte, Galaxy, BHD, Beta and Cinestar. This
 | Paying with points | Lotte allows paying the whole bill with points, with a minimum of 1000 points per transaction. | Review notes in `deferred-work.md` | `UNVERIFIED`: no page recorded. | Points can cover up to 100% of the remainder; no minimum-points column exists (the owner decided against one). Earning: 1 point per 1,000 VND, redemption: 1 point = 10 VND by default, per-theater override. |
 | Student and senior ticket ratios | The review looked at how chains price student and senior tickets against the adult ticket. | none | `UNVERIFIED`, and no ratio is stated: the ratios were not saved in the repository, so none is quoted. | Student and senior categories are priced per theater and room type by the admin. |
 | Refunds | Market chains mostly refuse refunds once a ticket is paid. | `.claude/agents/market-fit-reviewer.md` (reviewer brief, not a chain source) | `UNVERIFIED` | No refund flow exists (`business-rules.md` section 2). |
-| Hold and payment windows | Not benchmarked against a chain. Only the +15-minute grace once a payment has started is tied to VNPay's `vnp_ExpireDate`; the 5-minute lock and the 15-minute hold were not benchmarked. | `business-rules.md` section 1 | n/a | 5-minute advisory seat lock, 15-minute Pending hold, +15 minutes once payment starts. |
+| Hold and payment windows | Not benchmarked against a chain. Only the +15-minute grace once a payment has started is tied to VNPay's `vnp_ExpireDate`; the 15-minute hold was not benchmarked. The 5-minute seat lock was kept on 2026-12-21 after a quick market check (CGV 5 minutes from its FAQ; Galaxy about 8 minutes, only from a third-party blog, UNVERIFIED; Lotte, BHD, Beta and Cinestar not found); an 8-minute trial was tried and reverted by the owner. |
 
 ## 3. Out of scope for this file
 

@@ -4,7 +4,7 @@
 
 > Purpose: Domain and technical terms mapped to their meaning and corresponding code location.
 > Sources: E:\cinema\cinemabe\Cinema\3-Data\Cinema.Data.Entities, E:\cinema\cinemabe\Cinema\1-Service\Cinema.Service.WebApiHost\Services\PendingBookingReaper.cs, E:\cinema\CLAUDE.md
-> Last reviewed: 2026-11-14
+> Last reviewed: 2026-12-21
 
 ## Business / domain terms
 

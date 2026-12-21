@@ -1542,12 +1542,108 @@ public class BookingServiceTests
     {
         var seat = Guid.NewGuid();
         _sut.LockSeat(ShowTimeId1, RoomId1, seat, "old-conn");
-        BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(6));
+        BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(4));
+        _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat).Should().BeTrue("the hold lasts 5 minutes, so 4 minutes in it is still live");
 
+        BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(6));
         _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat).Should().BeFalse("the 5-minute lock has expired");
 
         _sut.LockSeat(ShowTimeId1, RoomId1, seat, "new-conn");
         _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat, excludeConnectionId: "old-conn").Should().BeTrue();
+    }
+
+    [Fact]
+    public void LockSeat_CapIsPerUserAcrossConnections_NotPerConnection()
+    {
+        // Opening more tabs (more connections) must not raise how many seats one customer can hold.
+        var user = Guid.NewGuid();
+        var room = Guid.NewGuid();
+        for (var i = 0; i < 10; i++)
+        {
+            _sut.LockSeat(ShowTimeId1, room, Guid.NewGuid(), "tab-1", user).Should().BeTrue();
+        }
+        for (var i = 0; i < 10; i++)
+        {
+            _sut.LockSeat(ShowTimeId1, room, Guid.NewGuid(), "tab-2", user).Should().BeTrue();
+        }
+
+        _sut.LockSeat(ShowTimeId1, room, Guid.NewGuid(), "tab-3", user).Should().BeFalse("20 seats are already held by this user");
+        _sut.LockSeat(ShowTimeId1, room, Guid.NewGuid(), "someone-else", Guid.NewGuid()).Should().BeTrue("another customer has their own allowance");
+    }
+
+    [Fact]
+    public void LockSeat_BeyondThirtyRequestsAMinute_IsRefused()
+    {
+        var user = Guid.NewGuid();
+        var seat = Guid.NewGuid();
+        for (var i = 0; i < 30; i++)
+        {
+            _sut.LockSeat(ShowTimeId1, RoomId1, seat, "spammer", user).Should().BeTrue($"request {i + 1} is inside the budget");
+        }
+
+        _sut.LockSeat(ShowTimeId1, RoomId1, seat, "spammer", user).Should().BeFalse("the 31st request in a minute is over the budget");
+    }
+
+    [Fact]
+    public void ExtendLocksForCheckout_KeepsTheSeatPastTheFiveMinuteLock_OnlyOnce_AndOnlyForItsOwner()
+    {
+        var user = Guid.NewGuid();
+        var seat = Guid.NewGuid();
+        _sut.LockSeat(ShowTimeId1, RoomId1, seat, "owner", user);
+        BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(4));
+
+        // Someone else (other connection or user) cannot extend it.
+        _sut.ExtendLocksForCheckout(ShowTimeId1, RoomId1, new[] { seat }, "intruder", Guid.NewGuid()).Should().Be(0);
+        _sut.ExtendLocksForCheckout(ShowTimeId1, RoomId1, new[] { seat }, "owner", user).Should().Be(1);
+
+        // The lock now ends about 15 minutes from now: LockedAt moved ~10 minutes into the future (5-minute TTL on top).
+        var lockedAt = LockStore()[KeyFor(ShowTimeId1, RoomId1, seat)].LockedAt;
+        (lockedAt - DateTime.UtcNow).Should().BeCloseTo(TimeSpan.FromMinutes(10), TimeSpan.FromSeconds(5));
+        _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat).Should().BeTrue();
+
+        // Once only: a second call (script, page reload) does not renew it again.
+        _sut.ExtendLocksForCheckout(ShowTimeId1, RoomId1, new[] { seat }, "owner", user).Should().Be(0);
+        (LockStore()[KeyFor(ShowTimeId1, RoomId1, seat)].LockedAt).Should().Be(lockedAt);
+    }
+
+    [Fact]
+    public void ExtendLocksForCheckout_DoesNotReviveAnExpiredLock()
+    {
+        var user = Guid.NewGuid();
+        var seat = Guid.NewGuid();
+        _sut.LockSeat(ShowTimeId1, RoomId1, seat, "owner", user);
+        BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(6));
+
+        _sut.ExtendLocksForCheckout(ShowTimeId1, RoomId1, new[] { seat }, "owner", user).Should().Be(0);
+        _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat).Should().BeFalse();
+    }
+
+    [Fact]
+    public void ReadingAnExpiredLock_DoesNotHideItFromTheSweep()
+    {
+        // Error 01 root cause: GetSeats reads every seat; if that read deleted the expired entry, the reaper's sweep
+        // would never see it and the room would never get SeatUnlocked.
+        var seat = Guid.NewGuid();
+        _sut.LockSeat(ShowTimeId1, RoomId1, seat, "holder", Guid.NewGuid());
+        BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(6));
+
+        _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat).Should().BeFalse();
+        var freed = _sut.SweepExpiredLocks();
+
+        freed.Should().Contain((ShowTimeId1, RoomId1, seat));
+    }
+
+    [Fact]
+    public void SweepExpiredLocks_ReturnsAnExpiredSeatSoTheRoomCanBeTold()
+    {
+        // Error 01 repro: an expired hold must come back from the sweep (the reaper broadcasts SeatUnlocked for it).
+        var seat = Guid.NewGuid();
+        _sut.LockSeat(ShowTimeId1, RoomId1, seat, "holder", Guid.NewGuid());
+        BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(6));
+
+        var freed = _sut.SweepExpiredLocks();
+
+        freed.Should().Contain((ShowTimeId1, RoomId1, seat));
     }
 
     [Fact]

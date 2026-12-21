@@ -50,6 +50,15 @@
       {{ 'booking.tickets.progress' | translate:{ selected: selectedSeats.length, total: totalTickets } }}
     </p>
     <p class="category-warning" *ngIf="categoryWarning">{{ categoryWarning }}</p>
+    @if (loginPrompt && !isAuthenticated) {
+      <div class="login-prompt" role="status" data-testid="guest-login-prompt">
+        <p class="login-prompt-text">{{ 'booking.tickets.loginToHold' | translate }}</p>
+        <div class="login-prompt-actions">
+          <button type="button" class="login-prompt-btn is-primary" (click)="goToAuth('login')">{{ 'booking.tickets.loginCta' | translate }}</button>
+          <button type="button" class="login-prompt-btn" (click)="goToAuth('register')">{{ 'booking.tickets.registerCta' | translate }}</button>
+        </div>
+      </div>
+    }
   </div>
 </div>
 
@@ -118,9 +127,9 @@
         {{ 'booking.tickets.selectMore' | translate:{ count: remainingTickets } }}
       </span>
     </div>
-    <div class="order-hold" *ngIf="holdActive" [class.expired]="holdExpired" [class.is-urgent]="!holdExpired && holdSecondsLeft > 0 && holdSecondsLeft <= 60">
-      <span class="order-hold-label">{{ (holdExpired ? 'booking.holdExpiredShort' : 'booking.holdLabel') | translate }}</span>
-      <span class="order-hold-time" *ngIf="!holdExpired">{{ holdCountdown }}</span>
+    <div class="order-hold" *ngIf="holdActive || holdLapsed" [class.expired]="holdExpired || holdLapsed" [class.is-urgent]="!holdExpired && holdSecondsLeft > 0 && holdSecondsLeft <= 60">
+      <span class="order-hold-label">{{ (holdExpired || holdLapsed ? 'booking.holdExpiredShort' : 'booking.holdLabel') | translate }}</span>
+      <span class="order-hold-time" *ngIf="!holdExpired && !holdLapsed">{{ holdCountdown }}</span>
     </div>
     <div class="order-total">
       <span class="order-total-label">{{ 'booking.summary.comboTotal' | translate }}</span>

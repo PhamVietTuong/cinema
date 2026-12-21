@@ -4,7 +4,7 @@
 
 > Purpose: Requirements specification following the Software Testing course report template: requirements with `REQ-nn` codes and priorities, textual use cases, and a REQ → US → AC → test traceability table.
 > Sources: `docs/en/01-business/requirements.md`, `docs/en/01-business/user-stories.md`, `docs/en/01-business/business-rules.md`, `e2e/coverage/*.md`, `docs/en/03-technical/drawio/cinema.drawio` (page 7: use case diagram)
-> Last reviewed: 2026-12-13
+> Last reviewed: 2026-12-21
 
 This document adds no new features: each `REQ` groups one or more existing `US-nn` from [user-stories.md](user-stories.md) (with their acceptance criteria `AC-nn.n`). The non-functional part reuses `NFR-01…20` from [requirements.md](requirements.md) section 5.
 
@@ -85,7 +85,7 @@ Note on roles: the system has only 3 roles (`Admin`, `TheaterStaff`, `Customer`)
 |---|---|
 | Primary actor | Customer. Secondary actors: VNPay gateway, notification system (email/SMS) |
 | Preconditions | Logged in; the showtime is still valid; seats are still available |
-| Main flow | 1. Pick a showtime, view the seat map. 2. Lock seats (visible to everyone, held for 5 minutes). 3. Choose food, enter a discount code or points; view the quote. 4. Create the booking; the invoice is in `Pending` status. 5. Start payment, get redirected to VNPay. 6. VNPay calls the signed IPN; the invoice becomes `Paid`, points are awarded. 7. The browser returns, the page checks the invoice and shows the ticket with its QR; the confirmation email/SMS is sent |
+| Main flow | 1. Pick a showtime, view the seat map. 2. Lock seats (visible to everyone, held for 5 minutes; a guest sees the holds live but must sign in before a seat can be picked). 3. Choose food, enter a discount code or points; view the quote. 4. Create the booking; the invoice is in `Pending` status. 5. Start payment, get redirected to VNPay. 6. VNPay calls the signed IPN; the invoice becomes `Paid`, points are awarded. 7. The browser returns, the page checks the invoice and shows the ticket with its QR; the confirmation email/SMS is sent |
 | Alternative flows | 2a. Seat is locked by someone else: refused (AC-05.2). 4a. Two people book the same seat: the loser gets "just booked by someone else" (AC-05.7). 4b. The points were already used by another booking: "Not enough loyalty points." (AC-06.5). 5a. Amount due is 0: the invoice is `Paid` immediately, no gateway call (AC-07.8). 6a. Wrong signature: IPN returns `RspCode` 97, nothing changes (AC-07.3). 6b. Wrong amount: `RspCode` 04 (AC-07.4). 6c. IPN sent twice: processed only once, `RspCode` 02 (AC-07.5). 7a. Customer cancels at VNPay: shows "Payment not completed", no polling (AC-08.0). 7b. IPN has not arrived: polling every 2 seconds × 15 times, then shows "pending" (AC-08.1) |
 | Postconditions | Success: invoice `Paid`, ticket has a QR, points awarded exactly once. Failure or abandonment: after 15 minutes (30 if payment has started) the invoice is cancelled and the seats, points, food stock and promo-code usage are released (AC-09.1, AC-09.2) |
 | Rules | Only the signed IPN sets `Paid`; the browser has no authority to confirm (AC-08.2). The IPN always returns HTTP 200 in the exact `{"RspCode","Message"}` shape (AC-07.6) |

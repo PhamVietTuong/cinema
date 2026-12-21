@@ -4,7 +4,7 @@
 
 > Mục đích: Các năng lực trong `docs/en/01-business/requirements.md` được diễn đạt lại dưới dạng user story với tiêu chí chấp nhận có thể kiểm thử, nhóm theo vai trò.
 > Nguồn: `docs/en/03-technical/api-spec.md`, `docs/en/01-business/roles-permissions.md`, `docs/en/01-business/requirements.md`, `docs/en/01-business/business-rules.md`, cùng code và test được trích dẫn ở từng tiêu chí
-> Rà soát lần cuối: 2026-12-13
+> Rà soát lần cuối: 2026-12-21
 
 Định dạng: `As a <role>, I want to <capability>, so that <value>.` (Là một <vai trò>, tôi muốn <năng lực>, để <giá trị>.) Mỗi story ứng với một năng lực đã tồn tại trong hệ thống hiện tại (đã đối chiếu với code) — đây là mô tả hành vi hiện tại, không phải backlog các tính năng chưa xây.
 
@@ -75,6 +75,8 @@
 - **AC-05.5** (success) Cho tôi ngắt kết nối trong lúc đang giữ ghế, khi kết nối rơi, thì mọi ghế tôi đang giữ được nhả ra và được thông báo. Nguồn: `BookingHubTests.Disconnect_BroadcastsEachHeldSeatToItsOwnRoom`.
 - **AC-05.6** (success) Cho một ghế nằm trên hóa đơn Pending hoặc Paid, khi sơ đồ ghế tải, thì nó hiển thị là đã có người. Nguồn: `BookingServiceTests.GetSeatsAsync_ReturnsOccupied_WhenSeatIsBooked`.
 - **AC-05.7** (boundary) Cho khóa chỉ mang tính tham khảo và nằm trong một tiến trình server, khi hai request tranh nhau cùng một ghế, thì unique index trên `InvoiceTicket` khiến bên thua thất bại với "One or more selected seats were just booked by someone else." Nguồn: `BookingServiceTests.CreateBookingAsync_SeatTakenByAnotherServerAtInsert_IsRolledBackAsJustBooked`; `cinemabe/sql/create_db.sql:723` (`IX_InvoiceTicket_ActiveSeat`).
+- **AC-05.8** (success) Cho tôi chưa đăng nhập, khi tôi mở một suất chiếu, thì tôi thấy trực tiếp các ghế khách hàng khác đang giữ; và khi tôi chọn một ghế, tôi được mời đăng nhập hoặc đăng ký rồi quay lại đúng suất chiếu đó, thay vì giữ ghế. Nguồn: `user-guest-seat-hold.spec.ts`, `BookingHubTests.Guests_MayWatchTheRoom_ButOnlySignedInCustomersMayHoldSeats`, `api-seat-hub.spec.ts`.
+- **AC-05.9** (boundary) Cho tôi đã giữ 20 ghế trên mọi tab của mình, hoặc đã gửi 30 yêu cầu khóa trong phút vừa qua, khi tôi khóa thêm một ghế, thì tôi bị từ chối bằng `SeatLockFailed` và ghế vẫn trống. Nguồn: `BookingServiceTests.LockSeat_CapIsPerUserAcrossConnections_NotPerConnection`, `LockSeat_BeyondThirtyRequestsAMinute_IsRefused`, `api-seat-hub.spec.ts`.
 
 ### US-06 Giảm giá và điểm tích lũy
 

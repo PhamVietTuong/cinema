@@ -35,6 +35,26 @@
   color: var(--ml-warn-ink); font-size: var(--cx-text-xs);
 }
 
+// A guest clicked a seat: invite them to sign in (a hold needs an account) — same family as .category-warning.
+.login-prompt {
+  margin: 12px 0 0; padding: 12px 14px; border-radius: var(--ml-r-sm);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  background: var(--ml-action-soft); border: 1px solid color-mix(in srgb, var(--ml-action) 45%, transparent);
+  color: var(--ml-ink);
+}
+.login-prompt-text { margin: 0; font-size: var(--cx-text-sm); flex: 1 1 240px; }
+.login-prompt-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.login-prompt-btn {
+  min-height: 40px; padding: 0 16px; border-radius: var(--ml-r-sm); cursor: pointer;
+  border: 1px solid var(--ml-action); background: transparent; color: var(--ml-action-strong);
+  font: inherit; font-size: var(--cx-text-sm); font-weight: 600;
+  &.is-primary { background: var(--ml-action); color: var(--ml-on-action); }
+}
+@include m.tablet-small {
+  .login-prompt-actions { width: 100%; }
+  .login-prompt-btn { flex: 1 1 0; min-height: 44px; }
+}
+
 // ── Layout ────────────────────────────────────────────────────────────────────
 .seat-page {
   max-width: 1280px; margin: 0 auto; padding: 24px 40px 40px;

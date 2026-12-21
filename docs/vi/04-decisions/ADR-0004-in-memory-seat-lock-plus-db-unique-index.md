@@ -16,7 +16,7 @@
 
 Hai tầng với hai nhiệm vụ khác nhau:
 
-1. Một khóa tham khảo trong bộ nhớ tiến trình, thời hạn 5 phút, không được gia hạn bằng cách khóa lại (`SeatLockRegistry._seatLockTtl`), cộng với một `SemaphoreSlim` cho mỗi cặp suất chiếu-phòng để tuần tự hóa thao tác kiểm tra-rồi-chèn trong một tiến trình. Nó cải thiện trải nghiệm nhưng không bảo đảm gì giữa các instance.
+1. Một khóa tham khảo trong bộ nhớ tiến trình, thời hạn 5 phút, không được gia hạn bằng cách khóa lại (`SeatLockRegistry._seatLockTtl`), tối đa 20 khóa mỗi người dùng và 30 yêu cầu khóa mỗi phút mỗi người dùng, chỉ người dùng đã đăng nhập mới lấy được, cộng với một `SemaphoreSlim` cho mỗi cặp suất chiếu-phòng để tuần tự hóa thao tác kiểm tra-rồi-chèn trong một tiến trình. Nó cải thiện trải nghiệm nhưng không bảo đảm gì giữa các instance.
 2. Một unique index trong cơ sở dữ liệu trên các vé đang hoạt động. Đây là bảo đảm duy nhất chống đặt trùng ghế giữa các instance.
 
 **Lý do (đã được tác giả xác nhận):** khóa tham khảo chỉ để người xem thấy trực tiếp các ghế đang bị giữ, nên nó cần nhanh và được đẩy qua SignalR, không cần bền vững. Tính đúng đắn đến từ unique index trong cơ sở dữ liệu, nên việc mất khóa khi khởi động lại không thể gây bán trùng ghế. Mô hình triển khai dự kiến là một instance server duy nhất; nếu có nhiều instance thì chỉ phần hiển thị ghế đang giữ theo thời gian thực là khác nhau.

@@ -275,6 +275,9 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
     this._backUrl = state.backUrl ?? '';
 
     this._startHoldCountdown();
+    // The selection lock lasts 5 minutes but this page promises 15: stretch the server-side lock to match.
+    this._hub.extendHold(this.showTimeId, this.roomId, this.seats.map(s => s.seatId))
+      .catch(() => { /* best effort: the seat lock is advisory, the booking itself still validates the seats */ });
     this._loadOrderContext();
     this.refreshQuote();
 

@@ -24,6 +24,8 @@ export class BookingHubService implements OnDestroy {
   seatUnlocked$ = new Subject<string>();
   seatLockFailed$ = new Subject<SeatLockFailedEvent>();
   seatBooked$ = new Subject<string[]>();
+  /** The connection dropped and came back: room events sent in between were missed, so listeners should resync. */
+  reconnected$ = new Subject<void>();
   connected$ = new BehaviorSubject<boolean>(false);
 
   /** ConnectionId of the live hub connection (sent with a booking so the API can match it to our seat holds). */
@@ -62,7 +64,7 @@ export class BookingHubService implements OnDestroy {
 
     // Re-join the room group after an automatic reconnect (a reconnect uses a new
     // connection that is no longer a member of the group).
-    connection.onreconnected(() => { connection.invoke('JoinRoom', showTimeId, roomId); });
+    connection.onreconnected(() => { connection.invoke('JoinRoom', showTimeId, roomId).then(() => this.reconnected$.next()).catch(() => { /* still not in the room: nothing to resync against */ }); });
 
     this.connection = connection;
     await connection.start();
@@ -77,6 +79,12 @@ export class BookingHubService implements OnDestroy {
 
   async unlockSeat(showTimeId: string, roomId: string, seatId: string): Promise<void> {
     await this.connection?.invoke('UnlockSeat', showTimeId, roomId, seatId);
+  }
+
+  /** Asks the server to keep the seats this connection holds for the full 15-minute checkout hold (the selection
+   * lock is only 5 minutes). Best effort: with no connection, or after the lock already lapsed, nothing happens. */
+  async extendHold(showTimeId: string, roomId: string, seatIds: string[]): Promise<void> {
+    await this.connection?.invoke('ExtendHold', showTimeId, roomId, seatIds);
   }
 
   async stopConnection(): Promise<void> {

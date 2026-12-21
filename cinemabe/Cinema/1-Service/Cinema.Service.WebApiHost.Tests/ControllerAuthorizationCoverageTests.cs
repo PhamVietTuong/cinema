@@ -1,5 +1,6 @@
 using System.Reflection;
 using Cinema.Service.WebApiHost.Controllers;
+using Cinema.Service.WebApiHost.Hubs;
 using FluentAssertions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.ActionConstraints;
@@ -15,6 +16,13 @@ namespace Cinema.Service.WebApiHost.Tests;
 /// </summary>
 public class ControllerAuthorizationCoverageTests
 {
+    // Hub methods a guest may call on purpose: joining a room only lets them WATCH its seat map; every method that
+    // changes state (LockSeat, UnlockSeat, ExtendHold) is [Authorize]d individually.
+    private static readonly HashSet<string> AnonymousHubMethodAllowList = new()
+    {
+        $"{nameof(BookingHub)}.{nameof(BookingHub.JoinRoom)}",
+    };
+
     /// <summary>The only actions that may be called without signing in. Adding one is a deliberate, reviewed decision.</summary>
     private static readonly HashSet<string> AnonymousAllowList = new()
     {
@@ -146,7 +154,30 @@ public class ControllerAuthorizationCoverageTests
             .ToList();
 
         hubs.Should().NotBeEmpty();
-        hubs.Where(h => !h.GetCustomAttributes<AuthorizeAttribute>(inherit: true).Any()).Select(h => h.Name)
-            .Should().BeEmpty("every SignalR hub must carry [Authorize]");
+        // A hub is guarded by [Authorize] on the class, or — for a hub that deliberately lets guests watch — on EVERY
+        // client-callable method except the ones named in AnonymousHubMethodAllowList.
+        var unguarded = hubs
+            .Where(h => !h.GetCustomAttributes<AuthorizeAttribute>(inherit: true).Any())
+            .SelectMany(h => h.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Where(m => !m.IsSpecialName && m.GetBaseDefinition().DeclaringType == h)
+                .Where(m => !m.GetCustomAttributes<AuthorizeAttribute>(inherit: true).Any())
+                .Select(m => $"{h.Name}.{m.Name}"))
+            .Where(k => !AnonymousHubMethodAllowList.Contains(k))
+            .OrderBy(k => k)
+            .ToList();
+
+        unguarded.Should().BeEmpty("every SignalR hub method must be behind [Authorize] (on the class or the method) or be on AnonymousHubMethodAllowList on purpose");
+    }
+
+    [Trait("Req", "BR-SEAT-10")]
+    [Fact]
+    public void AnonymousHubMethodAllowList_HasNoStaleEntries()
+    {
+        var real = typeof(CinemaController).Assembly.GetTypes()
+            .Where(t => !t.IsAbstract && typeof(Hub).IsAssignableFrom(t))
+            .SelectMany(h => h.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Select(m => $"{h.Name}.{m.Name}"))
+            .ToHashSet();
+
+        AnonymousHubMethodAllowList.Where(k => !real.Contains(k)).Should().BeEmpty("allow-list entries must name a real hub method");
     }
 }

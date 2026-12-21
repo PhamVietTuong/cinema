@@ -91,6 +91,13 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
   holdActive = false;
   holdSecondsLeft = 0;
   holdExpired = false;
+  /** True after an expired hold was dropped: the banner keeps saying so until the customer picks a seat again. */
+  holdLapsed = false;
+  /** False for a guest: they watch the live seat map but cannot hold a seat (BookingHub only lets a signed-in
+   * customer lock), so picking a seat asks them to sign in instead of selecting it locally. */
+  isAuthenticated = false;
+  /** Shows the "sign in to hold seats" invitation after a guest clicked a seat. */
+  loginPrompt = false;
   private _holdTimer: any;
   private _lockSession?: SeatLockSessionService;
 
@@ -243,12 +250,46 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
     // Long-lived, root-provided subjects — subscribed once regardless of how many showtimes this
     // instance goes on to target; re-subscribing per switch would fire each handler N times over.
     // (The session already drops our own lock broadcasts.)
+    this._subs.add(this._store.select(selectIsAuthenticated).subscribe(isAuthenticated => {
+      this.isAuthenticated = isAuthenticated;
+      if (isAuthenticated) {
+        this.loginPrompt = false;
+      }
+      this._cdr.markForCheck();
+    }));
     this._subs.add(this._session.locked$.subscribe(seatId => this._setLocked(seatId, true)));
     this._subs.add(this._session.unlocked$.subscribe(seatId => this._setLocked(seatId, false)));
     // Our lock attempt lost the race — revert the optimistic selection.
     this._subs.add(this._session.lockFailed$.subscribe(seatId => this._setLocked(seatId, true)));
     // Someone completed a booking — those seats are now permanently unavailable.
     this._subs.add(this._session.booked$.subscribe(seatIds => this._setBooked(seatIds)));
+    // After a dropped connection came back, lock/unlock/booked events were missed: re-read the map.
+    this._subs.add(this._session.reconnected$.subscribe(() => this._resyncAvailability()));
+  }
+
+  /** Re-reads the seat map and refreshes only the seats the customer has not picked (a quiet refresh: it never
+   * touches the selection, prices or the loading state). */
+  private _resyncAvailability(): void {
+    const showTimeId = this.showTimeId;
+    const roomId = this.roomId;
+    this._paymentService.getSeats(
+      PaymentServiceAgent.PagingSearchDTO.fromJS({ filters: { showTimeId, roomId } })
+    ).pipe(takeUntil(this._destroy$)).subscribe({
+      next: r => {
+        if (showTimeId !== this.showTimeId || roomId !== this.roomId) { return; } // switched showtime meanwhile
+        const fresh = new Map((r.results ?? []).map(s => [s.id, s]));
+        for (const seat of this.seats) {
+          const latest = fresh.get(seat.id);
+          if (latest && !seat.isSelected) {
+            seat.status = latest.status;
+            seat.isLocked = latest.isLocked ?? false;
+          }
+        }
+        this._applyGate();
+        this._cdr.markForCheck();
+      },
+      error: () => { /* keep what is shown; the next event or reload corrects it */ },
+    });
   }
 
   ngOnChanges(): void {
@@ -648,6 +689,13 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
     if (!seat.isSelected && seat.isSelectable === false) {
       return;
     }
+    // A guest cannot hold a seat (the hub refuses an anonymous lock), and a local-only pick would let two guests
+    // choose the same seat — invite them to sign in instead.
+    if (!seat.isSelected && !this.isAuthenticated) {
+      this.loginPrompt = true;
+      this._cdr.markForCheck();
+      return;
+    }
     // Double seats are two linked seats sharing a group id — select/lock them together, as one
     // ticket (one slot), since a couple seat is priced and counted as a single bookable unit.
     const group = seatGroupOf(this.seats, seat);
@@ -688,6 +736,11 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
     this._refreshHoldTimer();
   }
 
+  /** Sends a guest to sign in (or register) and brings them back to this exact showtime afterwards. */
+  goToAuth(page: 'login' | 'register'): void {
+    this._router.navigate(['/auth', page], { queryParams: { returnUrl: this._router.url } });
+  }
+
   /** The soonest lock-expiry timestamp (ms epoch) among currently selected seats, or null if none
    * are selected. That seat's lock is the first to lapse, so it's the one worth counting down to. */
   private _soonestLockExpiry(): number | null {
@@ -706,6 +759,7 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
       this.holdExpired = false;
       return;
     }
+    this.holdLapsed = false;
     this.holdActive = true;
     if (!this._holdTimer) {
       this._holdTimer = setInterval(() => this._refreshHoldTimer(), 1000);
@@ -713,13 +767,31 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
     const remainingMs = expiry - Date.now();
     this.holdSecondsLeft = Math.max(0, Math.ceil(remainingMs / 1000));
     this.holdExpired = remainingMs <= 0;
-    // The countdown text is done changing once expired — stop ticking (the banner itself stays
-    // shown via holdActive/holdExpired) instead of firing markForCheck every second forever.
-    if (this.holdExpired && this._holdTimer) {
+    if (this.holdExpired) {
+      // The server has freed these seats (and told the room), so drop them from the selection instead of leaving
+      // them "selected" with a working pay button: the customer must pick again.
+      this._dropExpiredSelection();
+      return;
+    }
+    this._cdr.markForCheck();
+  }
+
+  /** Deselects every chosen seat whose hold has run out and keeps the "hold expired" banner up. */
+  private _dropExpiredSelection(): void {
+    const now = Date.now();
+    for (const seat of this.selectedSeats) {
+      const expiry = this._session.soonestExpiry([seat.id!]);
+      if (expiry !== null && expiry <= now) {
+        this._releaseSlotFor(seat.id!);
+      }
+    }
+    if (this._holdTimer) {
       clearInterval(this._holdTimer);
       this._holdTimer = null;
     }
-    this._cdr.markForCheck();
+    this.holdLapsed = true;
+    this._applyGate();
+    this._refreshHoldTimer();
   }
 
   /** Releases the ticket slot holding this seat, if any — frees the WHOLE slot (both halves of a

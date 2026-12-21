@@ -4,7 +4,7 @@
 
 > Mục đích: Các mốc so sánh từ thực tiễn rạp chiếu phim và pháp luật Việt Nam mà các quy tắc nghiệp vụ đã được đối chiếu, kèm nguồn của từng mốc.
 > Nguồn: Nghị định 81/2018/NĐ-CP (được sửa đổi bởi 128/2024/NĐ-CP) và Nghị định 131/2022/NĐ-CP, đọc trên các trang web nêu ở cột Source vào ngày 2026-11-14; các ghi chú rà soát market-fit trong `_bmad-output/implementation-artifacts/deferred-work.md` và các spec trong cùng thư mục; `.claude/agents/market-fit-reviewer.md`. Bất cứ thứ gì không đọc được tại nguồn đều được gắn thẻ `UNVERIFIED`; không có con số nào được ước đoán.
-> Rà soát lần cuối: 2026-11-14
+> Rà soát lần cuối: 2026-12-21
 
 Phạm vi: các chuỗi rạp tham chiếu là CGV, Lotte, Galaxy, BHD, Beta và Cinestar. File này ghi lại những gì đã được kiểm tra và nơi nền tảng tuân theo; nó không phải bảng giá của đối thủ. Các quyết định của chủ sở hữu rút ra từ đó nằm trong `docs/en/05-process/history.md`.
 
@@ -28,7 +28,7 @@ Phạm vi: các chuỗi rạp tham chiếu là CGV, Lotte, Galaxy, BHD, Beta và
 | Thanh toán bằng điểm | Lotte cho phép thanh toán toàn bộ hóa đơn bằng điểm, tối thiểu 1000 điểm mỗi giao dịch. | Ghi chú rà soát trong `deferred-work.md` | `UNVERIFIED`: không có trang nào được ghi lại. | Điểm có thể thanh toán tới 100% phần còn lại; không có cột điểm tối thiểu (chủ sở hữu quyết định không làm). Tích điểm: 1 điểm cho mỗi 1,000 VND, đổi điểm: 1 điểm = 10 VND theo mặc định, có thể ghi đè theo từng rạp. |
 | Tỷ lệ giá vé sinh viên và người cao tuổi | Bản rà soát xem xét cách các chuỗi rạp định giá vé sinh viên và người cao tuổi so với vé người lớn. | không có | `UNVERIFIED`, và không nêu tỷ lệ nào: các tỷ lệ không được lưu trong repository, nên không trích dẫn tỷ lệ nào. | Các nhóm sinh viên và người cao tuổi được admin định giá theo từng rạp và loại phòng. |
 | Hoàn tiền | Các chuỗi rạp trên thị trường phần lớn từ chối hoàn tiền khi vé đã thanh toán. | `.claude/agents/market-fit-reviewer.md` (bản tóm tắt cho reviewer, không phải nguồn từ chuỗi rạp) | `UNVERIFIED` | Không có luồng hoàn tiền (`business-rules.md` mục 2). |
-| Cửa sổ giữ chỗ và thanh toán | Không được so sánh với chuỗi rạp nào. Chỉ khoảng ân hạn +15 phút khi thanh toán đã bắt đầu được gắn với `vnp_ExpireDate` của VNPay; khóa 5 phút và giữ 15 phút chưa được đối chiếu. | `business-rules.md` mục 1 | n/a | Khóa ghế tư vấn 5 phút, giữ Pending 15 phút, +15 phút khi thanh toán bắt đầu. |
+| Cửa sổ giữ chỗ và thanh toán | Không được so sánh với chuỗi rạp nào. Chỉ khoảng ân hạn +15 phút khi thanh toán đã bắt đầu được gắn với `vnp_ExpireDate` của VNPay; giữ 15 phút chưa được đối chiếu. Khóa ghế 5 phút được giữ nguyên ngày 2026-12-21 sau một lượt tham khảo thị trường nhanh (CGV 5 phút theo FAQ; Galaxy khoảng 8 phút, chỉ từ một blog bên thứ ba, CHƯA KIỂM CHỨNG; Lotte, BHD, Beta, Cinestar không tìm được nguồn); chủ sở hữu đã thử 8 phút rồi hoàn lại. |
 
 ## 3. Ngoài phạm vi của file này
 

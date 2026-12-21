@@ -1,13 +1,14 @@
 import { test, expect } from './fixtures';
 import { ADMIN, API_URL, CUSTOMER, STAFF } from './helpers';
-import { auth, cleanupAll, createBooking, createShowTime, getSeats, pickSeats, type Seat, type ShowTimeFixture } from './data';
+import { auth, cleanupAll, cleanupThrowaways, createBooking, createShowTime, createThrowawayUser, getSeats, pickSeats, type Seat, type ShowTimeFixture } from './data';
 import { HubClient, rawToken } from './signalr-client';
 
 // API: the SignalR seat-lock hub (/hubs/booking) — the advisory "someone is choosing this seat" layer.
 //
 // Business rules proved (docs/en/01-business/business-rules.md section 1):
 //   BR-SEAT-01 locks are process-local, advisory   BR-SEAT-08 a lock held by someone else blocks CreateBooking
-//   BR-SEAT-09 owner-only unlock, disconnect releases, max 20 locks per connection, SeatLocked never leaks the locker
+//   BR-SEAT-09 owner-only unlock, disconnect releases, max 20 locks per USER (all connections), SeatLocked never leaks the locker
+//   BR-SEAT-10 guests may watch the room but only a signed-in customer may hold; 30 lock requests a minute per user
 //   BR-SEAT-02 5-minute lazy expiry (Partial: see the last test)   BR-AUTH-09 hubs read the JWT from ?access_token
 //
 // The hub speaks plain SignalR JSON over a WebSocket; tests/signalr-client.ts is a tiny client for it (no new
@@ -52,18 +53,59 @@ test.afterAll(async ({ request }) => {
     await hub.close();
   }
   expect(await cleanupAll(request)).toEqual([]);
+  expect(await cleanupThrowaways(request), 'throwaway accounts are removed').toEqual([]);
 });
 
 test.describe('API: booking hub seat locks', () => {
   // ── Step 1 · Who may connect ──────────────────────────────────────────────────────────────────────
-  test('the hub refuses anonymous callers and bad tokens; a JWT in the query string is accepted', { tag: ['@BR-AUTH-09'] }, async ({ request }) => {
-    expect((await HubClient.negotiate('/hubs/booking', null)).status, 'no token').toBe(401);
-    expect((await HubClient.negotiate('/hubs/booking', 'not.a.jwt')).status, 'garbage token').toBe(401);
+  test('anyone may connect to watch (a guest has no token); a JWT in the query string is accepted', { tag: ['@BR-AUTH-09', '@BR-SEAT-10'] }, async ({ request }) => {
+    // Why: guests watch the live seat map, so the handshake is open; what a guest may DO is limited per method (next test).
+    expect((await HubClient.negotiate('/hubs/booking', null)).status, 'no token').toBe(200);
     // Why: browsers cannot set headers on a WebSocket, so Program.cs reads access_token for /hubs/* paths.
     const token = rawToken(await auth(request, CUSTOMER));
     const ok = await HubClient.negotiate('/hubs/booking', token);
     expect(ok.status).toBe(200);
     expect((await ok.json()).connectionId).toBeTruthy();
+  });
+
+  test('a guest can join the room and watch holds live, but cannot lock or unlock', { tag: ['@BR-SEAT-10'] }, async ({ request }) => {
+    const [seat] = fresh();
+    const guest = await HubClient.connect('/hubs/booking', null);
+    open.push(guest);
+    await guest.invoke('JoinRoom', st.showTimeId, st.roomId);
+
+    // A customer's hold is announced to the watching guest (seat id only).
+    const owner = await connect(request, CUSTOMER);
+    await owner.invoke('LockSeat', st.showTimeId, st.roomId, seat.id);
+    const [seen] = await guest.waitForEvent('SeatLocked');
+    expect(seen.args).toEqual([seat.id]);
+
+    // Why: a hold needs an owner. [Authorize] on the method makes the hub refuse the call before it runs.
+    await expect(guest.invoke('LockSeat', st.showTimeId, st.roomId, fresh()[0].id)).rejects.toThrow(/unauthorized/i);
+    await expect(guest.invoke('UnlockSeat', st.showTimeId, st.roomId, seat.id)).rejects.toThrow(/unauthorized/i);
+    expect((await viewOf(request, seat.id)).isLocked, 'the guest could not release the customer\'s hold').toBe(true);
+
+    await owner.invoke('UnlockSeat', st.showTimeId, st.roomId, seat.id);
+    await guest.waitForEvent('SeatUnlocked');
+    await guest.close();
+  });
+
+  test('ExtendHold (checkout keeps the seats 15 minutes) needs a signed-in owner and leaves the hold in place', { tag: ['@BR-SEAT-11'] }, async ({ request }) => {
+    const [seat] = fresh();
+    const owner = await connect(request, CUSTOMER);
+    await owner.invoke('LockSeat', st.showTimeId, st.roomId, seat.id);
+
+    // Why: the 5-minute selection lock is stretched to the checkout hold; the hold must still be there and still be the owner's.
+    await owner.invoke('ExtendHold', st.showTimeId, st.roomId, [seat.id]);
+    expect((await viewOf(request, seat.id)).isLocked).toBe(true);
+
+    // A guest has no hold to extend; [Authorize] on the method refuses the call.
+    const guest = await HubClient.connect('/hubs/booking', null);
+    open.push(guest);
+    await expect(guest.invoke('ExtendHold', st.showTimeId, st.roomId, [seat.id])).rejects.toThrow(/unauthorized/i);
+
+    await owner.invoke('UnlockSeat', st.showTimeId, st.roomId, seat.id);
+    await guest.close();
   });
 
   // ── Step 2 · Lock, broadcast, observe ─────────────────────────────────────────────────────────────
@@ -182,26 +224,52 @@ test.describe('API: booking hub seat locks', () => {
     }
   });
 
-  // ── Step 6 · At most 20 locks per connection ──────────────────────────────────────────────────────
-  test('a connection can hold 20 locks; the 21st is refused', { tag: ['@BR-SEAT-09'] }, async ({ request }) => {
+  // ── Step 6 · At most 20 locks per USER, 30 lock requests a minute ───────────────────────────────────
+  test('a user can hold 20 seats across all their connections; the 21st is refused even on a new tab', { tag: ['@BR-SEAT-09'] }, async ({ request }) => {
+    // A throwaway account: lock requests are budgeted per user per minute and khach01 is busy in the other tests.
+    const user = await createThrowawayUser(request);
     const twentyOne = fresh(21);
-    const hog = await connect(request, CUSTOMER);
-    for (const s of twentyOne.slice(0, 20)) {
-      await hog.invoke('LockSeat', st.showTimeId, st.roomId, s.id);
+    const tab1 = await connect(request, user);
+    const tab2 = await connect(request, user);
+    for (const s of twentyOne.slice(0, 10)) {
+      await tab1.invoke('LockSeat', st.showTimeId, st.roomId, s.id);
     }
-    expect(hog.received('SeatLockFailed'), '20 locks all succeed').toHaveLength(0);
+    for (const s of twentyOne.slice(10, 20)) {
+      await tab2.invoke('LockSeat', st.showTimeId, st.roomId, s.id);
+    }
+    expect(tab1.received('SeatLockFailed').concat(tab2.received('SeatLockFailed')), '20 locks across two tabs all succeed').toHaveLength(0);
 
-    await hog.invoke('LockSeat', st.showTimeId, st.roomId, twentyOne[20].id);
-    const [failed] = await hog.waitForEvent('SeatLockFailed');
+    // Why: the cap used to be per connection, so opening more tabs raised it; now it follows the account.
+    const tab3 = await connect(request, user);
+    await tab3.invoke('LockSeat', st.showTimeId, st.roomId, twentyOne[20].id);
+    const [failed] = await tab3.waitForEvent('SeatLockFailed');
     expect(failed.args[0]).toBe(twentyOne[20].id);
-    expect(failed.args[1]).toBe('Too many seats are held on this connection.');
+    expect(failed.args[1]).toBe('Too many seat holds or requests. Release some seats or slow down.');
     expect((await viewOf(request, twentyOne[20].id)).isLocked, 'the refused seat was not locked').toBe(false);
 
     // Releasing one frees a slot again.
-    await hog.invoke('UnlockSeat', st.showTimeId, st.roomId, twentyOne[0].id);
-    await hog.invoke('LockSeat', st.showTimeId, st.roomId, twentyOne[20].id);
+    await tab1.invoke('UnlockSeat', st.showTimeId, st.roomId, twentyOne[0].id);
+    await tab3.invoke('LockSeat', st.showTimeId, st.roomId, twentyOne[20].id);
     expect((await viewOf(request, twentyOne[20].id)).isLocked).toBe(true);
-    await hog.close(); // releases the 20 locks for later tests
+    for (const hub of [tab1, tab2, tab3]) {
+      await hub.close(); // releases the locks for later tests
+    }
+  });
+
+  test('more than 30 lock requests inside a minute are refused', { tag: ['@BR-SEAT-10'] }, async ({ request }) => {
+    const user = await createThrowawayUser(request);
+    const [seat] = fresh();
+    const spammer = await connect(request, user);
+    // Why: re-locking a seat you hold is idempotent, so 30 repeats cost nothing but still spend the request budget.
+    for (let i = 0; i < 30; i++) {
+      await spammer.invoke('LockSeat', st.showTimeId, st.roomId, seat.id);
+    }
+    expect(spammer.received('SeatLockFailed'), 'the first 30 requests are inside the budget').toHaveLength(0);
+
+    await spammer.invoke('LockSeat', st.showTimeId, st.roomId, seat.id);
+    const [failed] = await spammer.waitForEvent('SeatLockFailed');
+    expect(failed.args[0]).toBe(seat.id);
+    await spammer.close();
   });
 
   // ── Step 7 · TTL ──────────────────────────────────────────────────────────────────────────────────

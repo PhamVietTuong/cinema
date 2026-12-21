@@ -38,6 +38,7 @@ describe('BookingSelectionComponent', () => {
     seatUnlocked$: Subject<string>;
     seatLockFailed$: Subject<{ seatId: string; message: string }>;
     seatBooked$: Subject<string[]>;
+    reconnected$: Subject<void>;
     connectionId: string;
     lockSeat: ReturnType<typeof vi.fn>;
     unlockSeat: ReturnType<typeof vi.fn>;
@@ -55,6 +56,7 @@ describe('BookingSelectionComponent', () => {
       seatUnlocked$: new Subject(),
       seatLockFailed$: new Subject(),
       seatBooked$: new Subject(),
+      reconnected$: new Subject(),
       connectionId: 'my-connection',
       lockSeat: vi.fn().mockResolvedValue(undefined),
       unlockSeat: vi.fn().mockResolvedValue(undefined),
@@ -231,6 +233,39 @@ describe('BookingSelectionComponent', () => {
       component = build([seat({ id: 's1' })], [flaggedRow, priceRow({ patronCategoryId: 'adult-std' })]);
 
       expect(component.priceRows.map(r => r.patronCategoryId)).toEqual(['adult-std']);
+    });
+  });
+
+  describe('guest (not signed in)', () => {
+    it('picking a seat shows the sign-in invitation instead of holding it', () => {
+      component = build([seat({ id: 's1' })]);
+      component.isAuthenticated = false;
+      component.incTicket(component.priceRows[0]);
+
+      component.toggleSeat(component.seats[0]);
+
+      expect(component.loginPrompt).toBe(true);
+      expect(component.seats[0].isSelected).toBeFalsy();
+      expect(component.selectedSeats).toHaveLength(0);
+      expect(hub.lockSeat).not.toHaveBeenCalled();
+      expect(component.holdActive).toBe(false);
+    });
+
+    it('still connects to the hub so the guest sees other customers\' holds live', () => {
+      component = build([seat({ id: 's1' })]);
+
+      expect(hub.startConnection).toHaveBeenCalledWith('st-1', 'room-1');
+    });
+
+    it('the sign-in button returns the guest to this exact showtime', () => {
+      component = build([seat({ id: 's1' })]);
+      (router as any).url = '/movies/zodiac?showTimeId=st-1';
+
+      component.goToAuth('login');
+      component.goToAuth('register');
+
+      expect(router.navigate).toHaveBeenCalledWith(['/auth', 'login'], { queryParams: { returnUrl: '/movies/zodiac?showTimeId=st-1' } });
+      expect(router.navigate).toHaveBeenCalledWith(['/auth', 'register'], { queryParams: { returnUrl: '/movies/zodiac?showTimeId=st-1' } });
     });
   });
 
@@ -455,6 +490,17 @@ describe('BookingSelectionComponent', () => {
       expect(component.selectedSeats).toEqual([]);
     });
 
+    it('after the hub reconnects, seats the customer has not picked are re-read from the server', () => {
+      hub.seatLocked$.next({ seatId: 's1' });
+      expect(component.seats[0].isLocked).toBe(true);
+      // While the connection was down the holder let go: the server now reports the seat free.
+      payment.getSeats.mockReturnValue(of({ results: [{ ...component.seats[0], isLocked: false }] }));
+
+      hub.reconnected$.next();
+
+      expect(component.seats[0].isLocked).toBe(false);
+    });
+
     it('an unlock re-enables the seat', () => {
       hub.seatLocked$.next({ seatId: 's1' });
 
@@ -589,8 +635,25 @@ describe('BookingSelectionComponent', () => {
 
       vi.advanceTimersByTime(5 * 60 * 1000 + 1000);
 
-      expect(component.holdExpired).toBe(true);
-      expect(component.holdSecondsLeft).toBe(0);
+      // Error 01: the expired seat is dropped from the selection, the pay button is off, and the banner says why.
+      expect(component.holdLapsed).toBe(true);
+      expect(component.seats[0].isSelected).toBe(false);
+      expect(component.selectedSeats.length).toBe(0);
+      expect(component.canProceed).toBe(false);
+    });
+
+    it('picking a seat again after the hold lapsed starts a fresh countdown', () => {
+      component = build([seat({ id: 's1' })]);
+      component.incTicket(component.priceRows[0]);
+      component.toggleSeat(component.seats[0]);
+      vi.advanceTimersByTime(5 * 60 * 1000 + 1000);
+      expect(component.holdLapsed).toBe(true);
+
+      component.toggleSeat(component.seats[0]);
+
+      expect(component.holdLapsed).toBe(false);
+      expect(component.holdExpired).toBe(false);
+      expect(component.holdSecondsLeft).toBe(300);
     });
 
     it('counts down to the soonest-expiring seat when seats are locked at different times', () => {
@@ -667,7 +730,7 @@ describe('BookingSelectionComponent', () => {
       let capturedObserver: { next: (v: unknown) => void } | undefined;
       let callCount = 0;
       hub = {
-        seatLocked$: new Subject(), seatUnlocked$: new Subject(), seatLockFailed$: new Subject(), seatBooked$: new Subject(),
+        seatLocked$: new Subject(), seatUnlocked$: new Subject(), seatLockFailed$: new Subject(), seatBooked$: new Subject(), reconnected$: new Subject(),
         connectionId: 'my-connection',
         lockSeat: vi.fn().mockResolvedValue(undefined), unlockSeat: vi.fn().mockResolvedValue(undefined),
         startConnection: vi.fn().mockResolvedValue(undefined), stopConnection: vi.fn().mockResolvedValue(undefined),

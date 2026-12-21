@@ -4,7 +4,7 @@
 
 > Mục đích: Các thuật ngữ nghiệp vụ và kỹ thuật được ánh xạ tới ý nghĩa và vị trí tương ứng trong code.
 > Nguồn: E:\cinema\cinemabe\Cinema\3-Data\Cinema.Data.Entities, E:\cinema\cinemabe\Cinema\1-Service\Cinema.Service.WebApiHost\Services\PendingBookingReaper.cs, E:\cinema\CLAUDE.md
-> Rà soát lần cuối: 2026-11-14
+> Rà soát lần cuối: 2026-12-21
 
 ## Thuật ngữ nghiệp vụ / miền
 

@@ -219,6 +219,9 @@
       "continueCta": "Continue to Checkout",
       "selectMore": "Select {{count}} more seat(s) to continue",
       "capReached": "You've selected all your tickets — increase a quantity to add more",
+      "loginToHold": "Sign in to hold your seats. Guests can see which seats are taken, but a seat is only reserved for you once you are signed in.",
+      "loginCta": "Sign in",
+      "registerCta": "Create account",
       "removedByQuantityChange": "Deselected (you reduced the quantity): {{seats}}",
       "someSeatsUnavailable": "Some of your previously selected seats are no longer available — please pick new ones"
     },

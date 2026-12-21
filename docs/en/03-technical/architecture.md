@@ -4,7 +4,7 @@
 
 > Purpose: How `cinemabe` is layered, how a request flows end to end, and how auth/realtime/error-handling are wired.
 > Sources: `cinemabe/Cinema/**/*.csproj`, `1-Service/Cinema.Service.WebApiHost/Program.cs`, `2-Business/Cinema.Business/DependencyInjection.cs`, `2-Business/Cinema.Business/Managers/BookingManager.cs`, `3-Data/Cinema.Data/DependencyInjection.cs`, `3-Data/Cinema.Data/ApplicationUnitOfWork.cs`, `3-Data/Cinema.Data/Contexts/CinemaContext.cs`, `3-Data/Cinema.Data/Services/JwtTokenService.cs`, `1-Service/Cinema.Service.WebApiHost/{Controllers,Hubs,Middlewares,Services}/*`, `E:\cinema\CLAUDE.md`
-> Last reviewed: 2026-12-15
+> Last reviewed: 2026-12-21
 
 ## 1. The 4 numbered layers
 
@@ -85,7 +85,7 @@ Two hubs, both mapped in `Program.cs` (`app.MapHub<BookingHub>("/hubs/booking")`
 
 | Hub | Route | Authorize | Purpose |
 |---|---|---|---|
-| `BookingHub` | `/hubs/booking` | `[Authorize]` (any role) | Live seat-lock broadcast during checkout. Methods: `JoinRoom`, `LockSeat`, `UnlockSeat`; auto-releases a connection's locks `OnDisconnectedAsync`. Backed by `IBookingManager.LockSeat/UnlockSeat/IsSeatLocked/ReleaseConnectionLocks` — static, process-local dictionaries: the seat locks live in the static `SeatLockRegistry` (`Managers/SeatLockRegistry.cs`: `_lockedSeats` keyed `"{showTimeId}:{roomId}:{seatId}"` and a `_locksByConnection` index; `BookingManager` delegates to it), and only the ref-counted `_bookingGates` keyed `"{showTimeId}:{roomId}"` stay inside `BookingManager`. Not distributed: a multi-instance deployment relies on the DB-level filtered unique index on `InvoiceTicket(ShowTimeId, RoomId, SeatId) WHERE IsActive = 1`, not this dictionary, to prevent double-booking. |
+| `BookingHub` | `/hubs/booking` | none to connect or watch (guests included); `[Authorize]` (any role) on `LockSeat`/`UnlockSeat` | Live seat-lock broadcast during checkout. Methods: `JoinRoom`, `LockSeat`, `UnlockSeat`; auto-releases a connection's locks `OnDisconnectedAsync`. Backed by `IBookingManager.LockSeat/UnlockSeat/IsSeatLocked/ReleaseConnectionLocks` — static, process-local dictionaries: the seat locks live in the static `SeatLockRegistry` (`Managers/SeatLockRegistry.cs`: `_lockedSeats` keyed `"{showTimeId}:{roomId}:{seatId}"` and a `_locksByConnection` index; `BookingManager` delegates to it), and only the ref-counted `_bookingGates` keyed `"{showTimeId}:{roomId}"` stay inside `BookingManager`. Not distributed: a multi-instance deployment relies on the DB-level filtered unique index on `InvoiceTicket(ShowTimeId, RoomId, SeatId) WHERE IsActive = 1`, not this dictionary, to prevent double-booking. |
 | `StaffHub` | `/hubs/staff` | `[Authorize(Roles = RoleNames.StaffApp)]` | Staff-app event `IncidentRaised` (the only server-to-client event, `StaffHub.IncidentRaisedEvent`) is broadcast per `theater:{id}` group. On connect, a client auto-joins the group for every `theaterId` claim its token carries (Admin has none, joins none automatically); `JoinTheater(theaterId)` lets a client join explicitly, throwing `HubException` if the caller isn't Admin and the theater isn't already in their claims; `LeaveTheater(theaterId)` leaves the group. |
 
 `ISeatNotificationService`/`IStaffNotificationService` are no-op implementations registered by `AddBusiness()`; `Program.cs` overrides both with real `SignalR*NotificationService` implementations (`Hubs/SignalRSeatNotificationService.cs`, `Hubs/SignalRStaffNotificationService.cs`) so the business layer stays SignalR-agnostic (depends only on the interface).

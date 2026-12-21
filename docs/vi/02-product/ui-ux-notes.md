@@ -4,7 +4,7 @@
 
 > Mục đích: Danh mục màn hình, cấu trúc định tuyến, các luồng người dùng chính, và các component CinemaLib dùng chung giữa ba app Angular.
 > Nguồn: cinemafe/projects/{CinemaUser,CinemaAdmin,CinemaStaff,CinemaLib}, E:\cinema\CLAUDE.md
-> Rà soát lần cuối: 2026-11-14
+> Rà soát lần cuối: 2026-12-21
 
 ## Các app & cấu trúc định tuyến
 
@@ -66,7 +66,7 @@ Các vai trò hiện tại đúng là `Admin`, `Customer`, `TheaterStaff` (xem t
 1. **Home** (`discover/home`) — phim đang chiếu/sắp chiếu, banner khuyến mãi, các rạp; lần điều hướng đầu tiên không phải `/booking`/`/auth` sẽ hiện popup splash-banner (một lần mỗi phiên trình duyệt, qua `sessionStorage`).
 2. **Chi tiết phim** (`discover/movies/movie-detail`) — URL slug thân thiện; đánh giá sao + bình luận phân cấp (chờ admin kiểm duyệt trước khi hiển thị công khai).
 3. **Chọn suất chiếu** (`booking/booking-page`).
-4. **Chọn ghế** (`booking/booking-selection`) — component `seat-map` dùng chung + `seat-lock-session.service.ts`, cập nhật trực tiếp qua SignalR (`/hubs/booking`).
+4. **Chọn ghế** (`booking/booking-selection`) — component `seat-map` dùng chung + `seat-lock-session.service.ts`, cập nhật trực tiếp qua SignalR (`/hubs/booking`). Khách thấy trực tiếp ghế khách hàng khác đang giữ; bấm vào ghế sẽ hiện lời mời đăng nhập / đăng ký (`data-testid="guest-login-prompt"`, responsive, vùng chạm 44px) và quay lại đúng suất chiếu.
 5. **Checkout** (`booking/booking-checkout`) — giảm giá, điểm tích lũy, combo bắp nước; hiển thị lỗi hết hàng cho các mặt hàng đồ ăn/combo.
 6. **Thanh toán** — chuyển hướng sang sandbox VNPay; trang **payment-return** poll `GetInvoice` trong ~30 giây (IPN-authoritative, không phải redirect-authoritative — xem `CLAUDE.md` gốc).
 7. **Hồ sơ** — lịch sử đặt vé, xem vé (QR qua `cl-qr-code` dùng chung), tùy chọn thông báo.
