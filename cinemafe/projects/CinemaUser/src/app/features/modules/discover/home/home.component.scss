@@ -16,9 +16,9 @@
   position: relative;
   overflow: hidden;
   @include m.tablet { min-height: 535px; }
-  // Stacked layouts below also show the poster (~250px) above the text.
-  @include m.tablet-small { min-height: 800px; }
-  @include m.phone { min-height: 800px; }
+  // Stacked layouts below also show the poster (~330px) above the text.
+  @include m.tablet-small { min-height: 880px; }
+  @include m.phone { min-height: 880px; }
 }
 
 .hero-inner {
@@ -244,6 +244,8 @@ app-scroll-row.row-cards {
 .poster-img {
   width: 300px;
   aspect-ratio: 3/4.1;
+  // The <img height> attribute is a presentational hint that beats aspect-ratio, so a narrower poster was stretched tall.
+  height: auto;
   object-fit: cover;
   border-radius: var(--ml-r-lg);
   border: 1px solid var(--ml-rule);
@@ -524,7 +526,7 @@ app-scroll-row.row-cards {
 // ── Responsive ────────────────────────────────────────────────────────────────
 @include m.tablet {
   .hero-inner { padding: 56px 24px; gap: 40px; }
-  .poster-wrap, .poster-img { width: 220px; }
+  .poster-wrap, .poster-img { width: 260px; }
   .section { padding: 48px 24px; }
   .section--dark { .section-header, app-scroll-row { padding-left: 24px; padding-right: 24px; } }
   .membership { padding: 56px 24px; }
@@ -537,7 +539,7 @@ app-scroll-row.row-cards {
   .hero-content { max-width: 100%; }
   // Poster first, centred, above the text.
   .hero-visual { order: -1; }
-  .poster-wrap, .poster-img { width: 180px; }
+  .poster-wrap, .poster-img { width: 240px; }
   // Stacked hero: the absolute top-right pills would sit on top of the centred age pill.
   .hero-corner-badges { position: static; justify-content: center; }
   .hero-actions { justify-content: center; }
@@ -552,7 +554,7 @@ app-scroll-row.row-cards {
 @include m.phone {
   .hero-title { font-size: 2rem; }
   .hero-inner { padding: 36px 16px; }
-  .poster-wrap, .poster-img { width: 150px; }
+  .poster-wrap, .poster-img { width: min(240px, 66vw); }
   .poster-rating { top: 8px; right: 8px; padding: 4px 9px; font-size: 0.8rem; }
   .section { padding: 32px 16px; }
   .section--dark { .section-header, app-scroll-row { padding-left: 16px; padding-right: 16px; } }
