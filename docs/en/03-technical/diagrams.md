@@ -152,7 +152,7 @@ sequenceDiagram
     participant V as VNPay
     participant N as Email and SMS
 
-    C->>H: JoinRoom, LockSeat (advisory, 8 min, in memory, signed-in only)
+    C->>H: JoinRoom, LockSeat (advisory, 5 min, in memory, signed-in only)
     H-->>C: SeatLocked broadcast to the room
 
     C->>A: CreateBooking (seats, code, points)
@@ -219,7 +219,7 @@ sequenceDiagram
     participant M as BookingManager
     participant D as SQL Server
 
-    Note over A,D: Layer 1 - advisory lock (8 min, max 20 per user, UX only)
+    Note over A,D: Layer 1 - advisory lock (5 min, max 20 per user, UX only)
     A->>H: LockSeat A1
     H-->>B: SeatLocked A1 (B's seat map shows it held)
 

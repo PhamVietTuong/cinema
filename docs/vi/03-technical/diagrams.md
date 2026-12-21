@@ -152,7 +152,7 @@ sequenceDiagram
     participant V as VNPay
     participant N as Email và SMS
 
-    C->>H: JoinRoom, LockSeat (tư vấn, 8 phút, trong bộ nhớ, chỉ người đã đăng nhập)
+    C->>H: JoinRoom, LockSeat (tư vấn, 5 phút, trong bộ nhớ, chỉ người đã đăng nhập)
     H-->>C: SeatLocked broadcast tới phòng
 
     C->>A: CreateBooking (ghế, mã, điểm)
@@ -219,7 +219,7 @@ sequenceDiagram
     participant M as BookingManager
     participant D as SQL Server
 
-    Note over A,D: Lớp 1 - khóa tư vấn (8 phút, tối đa 20 ghế mỗi người dùng, chỉ cho UX)
+    Note over A,D: Lớp 1 - khóa tư vấn (5 phút, tối đa 20 ghế mỗi người dùng, chỉ cho UX)
     A->>H: LockSeat A1
     H-->>B: SeatLocked A1 (sơ đồ ghế của B hiện ghế đang được giữ)
 
