@@ -9,14 +9,15 @@ Rule ids (`BR-*`) are the tags used in `{ tag: ['@BR-...'] }`; `API-*` ids group
 | Id | Item | Source | Spec | Status |
 |---|---|---|---|---|
 | BR-SEAT-01 | Advisory seat lock is process-local | br s1 | api-seat-hub | Partial (locks observed through GetSeats/booking; process-locality itself is architectural) |
-| BR-SEAT-02 | Lock duration 5 min, lazy expiry | br s1 | api-seat-hub | Partial (fresh lock live; the 5-min expiry is not waited for, unit tests cover it) |
+| BR-SEAT-02 | Lock duration 8 min, lazy expiry | br s1 | api-seat-hub | Partial (fresh lock live; the 8-min expiry is not waited for, unit tests cover it) |
 | BR-SEAT-03 | Pending-invoice hold 15 min (reaper) | br s1 | api-booking-lifecycle; `BookingIntegrityIntegrationTests` (real SQL Server) | Covered (the reaper is a timer with no endpoint, so the integration test ages the invoice in the DB and calls `ExpireStalePendingBookingsAsync`: held at 14 min, released at 16, extra 15 min once payment started; e2e proves the admin-cancel side effect) |
 | BR-SEAT-04 | DB unique index prevents double booking | br s1 | api-booking-lifecycle; `BookingIntegrityIntegrationTests` | Covered (the index itself is exercised by writing a second active ticket straight into the table) |
 | BR-SEAT-05 | In-process booking gate, all-or-nothing seat sets | br s1 | api-booking-lifecycle | Covered |
 | BR-SEAT-06 | Double (paired) seats booked together | br s1 | api-booking-lifecycle | Covered |
 | BR-SEAT-07 | Aisle cells are not bookable | br s1 | api-booking-lifecycle, api-operations | Partial (booking an aisle needs a room with aisles: skipped with a reason when none exists; BlockSeat on an aisle not driven) |
 | BR-SEAT-08 | Advisory lock checked on every booking | br s1 | api-seat-hub | Covered |
-| BR-SEAT-09 | Seat lock lifetime, owner-only unlock, 20 locks per connection | br s1 | api-seat-hub | Covered |
+| BR-SEAT-09 | Seat lock lifetime, owner-only unlock, 20 locks per user across all connections | br s1 | api-seat-hub | Covered |
+| BR-SEAT-10 | Guests may watch the room (hub open) but only a signed-in customer may lock/unlock; 30 lock requests a minute per user | br s1 | api-seat-hub, user-guest-seat-hold | Covered |
 | BR-BOOK-01 | Seat state machine Available/Reserved/Occupied/Used | br s2 | api-booking-lifecycle, api-seat-hub, api-gate | Covered |
 | BR-BOOK-02 | Online booking starts Pending | br s2 | api-booking-lifecycle | Covered |
 | BR-BOOK-03 | Online checks: sale window, max seats, age gate, ID-check category | br s2 | api-booking-lifecycle, api-operations | Partial (OnlineSalesCloseMinutesAfterStart config not changeable at runtime) |
@@ -141,7 +142,7 @@ Rule ids (`BR-*`) are the tags used in `{ tag: ['@BR-...'] }`; `API-*` ids group
 
 | Id | Item | Source | Spec | Status |
 |---|---|---|---|---|
-| API-HUB-BOOKING | /hubs/booking: JoinRoom, LockSeat, UnlockSeat, disconnect | api-spec s4 | api-seat-hub | Covered |
+| API-HUB-BOOKING | /hubs/booking: JoinRoom (open to guests), LockSeat, UnlockSeat (signed-in only), disconnect | api-spec s4 | api-seat-hub | Covered |
 | API-HUB-STAFF | /hubs/staff: auth and JoinTheater scoping | api-spec s4 | api-seat-hub | Partial (access gate; JoinTheater scoping runs when staff@ is seeded) |
 | API-ROLES | Role matrix: anonymous 401, Customer 403, TheaterStaff vs Admin on every gated action | roles-permissions | api-roles-matrix | Covered |
 | API-PAGING | PagingSearchDTO in, DefaultSearchResults out; PageSize range | api-spec conventions | api-catalog-reference-data | Covered |

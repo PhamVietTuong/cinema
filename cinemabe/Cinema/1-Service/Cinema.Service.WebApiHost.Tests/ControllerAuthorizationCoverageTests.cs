@@ -168,7 +168,7 @@ public class ControllerAuthorizationCoverageTests
         unguarded.Should().BeEmpty("every SignalR hub method must be behind [Authorize] (on the class or the method) or be on AnonymousHubMethodAllowList on purpose");
     }
 
-    [Trait("Req", "BR-SEAT-06")]
+    [Trait("Req", "BR-SEAT-10")]
     [Fact]
     public void AnonymousHubMethodAllowList_HasNoStaleEntries()
     {

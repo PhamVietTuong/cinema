@@ -45,7 +45,7 @@ public class BookingHubTests
         proxy.Verify(p => p.SendCoreAsync(method, It.Is<object?[]>(a => a.SequenceEqual(expectedArgs)), It.IsAny<CancellationToken>()), times);
     }
 
-    [Trait("Req", "BR-SEAT-06")]
+    [Trait("Req", "BR-SEAT-10")]
     [Fact]
     public void Guests_MayWatchTheRoom_ButOnlySignedInCustomersMayHoldSeats()
     {

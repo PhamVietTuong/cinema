@@ -90,6 +90,7 @@ Sources: `docs/en/02-product/features.md` (F), `docs/en/01-business/business-rul
 | US-03 Browse movies | US | user-movie-browse-filter, user-movie-detail-reviews | Covered |
 | US-04 Find theaters and showtimes | US | user-theaters, user-showtime-seat-selection | Covered |
 | US-05 Live seat map | US | user-showtime-seat-selection | Covered |
+| US-05 Guest sees live holds, signs in to hold a seat (BR-SEAT-10) | US | user-guest-seat-hold | Covered |
 | US-06 Discounts and loyalty points | US | user-checkout-discount-points | Partial (loyalty-point stepper skipped: needs a theater with a loyalty setting; code validity stubbed, no customer code in dev DB) |
 | US-07 Pay through the gateway | US | user-booking-checkout | Covered |
 | US-08 Honest pending state after redirect | US | user-booking-checkout | Covered |
