@@ -263,6 +263,33 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
     this._subs.add(this._session.lockFailed$.subscribe(seatId => this._setLocked(seatId, true)));
     // Someone completed a booking — those seats are now permanently unavailable.
     this._subs.add(this._session.booked$.subscribe(seatIds => this._setBooked(seatIds)));
+    // After a dropped connection came back, lock/unlock/booked events were missed: re-read the map.
+    this._subs.add(this._session.reconnected$.subscribe(() => this._resyncAvailability()));
+  }
+
+  /** Re-reads the seat map and refreshes only the seats the customer has not picked (a quiet refresh: it never
+   * touches the selection, prices or the loading state). */
+  private _resyncAvailability(): void {
+    const showTimeId = this.showTimeId;
+    const roomId = this.roomId;
+    this._paymentService.getSeats(
+      PaymentServiceAgent.PagingSearchDTO.fromJS({ filters: { showTimeId, roomId } })
+    ).pipe(takeUntil(this._destroy$)).subscribe({
+      next: r => {
+        if (showTimeId !== this.showTimeId || roomId !== this.roomId) { return; } // switched showtime meanwhile
+        const fresh = new Map((r.results ?? []).map(s => [s.id, s]));
+        for (const seat of this.seats) {
+          const latest = fresh.get(seat.id);
+          if (latest && !seat.isSelected) {
+            seat.status = latest.status;
+            seat.isLocked = latest.isLocked ?? false;
+          }
+        }
+        this._applyGate();
+        this._cdr.markForCheck();
+      },
+      error: () => { /* keep what is shown; the next event or reload corrects it */ },
+    });
   }
 
   ngOnChanges(): void {

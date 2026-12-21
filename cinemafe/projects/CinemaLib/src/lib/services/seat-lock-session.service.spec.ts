@@ -6,6 +6,7 @@ const makeHub = () => ({
   seatUnlocked$: new Subject<string>(),
   seatLockFailed$: new Subject<{ seatId: string; message: string }>(),
   seatBooked$: new Subject<string[]>(),
+  reconnected$: new Subject<void>(),
   connectionId: 'mine',
   lockSeat: vi.fn().mockResolvedValue(undefined),
   unlockSeat: vi.fn().mockResolvedValue(undefined),

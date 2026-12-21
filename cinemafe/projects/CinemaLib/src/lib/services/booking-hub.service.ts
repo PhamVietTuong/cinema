@@ -24,6 +24,8 @@ export class BookingHubService implements OnDestroy {
   seatUnlocked$ = new Subject<string>();
   seatLockFailed$ = new Subject<SeatLockFailedEvent>();
   seatBooked$ = new Subject<string[]>();
+  /** The connection dropped and came back: room events sent in between were missed, so listeners should resync. */
+  reconnected$ = new Subject<void>();
   connected$ = new BehaviorSubject<boolean>(false);
 
   /** ConnectionId of the live hub connection (sent with a booking so the API can match it to our seat holds). */
@@ -62,7 +64,7 @@ export class BookingHubService implements OnDestroy {
 
     // Re-join the room group after an automatic reconnect (a reconnect uses a new
     // connection that is no longer a member of the group).
-    connection.onreconnected(() => { connection.invoke('JoinRoom', showTimeId, roomId); });
+    connection.onreconnected(() => { connection.invoke('JoinRoom', showTimeId, roomId).finally(() => this.reconnected$.next()); });
 
     this.connection = connection;
     await connection.start();

@@ -24,6 +24,8 @@ export class SeatLockSessionService implements OnDestroy {
   readonly lockFailed$ = new Subject<string>();
   /** Seats were sold; they are permanently gone. */
   readonly booked$ = new Subject<string[]>();
+  /** The hub reconnected: events were missed meanwhile, so the seat map must be re-read from the server. */
+  readonly reconnected$ = new Subject<void>();
 
   private _showTimeId = '';
   private _roomId = '';
@@ -37,6 +39,7 @@ export class SeatLockSessionService implements OnDestroy {
     this._subs.add(this._hub.seatUnlocked$.subscribe(seatId => this.unlocked$.next(seatId)));
     this._subs.add(this._hub.seatLockFailed$.subscribe(e => this.lockFailed$.next(e.seatId)));
     this._subs.add(this._hub.seatBooked$.subscribe(seatIds => this.booked$.next(seatIds)));
+    this._subs.add(this._hub.reconnected$.subscribe(() => this.reconnected$.next()));
   }
 
   /** ConnectionId of the live hub connection (the key the API checks seat holds against), or null. */

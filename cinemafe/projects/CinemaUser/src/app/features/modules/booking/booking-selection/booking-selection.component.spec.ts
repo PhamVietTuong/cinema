@@ -38,6 +38,7 @@ describe('BookingSelectionComponent', () => {
     seatUnlocked$: Subject<string>;
     seatLockFailed$: Subject<{ seatId: string; message: string }>;
     seatBooked$: Subject<string[]>;
+    reconnected$: Subject<void>;
     connectionId: string;
     lockSeat: ReturnType<typeof vi.fn>;
     unlockSeat: ReturnType<typeof vi.fn>;
@@ -55,6 +56,7 @@ describe('BookingSelectionComponent', () => {
       seatUnlocked$: new Subject(),
       seatLockFailed$: new Subject(),
       seatBooked$: new Subject(),
+      reconnected$: new Subject(),
       connectionId: 'my-connection',
       lockSeat: vi.fn().mockResolvedValue(undefined),
       unlockSeat: vi.fn().mockResolvedValue(undefined),
@@ -488,6 +490,17 @@ describe('BookingSelectionComponent', () => {
       expect(component.selectedSeats).toEqual([]);
     });
 
+    it('after the hub reconnects, seats the customer has not picked are re-read from the server', () => {
+      hub.seatLocked$.next({ seatId: 's1' });
+      expect(component.seats[0].isLocked).toBe(true);
+      // While the connection was down the holder let go: the server now reports the seat free.
+      payment.getSeats.mockReturnValue(of({ results: [{ ...component.seats[0], isLocked: false }] }));
+
+      hub.reconnected$.next();
+
+      expect(component.seats[0].isLocked).toBe(false);
+    });
+
     it('an unlock re-enables the seat', () => {
       hub.seatLocked$.next({ seatId: 's1' });
 
@@ -717,7 +730,7 @@ describe('BookingSelectionComponent', () => {
       let capturedObserver: { next: (v: unknown) => void } | undefined;
       let callCount = 0;
       hub = {
-        seatLocked$: new Subject(), seatUnlocked$: new Subject(), seatLockFailed$: new Subject(), seatBooked$: new Subject(),
+        seatLocked$: new Subject(), seatUnlocked$: new Subject(), seatLockFailed$: new Subject(), seatBooked$: new Subject(), reconnected$: new Subject(),
         connectionId: 'my-connection',
         lockSeat: vi.fn().mockResolvedValue(undefined), unlockSeat: vi.fn().mockResolvedValue(undefined),
         startConnection: vi.fn().mockResolvedValue(undefined), stopConnection: vi.fn().mockResolvedValue(undefined),
