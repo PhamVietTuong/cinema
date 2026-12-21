@@ -4,7 +4,7 @@
 
 > Mục đích: Các framework kiểm thử, cách chạy, và các bộ test hiện có bao phủ những gì.
 > Nguồn: E:\cinema\AGENTS.md, E:\cinema\.github\workflows\ci.yml, E:\cinema\cinemabe\Cinema\2-Business\Cinema.Business.Tests\*.cs, E:\cinema\e2e\
-> Rà soát lần cuối: 2026-11-14
+> Rà soát lần cuối: 2026-12-21
 
 ## Backend — `Cinema.Business.Tests`
 
@@ -119,6 +119,7 @@ test chứng minh quy tắc đó. Lọc theo quy tắc: `dotnet test --filter "R
 | `BR-PAY-05` | Chỉ hóa đơn Pending mới thanh toán được; hết hạn trả lại điểm, ghế | s2 | `PaymentCallbackTests`, `BookingServiceTests` |
 | `BR-SEAT-01` | Khóa ghế tạm (advisory): từ chối khi đang bị giữ, chỉ chủ khóa mới unlock, ngắt kết nối thì nhả | s1 | `BookingHubTests`, `BookingServiceTests`, e2e `user-profile-booking.spec.ts` (chỉ mở sơ đồ ghế) |
 | `BR-SEAT-02` | Chống đặt trùng ở tầng DB: lần chèn thua cuộc đua bị rollback thành "just booked"; điểm đã dùng được rollback. Hai lần đặt song song cùng một ghế, hoặc các tập ghế chồng lấn, chỉ còn đúng một người thắng và không có đặt vé dở dang (cổng trong process với store giả lập, và trên SQL Server thật: unique filtered index, 20 lần đặt đồng thời một ghế, các tập ghế chồng lấn, hết hạn giữ chỗ, một lần xác nhận cho các thanh toán đồng thời) | s1, s5 | `BookingServiceTests` (`..._TwoConcurrentBookingsForSameSeat_OnlyOneSucceeds`, `..._ConcurrentBookingsWithOverlappingSeatSets_AreAllOrNothing`); `BookingIntegrityIntegrationTests` (DB thật) |
+| `BR-SEAT-10` | Khách được xem sơ đồ ghế (hub mở) nhưng chỉ khách hàng đã đăng nhập mới khóa/mở khóa; giới hạn khóa tính theo người dùng trên mọi connection; 30 yêu cầu khóa mỗi phút mỗi người dùng; thời gian giữ 8 phút | s1 | `BookingHubTests`, `BookingServiceTests`, `ControllerAuthorizationCoverageTests`, e2e `api-seat-hub.spec.ts`, `user-guest-seat-hold.spec.ts` |
 | `BR-AUTH-01` | Mọi endpoint đều được bảo vệ hoặc cố ý ẩn danh; lệch vai trò là 403 | s6 | `ControllerAuthorizationCoverageTests`, `StaffToolsetAuthorizationTests` |
 | `BR-AUTH-02` | Khóa tài khoản khi đăng nhập, trạng thái tài khoản, 2FA | s6 | `AuthServiceTests` |
 

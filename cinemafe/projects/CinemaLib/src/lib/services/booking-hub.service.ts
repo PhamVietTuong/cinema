@@ -79,6 +79,12 @@ export class BookingHubService implements OnDestroy {
     await this.connection?.invoke('UnlockSeat', showTimeId, roomId, seatId);
   }
 
+  /** Asks the server to keep the seats this connection holds for the full 15-minute checkout hold (the selection
+   * lock is only 5 minutes). Best effort: with no connection, or after the lock already lapsed, nothing happens. */
+  async extendHold(showTimeId: string, roomId: string, seatIds: string[]): Promise<void> {
+    await this.connection?.invoke('ExtendHold', showTimeId, roomId, seatIds);
+  }
+
   async stopConnection(): Promise<void> {
     const connection = this.connection;
     this.connection = null;

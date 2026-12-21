@@ -4,7 +4,7 @@
 
 > Purpose: Unresolved questions and discrepancies found while building the knowledge base, for the team to confirm.
 > Sources: grep across E:\cinema\cinemabe and E:\cinema\cinemafe (excluding node_modules/bin/obj), plus cross-checks between AGENTS.md/README.md/docker-compose.yml/ci.yml
-> Last reviewed: 2026-11-14
+> Last reviewed: 2026-12-21
 
 | Question | Affects (file) | Why unclear |
 |---|---|---|
@@ -21,6 +21,10 @@
 | ~~What happens when `OMDb:ApiKey` is blank?~~ **Resolved 2026-11-12:** `OmdbRatingsProvider.GetRatingsAsync` returns `null` without any HTTP call; ratings are simply absent. | `docs/en/03-technical/configuration.md` | Resolved. |
 | `AgeRestriction`, `Holiday`, `MemberShip`, `MovieType`, `News`, and `UserType` entities have no dedicated `Configurations/*.cs` Fluent API file (EF conventions only) — is this intentional? | `docs/en/03-technical/database-schema.md` | Every other entity has an explicit Fluent config; these six rely purely on EF conventions, which may be deliberate (simple shape) or an oversight if constraints are ever needed. |
 | `CinemaAdmin`'s `environment.prod.ts` hardcodes `staffAppUrl: 'http://localhost:4203'` with a comment "Set per deployment," while `CinemaStaff`'s equivalent (`adminAppUrl`) correctly uses a relative `/admin` path in prod — is CinemaAdmin's prod cross-app link unfinished? | `docs/en/03-technical/configuration.md` | Asymmetry between the two apps' prod environment files suggests one was updated and the other wasn't. |
+| Are 8 minutes the right seat-hold length, and is 20 locks per user the right safety cap? | `docs/en/01-business/business-rules.md` section 1, `docs/en/01-business/market-research.md` | Chosen on 2026-12-21 from a quick market check, not an owner decision: CGV holds 5 minutes (its FAQ), Galaxy about 8 minutes (third-party blog, UNVERIFIED), the other chains were not found. The per-booking seat limit stays the per-theater `maxSeatsPerBooking` (theaters are configured for up to 10-20); a global 8-seat cap was NOT adopted. <!-- TODO: confirm with team --> |
+| After a guest signs in from the seat page, should the chosen ticket quantities be restored? | `docs/en/01-business/business-rules.md` section 1 (BR-SEAT-10) | Only the showtime is restored through `returnUrl`; the ticket counts are lost and the guest picks them again. <!-- TODO: confirm with team --> |
+| What should happen when a signed-in customer's token has expired while the seat page is open? | `docs/en/01-business/roles-permissions.md` | The hub now accepts anonymous connections, so the page would probably carry on as a guest and `LockSeat` would be refused; this was reasoned from the code, not tested. <!-- TODO: confirm with team --> |
+| Known open bug "Error 01": after a hold expires, other viewers keep seeing the seat as held. | `docs/en/01-business/business-rules.md` section 1 (seat lock lifetime) | Found 2026-12-21 with two signed-in users: the server frees the seat (a reload shows it free) but the live `SeatUnlocked` never reaches the other open page, and the holder's own page keeps the seat selected with the pay button enabled. Root cause not found; the rule above describes the intended behaviour. Not fixed in this change. |
 
 ## Notes on documentation written in this pass
 

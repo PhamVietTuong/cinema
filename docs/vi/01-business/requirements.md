@@ -4,7 +4,7 @@
 
 > Mục đích: Những gì hệ thống hiện cho phép từng loại người dùng làm, suy ra từ bề mặt API đang chạy và mô hình vai trò.
 > Nguồn: `docs/en/03-technical/api-spec.md`, `docs/en/01-business/roles-permissions.md`, `docs/en/01-business/business-rules.md`, `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/Controllers/CinemaController.cs`
-> Rà soát lần cuối: 2026-12-13
+> Rà soát lần cuối: 2026-12-21
 
 Đây là bản kiểm kê năng lực của những gì đang tồn tại hôm nay (đã đối chiếu với code), không phải product backlog. Những thứ hệ thống cố ý không làm được liệt kê dưới mục "Explicitly not supported" (không hỗ trợ rõ ràng) để không bị nhầm là chỗ còn thiếu cần bổ sung.
 
@@ -16,7 +16,7 @@
 | Khám phá | Duyệt phim đang chiếu/sắp chiếu/gợi ý, xem chi tiết phim + điểm đánh giá bên ngoài (OMDb), duyệt rạp (kể cả theo phim), xem suất chiếu | `CinemaController` Movies/Theaters/ShowTimes |
 | Đánh giá | Chấm điểm và bình luận phim, nhưng chỉ sau khi đã xem (có hóa đơn Paid của một suất chiếu đã qua của phim đó) | `CinemaController.RateMovie`/`AddComment` |
 | Khuyến mãi | Xem các chương trình khuyến mãi đã công bố, xem splash banner đang hiệu lực một lần mỗi phiên trình duyệt | `GetPublishedPromotionPrograms`, `GetActiveSplashBanner` |
-| Đặt vé | Xem sơ đồ ghế + trạng thái khóa ghế trực tiếp (SignalR), xem giá, khóa/mở khóa ghế theo thời gian thực, áp dụng mã giảm giá / điểm tích lũy, tạo booking, thanh toán qua cổng (VNPay/Sandbox), polling trạng thái hóa đơn sau khi redirect | `PaymentController.*`, `BookingHub` |
+| Đặt vé | Xem sơ đồ ghế + trạng thái khóa ghế trực tiếp (SignalR), xem giá, xem ghế đang được giữ trực tiếp (cả khách chưa đăng nhập), khóa/mở khóa ghế theo thời gian thực (chỉ khách hàng đã đăng nhập), áp dụng mã giảm giá / điểm tích lũy, tạo booking, thanh toán qua cổng (VNPay/Sandbox), polling trạng thái hóa đơn sau khi redirect | `PaymentController.*`, `BookingHub` |
 | Sau khi mua | Xem hóa đơn/vé của mình, xem xác nhận vé điện tử (email/SMS) | `GetMyInvoices`, `GetInvoice` |
 | Hồ sơ | Cập nhật hồ sơ, đặt tùy chọn nhận thông báo | `IdentityController.UpdateProfile`/`UpdateNotificationPreferences` |
 
@@ -76,7 +76,7 @@ Mọi giá trị trong hai bảng đầu được đọc từ code hoặc cấu 
 | NFR-05 | Bảo mật | Thời hạn mã hai yếu tố (6 chữ số, băm SHA-256, dùng một lần) | 5 phút | `AuthManager.cs:278` |
 | NFR-06 | Bảo mật | Chi phí lưu trữ mật khẩu | PBKDF2-SHA256, 100000 vòng lặp | `cinemabe/Cinema/2-Business/Cinema.Business/Security/PasswordHasher.cs:14` |
 | NFR-07 | Bảo mật | Độ dài mật khẩu khi đăng ký, đặt lại, đổi mật khẩu và Admin tạo tài khoản | 8 đến 100 ký tự | `cinemabe/Cinema/2-Business/Cinema.Business.DTO/Auth/RegisterRequest.cs:21`, `ResetPasswordRequest.cs:16`, `ChangePasswordRequest.cs:11`, `CreateUserRequest.cs:22` (cùng thư mục) |
-| NFR-08 | Toàn vẹn dữ liệu | Thời hạn khóa ghế mang tính tư vấn (trong bộ nhớ, một tiến trình) | 5 phút, không gia hạn khi khóa lại | `cinemabe/Cinema/2-Business/Cinema.Business/Managers/SeatLockRegistry.cs:20` (`SeatLockRegistry._seatLockTtl`) |
+| NFR-08 | Toàn vẹn dữ liệu | Thời hạn khóa ghế mang tính tư vấn (trong bộ nhớ, một tiến trình) | 8 phút, không gia hạn khi khóa lại; tối đa 20 khóa mỗi người dùng trên mọi connection và 30 yêu cầu khóa mỗi phút mỗi người dùng | `cinemabe/Cinema/2-Business/Cinema.Business/Managers/SeatLockRegistry.cs:26` (`SeatLockRegistry._seatLockTtl`), `:18` (`MaxLocksPerUser`), `:20` (`MaxLockRequestsPerMinute`) |
 | NFR-09 | Toàn vẹn dữ liệu | Booking Pending (chưa thanh toán) giữ ghế, sau đó reaper hủy nó | 15 phút; reaper chạy mỗi 1 phút | `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/Services/PendingBookingReaper.cs:14-15` |
 | NFR-10 | Toàn vẹn dữ liệu | Thời gian giữ thêm cho booking đã bắt đầu thanh toán (khớp thời gian sống của trang thanh toán VNPay) | +15 phút, tức tối đa 30 phút tổng cộng | `BookingManager._paymentGrace` (`BookingManager.cs:2057`); `cinemabe/Cinema/2-Business/Cinema.Business/Payments/VnPayGateway.cs:74` |
 | NFR-11 | Toàn vẹn dữ liệu | Một ghế chỉ bán được cho một vé đang hoạt động, xuyên suốt nhiều instance server | Unique filtered index trên `InvoiceTicket(ShowTimeId, RoomId, SeatId)` với điều kiện `IsActive = 1` | `cinemabe/sql/create_db.sql:723` (`IX_InvoiceTicket_ActiveSeat`) |

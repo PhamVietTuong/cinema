@@ -4,7 +4,7 @@
 
 > Purpose: Test frameworks, how to run them, and what the existing suites cover.
 > Sources: E:\cinema\AGENTS.md, E:\cinema\.github\workflows\ci.yml, E:\cinema\cinemabe\Cinema\2-Business\Cinema.Business.Tests\*.cs, E:\cinema\e2e\
-> Last reviewed: 2026-11-14
+> Last reviewed: 2026-12-21
 
 ## Backend — `Cinema.Business.Tests`
 
@@ -119,6 +119,7 @@ tests that prove that rule. Filter by rule: `dotnet test --filter "Req=BR-PAY-03
 | `BR-PAY-05` | Only a Pending invoice can be paid; expiry gives back points, seats | s2 | `PaymentCallbackTests`, `BookingServiceTests` |
 | `BR-SEAT-01` | Advisory seat lock: refused while held, only the owner unlocks, disconnect releases | s1 | `BookingHubTests`, `BookingServiceTests`, e2e `user-profile-booking.spec.ts` (seat map opens only) |
 | `BR-SEAT-02` | DB anti-double-booking: a lost insert race rolls back as "just booked"; spent points roll back. Two parallel bookings of one seat, or of overlapping seat sets, leave exactly one winner and no partial booking (in-process gate with a mocked store, and against a real SQL Server: the unique filtered index, 20 concurrent bookings of one seat, overlapping seat sets, the hold expiry, one confirmation of concurrent payments) | s1, s5 | `BookingServiceTests` (`..._TwoConcurrentBookingsForSameSeat_OnlyOneSucceeds`, `..._ConcurrentBookingsWithOverlappingSeatSets_AreAllOrNothing`); `BookingIntegrityIntegrationTests` (real DB) |
+| `BR-SEAT-10` | Guests may watch the seat map (hub open) but only a signed-in customer may lock/unlock; the lock cap is per user across connections; 30 lock requests a minute per user; hold lasts 8 minutes | s1 | `BookingHubTests`, `BookingServiceTests`, `ControllerAuthorizationCoverageTests`, e2e `api-seat-hub.spec.ts`, `user-guest-seat-hold.spec.ts` |
 | `BR-AUTH-01` | Every endpoint is guarded or deliberately anonymous; role mismatch is 403 | s6 | `ControllerAuthorizationCoverageTests`, `StaffToolsetAuthorizationTests` |
 | `BR-AUTH-02` | Login lockout, account status, 2FA | s6 | `AuthServiceTests` |
 

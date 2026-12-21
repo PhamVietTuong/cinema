@@ -43,6 +43,8 @@ public interface IBookingManager
     bool LockSeat(Guid showTimeId, Guid roomId, Guid seatId, string connectionId, Guid? userId = null);
     /// <summary>True when a lock held by <paramref name="connectionId"/> and <paramref name="userId"/> was removed; false if there was none or it belongs to someone else.</summary>
     bool UnlockSeat(Guid showTimeId, Guid roomId, Guid seatId, string connectionId, Guid? userId = null);
+    /// <summary>Extends the caller's live seat locks to the 15-minute checkout hold; returns how many were extended.</summary>
+    int ExtendLocksForCheckout(Guid showTimeId, Guid roomId, IEnumerable<Guid> seatIds, string connectionId, Guid? userId = null);
     /// <summary>True while a live lock blocks the seat. A lock is ignored only when BOTH <paramref name="excludeConnectionId"/>
     /// and <paramref name="excludeUserId"/> match its owner, so replaying someone else's connection id does not bypass it.</summary>
     bool IsSeatLocked(Guid showTimeId, Guid roomId, Guid seatId, string? excludeConnectionId = null, Guid? excludeUserId = null);

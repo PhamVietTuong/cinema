@@ -1526,7 +1526,7 @@ public class BookingServiceTests
     [Fact]
     public void LockSeat_ReLockBySameConnection_DoesNotRenewTheHoldWindow()
     {
-        // A17: re-locking must keep the original LockedAt, so the hold still expires 8 minutes after the first lock.
+        // A17: re-locking must keep the original LockedAt, so the hold still expires 5 minutes after the first lock.
         var seat = Guid.NewGuid();
         _sut.LockSeat(ShowTimeId1, RoomId1, seat, "conn");
         var first = LockedAtOf(ShowTimeId1, RoomId1, seat);
@@ -1542,11 +1542,11 @@ public class BookingServiceTests
     {
         var seat = Guid.NewGuid();
         _sut.LockSeat(ShowTimeId1, RoomId1, seat, "old-conn");
-        BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(6));
-        _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat).Should().BeTrue("the hold lasts 8 minutes, so 6 minutes in it is still live");
+        BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(4));
+        _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat).Should().BeTrue("the hold lasts 5 minutes, so 4 minutes in it is still live");
 
-        BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(9));
-        _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat).Should().BeFalse("the 8-minute lock has expired");
+        BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(6));
+        _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat).Should().BeFalse("the 5-minute lock has expired");
 
         _sut.LockSeat(ShowTimeId1, RoomId1, seat, "new-conn");
         _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat, excludeConnectionId: "old-conn").Should().BeTrue();
@@ -1585,6 +1585,67 @@ public class BookingServiceTests
     }
 
     [Fact]
+    public void ExtendLocksForCheckout_KeepsTheSeatPastTheFiveMinuteLock_ButOnlyForItsOwner()
+    {
+        var user = Guid.NewGuid();
+        var seat = Guid.NewGuid();
+        _sut.LockSeat(ShowTimeId1, RoomId1, seat, "owner", user);
+        BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(4));
+
+        // Someone else (other connection) cannot extend it.
+        _sut.ExtendLocksForCheckout(ShowTimeId1, RoomId1, new[] { seat }, "intruder", Guid.NewGuid()).Should().Be(0);
+        _sut.ExtendLocksForCheckout(ShowTimeId1, RoomId1, new[] { seat }, "owner", user).Should().Be(1);
+
+        // Extended: the lock now ends 15 minutes after the extension. Backdating sets LockedAt directly, so an age of
+        // 4 minutes means 14 minutes after the extension (still live) and 6 minutes means 16 (expired).
+        _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat).Should().BeTrue();
+        BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(4));
+        _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat).Should().BeTrue("14 minutes into the 15-minute checkout hold");
+        BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(6));
+        _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat).Should().BeFalse("16 minutes is past the checkout hold");
+    }
+
+    [Fact]
+    public void ExtendLocksForCheckout_DoesNotReviveAnExpiredLock()
+    {
+        var user = Guid.NewGuid();
+        var seat = Guid.NewGuid();
+        _sut.LockSeat(ShowTimeId1, RoomId1, seat, "owner", user);
+        BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(6));
+
+        _sut.ExtendLocksForCheckout(ShowTimeId1, RoomId1, new[] { seat }, "owner", user).Should().Be(0);
+        _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat).Should().BeFalse();
+    }
+
+    [Fact]
+    public void ReadingAnExpiredLock_DoesNotHideItFromTheSweep()
+    {
+        // Error 01 root cause: GetSeats reads every seat; if that read deleted the expired entry, the reaper's sweep
+        // would never see it and the room would never get SeatUnlocked.
+        var seat = Guid.NewGuid();
+        _sut.LockSeat(ShowTimeId1, RoomId1, seat, "holder", Guid.NewGuid());
+        BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(6));
+
+        _sut.IsSeatLocked(ShowTimeId1, RoomId1, seat).Should().BeFalse();
+        var freed = _sut.SweepExpiredLocks();
+
+        freed.Should().Contain((ShowTimeId1, RoomId1, seat));
+    }
+
+    [Fact]
+    public void SweepExpiredLocks_ReturnsAnExpiredSeatSoTheRoomCanBeTold()
+    {
+        // Error 01 repro: an expired hold must come back from the sweep (the reaper broadcasts SeatUnlocked for it).
+        var seat = Guid.NewGuid();
+        _sut.LockSeat(ShowTimeId1, RoomId1, seat, "holder", Guid.NewGuid());
+        BackdateLock(ShowTimeId1, RoomId1, seat, TimeSpan.FromMinutes(6));
+
+        var freed = _sut.SweepExpiredLocks();
+
+        freed.Should().Contain((ShowTimeId1, RoomId1, seat));
+    }
+
+    [Fact]
     public void ReleaseConnectionLocks_RemovesOnlyThatConnectionsSeats()
     {
         var mine1 = Guid.NewGuid();
@@ -1600,7 +1661,7 @@ public class BookingServiceTests
         _sut.IsSeatLocked(ShowTimeId1, RoomId1, theirs).Should().BeTrue();
     }
 
-    // The lock store is a private static dictionary; reach into it to read/age a lock without sleeping 8 minutes.
+    // The lock store is a private static dictionary; reach into it to read/age a lock without sleeping 5 minutes.
     private static System.Collections.Concurrent.ConcurrentDictionary<string, (string ConnectionId, Guid? UserId, DateTime LockedAt)> LockStore()
         => (System.Collections.Concurrent.ConcurrentDictionary<string, (string ConnectionId, Guid? UserId, DateTime LockedAt)>)
             typeof(SeatLockRegistry).GetField("_lockedSeats", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!

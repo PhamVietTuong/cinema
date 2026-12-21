@@ -16,7 +16,7 @@
 
 Two layers with different jobs:
 
-1. An advisory lock in process memory, lifetime 5 minutes, not renewed by re-locking (`SeatLockRegistry._seatLockTtl`), plus a per-showtime-room `SemaphoreSlim` that serializes the check-then-insert inside one process. It improves the experience but guarantees nothing across instances.
+1. An advisory lock in process memory, lifetime 8 minutes (raised from 5 on 2026-12-21), not renewed by re-locking (`SeatLockRegistry._seatLockTtl`), at most 20 locks per user and 30 lock requests per minute per user, taken only by a signed-in user, plus a per-showtime-room `SemaphoreSlim` that serializes the check-then-insert inside one process. It improves the experience but guarantees nothing across instances.
 2. A database unique index on active tickets. It is the only guarantee against double booking across instances.
 
 **Rationale (confirmed by the author):** the advisory lock only gives viewers live feedback on held seats, so it needs to be fast and pushed over SignalR, not durable. Correctness comes from the database unique index, so losing the lock on a restart cannot cause a double sale. A single server instance is the intended deployment; with several instances only the live hold display would differ.

@@ -4,7 +4,7 @@
 
 > Mục đích: Liệt kê mọi endpoint trên ba controller backend, kèm route, xác thực, dạng request/response và các trường hợp lỗi đáng chú ý.
 > Nguồn: `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/Controllers/{CinemaController,IdentityController,PaymentController,ApiControllerBase}.cs`, `.../Hubs/StaffHub.cs`, `.../Helpers/RateLimitPolicies.cs`, `cinemafe/projects/{CinemaAdmin,CinemaStaff}` (kiểm tra nơi sử dụng), `cinemabe/Cinema/2-Business/Cinema.Business/Managers/BookingManager.cs`, `cinemabe/Cinema/2-Business/Cinema.Business/Managers/Auth/AuthManager.cs`, `cinemabe/Cinema/2-Business/Cinema.Business.DTO/Auth/RoleNames.cs`
-> Rà soát lần cuối: 2026-12-12
+> Rà soát lần cuối: 2026-12-21
 
 ## Quy ước (đã đối chiếu với code)
 
@@ -174,7 +174,7 @@ Chồng lấn: nhóm `GetRevenue*`/`GetInvoices` của `PaymentController` trùn
 
 | Hub | Route | Xác thực | Ghi chú |
 |---|---|---|---|
-| `BookingHub` | `/hubs/booking` | `[Authorize]` | `JoinRoom`, `LockSeat`, `UnlockSeat` (client→hub); `SeatLockFailed` (chỉ gửi người gọi), `SeatLocked` (phát cho phòng tới mọi người trừ người khóa, payload = chỉ seat id)/`SeatUnlocked`/`SeatBooked` (phát theo group). Khi ngắt kết nối (`OnDisconnectedAsync`) các ghế mà kết nối bị rớt đang giữ được nhả kèm broadcast `SeatUnlocked` |
+| `BookingHub` | `/hubs/booking` | mở cho khách (không cần token để kết nối, `JoinRoom` và nhận sự kiện); `[Authorize]` trên `LockSeat` và `UnlockSeat` | `JoinRoom`, `LockSeat`, `UnlockSeat` (client→hub; `LockSeat`/`UnlockSeat` chưa xác thực bị hub từ chối bằng lỗi hub); một người dùng giữ tối đa 20 khóa trên mọi connection và được gửi 30 yêu cầu `LockSeat` mỗi phút, vượt quá thì người gọi nhận `SeatLockFailed`; `SeatLockFailed` (chỉ gửi người gọi), `SeatLocked` (phát cho phòng tới mọi người trừ người khóa, payload = chỉ seat id)/`SeatUnlocked`/`SeatBooked` (phát theo group). Khi ngắt kết nối (`OnDisconnectedAsync`) các ghế mà kết nối bị rớt đang giữ được nhả kèm broadcast `SeatUnlocked` |
 | `StaffHub` | `/hubs/staff` | `[Authorize(Roles=RoleNames.StaffApp)]` | `IncidentRaised` là sự kiện server-to-client duy nhất (`StaffHub.IncidentRaisedEvent`); `JoinTheater(theaterId)` / `LeaveTheater(theaterId)` (client-to-hub). Không có sự kiện đơn đồ ăn hay tồn kho |
 
 JWT cho cả hai được đọc từ query string `access_token` với mọi đường dẫn bắt đầu bằng `/hubs` (cấu hình trong `Program.cs`), không phải header `Authorization`.

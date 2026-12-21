@@ -6,7 +6,7 @@ describe('BookingCheckoutComponent', () => {
   let router: { navigate: ReturnType<typeof vi.fn>; navigateByUrl: ReturnType<typeof vi.fn> };
   let payment: { createBooking: ReturnType<typeof vi.fn>; initiatePayment: ReturnType<typeof vi.fn>; confirmPayment: ReturnType<typeof vi.fn>; getInvoice: ReturnType<typeof vi.fn>; validateDiscountCode: ReturnType<typeof vi.fn>; quoteBooking: ReturnType<typeof vi.fn> };
   let identity: { getProfile: ReturnType<typeof vi.fn> };
-  let hub: { connectionId: string; stopConnection: ReturnType<typeof vi.fn> };
+  let hub: { connectionId: string; stopConnection: ReturnType<typeof vi.fn>; extendHold: ReturnType<typeof vi.fn> };
   let cdr: { markForCheck: ReturnType<typeof vi.fn> };
   let dialog: { open: ReturnType<typeof vi.fn> };
 
@@ -36,7 +36,7 @@ describe('BookingCheckoutComponent', () => {
     };
     dialog = { open: vi.fn() };
     identity = { getProfile: vi.fn().mockReturnValue(of({ points: 10 })) };
-    hub = { connectionId: 'my-connection', stopConnection: vi.fn() };
+    hub = { connectionId: 'my-connection', stopConnection: vi.fn(), extendHold: vi.fn().mockResolvedValue(undefined) };
     cdr = { markForCheck: vi.fn() };
     const cinema = {
       getShowTime: vi.fn().mockReturnValue(of({ startTime: new Date(), roomName: '03', movieId: 'm1' })),
@@ -319,6 +319,13 @@ describe('BookingCheckoutComponent', () => {
     c.confirmBooking();
 
     expect(c.stockProblem).toBe(false);
+  });
+
+  it('asks the server to extend the seat locks to the 15-minute checkout hold on arrival', () => {
+    const c = build(state);
+
+    expect(hub.extendHold).toHaveBeenCalledWith(state.showTimeId, state.roomId, state.seats.map(s => s.seatId));
+    c.ngOnDestroy();
   });
 
   it('stops the hub connection on destroy', () => {

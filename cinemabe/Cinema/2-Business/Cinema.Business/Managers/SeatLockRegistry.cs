@@ -23,7 +23,35 @@ internal static class SeatLockRegistry
     private static readonly ConcurrentDictionary<Guid, (DateTime WindowStart, int Count)> _lockRequests = new();
 
     // How long an advisory seat lock lives before another viewer may take the seat.
-    private static readonly TimeSpan _seatLockTtl = TimeSpan.FromMinutes(8);
+    private static readonly TimeSpan _seatLockTtl = TimeSpan.FromMinutes(5);
+    // Once the customer reaches checkout the seats stay locked this long in total (matches the 15-minute Pending-invoice
+    // hold, which only starts when the booking is created), so the checkout page's countdown tells the truth.
+    private static readonly TimeSpan _checkoutHold = TimeSpan.FromMinutes(15);
+
+    /// <summary>Extends the caller's live locks on <paramref name="seatIds"/> so they last <c>_checkoutHold</c> from now.
+    /// Only a lock owned by this connection AND user is touched, and an expired or foreign one is never revived.
+    /// Returns how many locks were extended.</summary>
+    public static int ExtendLocksForCheckout(Guid showTimeId, Guid roomId, IEnumerable<Guid> seatIds, string connectionId, Guid? userId)
+    {
+        var now = DateTime.UtcNow;
+        // LockedAt is shifted into the future so the unchanged "now - LockedAt > ttl" test expires the lock at now + _checkoutHold.
+        var extendedLockedAt = now + (_checkoutHold - _seatLockTtl);
+        var extended = 0;
+        foreach (var seatId in seatIds)
+        {
+            var key = SeatKey(showTimeId, roomId, seatId);
+            if (_lockedSeats.TryGetValue(key, out var info)
+                && info.ConnectionId == connectionId
+                && info.UserId == userId
+                && now - info.LockedAt <= _seatLockTtl
+                && extendedLockedAt > info.LockedAt
+                && _lockedSeats.TryUpdate(key, (info.ConnectionId, info.UserId, extendedLockedAt), info))
+            {
+                extended++;
+            }
+        }
+        return extended;
+    }
 
     public static bool LockSeat(Guid showTimeId, Guid roomId, Guid seatId, string connectionId, Guid? userId = null)
     {
@@ -165,12 +193,10 @@ internal static class SeatLockRegistry
         {
             return false;
         }
-        if (DateTime.UtcNow - info.LockedAt > _seatLockTtl)
-        {
-            _lockedSeats.TryRemove(key, out _);
-            return false;
-        }
-        return true;
+        // An expired lock only reads as "free" here. It is NOT removed: SweepExpiredLocks removes it and reports it so the
+        // reaper can tell the room (SeatUnlocked). Removing it on read would hide it from the sweep, and the other
+        // viewers would keep showing the seat as held until they reload (Error 01).
+        return DateTime.UtcNow - info.LockedAt <= _seatLockTtl;
     }
 
     public static IReadOnlyList<(Guid ShowTimeId, Guid RoomId, Guid SeatId)> ReleaseConnectionLocks(string connectionId)

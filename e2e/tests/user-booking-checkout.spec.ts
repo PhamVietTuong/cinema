@@ -12,7 +12,7 @@ import { apiTest as test, addTickets, atEachViewport, expectNoHorizontalScroll, 
 // Business rules proved (docs/en/01-business/business-rules.md):
 //   - callback-authoritative payment: the browser redirect/return NEVER marks an invoice Paid; only the signed IPN does
 //   - vnp_Amount = VND x 100 and equals the total the checkout showed; vnp_TxnRef starts with the invoice id (N format)
-//   - an online booking starts Pending and holds its seats; the 8-minute hold timer is visible and, once expired,
+//   - an online booking starts Pending and holds its seats; the 5-minute hold timer is visible and, once expired,
 //     disables Pay (hold expiry); the age confirmation is required for a film with MinAge >= 13
 //   - an out-of-stock combo cannot be added and a server stock error is shown as such
 // Data: createShowTime() creates its own upcoming showtimes (the dev DB has none) through the admin API; customer is
@@ -84,7 +84,7 @@ test.describe('CinemaUser: booking checkout and payment', () => {
     await expect(page.locator('.order-cta'), 'two tickets chosen but no seat yet: cannot continue').toBeDisabled();
     await selectSeats(page, seatsA);
 
-    // Why: the seat hold timer must be visible while seats are held (8 min advisory lock).
+    // Why: the seat hold timer must be visible while seats are held (5 min advisory lock).
     await expect(page.locator('.order-hold-time')).toBeVisible();
     await expect(page.locator('.order-hold-time')).toHaveText(/^\d{1,2}:\d{2}$/);
     await expect(page.locator('.order-cta')).toBeEnabled();

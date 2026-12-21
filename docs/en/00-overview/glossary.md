@@ -4,7 +4,7 @@
 
 > Purpose: Domain and technical terms mapped to their meaning and corresponding code location.
 > Sources: E:\cinema\cinemabe\Cinema\3-Data\Cinema.Data.Entities, E:\cinema\cinemabe\Cinema\1-Service\Cinema.Service.WebApiHost\Services\PendingBookingReaper.cs, E:\cinema\CLAUDE.md
-> Last reviewed: 2026-11-14
+> Last reviewed: 2026-12-21
 
 ## Business / domain terms
 
@@ -13,7 +13,7 @@
 | Invoice | The order/booking header; one row per transaction (online booking or counter sale). Status lifecycle: Pending → Paid/Cancelled/Failed. | `Cinema.Data.Entities/Entities/Invoice.cs`; DTOs `InvoiceDTO`, `InvoiceAdminDTO` |
 | InvoiceTicket | One sold seat on an invoice; composite key `(InvoiceId, ShowTimeId, RoomId, SeatId)`, no own `Id`. `IsActive=false` on cancel/expire (soft delete). Unique filtered index on active rows is the DB-level anti-double-booking guard. | `Cinema.Data.Entities/Entities/InvoiceTicket.cs` |
 | InvoicePayment | One tender line on an invoice (cash/card/QR/points/online), via `PaymentTender` enum. | `Cinema.Data.Entities/Entities/InvoicePayment.cs` |
-| SeatLock | In-memory, process-local, 5-minute advisory hold on a seat during checkout. Lives in a `static ConcurrentDictionary` inside `SeatLockRegistry` (called through `BookingManager`); does not survive a restart and is not shared across instances. Not the actual anti-double-booking mechanism — see InvoiceTicket's unique filtered index. | `Cinema.Business/Managers/BookingManager.cs`; `BookingHub` (`/hubs/booking`) |
+| SeatLock | In-memory, process-local, 8-minute advisory hold on a seat during checkout. Lives in a `static ConcurrentDictionary` inside `SeatLockRegistry` (called through `BookingManager`); does not survive a restart and is not shared across instances. Not the actual anti-double-booking mechanism — see InvoiceTicket's unique filtered index. | `Cinema.Business/Managers/BookingManager.cs`; `BookingHub` (`/hubs/booking`) |
 | PatronCategory | The pricing + eligibility engine: one row per (Theater, SeatKind-via-SeatType, category name), e.g. Adult/Single. Omitting a row for a seat kind is the entire eligibility rule. | `Cinema.Data.Entities/Entities/PatronCategory.cs` |
 | SeatType | Per-theater, exactly `Single` + `Double`, keyed by `SeatKind` enum (matched by Kind, never by Name). | `Cinema.Data.Entities/Entities/SeatType.cs` |
 | SeatKind | Enum: `Standard=0`, `Double=1`, `Aisle=2` (a non-bookable gap cell, valid only on `Seat.Kind`, never on a SeatType/PatronCategory). The file sits in `Enums/` but the namespace is `Cinema.Data.Entities` (its sibling enums use `Cinema.Data.Enums`). | `Cinema.Data.Entities/Enums/SeatKind.cs` |
@@ -29,7 +29,7 @@
 | ReminderLog | Dedup table (`Unique(UserId, ShowTimeId)`) so a showtime reminder job doesn't resend after a process restart. | `Cinema.Data.Entities/Entities/ReminderLog.cs` |
 | Template | Email/SMS notification template, looked up by an immutable `Code`, rendered via `{{Token}}` placeholders. | `Cinema.Data.Entities/Entities/Template.cs`; `TemplateRenderer` |
 | RoomType | Per-theater commercial screening class (Standard/IMAX/4DX/etc.), carries 3D surcharge and turnover buffer. | `Cinema.Data.Entities/Entities/RoomType.cs` |
-| PendingBookingReaper | The separate background job that expires unpaid (Pending) invoices and releases their seats at the DB level — distinct from the 5-minute in-memory SeatLock timer. Hard-coded 15-minute hold window (`_holdWindow`), runs every 1 minute (`_interval`), calling `IBookingManager.ExpireStalePendingBookingsAsync(15m)` to cancel stale Pending invoices, deactivate tickets, and restore points/food stock. | `Cinema.Service.WebApiHost/Services/PendingBookingReaper.cs` |
+| PendingBookingReaper | The separate background job that expires unpaid (Pending) invoices and releases their seats at the DB level — distinct from the 8-minute in-memory SeatLock timer. Hard-coded 15-minute hold window (`_holdWindow`), runs every 1 minute (`_interval`), calling `IBookingManager.ExpireStalePendingBookingsAsync(15m)` to cancel stale Pending invoices, deactivate tickets, and restore points/food stock. | `Cinema.Service.WebApiHost/Services/PendingBookingReaper.cs` |
 
 ## Technical / infrastructure terms
 

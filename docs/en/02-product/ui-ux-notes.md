@@ -4,7 +4,7 @@
 
 > Purpose: Screen inventory, routing structure, key user flows, and shared CinemaLib components across the three Angular apps.
 > Sources: cinemafe/projects/{CinemaUser,CinemaAdmin,CinemaStaff,CinemaLib}, E:\cinema\CLAUDE.md
-> Last reviewed: 2026-11-14
+> Last reviewed: 2026-12-21
 
 ## Apps & routing structure
 
@@ -66,7 +66,7 @@ Current roles are exactly `Admin`, `Customer`, `TheaterStaff` (see business doc)
 1. **Home** (`discover/home`) — now-showing/coming-soon, promotions banner, theaters; first non-`/booking`/`/auth` navigation shows a splash-banner popup (once per browser session, via `sessionStorage`).
 2. **Movie detail** (`discover/movies/movie-detail`) — friendly slug URL; star rating + threaded comments (pending admin moderation before public visibility).
 3. **Showtime selection** (`booking/booking-page`).
-4. **Seat selection** (`booking/booking-selection`) — shared `seat-map` component + `seat-lock-session.service.ts`, live via SignalR (`/hubs/booking`).
+4. **Seat selection** (`booking/booking-selection`) — shared `seat-map` component + `seat-lock-session.service.ts`, live via SignalR (`/hubs/booking`). A guest sees other customers' holds live; clicking a seat shows a sign-in / register invitation (`data-testid="guest-login-prompt"`, responsive, 44px touch targets) that returns to the same showtime.
 5. **Checkout** (`booking/booking-checkout`) — discounts, loyalty points, food/drink combos; surfaces out-of-stock errors for food/combo items.
 6. **Payment** — redirect to VNPay sandbox; **payment-return** page polls `GetInvoice` for ~30s (IPN-authoritative, not redirect-authoritative — see root `CLAUDE.md`).
 7. **Profile** — booking history, ticket view (QR via the shared `cl-qr-code`), notification preferences.

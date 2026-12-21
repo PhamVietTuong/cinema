@@ -4,7 +4,7 @@
 
 > Purpose: What the system currently lets each user type do, derived from the live API surface and role model.
 > Sources: `docs/en/03-technical/api-spec.md`, `docs/en/01-business/roles-permissions.md`, `docs/en/01-business/business-rules.md`, `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/Controllers/CinemaController.cs`
-> Last reviewed: 2026-12-13
+> Last reviewed: 2026-12-21
 
 This is a capability inventory of what exists today (verified against code), not a product backlog. Things the system deliberately does not do are listed under "Explicitly not supported" so they aren't mistaken for gaps to fill.
 
@@ -16,7 +16,7 @@ This is a capability inventory of what exists today (verified against code), not
 | Discovery | Browse now-showing/coming-soon/recommended movies, view movie detail + external ratings (OMDb), browse theaters (incl. by movie), view showtimes | `CinemaController` Movies/Theaters/ShowTimes |
 | Reviews | Rate and comment on a movie, but only after watching it (a Paid invoice for a past showtime of that movie) | `CinemaController.RateMovie`/`AddComment` |
 | Promotions | View published promotions, see the active splash banner once per browser session | `GetPublishedPromotionPrograms`, `GetActiveSplashBanner` |
-| Booking | View seat map + live seat-lock state (SignalR), view prices, lock/unlock a seat in real time, apply a discount code / loyalty points, create a booking, pay via a gateway (VNPay/Sandbox), poll invoice status post-redirect | `PaymentController.*`, `BookingHub` |
+| Booking | View seat map + live seat-lock state (SignalR), view prices, watch seat holds live (guests too), lock/unlock a seat in real time (signed-in customers only), apply a discount code / loyalty points, create a booking, pay via a gateway (VNPay/Sandbox), poll invoice status post-redirect | `PaymentController.*`, `BookingHub` |
 | Post-purchase | View own invoices/tickets, see e-ticket confirmation (email/SMS) | `GetMyInvoices`, `GetInvoice` |
 | Profile | Update profile, set notification preferences | `IdentityController.UpdateProfile`/`UpdateNotificationPreferences` |
 
@@ -76,7 +76,7 @@ Every value in the first two tables is read from code or configuration and cites
 | NFR-05 | Security | Two-factor code lifetime (6 digits, SHA-256 hashed, single use) | 5 minutes | `AuthManager.cs:278` |
 | NFR-06 | Security | Password storage cost | PBKDF2-SHA256, 100000 iterations | `cinemabe/Cinema/2-Business/Cinema.Business/Security/PasswordHasher.cs:14` |
 | NFR-07 | Security | Password length on register, reset, change and admin-create | 8 to 100 characters | `cinemabe/Cinema/2-Business/Cinema.Business.DTO/Auth/RegisterRequest.cs:21`, `ResetPasswordRequest.cs:16`, `ChangePasswordRequest.cs:11`, `CreateUserRequest.cs:22` (same folder) |
-| NFR-08 | Data integrity | Advisory seat lock lifetime (in memory, one process) | 5 minutes, not renewed by re-locking | `cinemabe/Cinema/2-Business/Cinema.Business/Managers/SeatLockRegistry.cs:20` (`SeatLockRegistry._seatLockTtl`) |
+| NFR-08 | Data integrity | Advisory seat lock lifetime (in memory, one process) | 8 minutes, not renewed by re-locking; at most 20 locks per user across all connections and 30 lock requests per minute per user | `cinemabe/Cinema/2-Business/Cinema.Business/Managers/SeatLockRegistry.cs:26` (`SeatLockRegistry._seatLockTtl`), `:18` (`MaxLocksPerUser`), `:20` (`MaxLockRequestsPerMinute`) |
 | NFR-09 | Data integrity | A Pending (unpaid) booking holds its seats, then the reaper cancels it | 15 minutes; the reaper runs every 1 minute | `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/Services/PendingBookingReaper.cs:14-15` |
 | NFR-10 | Data integrity | Extra hold for a booking whose payment was started (matches the VNPay payment page life) | +15 minutes, so up to 30 minutes in all | `BookingManager._paymentGrace` (`BookingManager.cs:2057`); `cinemabe/Cinema/2-Business/Cinema.Business/Payments/VnPayGateway.cs:74` |
 | NFR-11 | Data integrity | One seat can be sold to only one active ticket, across server instances | Unique filtered index on `InvoiceTicket(ShowTimeId, RoomId, SeatId)` where `IsActive = 1` | `cinemabe/sql/create_db.sql:723` (`IX_InvoiceTicket_ActiveSeat`) |

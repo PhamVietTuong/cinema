@@ -86,11 +86,13 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
   private _switchChain: Promise<void> = Promise.resolve();
 
   /** Countdown to the soonest-expiring real-time seat lock among the seats currently selected
-   * (each seat is locked, and its 8-minute clock starts, independently at click time). Purely
+   * (each seat is locked, and its 5-minute clock starts, independently at click time). Purely
    * informational — the server is the actual authority on lock expiry (IsSeatLocked). */
   holdActive = false;
   holdSecondsLeft = 0;
   holdExpired = false;
+  /** True after an expired hold was dropped: the banner keeps saying so until the customer picks a seat again. */
+  holdLapsed = false;
   /** False for a guest: they watch the live seat map but cannot hold a seat (BookingHub only lets a signed-in
    * customer lock), so picking a seat asks them to sign in instead of selecting it locally. */
   isAuthenticated = false;
@@ -730,6 +732,7 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
       this.holdExpired = false;
       return;
     }
+    this.holdLapsed = false;
     this.holdActive = true;
     if (!this._holdTimer) {
       this._holdTimer = setInterval(() => this._refreshHoldTimer(), 1000);
@@ -737,13 +740,31 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
     const remainingMs = expiry - Date.now();
     this.holdSecondsLeft = Math.max(0, Math.ceil(remainingMs / 1000));
     this.holdExpired = remainingMs <= 0;
-    // The countdown text is done changing once expired — stop ticking (the banner itself stays
-    // shown via holdActive/holdExpired) instead of firing markForCheck every second forever.
-    if (this.holdExpired && this._holdTimer) {
+    if (this.holdExpired) {
+      // The server has freed these seats (and told the room), so drop them from the selection instead of leaving
+      // them "selected" with a working pay button: the customer must pick again.
+      this._dropExpiredSelection();
+      return;
+    }
+    this._cdr.markForCheck();
+  }
+
+  /** Deselects every chosen seat whose hold has run out and keeps the "hold expired" banner up. */
+  private _dropExpiredSelection(): void {
+    const now = Date.now();
+    for (const seat of this.selectedSeats) {
+      const expiry = this._session.soonestExpiry([seat.id!]);
+      if (expiry !== null && expiry <= now) {
+        this._releaseSlotFor(seat.id!);
+      }
+    }
+    if (this._holdTimer) {
       clearInterval(this._holdTimer);
       this._holdTimer = null;
     }
-    this._cdr.markForCheck();
+    this.holdLapsed = true;
+    this._applyGate();
+    this._refreshHoldTimer();
   }
 
   /** Releases the ticket slot holding this seat, if any — frees the WHOLE slot (both halves of a

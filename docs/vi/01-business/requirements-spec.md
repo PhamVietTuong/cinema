@@ -4,7 +4,7 @@
 
 > Mục đích: Bản đặc tả yêu cầu theo mẫu báo cáo môn Kiểm thử phần mềm: yêu cầu có mã `REQ-nn` và độ ưu tiên, use case dạng văn bản, bảng truy vết REQ → US → AC → test.
 > Nguồn: `docs/en/01-business/requirements.md`, `docs/en/01-business/user-stories.md`, `docs/en/01-business/business-rules.md`, `e2e/coverage/*.md`, `docs/en/03-technical/drawio/cinema.drawio` (trang 7: sơ đồ use case)
-> Rà soát lần cuối: 2026-12-13
+> Rà soát lần cuối: 2026-12-21
 
 Tài liệu này không thêm tính năng mới: mỗi `REQ` gom một hay nhiều `US-nn` đã có trong [user-stories.md](user-stories.md) (kèm tiêu chí chấp nhận `AC-nn.n`). Phần phi chức năng dùng lại `NFR-01…20` của [requirements.md](requirements.md) mục 5.
 
@@ -85,7 +85,7 @@ Lưu ý về vai trò: hệ thống chỉ có 3 role (`Admin`, `TheaterStaff`, `
 |---|---|
 | Actor chính | Customer. Actor phụ: cổng VNPay, hệ thống thông báo (email/SMS) |
 | Tiền điều kiện | Đã đăng nhập; suất chiếu còn hiệu lực; còn ghế trống |
-| Luồng chính | 1. Chọn suất chiếu, xem sơ đồ ghế. 2. Khóa ghế (hiện cho mọi người xem, giữ 5 phút). 3. Chọn đồ ăn, nhập mã giảm giá hoặc điểm; xem báo giá. 4. Tạo booking, hóa đơn ở trạng thái `Pending`. 5. Bắt đầu thanh toán, được chuyển sang VNPay. 6. VNPay gọi IPN có chữ ký; hóa đơn thành `Paid`, cộng điểm. 7. Trình duyệt quay lại, trang kiểm tra hóa đơn và hiện vé kèm QR; gửi email/SMS xác nhận |
+| Luồng chính | 1. Chọn suất chiếu, xem sơ đồ ghế. 2. Khóa ghế (hiện cho mọi người xem, giữ 8 phút; khách chưa đăng nhập xem được các ghế đang giữ nhưng phải đăng nhập mới chọn được ghế). 3. Chọn đồ ăn, nhập mã giảm giá hoặc điểm; xem báo giá. 4. Tạo booking, hóa đơn ở trạng thái `Pending`. 5. Bắt đầu thanh toán, được chuyển sang VNPay. 6. VNPay gọi IPN có chữ ký; hóa đơn thành `Paid`, cộng điểm. 7. Trình duyệt quay lại, trang kiểm tra hóa đơn và hiện vé kèm QR; gửi email/SMS xác nhận |
 | Luồng thay thế | 2a. Ghế đang bị người khác khóa: bị từ chối (AC-05.2). 4a. Hai người cùng đặt một ghế: người thua nhận "just booked by someone else" (AC-05.7). 4b. Điểm đã bị booking khác dùng: "Not enough loyalty points." (AC-06.5). 5a. Số tiền cần trả bằng 0: hóa đơn `Paid` ngay, không gọi cổng (AC-07.8). 6a. Chữ ký sai: IPN trả `RspCode` 97, không đổi gì (AC-07.3). 6b. Sai số tiền: `RspCode` 04 (AC-07.4). 6c. IPN gửi hai lần: chỉ xử lý một lần, `RspCode` 02 (AC-07.5). 7a. Khách hủy ở VNPay: hiện "Payment not completed", không polling (AC-08.0). 7b. IPN chưa tới: polling 2 giây × 15 lần rồi hiện "đang chờ" (AC-08.1) |
 | Hậu điều kiện | Thành công: hóa đơn `Paid`, vé có QR, điểm được cộng một lần. Thất bại hoặc bỏ dở: sau 15 phút (30 nếu đã bắt đầu thanh toán) hóa đơn bị hủy, ghế, điểm, tồn kho đồ ăn, lượt dùng mã được trả lại (AC-09.1, AC-09.2) |
 | Quy tắc | Chỉ IPN có chữ ký mới đặt `Paid`; trình duyệt không có quyền xác nhận (AC-08.2). IPN luôn trả HTTP 200 đúng dạng `{"RspCode","Message"}` (AC-07.6) |

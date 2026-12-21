@@ -10,7 +10,7 @@ import { apiTest as test, addTickets, expectNoHorizontalScroll, openShowTimePane
 //   - a guest WATCHES the live seat map (the booking hub lets anyone join a room and receive lock events) but cannot
 //     HOLD a seat: picking one shows a sign-in invitation that returns to the same showtime, because every hold needs
 //     an owner. Without that, two guests could pick the same seat and only learn at payment.
-//   - a signed-in customer still holds seats, with the 8-minute hold clock.
+//   - a signed-in customer still holds seats, with the 5-minute hold clock.
 // Data: createShowTime() makes its own showtime through the admin API; the "other customer" is a plain hub connection
 // authenticated as khach01 that locks one seat. Locks live in API memory only; the hub connection is closed in
 // afterAll, which releases them, and cleanupAll removes the showtime.
@@ -89,7 +89,7 @@ test.describe('CinemaUser: guest seat holds', () => {
     expect(await smallTouchTargets(page, '[data-testid="guest-login-prompt"]'), 'buttons are at least 44px tall on a phone').toEqual([]);
   });
 
-  test('a signed-in customer still holds the seat they pick, with the 8-minute clock', { tag: ['@BR-SEAT-10', '@BR-SEAT-09'] }, async ({ browser, request }) => {
+  test('a signed-in customer still holds the seat they pick, with the 5-minute clock', { tag: ['@BR-SEAT-10', '@BR-SEAT-09'] }, async ({ browser, request }) => {
     const context = await browser.newContext({ baseURL: USER_URL, storageState: SESSION.user });
     const page = await context.newPage();
     try {
@@ -100,8 +100,8 @@ test.describe('CinemaUser: guest seat holds', () => {
       await selectSeats(page, [labels.free]);
 
       await expect(page.getByTestId('guest-login-prompt'), 'a signed-in customer is never asked to sign in').toHaveCount(0);
-      // Why: the hold clock mirrors SeatLockRegistry's 8-minute lifetime; it ticks down from just under 8:00.
-      await expect(page.locator('.order-hold-time')).toHaveText(/^(8:00|7:5\d)$/);
+      // Why: the hold clock mirrors SeatLockRegistry's 5-minute lifetime; it ticks down from just under 5:00.
+      await expect(page.locator('.order-hold-time')).toHaveText(/^(5:00|4:5\d)$/);
       const view = (await getSeats(request, fx.showTimeId, fx.roomId)).find((s) => s.id === labels.freeId)!;
       expect(view.isLocked, 'the customer\'s hold is recorded on the server').toBe(true);
     } finally {

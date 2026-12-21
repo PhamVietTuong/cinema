@@ -4,7 +4,7 @@
 
 > Purpose: Capabilities of `docs/en/01-business/requirements.md` restated as user stories with testable acceptance criteria, grouped by role.
 > Sources: `docs/en/03-technical/api-spec.md`, `docs/en/01-business/roles-permissions.md`, `docs/en/01-business/requirements.md`, `docs/en/01-business/business-rules.md`, and the code and tests cited per criterion
-> Last reviewed: 2026-12-13
+> Last reviewed: 2026-12-21
 
 Format: `As a <role>, I want to <capability>, so that <value>.` Each story maps to a capability that already exists in the current system (verified against code) — this is a description of current behavior, not a backlog of unbuilt features.
 
@@ -70,10 +70,12 @@ Format: `As a <role>, I want to <capability>, so that <value>.` Each story maps 
 
 - **AC-05.1** (success) Given a free seat, when I lock it, then the lock is recorded and every viewer in that room is told the seat is locked. Source: `BookingHubTests.LockSeat_WhenFree_LocksAndBroadcastsToTheRoom`.
 - **AC-05.2** (error) Given another connection holds the seat, when I lock it, then I am refused and nobody else is notified. Source: `BookingHubTests.LockSeat_WhenAnotherConnectionHoldsIt_IsRefusedToTheCallerOnly`.
-- **AC-05.3** (boundary) Given I hold a lock, when 5 minutes pass, then another viewer can take the seat; re-locking my own seat does not extend the hold. Source: `BookingServiceTests.LockSeat_AfterExpiry_TakesANewLockForTheNextConnection`, `LockSeat_ReLockBySameConnection_DoesNotRenewTheHoldWindow`; `SeatLockRegistry._seatLockTtl` (`SeatLockRegistry.cs:20`).
+- **AC-05.3** (boundary) Given I hold a lock, when 8 minutes pass, then another viewer can take the seat; re-locking my own seat does not extend the hold. Source: `BookingServiceTests.LockSeat_AfterExpiry_TakesANewLockForTheNextConnection`, `LockSeat_ReLockBySameConnection_DoesNotRenewTheHoldWindow`; `SeatLockRegistry._seatLockTtl` (`SeatLockRegistry.cs:20`).
 - **AC-05.4** (error) Given someone else holds a lock, when I try to unlock it, then it stays locked and no "unlocked" message is broadcast. Source: `BookingHubTests.UnlockSeat_ByANonOwner_BroadcastsNothing`.
 - **AC-05.5** (success) Given I disconnect while holding seats, when the connection drops, then every seat I held is released and announced. Source: `BookingHubTests.Disconnect_BroadcastsEachHeldSeatToItsOwnRoom`.
 - **AC-05.6** (success) Given a seat is on a Pending or Paid invoice, when the seat map loads, then it shows as occupied. Source: `BookingServiceTests.GetSeatsAsync_ReturnsOccupied_WhenSeatIsBooked`.
+- **AC-05.7** (success) Given I am not signed in, when I open a showtime, then I see the seats other customers hold, live; and when I pick a seat I am invited to sign in or register and return to the same showtime, instead of holding it. Source: `user-guest-seat-hold.spec.ts`, `BookingHubTests.Guests_MayWatchTheRoom_ButOnlySignedInCustomersMayHoldSeats`, `api-seat-hub.spec.ts`.
+- **AC-05.8** (boundary) Given I already hold 20 seats across all my tabs, or I have made 30 lock requests in the last minute, when I lock one more, then I am refused with `SeatLockFailed` and the seat stays free. Source: `BookingServiceTests.LockSeat_CapIsPerUserAcrossConnections_NotPerConnection`, `LockSeat_BeyondThirtyRequestsAMinute_IsRefused`, `api-seat-hub.spec.ts`.
 - **AC-05.7** (boundary) Given the lock is only advisory and lives in one server process, when two requests race for the same seat, then the unique index on `InvoiceTicket` makes the loser fail with "One or more selected seats were just booked by someone else." Source: `BookingServiceTests.CreateBookingAsync_SeatTakenByAnotherServerAtInsert_IsRolledBackAsJustBooked`; `cinemabe/sql/create_db.sql:723` (`IX_InvoiceTicket_ActiveSeat`).
 
 ### US-06 Discounts and loyalty points

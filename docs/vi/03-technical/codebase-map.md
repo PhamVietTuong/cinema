@@ -31,7 +31,7 @@
 
 **Muốn đổi X (backend):**
 - Công thức giá → `Cinema.Business/Managers/` (các manager catalog/showtime), cụ thể là `BookingManager.BuildSeatPricingContextAsync` — xem `01-business/business-rules.md` để biết công thức chính xác `price = roomTypePrice * priceFactor + threeDSurcharge + showTimeRoom.BasePrice` và thứ tự ưu tiên.
-- Hành vi khóa ghế → `SeatLockRegistry` (`ConcurrentDictionary` tĩnh, nằm sau `BookingManager`) + `BookingHub` + `PendingBookingReaper` — xem `01-business/business-rules.md` để biết máy trạng thái khóa ghế (khóa tạm 5 phút so với giữ hóa đơn chờ thanh toán 15 phút).
+- Hành vi khóa ghế → `SeatLockRegistry` (`ConcurrentDictionary` tĩnh, nằm sau `BookingManager`) + `BookingHub` + `PendingBookingReaper` — xem `01-business/business-rules.md` để biết máy trạng thái khóa ghế (khóa tạm 8 phút so với giữ hóa đơn chờ thanh toán 15 phút).
 - Xử lý callback thanh toán → `PaymentController.PaymentCallback` + `Cinema.Business/Payments/*Gateway.cs` — xem `integrations.md` §1 và `01-business/business-rules.md` về quy tắc callback có thẩm quyền quyết định (callback-authoritative).
 - Xác thực/vai trò → `Cinema.Business/Managers/Auth/`, `RoleNames.cs`, `IdentityController` — xem `01-business/roles-permissions.md`.
 - Endpoint mới → chỉ trong `CinemaController`, đặt vào `#region` phù hợp. Không bao giờ tạo controller mới.

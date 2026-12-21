@@ -4,7 +4,7 @@
 
 > Purpose: Enumerate every endpoint on the three backend controllers, with route, auth, request/response shape, and notable error cases.
 > Sources: `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/Controllers/{CinemaController,IdentityController,PaymentController,ApiControllerBase}.cs`, `.../Hubs/StaffHub.cs`, `.../Helpers/RateLimitPolicies.cs`, `cinemafe/projects/{CinemaAdmin,CinemaStaff}` (consumer check), `cinemabe/Cinema/2-Business/Cinema.Business/Managers/BookingManager.cs`, `cinemabe/Cinema/2-Business/Cinema.Business/Managers/Auth/AuthManager.cs`, `cinemabe/Cinema/2-Business/Cinema.Business.DTO/Auth/RoleNames.cs`
-> Last reviewed: 2026-12-12
+> Last reviewed: 2026-12-21
 
 ## Conventions (verified against code)
 
@@ -174,7 +174,7 @@ Overlap: `PaymentController`'s `GetRevenue*`/`GetInvoices` family overlaps in pu
 
 | Hub | Route | Auth | Notes |
 |---|---|---|---|
-| `BookingHub` | `/hubs/booking` | `[Authorize]` | `JoinRoom`, `LockSeat`, `UnlockSeat` (client→hub); `SeatLockFailed` (caller-only), `SeatLocked` (room broadcast to everyone except the locker, payload = seat id only)/`SeatUnlocked`/`SeatBooked` (group broadcast). On disconnect (`OnDisconnectedAsync`) the seats the dropped connection held are released with a `SeatUnlocked` broadcast |
+| `BookingHub` | `/hubs/booking` | open to guests (no token needed to connect, `JoinRoom` and receive events); `[Authorize]` on `LockSeat` and `UnlockSeat` | `JoinRoom`, `LockSeat`, `UnlockSeat` (client→hub; an unauthenticated `LockSeat`/`UnlockSeat` is rejected with a hub error); a user holds at most 20 locks across all connections and may send 30 `LockSeat` requests per minute, beyond which the caller gets `SeatLockFailed`; `SeatLockFailed` (caller-only), `SeatLocked` (room broadcast to everyone except the locker, payload = seat id only)/`SeatUnlocked`/`SeatBooked` (group broadcast). On disconnect (`OnDisconnectedAsync`) the seats the dropped connection held are released with a `SeatUnlocked` broadcast |
 | `StaffHub` | `/hubs/staff` | `[Authorize(Roles=RoleNames.StaffApp)]` | `IncidentRaised` is the only server-to-client event (`StaffHub.IncidentRaisedEvent`); `JoinTheater(theaterId)` / `LeaveTheater(theaterId)` (client-to-hub). It has no food-order or stock events |
 
 JWT for both is read from the `access_token` query string for any path starting with `/hubs` (configured in `Program.cs`), not the `Authorization` header.

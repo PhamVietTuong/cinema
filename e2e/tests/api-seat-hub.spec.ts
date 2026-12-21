@@ -9,7 +9,7 @@ import { HubClient, rawToken } from './signalr-client';
 //   BR-SEAT-01 locks are process-local, advisory   BR-SEAT-08 a lock held by someone else blocks CreateBooking
 //   BR-SEAT-09 owner-only unlock, disconnect releases, max 20 locks per USER (all connections), SeatLocked never leaks the locker
 //   BR-SEAT-10 guests may watch the room but only a signed-in customer may hold; 30 lock requests a minute per user
-//   BR-SEAT-02 8-minute lazy expiry (Partial: see the last test)   BR-AUTH-09 hubs read the JWT from ?access_token
+//   BR-SEAT-02 5-minute lazy expiry (Partial: see the last test)   BR-AUTH-09 hubs read the JWT from ?access_token
 //
 // The hub speaks plain SignalR JSON over a WebSocket; tests/signalr-client.ts is a tiny client for it (no new
 // dependency). Auth: the JWT travels in the access_token query string, exactly like the browser does.
@@ -87,6 +87,24 @@ test.describe('API: booking hub seat locks', () => {
 
     await owner.invoke('UnlockSeat', st.showTimeId, st.roomId, seat.id);
     await guest.waitForEvent('SeatUnlocked');
+    await guest.close();
+  });
+
+  test('ExtendHold (checkout keeps the seats 15 minutes) needs a signed-in owner and leaves the hold in place', { tag: ['@BR-SEAT-11'] }, async ({ request }) => {
+    const [seat] = fresh();
+    const owner = await connect(request, CUSTOMER);
+    await owner.invoke('LockSeat', st.showTimeId, st.roomId, seat.id);
+
+    // Why: the 5-minute selection lock is stretched to the checkout hold; the hold must still be there and still be the owner's.
+    await owner.invoke('ExtendHold', st.showTimeId, st.roomId, [seat.id]);
+    expect((await viewOf(request, seat.id)).isLocked).toBe(true);
+
+    // A guest has no hold to extend; [Authorize] on the method refuses the call.
+    const guest = await HubClient.connect('/hubs/booking', null);
+    open.push(guest);
+    await expect(guest.invoke('ExtendHold', st.showTimeId, st.roomId, [seat.id])).rejects.toThrow(/unauthorized/i);
+
+    await owner.invoke('UnlockSeat', st.showTimeId, st.roomId, seat.id);
     await guest.close();
   });
 
@@ -255,8 +273,8 @@ test.describe('API: booking hub seat locks', () => {
   });
 
   // ── Step 7 · TTL ──────────────────────────────────────────────────────────────────────────────────
-  test('a fresh lock is live now (8-minute expiry itself is not waited for)', { tag: ['@BR-SEAT-02'] }, async ({ request }) => {
-    // The TTL (8 min, lazy, not renewed by re-locking) cannot be observed without sleeping eight minutes, which the
+  test('a fresh lock is live now (5-minute expiry itself is not waited for)', { tag: ['@BR-SEAT-02'] }, async ({ request }) => {
+    // The TTL (5 min, lazy, not renewed by re-locking) cannot be observed without sleeping five minutes, which the
     // suite forbids. What IS observable: right after locking, GetSeats reports the seat locked; the expiry arithmetic
     // and the reaper sweep are covered by BookingServiceTests. Recorded as Partial in coverage/api.md.
     const [seat] = fresh();

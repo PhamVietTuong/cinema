@@ -4,7 +4,7 @@
 
 > Mục đích: Các câu hỏi chưa được giải quyết và những điểm không nhất quán tìm thấy khi xây dựng cơ sở tri thức, để nhóm xác nhận.
 > Nguồn: grep trên E:\cinema\cinemabe và E:\cinema\cinemafe (loại trừ node_modules/bin/obj), cùng các đối chiếu chéo giữa AGENTS.md/README.md/docker-compose.yml/ci.yml
-> Rà soát lần cuối: 2026-11-14
+> Rà soát lần cuối: 2026-12-21
 
 | Câu hỏi | Ảnh hưởng (file) | Vì sao chưa rõ |
 |---|---|---|
@@ -21,6 +21,10 @@
 | ~~Chuyện gì xảy ra khi `OMDb:ApiKey` để trống?~~ **Đã giải quyết 2026-11-12:** `OmdbRatingsProvider.GetRatingsAsync` trả `null` mà không có lời gọi HTTP nào; điểm đánh giá đơn giản là không có. | `docs/en/03-technical/configuration.md` | Đã giải quyết. |
 | Các entity `AgeRestriction`, `Holiday`, `MemberShip`, `MovieType`, `News` và `UserType` không có file Fluent API `Configurations/*.cs` riêng (chỉ dùng quy ước EF) — đây có chủ đích không? | `docs/en/03-technical/database-schema.md` | Mọi entity khác đều có cấu hình Fluent tường minh; sáu entity này chỉ dựa vào quy ước EF, có thể là chủ đích (hình dạng đơn giản) hoặc là sơ suất nếu sau này cần ràng buộc. |
 | `environment.prod.ts` của `CinemaAdmin` cài cứng `staffAppUrl: 'http://localhost:4203'` với chú thích "Set per deployment," trong khi giá trị tương đương của `CinemaStaff` (`adminAppUrl`) dùng đúng đường dẫn tương đối `/admin` ở prod — liên kết chéo app ở prod của CinemaAdmin có chưa hoàn thiện không? | `docs/en/03-technical/configuration.md` | Sự bất đối xứng giữa các file môi trường prod của hai app gợi ý một cái đã được cập nhật còn cái kia thì chưa. |
+| 8 phút có phải thời gian giữ ghế phù hợp, và 20 khóa mỗi người dùng có phải giới hạn an toàn phù hợp? | `docs/vi/01-business/business-rules.md` mục 1, `docs/vi/01-business/market-research.md` | Được chọn ngày 2026-12-21 sau một lượt tham khảo thị trường nhanh, chưa phải quyết định của chủ sản phẩm: CGV giữ 5 phút (FAQ), Galaxy khoảng 8 phút (blog bên thứ ba, CHƯA KIỂM CHỨNG), các chuỗi khác không tìm được nguồn. Giới hạn ghế mỗi đơn vẫn là `maxSeatsPerBooking` theo từng rạp (rạp được cấu hình tới 10-20); KHÔNG áp trần 8 ghế toàn hệ thống. <!-- TODO: confirm with team --> |
+| Sau khi khách đăng nhập từ trang chọn ghế, có nên khôi phục số lượng vé đã chọn không? | `docs/vi/01-business/business-rules.md` mục 1 (BR-SEAT-10) | Chỉ suất chiếu được khôi phục qua `returnUrl`; số lượng vé bị mất và khách chọn lại. <!-- TODO: confirm with team --> |
+| Điều gì nên xảy ra khi token của khách hàng đã đăng nhập hết hạn lúc trang chọn ghế đang mở? | `docs/vi/01-business/roles-permissions.md` | Hub giờ nhận kết nối ẩn danh nên trang nhiều khả năng tiếp tục như khách và `LockSeat` bị từ chối; đây là suy luận từ code, chưa được kiểm thử. <!-- TODO: confirm with team --> |
+| Lỗi mở đã biết "Error 01": sau khi lượt giữ ghế hết hạn, người xem khác vẫn thấy ghế đang bị giữ. | `docs/vi/01-business/business-rules.md` mục 1 (vòng đời khóa ghế) | Phát hiện ngày 2026-12-21 với hai người dùng đã đăng nhập: server đã nhả ghế (tải lại thấy trống) nhưng `SeatUnlocked` trực tiếp không bao giờ tới trang đang mở của người khác, và trang của chính người giữ vẫn để ghế đang chọn với nút thanh toán còn bấm được. Chưa tìm ra nguyên nhân gốc; quy tắc ở trên mô tả hành vi mong muốn. Chưa sửa trong thay đổi này. |
 
 ## Ghi chú về tài liệu được viết trong đợt này
 

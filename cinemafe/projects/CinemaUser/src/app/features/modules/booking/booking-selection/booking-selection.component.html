@@ -127,9 +127,9 @@
         {{ 'booking.tickets.selectMore' | translate:{ count: remainingTickets } }}
       </span>
     </div>
-    <div class="order-hold" *ngIf="holdActive" [class.expired]="holdExpired" [class.is-urgent]="!holdExpired && holdSecondsLeft > 0 && holdSecondsLeft <= 60">
-      <span class="order-hold-label">{{ (holdExpired ? 'booking.holdExpiredShort' : 'booking.holdLabel') | translate }}</span>
-      <span class="order-hold-time" *ngIf="!holdExpired">{{ holdCountdown }}</span>
+    <div class="order-hold" *ngIf="holdActive || holdLapsed" [class.expired]="holdExpired || holdLapsed" [class.is-urgent]="!holdExpired && holdSecondsLeft > 0 && holdSecondsLeft <= 60">
+      <span class="order-hold-label">{{ (holdExpired || holdLapsed ? 'booking.holdExpiredShort' : 'booking.holdLabel') | translate }}</span>
+      <span class="order-hold-time" *ngIf="!holdExpired && !holdLapsed">{{ holdCountdown }}</span>
     </div>
     <div class="order-total">
       <span class="order-total-label">{{ 'booking.summary.comboTotal' | translate }}</span>

@@ -4,7 +4,7 @@ import { BookingHubService } from './booking-hub.service';
 
 /**
  * One screen's seat-lock session on the booking hub: it targets a showtime + room, tracks when each of
- * its own seats was locked (for the 8-minute hold countdown) and republishes the hub's room events with
+ * its own seats was locked (for the 5-minute hold countdown) and republishes the hub's room events with
  * its own broadcasts already filtered out. Used by the customer booking page and the counter POS.
  *
  * Not root-provided: each screen creates its own (`providers: [SeatLockSessionService]` on the component,
@@ -13,8 +13,8 @@ import { BookingHubService } from './booking-hub.service';
  */
 @Injectable()
 export class SeatLockSessionService implements OnDestroy {
-  /** Mirrors SeatLockRegistry._seatLockTtl (8 minutes); keep in sync with the backend. */
-  static readonly LOCK_HOLD_MS = 8 * 60 * 1000;
+  /** Mirrors SeatLockRegistry._seatLockTtl (5 minutes); keep in sync with the backend. */
+  static readonly LOCK_HOLD_MS = 5 * 60 * 1000;
 
   /** A seat was locked by ANOTHER connection. */
   readonly locked$ = new Subject<string>();

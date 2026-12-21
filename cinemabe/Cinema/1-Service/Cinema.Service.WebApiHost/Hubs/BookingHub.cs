@@ -65,6 +65,15 @@ public class BookingHub : Hub
         }
     }
 
+    /// <summary>Called when the customer reaches checkout: the seats they hold stay locked for the full 15-minute checkout
+    /// hold instead of the 5-minute selection lock. Only the caller's own live locks are extended.</summary>
+    [Authorize]
+    public Task ExtendHold(Guid showTimeId, Guid roomId, Guid[] seatIds)
+    {
+        _bookingManager.ExtendLocksForCheckout(showTimeId, roomId, seatIds ?? Array.Empty<Guid>(), Context.ConnectionId, CurrentUserId());
+        return Task.CompletedTask;
+    }
+
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         // Release every seat this connection still holds and notify the rooms.

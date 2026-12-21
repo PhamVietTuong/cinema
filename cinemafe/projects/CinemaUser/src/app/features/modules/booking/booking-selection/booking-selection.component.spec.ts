@@ -600,30 +600,47 @@ describe('BookingSelectionComponent', () => {
       expect(component.holdActive).toBe(false);
     });
 
-    it('starts at 8:00 when a seat is selected and ticks down', () => {
+    it('starts at 5:00 when a seat is selected and ticks down', () => {
       component = build([seat({ id: 's1' })]);
       component.incTicket(component.priceRows[0]);
 
       component.toggleSeat(component.seats[0]);
 
       expect(component.holdActive).toBe(true);
-      expect(component.holdSecondsLeft).toBe(480);
+      expect(component.holdSecondsLeft).toBe(300);
 
       vi.advanceTimersByTime(30_000);
 
-      expect(component.holdSecondsLeft).toBe(450);
+      expect(component.holdSecondsLeft).toBe(270);
       expect(component.holdExpired).toBe(false);
     });
 
-    it('flips to expired once 8 minutes have elapsed', () => {
+    it('flips to expired once 5 minutes have elapsed', () => {
       component = build([seat({ id: 's1' })]);
       component.incTicket(component.priceRows[0]);
       component.toggleSeat(component.seats[0]);
 
-      vi.advanceTimersByTime(8 * 60 * 1000 + 1000);
+      vi.advanceTimersByTime(5 * 60 * 1000 + 1000);
 
-      expect(component.holdExpired).toBe(true);
-      expect(component.holdSecondsLeft).toBe(0);
+      // Error 01: the expired seat is dropped from the selection, the pay button is off, and the banner says why.
+      expect(component.holdLapsed).toBe(true);
+      expect(component.seats[0].isSelected).toBe(false);
+      expect(component.selectedSeats.length).toBe(0);
+      expect(component.canProceed).toBe(false);
+    });
+
+    it('picking a seat again after the hold lapsed starts a fresh countdown', () => {
+      component = build([seat({ id: 's1' })]);
+      component.incTicket(component.priceRows[0]);
+      component.toggleSeat(component.seats[0]);
+      vi.advanceTimersByTime(5 * 60 * 1000 + 1000);
+      expect(component.holdLapsed).toBe(true);
+
+      component.toggleSeat(component.seats[0]);
+
+      expect(component.holdLapsed).toBe(false);
+      expect(component.holdExpired).toBe(false);
+      expect(component.holdSecondsLeft).toBe(300);
     });
 
     it('counts down to the soonest-expiring seat when seats are locked at different times', () => {
@@ -639,7 +656,7 @@ describe('BookingSelectionComponent', () => {
       component.toggleSeat(component.seats[1]);
 
       // s1 was locked 60s before s2, so it still expires first.
-      expect(component.holdSecondsLeft).toBe(420);
+      expect(component.holdSecondsLeft).toBe(240);
     });
 
     it('goes inactive again once every held seat is deselected', () => {
