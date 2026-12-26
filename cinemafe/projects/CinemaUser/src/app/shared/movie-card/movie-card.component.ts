@@ -1,4 +1,5 @@
 import { Component, ElementRef, HostListener, Input, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { SharedModule, DialogService } from 'CinemaLib';
 import { movieDetailCommands, setPosterHint } from '../movie-route';
 import { MovieRibbon, daysUntilRelease, movieRibbon } from '../movie-badges';
@@ -18,6 +19,7 @@ import { WatchToggleComponent } from '../watchlist/watch-toggle.component';
 })
 export class MovieCardComponent {
   private _dialogs = inject(DialogService);
+  private _router = inject(Router);
   private _host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   @Input({ required: true }) movie: any;
@@ -66,7 +68,8 @@ export class MovieCardComponent {
   onHostClick(event: Event): void {
     const target = event.target as HTMLElement;
     const navigates = this.actions
-      ? !!target.closest('a[href]') || (!!target.closest('.mc-poster') && !this.hasTrailer && !target.closest('app-watch-toggle'))
+      ? !!target.closest('a[href]') ||
+        (!!target.closest('.mc-poster') && !this.hasTrailer && !target.closest('app-watch-toggle'))
       : this.variant === 'showing';
     if (navigates) {
       this.markPoster();
@@ -99,6 +102,19 @@ export class MovieCardComponent {
     event?.stopPropagation();
     event?.preventDefault();
     this._dialogs.openTrailerDialog({ title: this.movie.title, trailerUrl: this.movie.trailerUrl });
+  }
+
+  /**
+   * Enter/Space on the poster. A pointer click on a poster without a trailer is handled by its
+   * `routerLink`, which only listens for a click — so the keyboard path has to navigate itself.
+   */
+  onPosterKey(event: Event): void {
+    event.preventDefault();
+    if (this.hasTrailer) {
+      this.openTrailer(event);
+      return;
+    }
+    this._router.navigate(this.detailCommands);
   }
 
   /** Falls back to the bundled placeholder when a poster URL fails to load. */

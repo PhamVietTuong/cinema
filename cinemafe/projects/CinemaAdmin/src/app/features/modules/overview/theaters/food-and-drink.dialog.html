@@ -41,7 +41,7 @@
 
       <div class="dlg-row">
         <div class="dlg-field">
-          <label class="dlg-label">{{ 'theaters.food.imageLabel' | translate }}</label>
+          <span class="dlg-label">{{ 'theaters.food.imageLabel' | translate }}</span>
           <div>
             <button mat-stroked-button type="button" (click)="fileInput.click()">
               <mat-icon>upload</mat-icon> {{ 'theaters.food.upload' | translate }}
@@ -169,7 +169,7 @@
 
       @if (isCombo) {
         <div formArrayName="components">
-          <label class="dlg-label">{{ 'combo.components' | translate }}</label>
+          <span class="dlg-label">{{ 'combo.components' | translate }}</span>
           @for (row of rows.controls; track row; let i = $index) {
             <div
               class="dlg-row dlg-row--2"

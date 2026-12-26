@@ -43,7 +43,7 @@ describe('SeatMapComponent (OnPush view model)', () => {
     ]);
     const boxes = cells(f.nativeElement);
     expect(boxes.length).toBe(3);
-    expect(boxes[0].textContent).toBe('A1');
+    expect(boxes[0].textContent?.trim()).toBe('A1');
     expect(boxes[0].classList).toContain('available');
     expect(boxes[1].classList).toContain('occupied');
     expect(boxes[2].classList).toContain('double-wide');
@@ -76,7 +76,7 @@ describe('SeatMapComponent (OnPush view model)', () => {
     f.detectChanges();
     const boxes = cells(f.nativeElement);
     expect(boxes.length).toBe(1);
-    expect(boxes[0].textContent).toBe('B7');
+    expect(boxes[0].textContent?.trim()).toBe('B7');
     boxes[0].click();
     expect(f.componentInstance.toggled?.id).toBe('x');
   });

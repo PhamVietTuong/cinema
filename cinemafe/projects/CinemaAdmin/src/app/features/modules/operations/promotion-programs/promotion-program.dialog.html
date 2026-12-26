@@ -180,7 +180,7 @@
         @if (isFixedPrice) {
           <div class="dlg-row">
             <div class="dlg-field dlg-field--full">
-              <label class="dlg-label">{{ 'promotionPrograms.priceRowsLabel' | translate }}</label>
+              <span class="dlg-label">{{ 'promotionPrograms.priceRowsLabel' | translate }}</span>
               <p class="dlg-hint">{{ 'promotionPrograms.priceRowsHint' | translate }}</p>
               <div formArrayName="prices">
                 @for (row of priceRows.controls; track row; let i = $index) {
@@ -301,7 +301,7 @@
         </div>
         <div class="dlg-row">
           <div class="dlg-field dlg-field--full">
-            <label class="dlg-label">{{ 'promotionPrograms.schedulesLabel' | translate }}</label>
+            <span class="dlg-label">{{ 'promotionPrograms.schedulesLabel' | translate }}</span>
             <p class="dlg-hint">{{ 'promotionPrograms.schedulesHint' | translate }}</p>
             <div formArrayName="schedules">
               @for (row of scheduleRows.controls; track row; let i = $index) {
@@ -372,7 +372,7 @@
         </div>
         <div class="dlg-row">
           <div class="dlg-field dlg-field--full">
-            <label class="dlg-label">{{ 'promotionPrograms.channelsLabel' | translate }}</label>
+            <span class="dlg-label">{{ 'promotionPrograms.channelsLabel' | translate }}</span>
             <p class="dlg-hint">{{ 'promotionPrograms.channelsHint' | translate }}</p>
             <div class="pp-chips">
               @for (c of channels; track c) {
@@ -411,7 +411,7 @@
       @if (currentStep === 4) {
         <div class="dlg-row">
           <div class="dlg-field dlg-field--full">
-            <label class="dlg-label">{{ 'promotionPrograms.triggerModeLabel' | translate }}</label>
+            <span class="dlg-label">{{ 'promotionPrograms.triggerModeLabel' | translate }}</span>
             <mat-button-toggle-group
               formControlName="triggerMode"
               name="pp-trigger-mode"

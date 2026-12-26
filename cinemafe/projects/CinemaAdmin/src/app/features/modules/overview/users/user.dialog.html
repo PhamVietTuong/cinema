@@ -81,9 +81,7 @@
 
       <div class="dlg-row dlg-row--2">
         <div class="dlg-field">
-          <label class="dlg-label" id="us-userTypeId-lbl">{{
-            'users.form.role' | translate
-          }}</label>
+          <span class="dlg-label" id="us-userTypeId-lbl">{{ 'users.form.role' | translate }}</span>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-select
               formControlName="userTypeId"
@@ -101,7 +99,7 @@
           </mat-form-field>
         </div>
         <div class="dlg-field">
-          <label class="dlg-label" id="us-status-lbl">{{ 'common.status' | translate }}</label>
+          <span class="dlg-label" id="us-status-lbl">{{ 'common.status' | translate }}</span>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-select
               formControlName="status"
@@ -119,9 +117,9 @@
       @if (needsTheater || lockedTheaterId) {
         <div class="dlg-row">
           <div class="dlg-field">
-            <label class="dlg-label" id="us-theaterId-lbl">{{
+            <span class="dlg-label" id="us-theaterId-lbl">{{
               'warehouse.userTheater' | translate
-            }}</label>
+            }}</span>
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-select
                 formControlName="theaterId"

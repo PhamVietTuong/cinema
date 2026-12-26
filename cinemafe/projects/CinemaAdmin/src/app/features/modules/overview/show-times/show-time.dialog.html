@@ -7,7 +7,7 @@
     <div class="dlg-grid">
       <div class="dlg-row">
         <div class="dlg-field">
-          <label class="dlg-label" id="sh-movieId-lbl">{{ 'showTimes.movie' | translate }}</label>
+          <span class="dlg-label" id="sh-movieId-lbl">{{ 'showTimes.movie' | translate }}</span>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-select
               formControlName="movieId"
@@ -82,9 +82,9 @@
 
       <div class="dlg-row dlg-row--2">
         <div class="dlg-field">
-          <label class="dlg-label" id="sh-projectionForm-lbl">{{
+          <span class="dlg-label" id="sh-projectionForm-lbl">{{
             'showTimes.format' | translate
-          }}</label>
+          }}</span>
           <mat-button-toggle-group
             formControlName="projectionForm"
             aria-labelledby="sh-projectionForm-lbl"
@@ -95,9 +95,9 @@
           </mat-button-toggle-group>
         </div>
         <div class="dlg-field">
-          <label class="dlg-label" id="sh-showTimeType-lbl">{{
+          <span class="dlg-label" id="sh-showTimeType-lbl">{{
             'showTimes.showType' | translate
-          }}</label>
+          }}</span>
           <mat-button-toggle-group
             formControlName="showTimeType"
             aria-labelledby="sh-showTimeType-lbl"
@@ -111,9 +111,7 @@
 
       <div class="dlg-row dlg-row--2">
         <div class="dlg-field">
-          <label class="dlg-label" id="sh-theaterId-lbl">{{
-            'showTimes.theater' | translate
-          }}</label>
+          <span class="dlg-label" id="sh-theaterId-lbl">{{ 'showTimes.theater' | translate }}</span>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-select
               formControlName="theaterId"
@@ -132,7 +130,7 @@
           </mat-form-field>
         </div>
         <div class="dlg-field">
-          <label class="dlg-label" id="sh-roomId-lbl">{{ 'showTimes.room' | translate }}</label>
+          <span class="dlg-label" id="sh-roomId-lbl">{{ 'showTimes.room' | translate }}</span>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-select
               formControlName="roomId"

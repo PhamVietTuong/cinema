@@ -42,8 +42,9 @@
         <h3 class="ad-card-title">{{ 'profile.personalInfo' | translate }}</h3>
         <form class="ad-form" [formGroup]="profileForm" (ngSubmit)="saveProfile()">
           <div class="ad-field">
-            <label class="ad-label">{{ 'profile.fullName' | translate }}</label>
+            <label class="ad-label" for="name">{{ 'profile.fullName' | translate }}</label>
             <input
+              id="name"
               class="ad-input"
               type="text"
               formControlName="name"
@@ -51,16 +52,29 @@
             />
           </div>
           <div class="ad-field">
-            <label class="ad-label">{{ 'profile.email' | translate }}</label>
-            <input class="ad-input" type="text" [value]="user?.email || ''" disabled />
-          </div>
-          <div class="ad-field">
-            <label class="ad-label">{{ 'profile.phone' | translate }}</label>
-            <input class="ad-input" type="text" formControlName="phone" placeholder="0901234567" />
-          </div>
-          <div class="ad-field">
-            <label class="ad-label">{{ 'profile.avatar' | translate }}</label>
+            <label class="ad-label" for="profile-email">{{ 'profile.email' | translate }}</label>
             <input
+              id="profile-email"
+              class="ad-input"
+              type="text"
+              [value]="user?.email || ''"
+              disabled
+            />
+          </div>
+          <div class="ad-field">
+            <label class="ad-label" for="phone">{{ 'profile.phone' | translate }}</label>
+            <input
+              id="phone"
+              class="ad-input"
+              type="text"
+              formControlName="phone"
+              placeholder="0901234567"
+            />
+          </div>
+          <div class="ad-field">
+            <label class="ad-label" for="avatar">{{ 'profile.avatar' | translate }}</label>
+            <input
+              id="avatar"
               class="ad-input"
               type="text"
               formControlName="avatar"
@@ -85,8 +99,11 @@
         <h3 class="ad-card-title">{{ 'profile.changePassword' | translate }}</h3>
         <form class="ad-form" [formGroup]="passwordForm" (ngSubmit)="changePassword()">
           <div class="ad-field">
-            <label class="ad-label">{{ 'profile.currentPassword' | translate }}</label>
+            <label class="ad-label" for="currentPassword">{{
+              'profile.currentPassword' | translate
+            }}</label>
             <input
+              id="currentPassword"
               class="ad-input"
               type="password"
               formControlName="currentPassword"
@@ -94,8 +111,11 @@
             />
           </div>
           <div class="ad-field">
-            <label class="ad-label">{{ 'profile.newPassword' | translate }}</label>
+            <label class="ad-label" for="newPassword">{{
+              'profile.newPassword' | translate
+            }}</label>
             <input
+              id="newPassword"
               class="ad-input"
               type="password"
               formControlName="newPassword"
@@ -103,8 +123,11 @@
             />
           </div>
           <div class="ad-field">
-            <label class="ad-label">{{ 'profile.confirmNewPassword' | translate }}</label>
+            <label class="ad-label" for="confirmNewPassword">{{
+              'profile.confirmNewPassword' | translate
+            }}</label>
             <input
+              id="confirmNewPassword"
               class="ad-input"
               type="password"
               formControlName="confirmNewPassword"

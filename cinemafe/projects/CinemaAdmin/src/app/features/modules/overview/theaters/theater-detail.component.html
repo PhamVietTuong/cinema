@@ -14,46 +14,54 @@
     <h3 class="ad-card-title">{{ 'theaters.detail.infoTitle' | translate }}</h3>
     <form [formGroup]="form" (ngSubmit)="save()" class="theater-form">
       <div class="ad-field">
-        <label class="ad-label">{{ 'theaters.detail.nameLabel' | translate }}</label>
+        <label class="ad-label" for="name">{{ 'theaters.detail.nameLabel' | translate }}</label>
         <input
+          id="name"
           class="ad-input"
           formControlName="name"
           [placeholder]="'theaters.detail.namePlaceholder' | translate"
         />
       </div>
       <div class="ad-field">
-        <label class="ad-label">{{ 'theaters.detail.cityLabel' | translate }}</label>
+        <label class="ad-label" for="city">{{ 'theaters.detail.cityLabel' | translate }}</label>
         <input
+          id="city"
           class="ad-input"
           formControlName="city"
           [placeholder]="'theaters.detail.cityPlaceholder' | translate"
         />
       </div>
       <div class="ad-field full-span">
-        <label class="ad-label">{{ 'theaters.detail.addressLabel' | translate }}</label>
+        <label class="ad-label" for="address">{{
+          'theaters.detail.addressLabel' | translate
+        }}</label>
         <input
+          id="address"
           class="ad-input"
           formControlName="address"
           [placeholder]="'theaters.detail.addressPlaceholder' | translate"
         />
       </div>
       <div class="ad-field">
-        <label class="ad-label">{{ 'theaters.detail.phoneLabel' | translate }}</label>
-        <input class="ad-input" formControlName="phone" placeholder="0123456789" />
+        <label class="ad-label" for="phone">{{ 'theaters.detail.phoneLabel' | translate }}</label>
+        <input id="phone" class="ad-input" formControlName="phone" placeholder="0123456789" />
         @if (form.get('phone')?.touched && form.get('phone')?.hasError('pattern')) {
           <span class="ad-field-err">{{ 'theaters.detail.phoneInvalid' | translate }}</span>
         }
       </div>
       <div class="ad-field">
-        <label class="ad-label">{{ 'theaters.detail.emailLabel' | translate }}</label>
-        <input class="ad-input" formControlName="email" placeholder="rap@cinema.vn" />
+        <label class="ad-label" for="email">{{ 'theaters.detail.emailLabel' | translate }}</label>
+        <input id="email" class="ad-input" formControlName="email" placeholder="rap@cinema.vn" />
         @if (form.get('email')?.touched && form.get('email')?.hasError('email')) {
           <span class="ad-field-err">{{ 'theaters.detail.emailInvalid' | translate }}</span>
         }
       </div>
       <div class="ad-field">
-        <label class="ad-label">{{ 'theaters.detail.latitudeLabel' | translate }}</label>
+        <label class="ad-label" for="latitude">{{
+          'theaters.detail.latitudeLabel' | translate
+        }}</label>
         <input
+          id="latitude"
           class="ad-input"
           type="number"
           step="0.0001"
@@ -67,8 +75,11 @@
         }
       </div>
       <div class="ad-field">
-        <label class="ad-label">{{ 'theaters.detail.longitudeLabel' | translate }}</label>
+        <label class="ad-label" for="longitude">{{
+          'theaters.detail.longitudeLabel' | translate
+        }}</label>
         <input
+          id="longitude"
           class="ad-input"
           type="number"
           step="0.0001"
@@ -100,8 +111,11 @@
         }
       </div>
       <div class="ad-field full-span">
-        <label class="ad-label">{{ 'theaters.detail.imageLabel' | translate }}</label>
+        <label class="ad-label" for="imageUrl">{{
+          'theaters.detail.imageLabel' | translate
+        }}</label>
         <input
+          id="imageUrl"
           class="ad-input"
           formControlName="imageUrl"
           [placeholder]="'theaters.detail.imagePlaceholder' | translate"

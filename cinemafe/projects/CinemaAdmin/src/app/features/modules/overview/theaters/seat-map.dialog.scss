@@ -1,5 +1,10 @@
 // ── Cinema screen ─────────────────────────────────────────────────────────────
-.screen-wrap { display: flex; flex-direction: column; align-items: center; margin-bottom: 28px; }
+.screen-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 28px;
+}
 .screen-arc {
   width: 70%;
   max-width: 480px;
@@ -10,7 +15,14 @@
   border-radius: 50% 50% 0 0;
   box-shadow: 0 -6px 24px var(--ml-action-soft);
 }
-.screen-label { margin-top: 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.2em; color: var(--ad-muted); text-transform: uppercase; }
+.screen-label {
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: var(--ad-muted);
+  text-transform: uppercase;
+}
 
 // ── Seat grid — one flex line per row, wraps if wider than the container ────────
 $ad-seat-size: 28px;
@@ -18,15 +30,32 @@ $ad-seat-gap: 6px;
 .seat-grid {
   // align-items: flex-start, not center — rows can have different widths (a merged double-wide seat, or
   // a row shortened by removing a seat), and centering each row individually would misalign the row letters.
-  display: flex; flex-direction: column; gap: $ad-seat-gap; align-items: flex-start;
-  margin: 0 auto 24px; width: fit-content; max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: $ad-seat-gap;
+  align-items: flex-start;
+  margin: 0 auto 24px;
+  width: fit-content;
+  max-width: 100%;
   // A long row scrolls sideways inside the grid (drag / swipe / shift+wheel) instead of wrapping its last seats
   // onto a second line, which reads as a different row.
-  overflow-x: auto; padding: 3px 6px 8px; overscroll-behavior-x: contain;
+  overflow-x: auto;
+  padding: 3px 6px 8px;
+  overscroll-behavior-x: contain;
   /* Remove-seat tool active: hovering an editable seat previews the delete with a danger outline. */
-  &.is-removing .seat.editable:not(.busy):hover { border-color: var(--ml-warn); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ml-warn) 35%, transparent); }
+  &.is-removing .seat.editable:not(.busy):hover {
+    border-color: var(--ml-warn);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ml-warn) 35%, transparent);
+  }
 }
-.seat-row { display: flex; flex-wrap: nowrap; flex: none; gap: $ad-seat-gap; align-items: center; justify-content: center; }
+.seat-row {
+  display: flex;
+  flex-wrap: nowrap;
+  flex: none;
+  gap: $ad-seat-gap;
+  align-items: center;
+  justify-content: center;
+}
 .row-label {
   flex: 0 0 28px;
   width: 28px;
@@ -38,6 +67,11 @@ $ad-seat-gap: 6px;
   color: var(--ad-muted);
 }
 .seat {
+  // A <button> so a seat is reachable and operable from the keyboard; these reset the UA's
+  // own button chrome so the box below is the only thing that paints it.
+  appearance: none;
+  padding: 0;
+  font-family: inherit;
   position: relative;
   width: $ad-seat-size;
   height: $ad-seat-size;
@@ -49,19 +83,37 @@ $ad-seat-gap: 6px;
   color: var(--ad-muted);
   border: 1.5px solid color-mix(in srgb, var(--sc) 55%, transparent);
   background: color-mix(in srgb, var(--sc) 16%, transparent);
-  transition: transform 0.12s ease, width 0.12s ease;
+  transition:
+    transform 0.12s ease,
+    width 0.12s ease;
 
-  &:hover { transform: scale(1.12); }
-  &.occupied { opacity: 0.35; }
-  &.editable { cursor: pointer; }
-  &.paired { border-style: dashed; border-color: var(--ad-primary); }
+  &:hover {
+    transform: scale(1.12);
+  }
+  &.occupied {
+    opacity: 0.35;
+  }
+  &.editable {
+    cursor: pointer;
+  }
+  &.paired {
+    border-style: dashed;
+    border-color: var(--ad-primary);
+  }
   /* A couple seat drawn as one box spanning its two physical seats plus the gap between them. */
   &.double-wide {
     width: calc(#{$ad-seat-size} * 2 + #{$ad-seat-gap});
     font-size: 8px;
-    &:hover { transform: scale(1.05); }
+    &:hover {
+      transform: scale(1.05);
+    }
   }
-  &.busy { cursor: default; &:hover { transform: none; } }
+  &.busy {
+    cursor: default;
+    &:hover {
+      transform: none;
+    }
+  }
 
   /* Non-bookable gap cell (aisle/walkway): no fill, no label, dashed outline. */
   &.aisle {
@@ -72,44 +124,115 @@ $ad-seat-gap: 6px;
 
   .pair-badge {
     position: absolute;
-    top: -7px; right: -7px;
-    font-size: 12px; width: 12px; height: 12px;
+    top: -7px;
+    right: -7px;
+    font-size: 12px;
+    width: 12px;
+    height: 12px;
     color: var(--ad-primary);
   }
 }
 
 // ── Seat-map editor toolbar ─────────────────────────────────────────────────────
 .grid-resize {
-  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
-  margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--ad-glass-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ad-glass-border);
 }
-.grid-resize-btns { display: flex; flex-wrap: wrap; gap: 8px; }
-.seatmap-toolbar { margin-bottom: 20px; display: flex; flex-direction: column; gap: 12px; }
-.seatmap-error { color: var(--ml-warn-ink); }
-.palette { display: flex; flex-wrap: wrap; gap: 8px; }
+.grid-resize-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.seatmap-toolbar {
+  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.seatmap-error {
+  color: var(--ml-warn-ink);
+}
+.palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .palette-chip {
-  display: inline-flex; align-items: center; gap: 7px;
-  padding: 6px 12px; border-radius: 999px; cursor: pointer;
-  font-size: 13px; color: var(--ad-on);
+  // Same reason as `.seat`: a real <button>, with the UA's button chrome reset.
+  appearance: none;
+  font-family: inherit;
+  text-align: left;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--ad-on);
   background: var(--ad-surface-2);
   border: 1.5px solid var(--ad-glass-border);
 
-  small { color: var(--ad-muted); }
-  .palette-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--sc); }
-  &.is-active { border-color: var(--sc); box-shadow: 0 0 0 2px color-mix(in srgb, var(--sc) 40%, transparent); }
+  small {
+    color: var(--ad-muted);
+  }
+  .palette-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--sc);
+  }
+  &.is-active {
+    border-color: var(--sc);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--sc) 40%, transparent);
+  }
 
-  mat-icon { font-size: 16px; width: 16px; height: 16px; }
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
   &.is-remove {
     color: var(--ml-warn-ink);
-    &.is-active { border-color: var(--ml-warn); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ml-warn) 40%, transparent); }
+    &.is-active {
+      border-color: var(--ml-warn);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--ml-warn) 40%, transparent);
+    }
   }
   &.is-aisle {
     color: var(--ad-muted);
-    &.is-active { border-color: var(--ad-muted); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ad-muted) 40%, transparent); }
+    &.is-active {
+      border-color: var(--ad-muted);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--ad-muted) 40%, transparent);
+    }
   }
 }
 
 // ── Legend ────────────────────────────────────────────────────────────────────
-.legend { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; padding-top: 18px; border-top: 1px solid var(--ad-glass-border); }
-.legend-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ad-muted); }
-.legend-dot { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--ad-glass-border-strong); }
+.legend {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding-top: 18px;
+  border-top: 1px solid var(--ad-glass-border);
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ad-muted);
+}
+.legend-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid var(--ad-glass-border-strong);
+}

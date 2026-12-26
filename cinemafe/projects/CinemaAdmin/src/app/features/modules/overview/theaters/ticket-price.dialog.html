@@ -13,7 +13,7 @@
 
       <div class="dlg-row">
         <div class="dlg-field">
-          <label class="dlg-label">{{ 'theaters.ticketPrices.daysLabel' | translate }}</label>
+          <span class="dlg-label">{{ 'theaters.ticketPrices.daysLabel' | translate }}</span>
           <div class="tp-day-chips">
             @for (d of dayOptions; track d) {
               <button
@@ -36,7 +36,7 @@
 
       <div class="dlg-row">
         <div class="dlg-field">
-          <label class="dlg-label">{{ 'theaters.ticketPrices.multiplierLabel' | translate }}</label>
+          <span class="dlg-label">{{ 'theaters.ticketPrices.multiplierLabel' | translate }}</span>
           <div class="tp-stepper">
             <button type="button" mat-icon-button (click)="adjustMultiplier(-0.05)">
               <mat-icon>remove</mat-icon>

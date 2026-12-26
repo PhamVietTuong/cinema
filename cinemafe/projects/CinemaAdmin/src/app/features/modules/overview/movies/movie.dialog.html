@@ -24,11 +24,12 @@
 
       <div class="dlg-row">
         <div class="dlg-field">
-          <label class="dlg-label" id="mv-description-label">{{
+          <span class="dlg-label" id="mv-description-label">{{
             'movies.form.description' | translate
-          }}</label>
+          }}</span>
           <app-rich-text-editor
             inputId="mv-description"
+            labelledBy="mv-description-label"
             formControlName="description"
             [placeholder]="'movies.form.descriptionPlaceholder' | translate"
           ></app-rich-text-editor>
@@ -142,9 +143,9 @@
           </mat-form-field>
         </div>
         <div class="dlg-field">
-          <label class="dlg-label" id="mv-ageRestrictionId-lbl">{{
+          <span class="dlg-label" id="mv-ageRestrictionId-lbl">{{
             'movies.form.ageRestriction' | translate
-          }}</label>
+          }}</span>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-select
               formControlName="ageRestrictionId"
@@ -257,9 +258,9 @@
 
       <div class="dlg-row">
         <div class="dlg-field">
-          <label class="dlg-label" id="mv-movieTypeIds-lbl">{{
+          <span class="dlg-label" id="mv-movieTypeIds-lbl">{{
             'movies.form.genres' | translate
-          }}</label>
+          }}</span>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-select
               formControlName="movieTypeIds"
@@ -296,7 +297,7 @@
       @if (editingId) {
         <div class="dlg-row">
           <div class="dlg-field dlg-field--full">
-            <label class="dlg-label">{{ 'movies.form.creditsTitle' | translate }}</label>
+            <span class="dlg-label">{{ 'movies.form.creditsTitle' | translate }}</span>
             <p class="dlg-hint">{{ 'movies.cast.dialogHint' | translate }}</p>
             <a
               class="ad-btn ad-btn--ghost"

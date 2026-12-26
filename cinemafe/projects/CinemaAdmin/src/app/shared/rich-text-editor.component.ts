@@ -58,6 +58,7 @@ interface ToolbarCommand {
         role="textbox"
         aria-multiline="true"
         [attr.id]="inputId"
+        [attr.aria-labelledby]="labelledBy"
         [attr.contenteditable]="disabled ? 'false' : 'true'"
         [attr.data-placeholder]="placeholder"
         (input)="onInput()"
@@ -72,6 +73,9 @@ export class RichTextEditorComponent implements ControlValueAccessor {
   @ViewChild('editor', { static: true }) private _editor!: ElementRef<HTMLElement>;
 
   @Input() inputId: string | null = null;
+  /** Id of the element that names this editor — the field caption above it, which cannot be a
+   * `<label for>` because the editable area is a `contenteditable` div, not a form control. */
+  @Input() labelledBy: string | null = null;
   @Input() placeholder = '';
   disabled = false;
 

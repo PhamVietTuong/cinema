@@ -46,36 +46,40 @@
     <div class="seatmap-toolbar">
       <p class="ad-sub">{{ 'theaters.rooms.pairHint' | translate }}</p>
       <div class="palette">
-        <span
+        <button
+          type="button"
           class="palette-chip"
           [class.is-active]="activeTool === 'standard'"
           [style.--sc]="colorForKind(false)"
           (click)="activeTool = 'standard'"
         >
           <span class="palette-dot"></span> {{ seatTypeName(false) }}
-        </span>
-        <span
+        </button>
+        <button
+          type="button"
           class="palette-chip"
           [class.is-active]="activeTool === 'double'"
           [style.--sc]="colorForKind(true)"
           (click)="activeTool = 'double'"
         >
           <span class="palette-dot"></span> {{ seatTypeName(true) }}
-        </span>
-        <span
+        </button>
+        <button
+          type="button"
           class="palette-chip is-aisle"
           [class.is-active]="activeTool === 'aisle'"
           (click)="activeTool = 'aisle'"
         >
           <mat-icon>space_bar</mat-icon> {{ 'theaters.rooms.aisle' | translate }}
-        </span>
-        <span
+        </button>
+        <button
+          type="button"
           class="palette-chip is-remove"
           [class.is-active]="activeTool === 'remove'"
           (click)="activeTool = 'remove'"
         >
           <mat-icon>delete</mat-icon> {{ 'theaters.rooms.removeSeat' | translate }}
-        </span>
+        </button>
       </div>
       @if (pairError) {
         <p class="ad-sub seatmap-error">{{ 'theaters.rooms.noAdjacentSeat' | translate }}</p>
@@ -97,7 +101,8 @@
           <div class="seat-row">
             <div class="row-label">{{ row.name }}</div>
             @for (cell of row.cells; track cell.key) {
-              <div
+              <button
+                type="button"
                 class="seat editable"
                 [class.double-wide]="cell.isDouble"
                 [class.busy]="removing || resizing"
@@ -118,7 +123,7 @@
                 @if (cell.paired) {
                   <mat-icon class="pair-badge">link</mat-icon>
                 }
-              </div>
+              </button>
             }
           </div>
         }
