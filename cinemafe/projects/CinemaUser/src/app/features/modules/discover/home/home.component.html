@@ -59,10 +59,7 @@
               <span class="meta-dot">·</span>
               <span class="meta-genres">
                 @for (g of f.genres; track g; let last = $last) {
-                  {{ g }}
-                  @if (!last) {
-                    ,
-                  }
+                  {{ last ? g : g + ', ' }}
                 }
               </span>
             }

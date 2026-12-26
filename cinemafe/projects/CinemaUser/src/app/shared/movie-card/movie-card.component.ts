@@ -110,6 +110,7 @@ export class MovieCardComponent {
    */
   onPosterKey(event: Event): void {
     event.preventDefault();
+    this.markPoster();
     if (this.hasTrailer) {
       this.openTrailer(event);
       return;

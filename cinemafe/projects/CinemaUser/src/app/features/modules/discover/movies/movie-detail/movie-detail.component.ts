@@ -376,8 +376,10 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
     this.selectedShowTimeId = st.id ?? '';
     this.selectedRoomId = st.roomId ?? '';
     const format = screeningFormatLabel(st.roomTypeName, st.projectionForm);
-    const start = st.startTime ? new Date(st.startTime) : new Date();
-    this.selectedShowTimeLabel = `${st.theaterName} · ${toTimeKey(start)} · ${format}`;
+    // No start time means there is no time to show — labelling it with the current one would read
+    // as a real screening time.
+    const time = st.startTime ? toTimeKey(new Date(st.startTime)) : null;
+    this.selectedShowTimeLabel = [st.theaterName, time, format].filter(Boolean).join(' · ');
   }
 
   /** Reopens the inline panel on the showtime carried back from checkout's "back to seats", on the
@@ -463,9 +465,12 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   /** Number of showtimes on the given local date — used for each date tab's count badge. */
   /** Weekday name in the UI language (the Angular date pipe has no vi locale registered, so it always printed English). */
   weekday(value: string | Date | undefined, style: 'short' | 'long'): string {
+    if (!value) {
+      return '';
+    }
     const lang = this._translate.currentLang() || 'vi';
     return new Intl.DateTimeFormat(lang === 'vi' ? 'vi-VN' : 'en-US', { weekday: style }).format(
-      value ? new Date(value) : new Date(),
+      new Date(value),
     );
   }
 

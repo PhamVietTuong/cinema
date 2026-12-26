@@ -29,7 +29,6 @@ import {
   showException,
 } from 'CinemaLib';
 import { ImageUploadService } from '../../../../shared/image-upload.service';
-import { DashboardComponent } from '../dashboard/dashboard.component';
 
 /** One credit line on the page. `personId` is null for a person created here and not saved yet. */
 export interface CastRow {
@@ -59,7 +58,7 @@ export const movieCastCanDeactivate: CanDeactivateFn<MovieCastComponent> = (comp
   selector: 'app-movie-cast',
   templateUrl: './movie-cast.component.html',
   styleUrl: './movie-cast.component.scss',
-  imports: [...ADMIN_UI, DashboardComponent],
+  imports: [...ADMIN_UI],
 })
 export class MovieCastComponent implements OnInit, OnDestroy {
   private _route = inject(ActivatedRoute);

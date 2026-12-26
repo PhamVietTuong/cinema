@@ -391,7 +391,7 @@
               </div>
             }
           } @else {
-            @for (name of getDirectors(movie.director); track name) {
+            @for (name of getDirectors(movie.director); track $index) {
               <div class="cast-item">
                 <div class="cast-avatar">
                   @if (photoFor(name)) {
@@ -405,7 +405,7 @@
                 <p class="cast-role">{{ 'movies.detail.directorRole' | translate }}</p>
               </div>
             }
-            @for (name of getCastMembers(movie.cast); track name) {
+            @for (name of getCastMembers(movie.cast); track $index) {
               <div class="cast-item">
                 <div class="cast-avatar">
                   @if (photoFor(name)) {

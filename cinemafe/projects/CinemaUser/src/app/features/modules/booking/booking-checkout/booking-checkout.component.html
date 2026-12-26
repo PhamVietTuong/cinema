@@ -126,11 +126,13 @@
           (click)="confirmBooking()"
           [disabled]="loading || holdExpired"
         >
+          @if (!loading) {
+            <mat-icon>lock</mat-icon>
+          }
           @if (loading) {
             <mat-spinner diameter="18"></mat-spinner>
-          }
-          @if (!loading) {
-            <mat-icon>lock</mat-icon> {{ 'booking.confirm.payCta' | translate }}
+          } @else {
+            <span>{{ 'booking.confirm.payCta' | translate }}</span>
           }
         </button>
       </div>

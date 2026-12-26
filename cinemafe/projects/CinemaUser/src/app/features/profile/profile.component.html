@@ -286,7 +286,7 @@
                 >
                   <mat-icon>chevron_left</mat-icon>
                 </button>
-                @for (p of historyPageItems; track p) {
+                @for (p of historyPageItems; track $index) {
                   @if (p !== null) {
                     <button
                       type="button"
