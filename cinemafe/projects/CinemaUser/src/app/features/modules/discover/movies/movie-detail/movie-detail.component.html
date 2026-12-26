@@ -7,13 +7,13 @@
   </section>
 }
 
-@if (!posterHint && (loading$ | async) && !(movie$ | async)) {
+@if (initialSpinner$ | async) {
   <div class="spinner-wrap">
     <mat-spinner diameter="48"></mat-spinner>
   </div>
 }
 
-@if (!(loading$ | async) && !(movie$ | async)) {
+@if (notFound$ | async) {
   <div class="not-found">
     <p>{{ 'movies.detail.notFound' | translate }}</p>
     <a mat-stroked-button routerLink="/movies">{{ 'movies.detail.backToMovies' | translate }}</a>
@@ -456,7 +456,7 @@
             class="comment-input"
             [(ngModel)]="newComment"
             rows="3"
-            [readonly]="!(isAuthenticated$ | async) || !canReview(movie)"
+            [readonly]="(isGuest$ | async) || !canReview(movie)"
             [placeholder]="'movies.detail.commentPlaceholder' | translate"
           ></textarea>
           <div class="composer-actions">

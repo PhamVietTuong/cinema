@@ -78,6 +78,12 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   /** True while the movie loads and a poster hint exists: the placeholder hero is shown instead of the spinner. */
   placeholderHero$: Observable<boolean>;
   isAuthenticated$: Observable<boolean>;
+  /** True while the first load is still running and nothing is on screen yet. */
+  initialSpinner$!: Observable<boolean>;
+  /** True once loading finished without a movie. */
+  notFound$!: Observable<boolean>;
+  /** The negation of `isAuthenticated$`. */
+  isGuest$!: Observable<boolean>;
 
   movieId = '';
   /** Canonical `/movies/:slug` URL for the loaded movie. Used for the login `returnUrl` so it always
@@ -149,6 +155,15 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
     this.placeholderHero$ = combineLatest([this.loading$, this.movie$]).pipe(
       map(([loading, movie]) => !!this.posterHint && loading && !movie),
     );
+    // Derived here rather than negated in the template: `!(obs | async)` reads as true before the
+    // stream's first emission, which is not what any of these mean.
+    this.initialSpinner$ = combineLatest([this.loading$, this.movie$]).pipe(
+      map(([loading, movie]) => !this.posterHint && loading && !movie),
+    );
+    this.notFound$ = combineLatest([this.loading$, this.movie$]).pipe(
+      map(([loading, movie]) => !loading && !movie),
+    );
+    this.isGuest$ = this.isAuthenticated$.pipe(map((signedIn) => !signedIn));
   }
 
   ngOnInit(): void {

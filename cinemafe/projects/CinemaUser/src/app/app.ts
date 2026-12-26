@@ -1,6 +1,6 @@
 import { Component, OnInit, Type, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
-import { filter } from 'rxjs/operators';
+import { filter, map } from 'rxjs/operators';
 import { Store } from '@ngrx/store';
 import {
   Router,
@@ -47,6 +47,9 @@ export class App implements OnInit {
   private _splashBanner = inject(SplashBannerService);
 
   isAuth$: Observable<boolean>;
+  /** The negation of `isAuth$`, derived here rather than in the template: `!(isAuth$ | async)` reads
+   * as true before the stream's first emission, which is not what "signed out" means. */
+  isGuest$: Observable<boolean>;
   user$: Observable<any>;
 
   /** The assistant widget, loaded in an idle slot after startup so it stays out of the initial bundle
@@ -61,6 +64,7 @@ export class App implements OnInit {
 
   constructor() {
     this.isAuth$ = this._store.select(selectIsAuthenticated);
+    this.isGuest$ = this.isAuth$.pipe(map((signedIn) => !signedIn));
     this.user$ = this._store.select(selectCurrentUser);
     // Close the mobile menu after navigating.
     this._router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {

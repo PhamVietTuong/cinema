@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { Store } from '@ngrx/store';
 import {
   SharedModule,
@@ -23,11 +24,15 @@ export class RegisterComponent {
   private _fb = inject(FormBuilder);
 
   loading$: Observable<boolean>;
+  /** Derived here rather than negated in the template: `!(loading$ | async)` reads as true before
+   * the stream's first emission, which is not what "not submitting" means. */
+  idle$: Observable<boolean>;
   error$: Observable<string | null>;
   form: FormGroup;
 
   constructor() {
     this.loading$ = this._store.select(selectAuthLoading);
+    this.idle$ = this.loading$.pipe(map((loading) => !loading));
     this.error$ = this._store.select(selectAuthError);
     this.form = this._fb.group(
       {

@@ -159,7 +159,7 @@
             @if (loading$ | async) {
               <mat-spinner diameter="18"></mat-spinner>
             }
-            @if (!(loading$ | async)) {
+            @if (idle$ | async) {
               {{ 'auth.register.submit' | translate }}
               <svg-icon key="arrow-right" fontSize="18px"></svg-icon>
             }

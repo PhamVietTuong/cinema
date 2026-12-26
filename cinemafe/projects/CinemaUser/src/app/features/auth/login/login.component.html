@@ -49,7 +49,7 @@
         <h3 class="auth-head-title">{{ 'auth.login.title' | translate }}</h3>
         <p class="auth-head-sub">{{ 'auth.login.subtitle' | translate }}</p>
 
-        @if (!(awaitingTwoFactor$ | async)) {
+        @if (showCredentialsForm$ | async) {
           <form [formGroup]="form" (ngSubmit)="onSubmit()">
             <mat-form-field appearance="outline">
               <mat-label>{{ 'auth.login.emailOrPhoneLabel' | translate }}</mat-label>
@@ -119,7 +119,7 @@
               @if (loading$ | async) {
                 <mat-spinner diameter="18"></mat-spinner>
               }
-              @if (!(loading$ | async)) {
+              @if (idle$ | async) {
                 {{ 'auth.login.submit' | translate }}
                 <svg-icon key="arrow-right" fontSize="18px"></svg-icon>
               }
@@ -128,7 +128,7 @@
         }
 
         <!-- Sign in with Google (shown only when a client id is configured) -->
-        @if (googleEnabled && !(awaitingTwoFactor$ | async)) {
+        @if (googleEnabled && (showCredentialsForm$ | async)) {
           <div class="auth-divider">
             <span>{{ 'auth.login.or' | translate }}</span>
           </div>
@@ -141,7 +141,7 @@
         }
 
         <!-- Continue with Facebook (shown only when an app id is configured) -->
-        @if (facebookEnabled && !(awaitingTwoFactor$ | async)) {
+        @if (facebookEnabled && (showCredentialsForm$ | async)) {
           @if (!googleEnabled) {
             <div class="auth-divider">
               <span>{{ 'auth.login.or' | translate }}</span>

@@ -51,7 +51,7 @@
           </button>
         }
       </div>
-      @if (!(isAuth$ | async)) {
+      @if (isGuest$ | async) {
         <a routerLink="/auth/login" class="nav-link-text">{{ 'nav.login' | translate }}</a>
         <a mat-raised-button routerLink="/auth/register" class="btn-nav-primary">{{
           'nav.register' | translate
