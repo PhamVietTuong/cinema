@@ -1,16 +1,7 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { MatDialog } from '@angular/material/dialog';
 import { Observable, Subject, forkJoin, map, merge, shareReplay, takeUntil } from 'rxjs';
-import {
-  CinemaServiceAgent,
-  ProjectionFormValues,
-  ShowTimeTypeValues,
-  LookupCacheService,
-  fetchAllPages,
-  toDateKey,
-  toTimeKey,
-} from 'CinemaLib';
+import { CinemaServiceAgent, ProjectionFormValues, ShowTimeTypeValues, LookupCacheService, fetchAllPages, toDateKey, toTimeKey } from 'CinemaLib';
 import { ShowTimeDialog } from './show-time.dialog';
 
 /** Slim calendar row; the full record is fetched with `getShowTime` only when a block is opened. */
@@ -39,10 +30,10 @@ interface DayColumn {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-show-times',
   templateUrl: './show-times.component.html',
   styleUrl: './show-times.component.scss',
-  imports: [...ADMIN_UI],
 })
 export class ShowTimesManagementComponent implements OnInit, OnDestroy {
   private _svc = inject(CinemaServiceAgent.HttpService);

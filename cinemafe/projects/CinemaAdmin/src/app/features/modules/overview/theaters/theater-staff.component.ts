@@ -1,21 +1,8 @@
 import { Component, Input, inject } from '@angular/core';
-import { ADMIN_LIST_UI } from '../../../../shared/admin-ui';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { MatDialog } from '@angular/material/dialog';
-import {
-  IdentityServiceAgent,
-  UserRole,
-  UserRoles,
-  BaseTableComponent,
-  TablePage,
-  TableSearchCriteria,
-  DialogService,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-} from 'CinemaLib';
+import { IdentityServiceAgent, UserRole, UserRoles, BaseTableComponent, TablePage, TableSearchCriteria, DialogService, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 import { UserDialog } from '../users/user.dialog';
 
 interface StaffRow {
@@ -31,10 +18,10 @@ interface StaffRow {
 /** Staff roster scoped to a single theater — reuses the same create/edit dialog and delete
  * endpoint as the global Users list, with the theater id pre-filled and locked. */
 @Component({
+  standalone: false,
   selector: 'app-theater-staff',
   templateUrl: './theater-staff.component.html',
   styleUrls: ['./theater-catalog-tab.scss'],
-  imports: [...ADMIN_LIST_UI],
 })
 export class TheaterStaffComponent extends BaseTableComponent<StaffRow> {
   private _identity = inject(IdentityServiceAgent.HttpService);

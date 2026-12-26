@@ -1,20 +1,9 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { TranslateService } from '@ngx-translate/core';
-import {
-  IdentityServiceAgent,
-  CinemaServiceAgent,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-  THEATER_SCOPED_ROLES,
-  LookupCacheService,
-  VN_PHONE_PATTERN,
-} from 'CinemaLib';
+import { IdentityServiceAgent, CinemaServiceAgent, showLoading, hideLoading, showSuccess, showException, THEATER_SCOPED_ROLES, LookupCacheService, VN_PHONE_PATTERN } from 'CinemaLib';
 
 type Dto = IdentityServiceAgent.UserDTO;
 
@@ -26,9 +15,9 @@ export interface UserDialogData {
 
 /** Create/edit form for a user account, opened via MatDialog. Resolves `true` on save, `false` on cancel. */
 @Component({
+  standalone: false,
   selector: 'app-user-dialog',
   templateUrl: './user.dialog.html',
-  imports: [...ADMIN_UI],
 })
 export class UserDialog {
   private _identity = inject(IdentityServiceAgent.HttpService);

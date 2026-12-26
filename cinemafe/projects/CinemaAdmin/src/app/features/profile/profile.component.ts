@@ -1,11 +1,11 @@
 import { Component } from '@angular/core';
-import { ADMIN_UI } from '../../shared/admin-ui';
+import { SharedModule } from 'CinemaLib';
 import { ProfileFormBase } from 'CinemaLib';
 
 @Component({
   selector: 'app-admin-profile',
   standalone: true,
-  imports: [...ADMIN_UI],
+  imports: [SharedModule],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })

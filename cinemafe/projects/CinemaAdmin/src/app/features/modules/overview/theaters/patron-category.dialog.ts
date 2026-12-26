@@ -1,15 +1,8 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-} from 'CinemaLib';
+import { CinemaServiceAgent, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 
 type Dto = CinemaServiceAgent.PatronCategoryDTO;
 
@@ -24,10 +17,10 @@ export interface PatronCategoryDialogData {
  * Rows are never grouped or merged by Name — editing or deleting one row never affects any other
  * row, even one sharing the same Name. Resolves `true` on save, `false` on cancel. */
 @Component({
+  standalone: false,
   selector: 'app-patron-category-dialog',
   templateUrl: './patron-category.dialog.html',
   styleUrls: ['./theater-catalog-tab.scss'],
-  imports: [...ADMIN_UI],
 })
 export class PatronCategoryDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);

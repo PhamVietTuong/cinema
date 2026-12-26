@@ -1,28 +1,16 @@
 import { Component, inject } from '@angular/core';
-import { ADMIN_LIST_UI } from '../../../../shared/admin-ui';
 import { Observable } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  BaseTableComponent,
-  TablePage,
-  TableSearchCriteria,
-  DialogService,
-  TemplateChannelValues,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-} from 'CinemaLib';
+import { CinemaServiceAgent, BaseTableComponent, TablePage, TableSearchCriteria, DialogService, TemplateChannelValues, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 import { TemplateDialog } from './template.dialog';
 import { TemplatePreviewDialog } from './template-preview.dialog';
 
 type Dto = CinemaServiceAgent.TemplateDTO;
 
 @Component({
+  standalone: false,
   selector: 'app-templates',
   templateUrl: './templates.component.html',
-  imports: [...ADMIN_LIST_UI],
 })
 export class TemplatesManagementComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);

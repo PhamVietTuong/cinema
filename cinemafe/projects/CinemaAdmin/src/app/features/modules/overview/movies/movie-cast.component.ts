@@ -1,33 +1,10 @@
-import {
-  ChangeDetectorRef,
-  Component,
-  HostListener,
-  OnDestroy,
-  OnInit,
-  inject,
-} from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, CanDeactivateFn, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { TranslateService } from '@ngx-translate/core';
 import { EMPTY, Subject, Subscription } from 'rxjs';
-import {
-  catchError,
-  debounceTime,
-  distinctUntilChanged,
-  startWith,
-  switchMap,
-  tap,
-} from 'rxjs/operators';
-import {
-  CinemaServiceAgent,
-  CreditTypeValues,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showError,
-  showException,
-} from 'CinemaLib';
+import { catchError, debounceTime, distinctUntilChanged, startWith, switchMap, tap } from 'rxjs/operators';
+import { CinemaServiceAgent, CreditTypeValues, showLoading, hideLoading, showSuccess, showError, showException } from 'CinemaLib';
 import { ImageUploadService } from '../../../../shared/image-upload.service';
 
 /** One credit line on the page. `personId` is null for a person created here and not saved yet. */
@@ -55,10 +32,10 @@ export const movieCastCanDeactivate: CanDeactivateFn<MovieCastComponent> = (comp
 /** Dedicated page for a movie's Cast & Crew: grouped rows edited in place, plus a library of
  * existing people to add from. Saves through updateMovie (credits are part of that request). */
 @Component({
+  standalone: false,
   selector: 'app-movie-cast',
   templateUrl: './movie-cast.component.html',
   styleUrl: './movie-cast.component.scss',
-  imports: [...ADMIN_UI],
 })
 export class MovieCastComponent implements OnInit, OnDestroy {
   private _route = inject(ActivatedRoute);

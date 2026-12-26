@@ -1,15 +1,8 @@
 import { Component, inject } from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-} from 'CinemaLib';
+import { CinemaServiceAgent, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 
 type Dto = CinemaServiceAgent.UserTypeDTO;
 
@@ -19,9 +12,9 @@ export interface UserTypeDialogData {
 
 /** Create/edit form for a user type, opened via MatDialog. Resolves `true` on save, `false` on cancel. */
 @Component({
+  standalone: false,
   selector: 'app-user-type-dialog',
   templateUrl: './user-type.dialog.html',
-  imports: [...ADMIN_UI],
 })
 export class UserTypeDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);

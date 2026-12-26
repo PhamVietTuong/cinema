@@ -1,21 +1,8 @@
 import { Component, inject } from '@angular/core';
-import { ADMIN_LIST_UI } from '../../../../shared/admin-ui';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { MatDialog } from '@angular/material/dialog';
-import {
-  IdentityServiceAgent,
-  UserRole,
-  UserRoles,
-  BaseTableComponent,
-  TablePage,
-  TableSearchCriteria,
-  DialogService,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-} from 'CinemaLib';
+import { IdentityServiceAgent, UserRole, UserRoles, BaseTableComponent, TablePage, TableSearchCriteria, DialogService, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 import { UserDialog } from './user.dialog';
 
 interface UserRow {
@@ -31,9 +18,9 @@ interface UserRow {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-users-management',
   templateUrl: './users-management.component.html',
-  imports: [...ADMIN_LIST_UI],
 })
 export class UsersManagementComponent extends BaseTableComponent<UserRow> {
   private _identity = inject(IdentityServiceAgent.HttpService);

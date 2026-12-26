@@ -1,26 +1,15 @@
 import { Component, inject } from '@angular/core';
-import { ADMIN_LIST_UI } from '../../../../shared/admin-ui';
 import { Observable } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  BaseTableComponent,
-  TablePage,
-  TableSearchCriteria,
-  DialogService,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-} from 'CinemaLib';
+import { CinemaServiceAgent, BaseTableComponent, TablePage, TableSearchCriteria, DialogService, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 import { UserTypeDialog } from './user-type.dialog';
 
 type Dto = CinemaServiceAgent.UserTypeDTO;
 
 @Component({
+  standalone: false,
   selector: 'app-user-types',
   templateUrl: './user-types.component.html',
-  imports: [...ADMIN_LIST_UI],
 })
 export class UserTypesManagementComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);

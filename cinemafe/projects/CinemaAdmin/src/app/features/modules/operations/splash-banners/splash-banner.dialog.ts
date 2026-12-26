@@ -1,22 +1,8 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
-import {
-  AbstractControl,
-  FormBuilder,
-  FormGroup,
-  ValidationErrors,
-  Validators,
-} from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-  toDateKey,
-} from 'CinemaLib';
+import { CinemaServiceAgent, showLoading, hideLoading, showSuccess, showException, toDateKey } from 'CinemaLib';
 import { ImageUploadService } from '../../../../shared/image-upload.service';
 
 type Dto = CinemaServiceAgent.SplashBannerDTO;
@@ -39,10 +25,10 @@ function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
 /** Create/edit form for a SplashBanner (CinemaUser popup), opened via MatDialog. Resolves `true`
  * on save, `false` on cancel. */
 @Component({
+  standalone: false,
   selector: 'app-splash-banner-dialog',
   templateUrl: './splash-banner.dialog.html',
   styleUrl: './splash-banner.dialog.scss',
-  imports: [...ADMIN_UI],
 })
 export class SplashBannerDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);

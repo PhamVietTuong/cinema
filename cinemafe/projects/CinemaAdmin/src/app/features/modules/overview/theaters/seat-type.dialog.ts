@@ -1,15 +1,8 @@
 import { Component, inject } from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-} from 'CinemaLib';
+import { CinemaServiceAgent, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 
 type Dto = CinemaServiceAgent.SeatTypeDTO;
 
@@ -22,9 +15,9 @@ export interface SeatTypeDialogData {
  * Name/Description/Color are editable — Kind is fixed and there is no create/delete. Resolves
  * `true` on save, `false` on cancel. */
 @Component({
+  standalone: false,
   selector: 'app-seat-type-dialog',
   templateUrl: './seat-type.dialog.html',
-  imports: [...ADMIN_UI],
 })
 export class SeatTypeDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);

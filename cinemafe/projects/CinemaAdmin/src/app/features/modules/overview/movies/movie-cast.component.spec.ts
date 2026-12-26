@@ -1,11 +1,11 @@
 import { TestBed } from '@angular/core/testing';
+import { OverviewModule } from '../overview.module';
 import { FormsModule } from '@angular/forms';
-import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
-import { provideTranslateService, TranslatePipe } from '@ngx-translate/core';
+import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
-import { CinemaServiceAgent } from 'CinemaLib';
+import { SharedModule, CinemaServiceAgent } from 'CinemaLib';
 import { ImageUploadService } from '../../../../shared/image-upload.service';
 import { MovieCastComponent } from './movie-cast.component';
 
@@ -44,7 +44,9 @@ function setup() {
   const requests: CinemaServiceAgent.UpdateMovieRequest[] = [];
   const dispatched: unknown[] = [];
   TestBed.configureTestingModule({
-    imports: [FormsModule, MatIconModule, TranslatePipe, MovieCastComponent],
+    // MovieCastComponent is declared by OverviewModule, so the spec pulls in that module to get
+    // the template scope the component inherits from it.
+    imports: [FormsModule, OverviewModule],
     providers: [
       provideTranslateService({ fallbackLang: 'vi' }),
       {

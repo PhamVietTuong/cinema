@@ -4,7 +4,7 @@ import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Store } from '@ngrx/store';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
-import { CinemaServiceAgent, LookupCacheService } from 'CinemaLib';
+import { SharedModule, CinemaServiceAgent, LookupCacheService } from 'CinemaLib';
 import { ImageUploadService } from '../../../../shared/image-upload.service';
 import { MovieDialog } from './movie.dialog';
 import { RichTextEditorComponent } from '../../../../shared/rich-text-editor.component';
@@ -22,7 +22,8 @@ describe('MovieDialog', () => {
       movieTypeIds: [],
     });
     TestBed.configureTestingModule({
-      imports: [ReactiveFormsModule, RichTextEditorComponent, MovieDialog],
+      declarations: [MovieDialog],
+      imports: [ReactiveFormsModule, SharedModule, RichTextEditorComponent],
       providers: [
         provideTranslateService({ fallbackLang: 'vi' }),
         { provide: MAT_DIALOG_DATA, useValue: { movie } },

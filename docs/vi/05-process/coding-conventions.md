@@ -93,6 +93,11 @@ dotnet_diagnostic.CA1707.severity = none
     để cho phép `const { secret, ...rest } = obj`).
   - Mọi luật giờ đều ở mức `error`: toàn bộ tồn đọng mà các luật mức warn từng giữ (cao nhất là 1.378 cảnh báo) đã được xử lý hết,
     nên không chỗ nào trong workspace được phép phát cảnh báo.
+- Có đúng một ngoại lệ, ghi rõ trong `eslint.config.js`: `@angular-eslint/prefer-standalone` được tắt (`off`) cho
+  `projects/CinemaAdmin/src/app/features/modules/**`. Các trang đó được khai báo bởi `OverviewModule`,
+  `OperationsModule` và `CatalogAdminModule` để `SharedModule` chỉ được liệt kê một lần và mọi trang thừa hưởng nó;
+  standalone không có cơ chế tương đương, vì một standalone component chỉ đọc `imports` của chính nó. Luật vẫn bật
+  cho ba app shell, CinemaUser, CinemaStaff và CinemaLib — những nơi standalone và phải giữ standalone.
 - CI (`.github/workflows/ci.yml`) chạy `npm run lint:ci` (`eslint . --max-warnings 0`): bất kỳ vi phạm nào cũng làm fail build.
   Một luật trở nên ồn ào là chuyện để bàn về chính luật đó — đưa lại ngưỡng `--max-warnings` chính là cách tồn đọng quay về lần trước.
 

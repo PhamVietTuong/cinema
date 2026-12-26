@@ -1,17 +1,8 @@
 import { Component, inject } from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  DayOfWeekValues,
-  DialogService,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-} from 'CinemaLib';
+import { CinemaServiceAgent, DayOfWeekValues, DialogService, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 import { exceedsPrecedingSlot } from './ticket-price-timeline';
 
 type TimeSlotDTO = CinemaServiceAgent.TimeSlotDTO;
@@ -35,10 +26,10 @@ export interface TicketPriceDialogData {
  * timeline segment click. Resolves `true` on save, `false` on cancel.
  */
 @Component({
+  standalone: false,
   selector: 'app-ticket-price-dialog',
   templateUrl: './ticket-price.dialog.html',
   styleUrls: ['./ticket-price.dialog.scss'],
-  imports: [...ADMIN_UI],
 })
 export class TicketPriceDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);

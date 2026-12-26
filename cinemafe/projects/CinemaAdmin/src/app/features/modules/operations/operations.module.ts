@@ -1,11 +1,17 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { FilterBarComponent, SharedModule, StatusPillComponent } from 'CinemaLib';
+import { NgxDatatableModule } from '@swimlane/ngx-datatable';
 
 import { InvoicesManagementComponent } from './invoices/invoices.component';
+import { InvoiceStatusDialog } from './invoices/invoice-status.dialog';
 import { CommentsModerationComponent } from './comments/comments.component';
 import { AuditLogManagementComponent } from './audit-log/audit-log.component';
 import { PromotionProgramsManagementComponent } from './promotion-programs/promotion-programs.component';
+import { PromotionProgramDialog } from './promotion-programs/promotion-program.dialog';
 import { SplashBannersManagementComponent } from './splash-banners/splash-banners.component';
+import { SplashBannerDialog } from './splash-banners/splash-banner.dialog';
 
 /**
  * "Vận Hành" (Operations) admin pages: promotion programs, invoices, comment
@@ -23,6 +29,23 @@ const routes: Routes = [
 ];
 
 @NgModule({
-  imports: [RouterModule.forChild(routes)],
+  declarations: [
+    InvoicesManagementComponent,
+    InvoiceStatusDialog,
+    CommentsModerationComponent,
+    AuditLogManagementComponent,
+    PromotionProgramsManagementComponent,
+    PromotionProgramDialog,
+    SplashBannersManagementComponent,
+    SplashBannerDialog,
+  ],
+  imports: [
+    SharedModule,
+    NgxDatatableModule,
+    MatCheckboxModule,
+    StatusPillComponent,
+    FilterBarComponent,
+    RouterModule.forChild(routes),
+  ],
 })
 export class OperationsModule {}

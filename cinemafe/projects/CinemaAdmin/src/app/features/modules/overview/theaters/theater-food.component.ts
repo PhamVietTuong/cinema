@@ -1,29 +1,18 @@
 import { Component, Input, inject } from '@angular/core';
-import { ADMIN_LIST_UI } from '../../../../shared/admin-ui';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { MatDialog } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  BaseTableComponent,
-  TablePage,
-  TableSearchCriteria,
-  DialogService,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-} from 'CinemaLib';
+import { CinemaServiceAgent, BaseTableComponent, TablePage, TableSearchCriteria, DialogService, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 import { FoodAndDrinkDialog } from './food-and-drink.dialog';
 
 type Dto = CinemaServiceAgent.FoodAndDrinkDTO;
 
 /** Food & drink management scoped to a single theater. */
 @Component({
+  standalone: false,
   selector: 'app-theater-food',
   templateUrl: './theater-food.component.html',
   styleUrls: ['./theater-catalog-tab.scss'],
-  imports: [...ADMIN_LIST_UI],
 })
 export class TheaterFoodComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);

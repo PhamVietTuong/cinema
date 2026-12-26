@@ -1,18 +1,7 @@
 import { Component, Input, inject } from '@angular/core';
-import { ADMIN_LIST_UI } from '../../../../shared/admin-ui';
 import { Observable } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  BaseTableComponent,
-  TablePage,
-  TableSearchCriteria,
-  DialogService,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-} from 'CinemaLib';
+import { CinemaServiceAgent, BaseTableComponent, TablePage, TableSearchCriteria, DialogService, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 import { RoomTypeDialog } from './room-type.dialog';
 import { RoomTypePricesDialog } from './room-type-prices.dialog';
 
@@ -23,10 +12,10 @@ type Dto = CinemaServiceAgent.RoomTypeDTO;
  * base-price tier plus whether its rooms can screen 3D and what a 3D screening adds per ticket.
  */
 @Component({
+  standalone: false,
   selector: 'app-theater-room-types',
   templateUrl: './theater-room-types.component.html',
   styleUrls: ['./theater-catalog-tab.scss'],
-  imports: [...ADMIN_LIST_UI],
 })
 export class TheaterRoomTypesComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);

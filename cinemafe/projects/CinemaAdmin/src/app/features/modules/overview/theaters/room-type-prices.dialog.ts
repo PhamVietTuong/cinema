@@ -1,14 +1,7 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-} from 'CinemaLib';
+import { CinemaServiceAgent, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 
 export interface RoomTypePricesDialogData {
   theaterId: string;
@@ -28,10 +21,10 @@ interface PriceRow {
  * Categories are added one at a time via a dropdown (avoids showing every theater category at once)
  * and removed with a delete button. Resolves `true` on save, `false` on cancel. */
 @Component({
+  standalone: false,
   selector: 'app-room-type-prices-dialog',
   templateUrl: './room-type-prices.dialog.html',
   styleUrls: ['./theater-catalog-tab.scss'],
-  imports: [...ADMIN_UI],
 })
 export class RoomTypePricesDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);

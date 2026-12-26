@@ -1,27 +1,15 @@
 import { Component, inject } from '@angular/core';
-import { ADMIN_LIST_UI } from '../../../../shared/admin-ui';
 import { Observable } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  BaseTableComponent,
-  TablePage,
-  TableSearchCriteria,
-  DialogService,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-  LookupCacheService,
-} from 'CinemaLib';
+import { CinemaServiceAgent, BaseTableComponent, TablePage, TableSearchCriteria, DialogService, showLoading, hideLoading, showSuccess, showException, LookupCacheService } from 'CinemaLib';
 import { MembershipDialog } from './membership.dialog';
 
 type Dto = CinemaServiceAgent.MemberShipDTO;
 
 @Component({
+  standalone: false,
   selector: 'app-memberships',
   templateUrl: './memberships.component.html',
-  imports: [...ADMIN_LIST_UI],
 })
 export class MembershipsManagementComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);

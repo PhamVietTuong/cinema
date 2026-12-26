@@ -1,17 +1,6 @@
 import { Component, inject } from '@angular/core';
-import { ADMIN_LIST_UI } from '../../../../shared/admin-ui';
 import { Observable } from 'rxjs';
-import {
-  AUDIT_LOG_FILTER_FIELDS,
-  BaseTableComponent,
-  TablePage,
-  TableSearchCriteria,
-  CinemaServiceAgent,
-  FilterBarField,
-  LookupCacheService,
-} from 'CinemaLib';
-import { FilterBarComponent } from 'CinemaLib';
-import { StatusPillComponent } from 'CinemaLib';
+import { AUDIT_LOG_FILTER_FIELDS, BaseTableComponent, TablePage, TableSearchCriteria, CinemaServiceAgent, FilterBarField, LookupCacheService } from 'CinemaLib';
 
 type Dto = CinemaServiceAgent.AuditLogDTO;
 
@@ -21,9 +10,9 @@ type Dto = CinemaServiceAgent.AuditLogDTO;
  * a theater filter, since an Admin isn't pinned to one theater.
  */
 @Component({
+  standalone: false,
   selector: 'app-audit-log',
   templateUrl: './audit-log.component.html',
-  imports: [...ADMIN_LIST_UI, FilterBarComponent, StatusPillComponent],
 })
 export class AuditLogManagementComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);

@@ -1,26 +1,14 @@
 import { Component, inject } from '@angular/core';
-import { ADMIN_LIST_UI } from '../../../../shared/admin-ui';
 import { Observable } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
-import {
-  CinemaServiceAgent,
-  BaseTableComponent,
-  TablePage,
-  TableSearchCriteria,
-  DialogService,
-  ToastService,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-} from 'CinemaLib';
+import { CinemaServiceAgent, BaseTableComponent, TablePage, TableSearchCriteria, DialogService, ToastService, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 
 type Dto = CinemaServiceAgent.CommentModerationDTO;
 
 @Component({
+  standalone: false,
   selector: 'app-comments',
   templateUrl: './comments.component.html',
-  imports: [...ADMIN_LIST_UI],
 })
 export class CommentsModerationComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);

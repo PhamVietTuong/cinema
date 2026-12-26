@@ -1,15 +1,8 @@
 import { Component, inject } from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-} from 'CinemaLib';
+import { CinemaServiceAgent, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 
 type Dto = CinemaServiceAgent.TimeSlotDTO;
 
@@ -20,9 +13,9 @@ export interface TimeSlotDialogData {
 
 /** Create/edit form for a theater time slot, opened via MatDialog. Resolves `true` on save, `false` on cancel. */
 @Component({
+  standalone: false,
   selector: 'app-time-slot-dialog',
   templateUrl: './time-slot.dialog.html',
-  imports: [...ADMIN_UI],
 })
 export class TimeSlotDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);

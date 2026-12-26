@@ -1,27 +1,10 @@
 import { ChangeDetectorRef, Component, Input, OnInit, inject } from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { Store } from '@ngrx/store';
 import { MatDialog } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  MultiplierBand,
-  MultiplierBandSpecs,
-  showLoading,
-  hideLoading,
-  showException,
-} from 'CinemaLib';
+import { CinemaServiceAgent, MultiplierBand, MultiplierBandSpecs, showLoading, hideLoading, showException } from 'CinemaLib';
 import { TicketPriceDialog } from './ticket-price.dialog';
 import { HolidaySlotPriceDialog } from './holiday-slot-price.dialog';
-import {
-  buildWeekRows,
-  HolidaySegmentVm,
-  precedingHolidayMultiplier,
-  precedingMultipliers,
-  todayIsoLocal,
-  TimelineSegmentVm,
-  WeekRowVm,
-} from './ticket-price-timeline';
-import { HolidaySidebarComponent } from './holiday-sidebar.component';
+import { buildWeekRows, HolidaySegmentVm, precedingHolidayMultiplier, precedingMultipliers, todayIsoLocal, TimelineSegmentVm, WeekRowVm } from './ticket-price-timeline';
 
 type RoomTypeDTO = CinemaServiceAgent.RoomTypeDTO;
 type TimeSlotDTO = CinemaServiceAgent.TimeSlotDTO;
@@ -36,10 +19,10 @@ type DayOfWeek = CinemaServiceAgent.DayOfWeek;
  * that a Holiday falls on (within the next 7 days) renders as a full-width override banner instead.
  */
 @Component({
+  standalone: false,
   selector: 'app-theater-ticket-prices',
   templateUrl: './theater-ticket-prices.component.html',
   styleUrls: ['./theater-catalog-tab.scss', './theater-ticket-prices.component.scss'],
-  imports: [...ADMIN_UI, HolidaySidebarComponent],
 })
 export class TheaterTicketPricesComponent implements OnInit {
   private _cd = inject(ChangeDetectorRef);

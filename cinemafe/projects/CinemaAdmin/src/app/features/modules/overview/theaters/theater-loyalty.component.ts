@@ -1,12 +1,4 @@
-import {
-  ChangeDetectorRef,
-  Component,
-  Input,
-  OnChanges,
-  ChangeDetectionStrategy,
-  inject,
-} from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
+import { ChangeDetectorRef, Component, Input, OnChanges, ChangeDetectionStrategy, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { TranslateService } from '@ngx-translate/core';
 import { CinemaServiceAgent, ToastService } from 'CinemaLib';
@@ -15,11 +7,11 @@ import { CinemaServiceAgent, ToastService } from 'CinemaLib';
  * setting, or the built-in default of 1.000đ = 1 point / 100 points = 1.000đ) and lets an admin
  * change it or reset it to the default. There is no global setting. */
 @Component({
+  standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-theater-loyalty',
   templateUrl: './theater-loyalty.component.html',
   styleUrls: ['./theater-catalog-tab.scss', './theater-loyalty.component.scss'],
-  imports: [...ADMIN_UI],
 })
 export class TheaterLoyaltyComponent implements OnChanges {
   private _fb = inject(FormBuilder);

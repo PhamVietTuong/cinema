@@ -1,17 +1,10 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { Observable, of } from 'rxjs';
 import { map, switchMap, tap } from 'rxjs/operators';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-} from 'CinemaLib';
+import { CinemaServiceAgent, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 import { ImageUploadService } from '../../../../shared/image-upload.service';
 
 type Dto = CinemaServiceAgent.FoodAndDrinkDTO;
@@ -25,9 +18,9 @@ export interface FoodAndDrinkDialogData {
 
 /** Create/edit form for a theater's food & drink item, opened via MatDialog. Resolves `true` on save, `false` on cancel. */
 @Component({
+  standalone: false,
   selector: 'app-food-and-drink-dialog',
   templateUrl: './food-and-drink.dialog.html',
-  imports: [...ADMIN_UI],
 })
 export class FoodAndDrinkDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);

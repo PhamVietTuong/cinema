@@ -1,22 +1,15 @@
 import { Component, inject } from '@angular/core';
-import { ADMIN_LIST_UI } from '../../../../shared/admin-ui';
 import { Observable } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  BaseTableComponent,
-  TablePage,
-  TableSearchCriteria,
-  LookupCacheService,
-} from 'CinemaLib';
+import { CinemaServiceAgent, BaseTableComponent, TablePage, TableSearchCriteria, LookupCacheService } from 'CinemaLib';
 import { TheaterDialog } from './theater.dialog';
 
 type Dto = CinemaServiceAgent.TheaterDTO;
 
 @Component({
+  standalone: false,
   selector: 'app-theaters-management',
   templateUrl: './theaters-management.component.html',
-  imports: [...ADMIN_LIST_UI],
 })
 export class TheatersManagementComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);

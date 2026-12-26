@@ -1,46 +1,17 @@
-import {
-  ChangeDetectorRef,
-  Component,
-  OnInit,
-  ChangeDetectionStrategy,
-  inject,
-} from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
+import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { TranslateService } from '@ngx-translate/core';
 import { CinemaServiceAgent, VN_PHONE_PATTERN } from 'CinemaLib';
 import { ImageUploadService } from '../../../../shared/image-upload.service';
-import { TheaterRoomsComponent } from './theater-rooms.component';
-import { TheaterRoomTypesComponent } from './theater-room-types.component';
-import { TheaterSeatTypesComponent } from './theater-seat-types.component';
-import { TheaterFoodComponent } from './theater-food.component';
-import { TheaterCombosComponent } from './theater-combos.component';
-import { TheaterTimeSlotsComponent } from './theater-time-slots.component';
-import { TheaterTicketPricesComponent } from './theater-ticket-prices.component';
-import { TheaterPatronCategoriesComponent } from './theater-patron-categories.component';
-import { TheaterLoyaltyComponent } from './theater-loyalty.component';
-import { TheaterStaffComponent } from './theater-staff.component';
 
 /** Theater detail page: info on top, per-theater management tabs below. */
 @Component({
+  standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-theater-detail',
   templateUrl: './theater-detail.component.html',
   styleUrl: './theater-detail.component.scss',
-  imports: [
-    ...ADMIN_UI,
-    TheaterRoomsComponent,
-    TheaterRoomTypesComponent,
-    TheaterSeatTypesComponent,
-    TheaterFoodComponent,
-    TheaterCombosComponent,
-    TheaterTimeSlotsComponent,
-    TheaterTicketPricesComponent,
-    TheaterPatronCategoriesComponent,
-    TheaterLoyaltyComponent,
-    TheaterStaffComponent,
-  ],
 })
 export class TheaterDetailComponent implements OnInit {
   private _route = inject(ActivatedRoute);

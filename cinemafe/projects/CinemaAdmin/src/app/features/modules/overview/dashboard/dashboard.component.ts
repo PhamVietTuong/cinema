@@ -1,14 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { ADMIN_LIST_UI } from '../../../../shared/admin-ui';
 import { HttpClient } from '@angular/common/http';
 import { Observable, forkJoin, takeUntil } from 'rxjs';
-import {
-  CinemaServiceAgent,
-  PaymentServiceAgent,
-  BaseTableComponent,
-  TablePage,
-  TableSearchCriteria,
-} from 'CinemaLib';
+import { CinemaServiceAgent, PaymentServiceAgent, BaseTableComponent, TablePage, TableSearchCriteria } from 'CinemaLib';
 import { TranslateService } from '@ngx-translate/core';
 import { environment } from '../../../../../environments/environment';
 
@@ -35,11 +28,11 @@ const PAD_T = 16;
 const PAD_B = 28;
 
 @Component({
+  standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-dashboard',
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
-  imports: [...ADMIN_LIST_UI],
 })
 export class DashboardComponent extends BaseTableComponent<Dto> {
   private _cinema = inject(CinemaServiceAgent.HttpService);

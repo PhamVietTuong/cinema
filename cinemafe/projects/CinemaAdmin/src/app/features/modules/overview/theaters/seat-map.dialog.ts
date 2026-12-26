@@ -1,15 +1,8 @@
 import { Component, inject } from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { ChangeDetectorRef } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Store } from '@ngrx/store';
-import {
-  CinemaServiceAgent,
-  DialogService,
-  SeatCell,
-  seatCellsByRow,
-  showException,
-} from 'CinemaLib';
+import { CinemaServiceAgent, DialogService, SeatCell, seatCellsByRow, showException } from 'CinemaLib';
 
 /** One drawn box of the editor grid with its colour/label/title precomputed once per seat-map change. */
 export interface SeatCellView {
@@ -43,10 +36,10 @@ type SeatTool = 'standard' | 'double' | 'aisle' | 'remove';
  * paints a non-bookable gap cell: it unpairs a double, and a double can never pair with an aisle.
  * Resolves `true` if the map was saved. */
 @Component({
+  standalone: false,
   selector: 'app-seat-map-dialog',
   templateUrl: './seat-map.dialog.html',
   styleUrl: './seat-map.dialog.scss',
-  imports: [...ADMIN_UI],
 })
 export class SeatMapDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);

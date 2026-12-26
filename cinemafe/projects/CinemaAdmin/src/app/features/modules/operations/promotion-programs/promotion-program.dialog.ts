@@ -1,25 +1,8 @@
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-  PromotionMechanicValues,
-  PromotionEligibilityValues,
-  SalesChannel,
-  SalesChannelValues,
-  DayOfWeekValues,
-  daysMaskToList,
-  daysListToMask,
-  channelsMaskToList,
-  channelsListToMask,
-  LookupCacheService,
-} from 'CinemaLib';
+import { CinemaServiceAgent, showLoading, hideLoading, showSuccess, showException, PromotionMechanicValues, PromotionEligibilityValues, SalesChannel, SalesChannelValues, DayOfWeekValues, daysMaskToList, daysListToMask, channelsMaskToList, channelsListToMask, LookupCacheService } from 'CinemaLib';
 import { ImageUploadService } from '../../../../shared/image-upload.service';
 import { toDateInput } from '../../../../shared/date-input';
 
@@ -51,10 +34,10 @@ export interface PromotionProgramDialogData {
 /** Create/edit form for a PromotionProgram (Cinestar-style promo card), opened via MatDialog.
  * Resolves `true` on save, `false`/`undefined` on cancel. */
 @Component({
+  standalone: false,
   selector: 'app-promotion-program-dialog',
   templateUrl: './promotion-program.dialog.html',
   styleUrl: './promotion-program.dialog.scss',
-  imports: [...ADMIN_UI],
 })
 export class PromotionProgramDialog implements OnInit {
   private _svc = inject(CinemaServiceAgent.HttpService);

@@ -1,24 +1,8 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { TranslateService } from '@ngx-translate/core';
-import {
-  AbstractControl,
-  FormBuilder,
-  FormGroup,
-  ValidationErrors,
-  Validators,
-} from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  DialogService,
-  LookupCacheService,
-  ProjectionFormValues,
-  ShowTimeTypeValues,
-  apiErrorMessage,
-  toDateKey,
-  toTimeKey,
-} from 'CinemaLib';
+import { CinemaServiceAgent, DialogService, LookupCacheService, ProjectionFormValues, ShowTimeTypeValues, apiErrorMessage, toDateKey, toTimeKey } from 'CinemaLib';
 
 type Dto = CinemaServiceAgent.ShowTimeDTO;
 
@@ -31,10 +15,10 @@ export interface ShowTimeDialogData {
 
 /** Create/edit form for a showtime, opened via MatDialog. Resolves `true` if saved or deleted, `false` on cancel. */
 @Component({
+  standalone: false,
   selector: 'app-show-time-dialog',
   templateUrl: './show-time.dialog.html',
   styleUrl: './show-time.dialog.scss',
-  imports: [...ADMIN_UI],
 })
 export class ShowTimeDialog {
   data = inject<ShowTimeDialogData>(MAT_DIALOG_DATA);

@@ -1,13 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Store } from '@ngrx/store';
-import { provideTranslateService, TranslatePipe } from '@ngx-translate/core';
-import { CinemaServiceAgent, DialogService } from 'CinemaLib';
+import { provideTranslateService } from '@ngx-translate/core';
+import { SharedModule, CinemaServiceAgent, DialogService } from 'CinemaLib';
 import { TicketPriceDialog, TicketPriceDialogData } from './ticket-price.dialog';
 
 const MONDAY = CinemaServiceAgent.DayOfWeek.Monday;
@@ -27,16 +23,8 @@ function setup(precedingMultipliers: Record<number, number> | null) {
     precedingMultipliers,
   };
   TestBed.configureTestingModule({
-    imports: [
-      ReactiveFormsModule,
-      MatDialogModule,
-      MatButtonModule,
-      MatIconModule,
-      MatFormFieldModule,
-      MatInputModule,
-      TranslatePipe,
-      TicketPriceDialog,
-    ],
+    declarations: [TicketPriceDialog],
+    imports: [ReactiveFormsModule, SharedModule],
     providers: [
       provideTranslateService({ fallbackLang: 'vi' }),
       { provide: MAT_DIALOG_DATA, useValue: data },

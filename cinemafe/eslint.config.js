@@ -56,6 +56,24 @@ module.exports = tseslint.config(
     },
   },
   {
+    // CinemaAdmin's feature pages are declared by OverviewModule, OperationsModule and
+    // CatalogAdminModule, and that is the intended architecture, not a backlog.
+    //
+    // A module's `declarations` are compiled in that module's context, so the Material and
+    // CinemaLib imports are named once — in SharedModule, which the three modules import — and
+    // every page and dialog inherits them. Standalone has no equivalent: a standalone component
+    // is its own compilation context and reads nothing but its own `imports`, so the same list
+    // would be repeated per file (846 entries over 54 files, when it was measured).
+    //
+    // The rule stays on everywhere else. The three app shells, CinemaUser, CinemaStaff and
+    // CinemaLib are standalone and must remain so — CinemaLib's components are consumed by
+    // standalone and module-based apps alike.
+    files: ['projects/CinemaAdmin/src/app/features/modules/**/*.ts'],
+    rules: {
+      '@angular-eslint/prefer-standalone': 'off',
+    },
+  },
+  {
     files: ['**/*.html'],
     extends: [
       ...angular.configs.templateRecommended,

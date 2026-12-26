@@ -1,15 +1,7 @@
 import { ChangeDetectorRef, Component, Input, OnInit, inject } from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { MatDialog } from '@angular/material/dialog';
 import { Store } from '@ngrx/store';
-import {
-  CinemaServiceAgent,
-  DialogService,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-} from 'CinemaLib';
+import { CinemaServiceAgent, DialogService, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 import { PatronCategoryDialog } from './patron-category.dialog';
 
 type Dto = CinemaServiceAgent.PatronCategoryDTO;
@@ -19,10 +11,10 @@ type Dto = CinemaServiceAgent.PatronCategoryDTO;
  * Name; editing/deleting one row never affects another. The dataset is small (a handful of rows),
  * so it's loaded in full rather than paged. */
 @Component({
+  standalone: false,
   selector: 'app-theater-patron-categories',
   templateUrl: './theater-patron-categories.component.html',
   styleUrls: ['./theater-catalog-tab.scss'],
-  imports: [...ADMIN_UI],
 })
 export class TheaterPatronCategoriesComponent implements OnInit {
   private _cd = inject(ChangeDetectorRef);

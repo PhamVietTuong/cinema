@@ -1,26 +1,15 @@
 import { Component, inject } from '@angular/core';
-import { ADMIN_LIST_UI } from '../../../../shared/admin-ui';
 import { Observable } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  BaseTableComponent,
-  TablePage,
-  TableSearchCriteria,
-  DialogService,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-} from 'CinemaLib';
+import { CinemaServiceAgent, BaseTableComponent, TablePage, TableSearchCriteria, DialogService, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 import { PromotionCampaignDialog } from './promotion-campaign.dialog';
 
 type Dto = CinemaServiceAgent.PromotionCampaignDTO;
 
 @Component({
+  standalone: false,
   selector: 'app-promotion-campaigns',
   templateUrl: './promotion-campaigns.component.html',
-  imports: [...ADMIN_LIST_UI],
 })
 export class PromotionCampaignsManagementComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);

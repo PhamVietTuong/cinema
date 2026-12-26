@@ -1,23 +1,15 @@
-import {
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-  Component,
-  DestroyRef,
-  OnInit,
-  inject,
-} from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, finalize, forkJoin, of, switchMap } from 'rxjs';
 import { PaymentServiceAgent, toDateKey } from 'CinemaLib';
 import { inclusiveDays } from './report-range';
 
 @Component({
+  standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-reports',
   templateUrl: './reports.component.html',
   styleUrl: './reports.component.scss',
-  imports: [...ADMIN_UI],
 })
 export class ReportsComponent implements OnInit {
   private _payment = inject(PaymentServiceAgent.HttpService);

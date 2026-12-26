@@ -1,27 +1,16 @@
 import { Component, Input, inject } from '@angular/core';
-import { ADMIN_LIST_UI } from '../../../../shared/admin-ui';
 import { Observable } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  BaseTableComponent,
-  TablePage,
-  TableSearchCriteria,
-  DialogService,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-} from 'CinemaLib';
+import { CinemaServiceAgent, BaseTableComponent, TablePage, TableSearchCriteria, DialogService, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 import { TimeSlotDialog } from './time-slot.dialog';
 
 type Dto = CinemaServiceAgent.TimeSlotDTO;
 
 @Component({
+  standalone: false,
   selector: 'app-theater-time-slots',
   templateUrl: './theater-time-slots.component.html',
   styleUrls: ['./theater-catalog-tab.scss'],
-  imports: [...ADMIN_LIST_UI],
 })
 export class TheaterTimeSlotsComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);

@@ -1,5 +1,4 @@
 import { Component, Input, inject } from '@angular/core';
-import { ADMIN_LIST_UI } from '../../../../shared/admin-ui';
 import { Observable } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { CinemaServiceAgent, BaseTableComponent, TablePage, TableSearchCriteria } from 'CinemaLib';
@@ -10,10 +9,10 @@ type Dto = CinemaServiceAgent.SeatTypeDTO;
 /** Seat-type management scoped to a single theater. Every theater has exactly Standard + Double,
  * seeded on theater creation — this tab is edit-only (Name/Description/Color), no create/delete. */
 @Component({
+  standalone: false,
   selector: 'app-theater-seat-types',
   templateUrl: './theater-seat-types.component.html',
   styleUrls: ['./theater-catalog-tab.scss'],
-  imports: [...ADMIN_LIST_UI],
 })
 export class TheaterSeatTypesComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);

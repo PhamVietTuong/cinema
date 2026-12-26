@@ -1,16 +1,8 @@
 import { Component, inject } from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  RoomStatusValues,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-} from 'CinemaLib';
+import { CinemaServiceAgent, RoomStatusValues, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 
 type Dto = CinemaServiceAgent.RoomDTO;
 
@@ -22,9 +14,9 @@ export interface RoomDialogData {
 
 /** Create/edit form for a room, opened via MatDialog. Resolves `true` on save, `false` on cancel. */
 @Component({
+  standalone: false,
   selector: 'app-room-dialog',
   templateUrl: './room.dialog.html',
-  imports: [...ADMIN_UI],
 })
 export class RoomDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);

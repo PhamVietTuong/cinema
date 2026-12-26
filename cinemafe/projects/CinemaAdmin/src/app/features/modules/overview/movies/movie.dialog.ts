@@ -1,20 +1,10 @@
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { TranslateService } from '@ngx-translate/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-  LookupCacheService,
-  toDateKey,
-} from 'CinemaLib';
+import { CinemaServiceAgent, showLoading, hideLoading, showSuccess, showException, LookupCacheService, toDateKey } from 'CinemaLib';
 import { ImageUploadService } from '../../../../shared/image-upload.service';
-import { RichTextEditorComponent } from '../../../../shared/rich-text-editor.component';
 
 type Dto = CinemaServiceAgent.MovieDTO;
 
@@ -24,10 +14,10 @@ export interface MovieDialogData {
 
 /** Create/edit form for a movie, opened via MatDialog. Resolves `true` on save, `false` on cancel. */
 @Component({
+  standalone: false,
   selector: 'app-movie-dialog',
   templateUrl: './movie.dialog.html',
   styleUrl: './movie.dialog.scss',
-  imports: [...ADMIN_UI, RichTextEditorComponent],
 })
 export class MovieDialog implements OnInit {
   private _svc = inject(CinemaServiceAgent.HttpService);

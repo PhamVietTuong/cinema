@@ -1,11 +1,4 @@
-import {
-  ChangeDetectorRef,
-  Component,
-  OnInit,
-  ChangeDetectionStrategy,
-  inject,
-} from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
+import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { CinemaServiceAgent } from 'CinemaLib';
@@ -17,6 +10,7 @@ export interface TemplatePreviewDialogData {
 
 /** Read-only preview of an email template rendered with sample booking data. */
 @Component({
+  standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-template-preview-dialog',
   template: `
@@ -43,7 +37,6 @@ export interface TemplatePreviewDialogData {
       <mat-icon>close</mat-icon>
     </button>
   `,
-  imports: [...ADMIN_UI],
 })
 export class TemplatePreviewDialog implements OnInit {
   private _dialogRef = inject<MatDialogRef<TemplatePreviewDialog>>(MatDialogRef);

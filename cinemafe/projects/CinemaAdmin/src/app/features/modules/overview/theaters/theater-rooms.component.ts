@@ -1,16 +1,7 @@
 import { Component, Input, inject } from '@angular/core';
-import { ADMIN_LIST_UI } from '../../../../shared/admin-ui';
 import { Observable } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  BaseTableComponent,
-  TablePage,
-  TableSearchCriteria,
-  DialogService,
-  RoomStatusValues,
-  LookupCacheService,
-} from 'CinemaLib';
+import { CinemaServiceAgent, BaseTableComponent, TablePage, TableSearchCriteria, DialogService, RoomStatusValues, LookupCacheService } from 'CinemaLib';
 import { RoomDialog } from './room.dialog';
 import { SeatMapDialog } from './seat-map.dialog';
 
@@ -18,10 +9,10 @@ type Dto = CinemaServiceAgent.RoomDTO;
 
 /** Room management scoped to a single theater: list, create/update, and seat-map editor. */
 @Component({
+  standalone: false,
   selector: 'app-theater-rooms',
   templateUrl: './theater-rooms.component.html',
   styleUrl: './theater-rooms.component.scss',
-  imports: [...ADMIN_LIST_UI],
 })
 export class TheaterRoomsComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);

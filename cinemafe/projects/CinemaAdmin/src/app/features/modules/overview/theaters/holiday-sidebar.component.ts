@@ -1,23 +1,10 @@
 import { Component, EventEmitter, Input, OnChanges, Output, inject } from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { Store } from '@ngrx/store';
 import { MatDialog } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  DialogService,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-} from 'CinemaLib';
+import { CinemaServiceAgent, DialogService, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 import { HolidayDialog } from '../../categories/holidays/holiday.dialog';
 import { HolidaySlotPriceDialog } from './holiday-slot-price.dialog';
-import {
-  HolidaySegmentVm,
-  holidayIso,
-  holidaySlotSegments,
-  precedingHolidayMultiplier,
-} from './ticket-price-timeline';
+import { HolidaySegmentVm, holidayIso, holidaySlotSegments, precedingHolidayMultiplier } from './ticket-price-timeline';
 
 type Dto = CinemaServiceAgent.HolidayDTO;
 type TimeSlotDTO = CinemaServiceAgent.TimeSlotDTO;
@@ -35,10 +22,10 @@ interface HolidayRowVm {
  * as chips, so a holiday's slot prices can be set ahead of time, before it enters the timeline's 7-day window.
  */
 @Component({
+  standalone: false,
   selector: 'app-holiday-sidebar',
   templateUrl: './holiday-sidebar.component.html',
   styleUrls: ['./holiday-sidebar.component.scss'],
-  imports: [...ADMIN_UI],
 })
 export class HolidaySidebarComponent implements OnChanges {
   private _svc = inject(CinemaServiceAgent.HttpService);

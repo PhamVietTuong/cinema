@@ -1,16 +1,8 @@
 import { Component, inject } from '@angular/core';
-import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  InvoiceStatusValues,
-  showLoading,
-  hideLoading,
-  showSuccess,
-  showException,
-} from 'CinemaLib';
+import { CinemaServiceAgent, InvoiceStatusValues, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 
 type Dto = CinemaServiceAgent.InvoiceAdminDTO;
 
@@ -20,9 +12,9 @@ export interface InvoiceStatusDialogData {
 
 /** Status-change form for an invoice, opened via MatDialog. Resolves `true` on save, `false` on cancel. */
 @Component({
+  standalone: false,
   selector: 'app-invoice-status-dialog',
   templateUrl: './invoice-status.dialog.html',
-  imports: [...ADMIN_UI],
 })
 export class InvoiceStatusDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);
