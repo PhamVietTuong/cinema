@@ -6,9 +6,11 @@ import {
   ChangeDetectionStrategy,
   inject,
 } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { TranslateService } from '@ngx-translate/core';
+import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { CinemaServiceAgent, ToastService } from 'CinemaLib';
+import { ThousandsInputDirective } from '../../../../../../../CinemaLib/src/lib/directives/thousands-input.directive';
+import { DecimalPipe } from '@angular/common';
 
 /** Loyalty point conversion rate for one theater: shows the effective rate (this theater's own
  * setting, or the built-in default of 1.000đ = 1 point / 100 points = 1.000đ) and lets an admin
@@ -16,9 +18,9 @@ import { CinemaServiceAgent, ToastService } from 'CinemaLib';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-theater-loyalty',
-  standalone: false,
   templateUrl: './theater-loyalty.component.html',
   styleUrls: ['./theater-catalog-tab.scss', './theater-loyalty.component.scss'],
+  imports: [ReactiveFormsModule, ThousandsInputDirective, DecimalPipe, TranslatePipe],
 })
 export class TheaterLoyaltyComponent implements OnChanges {
   private _fb = inject(FormBuilder);

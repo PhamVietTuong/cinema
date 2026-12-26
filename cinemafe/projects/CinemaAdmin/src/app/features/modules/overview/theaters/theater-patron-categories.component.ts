@@ -10,6 +10,13 @@ import {
   showException,
 } from 'CinemaLib';
 import { PatronCategoryDialog } from './patron-category.dialog';
+import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { MatCard, MatCardContent } from '@angular/material/card';
+import { MatTooltip } from '@angular/material/tooltip';
+import { EmptyStateComponent } from '../../../../../../../CinemaLib/src/lib/components/empty-state/empty-state.component';
+import { TranslatePipe } from '@ngx-translate/core';
+import { VndPipe } from '../../../../../../../CinemaLib/src/lib/pipes/vnd.pipe';
 
 type Dto = CinemaServiceAgent.PatronCategoryDTO;
 
@@ -19,9 +26,19 @@ type Dto = CinemaServiceAgent.PatronCategoryDTO;
  * so it's loaded in full rather than paged. */
 @Component({
   selector: 'app-theater-patron-categories',
-  standalone: false,
   templateUrl: './theater-patron-categories.component.html',
   styleUrls: ['./theater-catalog-tab.scss'],
+  imports: [
+    MatButton,
+    MatIcon,
+    MatCard,
+    MatIconButton,
+    MatTooltip,
+    EmptyStateComponent,
+    MatCardContent,
+    TranslatePipe,
+    VndPipe,
+  ],
 })
 export class TheaterPatronCategoriesComponent implements OnInit {
   private _cd = inject(ChangeDetectorRef);

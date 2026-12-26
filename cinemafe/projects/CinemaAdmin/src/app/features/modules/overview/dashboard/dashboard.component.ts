@@ -8,8 +8,27 @@ import {
   TablePage,
   TableSearchCriteria,
 } from 'CinemaLib';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { environment } from '../../../../../environments/environment';
+import { KpiCardComponent } from '../../../../../../../CinemaLib/src/lib/components/kpi-card/kpi-card.component';
+import { MatFormField } from '@angular/material/form-field';
+import { MatSelect, MatOption } from '@angular/material/select';
+import { ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { EmptyStateComponent } from '../../../../../../../CinemaLib/src/lib/components/empty-state/empty-state.component';
+import { MatIcon } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
+import {
+  DatatableComponent,
+  DataTableColumnDirective,
+  DataTableColumnCellDirective,
+  DatatableFooterDirective,
+  DataTableFooterTemplateDirective,
+  DatatablePagerComponent,
+} from '@swimlane/ngx-datatable';
+import { NgClass, DecimalPipe, DatePipe } from '@angular/common';
+import { MatCard, MatCardContent } from '@angular/material/card';
+import { MatPaginator } from '@angular/material/paginator';
+import { VndPipe } from '../../../../../../../CinemaLib/src/lib/pipes/vnd.pipe';
 
 /** One day of RevenueByDayDTO from GET /api/Payment/GetRevenueByDay. */
 interface RevenueDay {
@@ -36,9 +55,33 @@ const PAD_B = 28;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-dashboard',
-  standalone: false,
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
+  imports: [
+    KpiCardComponent,
+    MatFormField,
+    MatSelect,
+    ReactiveFormsModule,
+    FormsModule,
+    MatOption,
+    EmptyStateComponent,
+    MatIcon,
+    RouterLink,
+    DatatableComponent,
+    DataTableColumnDirective,
+    DataTableColumnCellDirective,
+    NgClass,
+    DatatableFooterDirective,
+    DataTableFooterTemplateDirective,
+    DatatablePagerComponent,
+    MatCard,
+    MatCardContent,
+    MatPaginator,
+    DecimalPipe,
+    DatePipe,
+    TranslatePipe,
+    VndPipe,
+  ],
 })
 export class DashboardComponent extends BaseTableComponent {
   private _cinema = inject(CinemaServiceAgent.HttpService);

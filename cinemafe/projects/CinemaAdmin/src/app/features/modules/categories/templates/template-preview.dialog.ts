@@ -6,9 +6,19 @@ import {
   inject,
 } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import {
+  MatDialogRef,
+  MAT_DIALOG_DATA,
+  MatDialogTitle,
+  MatDialogContent,
+  MatDialogActions,
+} from '@angular/material/dialog';
 import { CinemaServiceAgent } from 'CinemaLib';
 import { renderTemplatePreview } from './template-preview';
+import { CdkScrollable } from '@angular/cdk/scrolling';
+import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { TranslatePipe } from '@ngx-translate/core';
 
 export interface TemplatePreviewDialogData {
   template: CinemaServiceAgent.TemplateDTO;
@@ -18,7 +28,6 @@ export interface TemplatePreviewDialogData {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-template-preview-dialog',
-  standalone: false,
   template: `
     <div mat-dialog-title class="dialog-title">
       {{ 'templates.preview' | translate }}: {{ name }}
@@ -43,6 +52,16 @@ export interface TemplatePreviewDialogData {
       <mat-icon>close</mat-icon>
     </button>
   `,
+  imports: [
+    MatDialogTitle,
+    CdkScrollable,
+    MatDialogContent,
+    MatDialogActions,
+    MatButton,
+    MatIconButton,
+    MatIcon,
+    TranslatePipe,
+  ],
 })
 export class TemplatePreviewDialog implements OnInit {
   private _dialogRef = inject<MatDialogRef<TemplatePreviewDialog>>(MatDialogRef);

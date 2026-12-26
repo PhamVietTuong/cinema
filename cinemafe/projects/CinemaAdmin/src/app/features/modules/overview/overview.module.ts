@@ -52,7 +52,11 @@ const routes: Routes = [
   { path: 'dashboard', component: DashboardComponent },
   { path: 'reports', component: ReportsComponent },
   { path: 'movies', component: MoviesManagementComponent },
-  { path: 'movies/:id/cast', component: MovieCastComponent, canDeactivate: [movieCastCanDeactivate] },
+  {
+    path: 'movies/:id/cast',
+    component: MovieCastComponent,
+    canDeactivate: [movieCastCanDeactivate],
+  },
   { path: 'theaters', component: TheatersManagementComponent },
   { path: 'theaters/:id', component: TheaterDetailComponent },
   { path: 'showtimes', component: ShowTimesManagementComponent },
@@ -60,7 +64,11 @@ const routes: Routes = [
 ];
 
 @NgModule({
-  declarations: [
+  imports: [
+    SharedModule,
+    RichTextEditorComponent,
+    NgxDatatableModule,
+    RouterModule.forChild(routes),
     DashboardComponent,
     ReportsComponent,
     MoviesManagementComponent,
@@ -93,12 +101,6 @@ const routes: Routes = [
     ShowTimeDialog,
     UsersManagementComponent,
     UserDialog,
-  ],
-  imports: [
-    SharedModule,
-    RichTextEditorComponent,
-    NgxDatatableModule,
-    RouterModule.forChild(routes),
   ],
 })
 export class OverviewModule {}

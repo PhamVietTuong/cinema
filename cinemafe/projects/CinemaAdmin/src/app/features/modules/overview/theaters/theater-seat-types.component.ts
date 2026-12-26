@@ -3,6 +3,21 @@ import { Observable } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { CinemaServiceAgent, BaseTableComponent, TablePage, TableSearchCriteria } from 'CinemaLib';
 import { SeatTypeDialog } from './seat-type.dialog';
+import { MatCard, MatCardContent } from '@angular/material/card';
+import {
+  DatatableComponent,
+  DataTableColumnDirective,
+  DataTableColumnCellDirective,
+  DatatableFooterDirective,
+  DataTableFooterTemplateDirective,
+  DatatablePagerComponent,
+} from '@swimlane/ngx-datatable';
+import { MatIconButton } from '@angular/material/button';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatIcon } from '@angular/material/icon';
+import { EmptyStateComponent } from '../../../../../../../CinemaLib/src/lib/components/empty-state/empty-state.component';
+import { MatPaginator } from '@angular/material/paginator';
+import { TranslatePipe } from '@ngx-translate/core';
 
 type Dto = CinemaServiceAgent.SeatTypeDTO;
 
@@ -10,9 +25,24 @@ type Dto = CinemaServiceAgent.SeatTypeDTO;
  * seeded on theater creation — this tab is edit-only (Name/Description/Color), no create/delete. */
 @Component({
   selector: 'app-theater-seat-types',
-  standalone: false,
   templateUrl: './theater-seat-types.component.html',
   styleUrls: ['./theater-catalog-tab.scss'],
+  imports: [
+    MatCard,
+    DatatableComponent,
+    DataTableColumnDirective,
+    DataTableColumnCellDirective,
+    MatIconButton,
+    MatTooltip,
+    MatIcon,
+    DatatableFooterDirective,
+    DataTableFooterTemplateDirective,
+    DatatablePagerComponent,
+    MatCardContent,
+    EmptyStateComponent,
+    MatPaginator,
+    TranslatePipe,
+  ],
 })
 export class TheaterSeatTypesComponent extends BaseTableComponent {
   private _svc = inject(CinemaServiceAgent.HttpService);

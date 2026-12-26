@@ -1,8 +1,23 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Observable, Subject, forkJoin, map, merge, shareReplay, takeUntil } from 'rxjs';
-import { CinemaServiceAgent, ProjectionFormValues, ShowTimeTypeValues, LookupCacheService, fetchAllPages, toDateKey, toTimeKey } from 'CinemaLib';
+import {
+  CinemaServiceAgent,
+  ProjectionFormValues,
+  ShowTimeTypeValues,
+  LookupCacheService,
+  fetchAllPages,
+  toDateKey,
+  toTimeKey,
+} from 'CinemaLib';
 import { ShowTimeDialog } from './show-time.dialog';
+import { MatIcon } from '@angular/material/icon';
+import { MatFormField } from '@angular/material/form-field';
+import { MatSelect, MatOption } from '@angular/material/select';
+import { ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { MatButton } from '@angular/material/button';
+import { DragScrollDirective } from '../../../../../../../CinemaLib/src/lib/directives/drag-scroll.directive';
+import { TranslatePipe } from '@ngx-translate/core';
 
 /** Slim calendar row; the full record is fetched with `getShowTime` only when a block is opened. */
 type Dto = CinemaServiceAgent.ShowTimeCalendarItemDTO;
@@ -10,30 +25,40 @@ type Dto = CinemaServiceAgent.ShowTimeCalendarItemDTO;
 /** A showtime positioned inside a day column of the timetable. */
 interface PlacedBlock {
   st: Dto;
-  top: number;       // px from the top of the grid body
-  height: number;    // px
+  top: number; // px from the top of the grid body
+  height: number; // px
   title: string;
   timeLabel: string; // "14:30 – 16:45"
   formLabel: string; // 2D / 3D / IMAX
   typeClass: string; // st-block--normal | --premiere | --special
-  bufferTop: number;     // px from the top of the grid body; equals top + height
-  bufferHeight: number;  // px; 0 when the room's class has no turnover buffer (renders nothing)
+  bufferTop: number; // px from the top of the grid body; equals top + height
+  bufferHeight: number; // px; 0 when the room's class has no turnover buffer (renders nothing)
   bufferMinutes: number; // the configured buffer, for the tooltip (even when bufferHeight is clipped)
 }
 
 interface DayColumn {
   date: Date;
-  dow: string;   // "Th 2"
-  dom: number;   // day-of-month
+  dow: string; // "Th 2"
+  dom: number; // day-of-month
   isToday: boolean;
   blocks: PlacedBlock[];
 }
 
 @Component({
   selector: 'app-show-times',
-  standalone: false,
   templateUrl: './show-times.component.html',
   styleUrl: './show-times.component.scss',
+  imports: [
+    MatIcon,
+    MatFormField,
+    MatSelect,
+    ReactiveFormsModule,
+    FormsModule,
+    MatOption,
+    MatButton,
+    DragScrollDirective,
+    TranslatePipe,
+  ],
 })
 export class ShowTimesManagementComponent implements OnInit, OnDestroy {
   private _svc = inject(CinemaServiceAgent.HttpService);
@@ -45,11 +70,16 @@ export class ShowTimesManagementComponent implements OnInit, OnDestroy {
   private _movies$: Observable<CinemaServiceAgent.MovieDTO[]> | null = null;
 
   // ── Grid geometry ───────────────────────────────────────────────────────────
-  readonly startHour = 8;          // first row label
-  readonly endHour = 24;           // last row boundary (exclusive label at 24:00)
-  readonly rowHeight = 60;         // px per hour
-  readonly hours: number[] = Array.from({ length: this.endHour - this.startHour }, (_, i) => this.startHour + i);
-  get gridHeight(): number { return (this.endHour - this.startHour) * this.rowHeight; }
+  readonly startHour = 8; // first row label
+  readonly endHour = 24; // last row boundary (exclusive label at 24:00)
+  readonly rowHeight = 60; // px per hour
+  readonly hours: number[] = Array.from(
+    { length: this.endHour - this.startHour },
+    (_, i) => this.startHour + i,
+  );
+  get gridHeight(): number {
+    return (this.endHour - this.startHour) * this.rowHeight;
+  }
 
   // ── Lookups ─────────────────────────────────────────────────────────────────
   movies: CinemaServiceAgent.MovieDTO[] = [];
@@ -59,7 +89,7 @@ export class ShowTimesManagementComponent implements OnInit, OnDestroy {
   readonly projectionForms = ProjectionFormValues;
 
   // ── Week state ────────────────────────────────────────────────────────────────
-  weekStart!: Date;               // Monday 00:00 of the visible week
+  weekStart!: Date; // Monday 00:00 of the visible week
   days: DayColumn[] = [];
   filterMovieId = '';
   filterTheaterId = '';
@@ -70,15 +100,17 @@ export class ShowTimesManagementComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.weekStart = this._mondayOf(new Date());
 
-    this._lookup.theaters().pipe(takeUntil(this._destroy$))
+    this._lookup
+      .theaters()
+      .pipe(takeUntil(this._destroy$))
       .subscribe({
-        next: result => {
+        next: (result) => {
           const theaters = result.results ?? [];
           this.theaters = theaters;
           // A whole week across every cinema is thousands of overlapping blocks nobody can read, so open
           // on one cinema; "All cinemas" stays selectable. The first load waits for this lookup so the
           // page never fetches the unfiltered week first.
-          this.filterTheaterId = theaters.find(t => !!t.id)?.id ?? '';
+          this.filterTheaterId = theaters.find((t) => !!t.id)?.id ?? '';
           this.load();
         },
         // Without the lookup there is nothing to default to; still show the week rather than a blank grid.
@@ -92,11 +124,14 @@ export class ShowTimesManagementComponent implements OnInit, OnDestroy {
     if (!this._movies$) {
       const lookupPageSize = 200;
       this._movies$ = fetchAllPages<CinemaServiceAgent.MovieDTO>(
-        pageIndex => this._svc.getMovies(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex, pageSize: lookupPageSize })),
+        (pageIndex) =>
+          this._svc.getMovies(
+            CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex, pageSize: lookupPageSize }),
+          ),
         lookupPageSize,
-        m => m.id,
+        (m) => m.id,
       ).pipe(
-        map(movies => {
+        map((movies) => {
           this.movies = movies;
           for (const m of movies) {
             if (m.id) {
@@ -115,19 +150,33 @@ export class ShowTimesManagementComponent implements OnInit, OnDestroy {
   /** Called when the movie filter opens. */
   onMovieFilterOpened(opened: boolean): void {
     if (opened) {
-      this._ensureMovies().pipe(takeUntil(this._destroy$)).subscribe({ error: () => { this._movies$ = null; } });
+      this._ensureMovies()
+        .pipe(takeUntil(this._destroy$))
+        .subscribe({
+          error: () => {
+            this._movies$ = null;
+          },
+        });
     }
   }
 
   /** Block titles: fetch just the movies the visible week uses (a handful) instead of the whole catalogue. */
   private _loadMissingTitles(): void {
-    const missing = [...new Set(this._showtimes.map(s => s.movieId).filter((id): id is string => !!id && !this._movieTitles.has(id)))];
+    const missing = [
+      ...new Set(
+        this._showtimes
+          .map((s) => s.movieId)
+          .filter((id): id is string => !!id && !this._movieTitles.has(id)),
+      ),
+    ];
     if (missing.length === 0) {
       return;
     }
-    forkJoin(missing.map(id => this._svc.getMovie(id).pipe(map(m => ({ id, title: m.title ?? '' })))))
+    forkJoin(
+      missing.map((id) => this._svc.getMovie(id).pipe(map((m) => ({ id, title: m.title ?? '' })))),
+    )
       .pipe(takeUntil(merge(this._reload$, this._destroy$)))
-      .subscribe(movies => {
+      .subscribe((movies) => {
         for (const m of movies) {
           this._movieTitles.set(m.id, m.title);
         }
@@ -151,17 +200,26 @@ export class ShowTimesManagementComponent implements OnInit, OnDestroy {
       from: this._isoLocal(this.weekStart),
       to: this._isoLocal(this._addDays(this.weekStart, 7)),
     };
-    if (this.filterMovieId) { filters['movieId'] = this.filterMovieId; }
-    if (this.filterTheaterId) { filters['theaterId'] = this.filterTheaterId; }
-    if (this.filterForm !== '') { filters['projectionForm'] = String(this.filterForm); }
+    if (this.filterMovieId) {
+      filters['movieId'] = this.filterMovieId;
+    }
+    if (this.filterTheaterId) {
+      filters['theaterId'] = this.filterTheaterId;
+    }
+    if (this.filterForm !== '') {
+      filters['projectionForm'] = String(this.filterForm);
+    }
 
     fetchAllPages<Dto>(
-      pageIndex => this._svc.getShowTimeCalendar(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex, pageSize, filters })),
+      (pageIndex) =>
+        this._svc.getShowTimeCalendar(
+          CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex, pageSize, filters }),
+        ),
       pageSize,
-      st => st.id,
+      (st) => st.id,
     )
       .pipe(takeUntil(merge(this._reload$, this._destroy$)))
-      .subscribe(all => {
+      .subscribe((all) => {
         this._showtimes = all;
         this._rebuild();
         this._loadMissingTitles();
@@ -181,23 +239,29 @@ export class ShowTimesManagementComponent implements OnInit, OnDestroy {
         blocks: [] as PlacedBlock[],
       };
     });
-    const dayByKey = new Map(this.days.map(d => [this._ymd(d.date), d]));
+    const dayByKey = new Map(this.days.map((d) => [this._ymd(d.date), d]));
 
     for (const st of this._showtimes) {
-      if (!st.startTime || !st.endTime) { continue; }
+      if (!st.startTime || !st.endTime) {
+        continue;
+      }
       const start = new Date(st.startTime);
       const end = new Date(st.endTime);
-      if (start < this.weekStart || start >= weekEnd) { continue; }
+      if (start < this.weekStart || start >= weekEnd) {
+        continue;
+      }
 
       const col = dayByKey.get(this._ymd(start));
-      if (!col) { continue; }
+      if (!col) {
+        continue;
+      }
       col.blocks.push(this._place(st, start, end));
     }
     this._cdr.markForCheck();
   }
 
   private _place(st: Dto, start: Date, end: Date): PlacedBlock {
-    const top = Math.max(0, (this._hoursFromStart(start)) * this.rowHeight);
+    const top = Math.max(0, this._hoursFromStart(start) * this.rowHeight);
     const rawHeight = (this._hoursFromStart(end) - this._hoursFromStart(start)) * this.rowHeight;
     const height = Math.max(28, rawHeight);
 
@@ -207,7 +271,8 @@ export class ShowTimesManagementComponent implements OnInit, OnDestroy {
     // minimum or the showtime crosses midnight.
     const bufferMinutes = st.turnoverBufferMinutes ?? 0;
     const bufferTop = top + height;
-    const bufferHeight = bufferMinutes > 0 ? Math.max(0, Math.min(bufferMinutes, this.gridHeight - bufferTop)) : 0;
+    const bufferHeight =
+      bufferMinutes > 0 ? Math.max(0, Math.min(bufferMinutes, this.gridHeight - bufferTop)) : 0;
 
     return {
       st,
@@ -216,7 +281,8 @@ export class ShowTimesManagementComponent implements OnInit, OnDestroy {
       title: this.movieTitle(st.movieId),
       timeLabel: `${this._hm(start)} – ${this._hm(end)}`,
       formLabel: this.formLabel(st.projectionForm),
-      typeClass: this.showTimeTypes.find(t => t.value === st.showTimeType)?.cls ?? 'st-block--normal',
+      typeClass:
+        this.showTimeTypes.find((t) => t.value === st.showTimeType)?.cls ?? 'st-block--normal',
       bufferTop,
       bufferHeight,
       bufferMinutes,
@@ -225,11 +291,22 @@ export class ShowTimesManagementComponent implements OnInit, OnDestroy {
 
   // ── Week navigation ───────────────────────────────────────────────────────────
   // Changing the week changes the server-side range, so these reload rather than re-slice.
-  prevWeek(): void { this.weekStart = this._addDays(this.weekStart, -7); this.load(); }
-  nextWeek(): void { this.weekStart = this._addDays(this.weekStart, 7); this.load(); }
-  goToday(): void { this.weekStart = this._mondayOf(new Date()); this.load(); }
+  prevWeek(): void {
+    this.weekStart = this._addDays(this.weekStart, -7);
+    this.load();
+  }
+  nextWeek(): void {
+    this.weekStart = this._addDays(this.weekStart, 7);
+    this.load();
+  }
+  goToday(): void {
+    this.weekStart = this._mondayOf(new Date());
+    this.load();
+  }
   // Filters are applied by the server, so a change reloads the week.
-  onFilterChange(): void { this.load(); }
+  onFilterChange(): void {
+    this.load();
+  }
 
   get weekLabel(): string {
     const end = this._addDays(this.weekStart, 6);
@@ -244,33 +321,67 @@ export class ShowTimesManagementComponent implements OnInit, OnDestroy {
 
   /** The grid only holds slim rows, so fetch the full record (room name, price…) before editing. */
   edit(st: Dto): void {
-    this._svc.getShowTime(st.id).pipe(takeUntil(this._destroy$)).subscribe(full => this._openDialog(full));
+    this._svc
+      .getShowTime(st.id)
+      .pipe(takeUntil(this._destroy$))
+      .subscribe((full) => this._openDialog(full));
   }
 
   private _openDialog(showTime: CinemaServiceAgent.ShowTimeDTO | null): void {
-    this._ensureMovies().pipe(takeUntil(this._destroy$)).subscribe(movies => {
-      this._dialog.open(ShowTimeDialog, {
-        width: '800px',
-        maxWidth: '100vw',
-        data: { showTime, weekStart: this.weekStart, movies, theaters: this.theaters },
-      }).afterClosed().subscribe(changed => { if (changed) { this.load(); } });
-    });
+    this._ensureMovies()
+      .pipe(takeUntil(this._destroy$))
+      .subscribe((movies) => {
+        this._dialog
+          .open(ShowTimeDialog, {
+            width: '800px',
+            maxWidth: '100vw',
+            data: { showTime, weekStart: this.weekStart, movies, theaters: this.theaters },
+          })
+          .afterClosed()
+          .subscribe((changed) => {
+            if (changed) {
+              this.load();
+            }
+          });
+      });
   }
 
   // ── Labels ────────────────────────────────────────────────────────────────────
-  movieTitle(id?: string): string { return (id ? this._movieTitles.get(id) : undefined) ?? '—'; }
-  formLabel(v?: CinemaServiceAgent.ProjectionForm): string { return this.projectionForms.find(x => x.value === v)?.name ?? '—'; }
+  movieTitle(id?: string): string {
+    return (id ? this._movieTitles.get(id) : undefined) ?? '—';
+  }
+  formLabel(v?: CinemaServiceAgent.ProjectionForm): string {
+    return this.projectionForms.find((x) => x.value === v)?.name ?? '—';
+  }
 
   // ── Date helpers ──────────────────────────────────────────────────────────────
-  private _pad(n: number): string { return `${n}`.padStart(2, '0'); }
-  private _hm(d: Date): string { return toTimeKey(d); }
-  private _ymd(d: Date): string { return toDateKey(d); }
-  private _hoursFromStart(d: Date): number { return (d.getHours() - this.startHour) + d.getMinutes() / 60; }
+  private _pad(n: number): string {
+    return `${n}`.padStart(2, '0');
+  }
+  private _hm(d: Date): string {
+    return toTimeKey(d);
+  }
+  private _ymd(d: Date): string {
+    return toDateKey(d);
+  }
+  private _hoursFromStart(d: Date): number {
+    return d.getHours() - this.startHour + d.getMinutes() / 60;
+  }
   /** Local-time ISO (no timezone suffix) so the server reads the same wall-clock week boundary we display. */
-  private _isoLocal(d: Date): string { return `${this._ymd(d)}T${this._pad(d.getHours())}:${this._pad(d.getMinutes())}:00`; }
-  private _addDays(d: Date, n: number): Date { const r = new Date(d); r.setDate(r.getDate() + n); return r; }
+  private _isoLocal(d: Date): string {
+    return `${this._ymd(d)}T${this._pad(d.getHours())}:${this._pad(d.getMinutes())}:00`;
+  }
+  private _addDays(d: Date, n: number): Date {
+    const r = new Date(d);
+    r.setDate(r.getDate() + n);
+    return r;
+  }
   private _sameDay(a: Date, b: Date): boolean {
-    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    return (
+      a.getFullYear() === b.getFullYear() &&
+      a.getMonth() === b.getMonth() &&
+      a.getDate() === b.getDate()
+    );
   }
   private _mondayOf(d: Date): Date {
     const r = new Date(d.getFullYear(), d.getMonth(), d.getDate());

@@ -1,7 +1,13 @@
 import { Component, inject } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import {
+  MatDialogRef,
+  MAT_DIALOG_DATA,
+  MatDialogTitle,
+  MatDialogContent,
+  MatDialogActions,
+} from '@angular/material/dialog';
 import {
   CinemaServiceAgent,
   showLoading,
@@ -9,6 +15,13 @@ import {
   showSuccess,
   showException,
 } from 'CinemaLib';
+import { CdkScrollable } from '@angular/cdk/scrolling';
+import { MatFormField, MatError, MatHint } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { TranslatePipe } from '@ngx-translate/core';
 
 type Dto = CinemaServiceAgent.RoomTypeDTO;
 
@@ -20,8 +33,23 @@ export interface RoomTypeDialogData {
 /** Create/edit form for a theater's room type, opened via MatDialog. Resolves `true` on save, `false` on cancel. */
 @Component({
   selector: 'app-room-type-dialog',
-  standalone: false,
   templateUrl: './room-type.dialog.html',
+  imports: [
+    MatDialogTitle,
+    ReactiveFormsModule,
+    CdkScrollable,
+    MatDialogContent,
+    MatFormField,
+    MatInput,
+    MatError,
+    MatSlideToggle,
+    MatHint,
+    MatDialogActions,
+    MatButton,
+    MatIconButton,
+    MatIcon,
+    TranslatePipe,
+  ],
 })
 export class RoomTypeDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);

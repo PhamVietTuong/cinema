@@ -29,7 +29,13 @@ const routes: Routes = [
 ];
 
 @NgModule({
-  declarations: [
+  imports: [
+    SharedModule,
+    NgxDatatableModule,
+    MatCheckboxModule,
+    StatusPillComponent,
+    FilterBarComponent,
+    RouterModule.forChild(routes),
     InvoicesManagementComponent,
     InvoiceStatusDialog,
     CommentsModerationComponent,
@@ -38,14 +44,6 @@ const routes: Routes = [
     PromotionProgramDialog,
     SplashBannersManagementComponent,
     SplashBannerDialog,
-  ],
-  imports: [
-    SharedModule,
-    NgxDatatableModule,
-    MatCheckboxModule,
-    StatusPillComponent,
-    FilterBarComponent,
-    RouterModule.forChild(routes),
   ],
 })
 export class OperationsModule {}

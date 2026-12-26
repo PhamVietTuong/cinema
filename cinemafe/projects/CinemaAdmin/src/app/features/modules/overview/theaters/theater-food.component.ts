@@ -14,15 +14,48 @@ import {
   showException,
 } from 'CinemaLib';
 import { FoodAndDrinkDialog } from './food-and-drink.dialog';
+import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { MatCard, MatCardContent } from '@angular/material/card';
+import {
+  DatatableComponent,
+  DataTableColumnDirective,
+  DataTableColumnCellDirective,
+  DatatableFooterDirective,
+  DataTableFooterTemplateDirective,
+  DatatablePagerComponent,
+} from '@swimlane/ngx-datatable';
+import { MatTooltip } from '@angular/material/tooltip';
+import { EmptyStateComponent } from '../../../../../../../CinemaLib/src/lib/components/empty-state/empty-state.component';
+import { MatPaginator } from '@angular/material/paginator';
+import { TranslatePipe } from '@ngx-translate/core';
+import { VndPipe } from '../../../../../../../CinemaLib/src/lib/pipes/vnd.pipe';
 
 type Dto = CinemaServiceAgent.FoodAndDrinkDTO;
 
 /** Food & drink management scoped to a single theater. */
 @Component({
   selector: 'app-theater-food',
-  standalone: false,
   templateUrl: './theater-food.component.html',
   styleUrls: ['./theater-catalog-tab.scss'],
+  imports: [
+    MatButton,
+    MatIcon,
+    MatCard,
+    DatatableComponent,
+    DataTableColumnDirective,
+    DataTableColumnCellDirective,
+    MatIconButton,
+    MatTooltip,
+    DatatableFooterDirective,
+    DataTableFooterTemplateDirective,
+    DatatablePagerComponent,
+    MatCardContent,
+    EmptyStateComponent,
+    MatPaginator,
+    TranslatePipe,
+    VndPipe,
+  ],
 })
 export class TheaterFoodComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);

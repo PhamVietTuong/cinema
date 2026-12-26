@@ -33,7 +33,11 @@ const routes: Routes = [
 ];
 
 @NgModule({
-  declarations: [
+  imports: [
+    SharedModule,
+    NgxDatatableModule,
+    MatCheckboxModule,
+    RouterModule.forChild(routes),
     AgeRestrictionsManagementComponent,
     AgeRestrictionDialog,
     MovieTypesManagementComponent,
@@ -50,12 +54,6 @@ const routes: Routes = [
     TemplatePreviewDialog,
     PromotionCampaignsManagementComponent,
     PromotionCampaignDialog,
-  ],
-  imports: [
-    SharedModule,
-    NgxDatatableModule,
-    MatCheckboxModule,
-    RouterModule.forChild(routes),
   ],
 })
 export class CatalogAdminModule {}

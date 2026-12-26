@@ -16,6 +16,21 @@ import {
   showException,
 } from 'CinemaLib';
 import { UserDialog } from '../users/user.dialog';
+import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { MatCard, MatCardContent } from '@angular/material/card';
+import {
+  DatatableComponent,
+  DataTableColumnDirective,
+  DataTableColumnCellDirective,
+  DatatableFooterDirective,
+  DataTableFooterTemplateDirective,
+  DatatablePagerComponent,
+} from '@swimlane/ngx-datatable';
+import { MatTooltip } from '@angular/material/tooltip';
+import { EmptyStateComponent } from '../../../../../../../CinemaLib/src/lib/components/empty-state/empty-state.component';
+import { MatPaginator } from '@angular/material/paginator';
+import { TranslatePipe } from '@ngx-translate/core';
 
 interface StaffRow {
   id?: string;
@@ -31,9 +46,25 @@ interface StaffRow {
  * endpoint as the global Users list, with the theater id pre-filled and locked. */
 @Component({
   selector: 'app-theater-staff',
-  standalone: false,
   templateUrl: './theater-staff.component.html',
   styleUrls: ['./theater-catalog-tab.scss'],
+  imports: [
+    MatButton,
+    MatIcon,
+    MatCard,
+    DatatableComponent,
+    DataTableColumnDirective,
+    DataTableColumnCellDirective,
+    MatIconButton,
+    MatTooltip,
+    DatatableFooterDirective,
+    DataTableFooterTemplateDirective,
+    DatatablePagerComponent,
+    MatCardContent,
+    EmptyStateComponent,
+    MatPaginator,
+    TranslatePipe,
+  ],
 })
 export class TheaterStaffComponent extends BaseTableComponent<StaffRow> {
   private _identity = inject(IdentityServiceAgent.HttpService);

@@ -1,8 +1,14 @@
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
-import { TranslateService } from '@ngx-translate/core';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
+import {
+  MatDialogRef,
+  MAT_DIALOG_DATA,
+  MatDialogTitle,
+  MatDialogContent,
+  MatDialogActions,
+} from '@angular/material/dialog';
 import {
   CinemaServiceAgent,
   showLoading,
@@ -13,6 +19,14 @@ import {
   toDateKey,
 } from 'CinemaLib';
 import { ImageUploadService } from '../../../../shared/image-upload.service';
+import { CdkScrollable } from '@angular/cdk/scrolling';
+import { MatFormField, MatError, MatHint } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { RichTextEditorComponent } from '../../../../shared/rich-text-editor.component';
+import { MatSelect, MatOption, MatSelectTrigger } from '@angular/material/select';
+import { MatIcon } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
+import { MatButton, MatIconButton } from '@angular/material/button';
 
 type Dto = CinemaServiceAgent.MovieDTO;
 
@@ -23,9 +37,28 @@ export interface MovieDialogData {
 /** Create/edit form for a movie, opened via MatDialog. Resolves `true` on save, `false` on cancel. */
 @Component({
   selector: 'app-movie-dialog',
-  standalone: false,
   templateUrl: './movie.dialog.html',
   styleUrl: './movie.dialog.scss',
+  imports: [
+    MatDialogTitle,
+    ReactiveFormsModule,
+    CdkScrollable,
+    MatDialogContent,
+    MatFormField,
+    MatInput,
+    MatError,
+    RichTextEditorComponent,
+    MatSelect,
+    MatOption,
+    MatIcon,
+    MatSelectTrigger,
+    MatHint,
+    RouterLink,
+    MatDialogActions,
+    MatButton,
+    MatIconButton,
+    TranslatePipe,
+  ],
 })
 export class MovieDialog implements OnInit {
   private _svc = inject(CinemaServiceAgent.HttpService);

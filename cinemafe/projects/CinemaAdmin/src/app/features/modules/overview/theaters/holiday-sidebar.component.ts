@@ -17,6 +17,12 @@ import {
   holidaySlotSegments,
   precedingHolidayMultiplier,
 } from './ticket-price-timeline';
+import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { MatTooltip } from '@angular/material/tooltip';
+import { EmptyStateComponent } from '../../../../../../../CinemaLib/src/lib/components/empty-state/empty-state.component';
+import { DecimalPipe, DatePipe } from '@angular/common';
+import { TranslatePipe } from '@ngx-translate/core';
 
 type Dto = CinemaServiceAgent.HolidayDTO;
 type TimeSlotDTO = CinemaServiceAgent.TimeSlotDTO;
@@ -35,9 +41,18 @@ interface HolidayRowVm {
  */
 @Component({
   selector: 'app-holiday-sidebar',
-  standalone: false,
   templateUrl: './holiday-sidebar.component.html',
   styleUrls: ['./holiday-sidebar.component.scss'],
+  imports: [
+    MatButton,
+    MatIcon,
+    MatTooltip,
+    MatIconButton,
+    EmptyStateComponent,
+    DecimalPipe,
+    DatePipe,
+    TranslatePipe,
+  ],
 })
 export class HolidaySidebarComponent implements OnChanges {
   private _svc = inject(CinemaServiceAgent.HttpService);

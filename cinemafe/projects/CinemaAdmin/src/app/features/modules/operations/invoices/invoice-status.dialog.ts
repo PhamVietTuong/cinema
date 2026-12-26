@@ -1,7 +1,13 @@
 import { Component, inject } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import {
+  MatDialogRef,
+  MAT_DIALOG_DATA,
+  MatDialogTitle,
+  MatDialogContent,
+  MatDialogActions,
+} from '@angular/material/dialog';
 import {
   CinemaServiceAgent,
   InvoiceStatusValues,
@@ -10,6 +16,12 @@ import {
   showSuccess,
   showException,
 } from 'CinemaLib';
+import { CdkScrollable } from '@angular/cdk/scrolling';
+import { MatFormField, MatError } from '@angular/material/form-field';
+import { MatSelect, MatOption } from '@angular/material/select';
+import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { TranslatePipe } from '@ngx-translate/core';
 
 type Dto = CinemaServiceAgent.InvoiceAdminDTO;
 
@@ -20,8 +32,22 @@ export interface InvoiceStatusDialogData {
 /** Status-change form for an invoice, opened via MatDialog. Resolves `true` on save, `false` on cancel. */
 @Component({
   selector: 'app-invoice-status-dialog',
-  standalone: false,
   templateUrl: './invoice-status.dialog.html',
+  imports: [
+    MatDialogTitle,
+    ReactiveFormsModule,
+    CdkScrollable,
+    MatDialogContent,
+    MatFormField,
+    MatSelect,
+    MatOption,
+    MatError,
+    MatDialogActions,
+    MatButton,
+    MatIconButton,
+    MatIcon,
+    TranslatePipe,
+  ],
 })
 export class InvoiceStatusDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);

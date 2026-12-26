@@ -17,15 +17,25 @@ function setup(precedingMultipliers: Record<number, number> | null) {
     theaterId: 'th-1',
     roomTypeId: 'rt-1',
     roomTypeName: '2D',
-    timeSlot: CinemaServiceAgent.TimeSlotDTO.fromJS({ id: 'ts-l', name: 'Khuya', startTime: '22:00', endTime: '23:59' }),
+    timeSlot: CinemaServiceAgent.TimeSlotDTO.fromJS({
+      id: 'ts-l',
+      name: 'Khuya',
+      startTime: '22:00',
+      endTime: '23:59',
+    }),
     day: MONDAY,
     precedingMultipliers,
   };
   TestBed.configureTestingModule({
-    declarations: [TicketPriceDialog],
     imports: [
-      ReactiveFormsModule, MatDialogModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
+      ReactiveFormsModule,
+      MatDialogModule,
+      MatButtonModule,
+      MatIconModule,
+      MatFormFieldModule,
+      MatInputModule,
       TranslatePipe,
+      TicketPriceDialog,
     ],
     providers: [
       provideTranslateService({ fallbackLang: 'vi' }),
@@ -42,7 +52,8 @@ function setup(precedingMultipliers: Record<number, number> | null) {
     fixture.componentInstance.form.controls['priceMultiplier'].setValue(value);
     fixture.detectChanges();
   };
-  const warningCount = () => fixture.nativeElement.querySelectorAll('[data-testid="late-night-warning"]').length;
+  const warningCount = () =>
+    fixture.nativeElement.querySelectorAll('[data-testid="late-night-warning"]').length;
   return { fixture, setMultiplier, warningCount };
 }
 

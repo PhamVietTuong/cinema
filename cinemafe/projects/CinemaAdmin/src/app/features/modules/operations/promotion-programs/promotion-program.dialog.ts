@@ -1,7 +1,13 @@
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import {
+  MatDialogRef,
+  MAT_DIALOG_DATA,
+  MatDialogTitle,
+  MatDialogContent,
+  MatDialogActions,
+} from '@angular/material/dialog';
 import {
   CinemaServiceAgent,
   showLoading,
@@ -21,6 +27,15 @@ import {
 } from 'CinemaLib';
 import { ImageUploadService } from '../../../../shared/image-upload.service';
 import { toDateInput } from '../../../../shared/date-input';
+import { CdkScrollable } from '@angular/cdk/scrolling';
+import { MatFormField, MatError, MatSuffix } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatIcon } from '@angular/material/icon';
+import { MatSelect, MatOption } from '@angular/material/select';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { MatIconButton, MatButton } from '@angular/material/button';
+import { MatButtonToggleGroup, MatButtonToggle } from '@angular/material/button-toggle';
+import { TranslatePipe } from '@ngx-translate/core';
 
 type Dto = CinemaServiceAgent.PromotionProgramDTO;
 type Mechanic = CinemaServiceAgent.PromotionMechanic;
@@ -37,9 +52,28 @@ export interface PromotionProgramDialogData {
  * Resolves `true` on save, `false`/`undefined` on cancel. */
 @Component({
   selector: 'app-promotion-program-dialog',
-  standalone: false,
   templateUrl: './promotion-program.dialog.html',
   styleUrl: './promotion-program.dialog.scss',
+  imports: [
+    MatDialogTitle,
+    ReactiveFormsModule,
+    CdkScrollable,
+    MatDialogContent,
+    MatFormField,
+    MatInput,
+    MatError,
+    MatIcon,
+    MatSelect,
+    MatOption,
+    MatSlideToggle,
+    MatSuffix,
+    MatIconButton,
+    MatButton,
+    MatButtonToggleGroup,
+    MatButtonToggle,
+    MatDialogActions,
+    TranslatePipe,
+  ],
 })
 export class PromotionProgramDialog implements OnInit {
   private _svc = inject(CinemaServiceAgent.HttpService);

@@ -13,14 +13,45 @@ import {
   showException,
 } from 'CinemaLib';
 import { TimeSlotDialog } from './time-slot.dialog';
+import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { MatCard, MatCardContent } from '@angular/material/card';
+import {
+  DatatableComponent,
+  DataTableColumnDirective,
+  DataTableColumnCellDirective,
+  DatatableFooterDirective,
+  DataTableFooterTemplateDirective,
+  DatatablePagerComponent,
+} from '@swimlane/ngx-datatable';
+import { MatTooltip } from '@angular/material/tooltip';
+import { EmptyStateComponent } from '../../../../../../../CinemaLib/src/lib/components/empty-state/empty-state.component';
+import { MatPaginator } from '@angular/material/paginator';
+import { TranslatePipe } from '@ngx-translate/core';
 
 type Dto = CinemaServiceAgent.TimeSlotDTO;
 
 @Component({
   selector: 'app-theater-time-slots',
-  standalone: false,
   templateUrl: './theater-time-slots.component.html',
   styleUrls: ['./theater-catalog-tab.scss'],
+  imports: [
+    MatButton,
+    MatIcon,
+    MatCard,
+    DatatableComponent,
+    DataTableColumnDirective,
+    DataTableColumnCellDirective,
+    MatIconButton,
+    MatTooltip,
+    DatatableFooterDirective,
+    DataTableFooterTemplateDirective,
+    DatatablePagerComponent,
+    MatCardContent,
+    EmptyStateComponent,
+    MatPaginator,
+    TranslatePipe,
+  ],
 })
 export class TheaterTimeSlotsComponent extends BaseTableComponent {
   private _svc = inject(CinemaServiceAgent.HttpService);

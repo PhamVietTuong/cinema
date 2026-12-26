@@ -1,9 +1,15 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { Observable, of } from 'rxjs';
 import { map, switchMap, tap } from 'rxjs/operators';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import {
+  MatDialogRef,
+  MAT_DIALOG_DATA,
+  MatDialogTitle,
+  MatDialogContent,
+  MatDialogActions,
+} from '@angular/material/dialog';
 import {
   CinemaServiceAgent,
   showLoading,
@@ -12,6 +18,14 @@ import {
   showException,
 } from 'CinemaLib';
 import { ImageUploadService } from '../../../../shared/image-upload.service';
+import { CdkScrollable } from '@angular/cdk/scrolling';
+import { MatFormField, MatError } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { MatSelect, MatOption } from '@angular/material/select';
+import { TranslatePipe } from '@ngx-translate/core';
 
 type Dto = CinemaServiceAgent.FoodAndDrinkDTO;
 
@@ -25,8 +39,24 @@ export interface FoodAndDrinkDialogData {
 /** Create/edit form for a theater's food & drink item, opened via MatDialog. Resolves `true` on save, `false` on cancel. */
 @Component({
   selector: 'app-food-and-drink-dialog',
-  standalone: false,
   templateUrl: './food-and-drink.dialog.html',
+  imports: [
+    MatDialogTitle,
+    ReactiveFormsModule,
+    CdkScrollable,
+    MatDialogContent,
+    MatFormField,
+    MatInput,
+    MatError,
+    MatButton,
+    MatIcon,
+    MatSlideToggle,
+    MatSelect,
+    MatOption,
+    MatIconButton,
+    MatDialogActions,
+    TranslatePipe,
+  ],
 })
 export class FoodAndDrinkDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);

@@ -13,13 +13,53 @@ import {
   showException,
 } from 'CinemaLib';
 import { HolidayDialog } from './holiday.dialog';
+import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { MatCard, MatCardContent } from '@angular/material/card';
+import { ReactiveFormsModule } from '@angular/forms';
+import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import {
+  DatatableComponent,
+  DataTableColumnDirective,
+  DataTableColumnCellDirective,
+  DatatableFooterDirective,
+  DataTableFooterTemplateDirective,
+  DatatablePagerComponent,
+} from '@swimlane/ngx-datatable';
+import { MatTooltip } from '@angular/material/tooltip';
+import { EmptyStateComponent } from '../../../../../../../CinemaLib/src/lib/components/empty-state/empty-state.component';
+import { MatPaginator } from '@angular/material/paginator';
+import { DatePipe } from '@angular/common';
+import { TranslatePipe } from '@ngx-translate/core';
 
 type Dto = CinemaServiceAgent.HolidayDTO;
 
 @Component({
   selector: 'app-holidays',
-  standalone: false,
   templateUrl: './holidays.component.html',
+  imports: [
+    MatButton,
+    MatIcon,
+    MatCard,
+    MatCardContent,
+    ReactiveFormsModule,
+    MatFormField,
+    MatLabel,
+    MatInput,
+    DatatableComponent,
+    DataTableColumnDirective,
+    DataTableColumnCellDirective,
+    MatIconButton,
+    MatTooltip,
+    DatatableFooterDirective,
+    DataTableFooterTemplateDirective,
+    DatatablePagerComponent,
+    EmptyStateComponent,
+    MatPaginator,
+    DatePipe,
+    TranslatePipe,
+  ],
 })
 export class HolidaysManagementComponent extends BaseTableComponent {
   private _svc = inject(CinemaServiceAgent.HttpService);

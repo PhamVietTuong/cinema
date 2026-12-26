@@ -20,6 +20,10 @@ import {
   TimelineSegmentVm,
   WeekRowVm,
 } from './ticket-price-timeline';
+import { NgClass, DecimalPipe } from '@angular/common';
+import { MatTooltip } from '@angular/material/tooltip';
+import { HolidaySidebarComponent } from './holiday-sidebar.component';
+import { TranslatePipe } from '@ngx-translate/core';
 
 type RoomTypeDTO = CinemaServiceAgent.RoomTypeDTO;
 type TimeSlotDTO = CinemaServiceAgent.TimeSlotDTO;
@@ -35,9 +39,9 @@ type DayOfWeek = CinemaServiceAgent.DayOfWeek;
  */
 @Component({
   selector: 'app-theater-ticket-prices',
-  standalone: false,
   templateUrl: './theater-ticket-prices.component.html',
   styleUrls: ['./theater-catalog-tab.scss', './theater-ticket-prices.component.scss'],
+  imports: [NgClass, MatTooltip, HolidaySidebarComponent, DecimalPipe, TranslatePipe],
 })
 export class TheaterTicketPricesComponent implements OnInit {
   private _cd = inject(ChangeDetectorRef);
