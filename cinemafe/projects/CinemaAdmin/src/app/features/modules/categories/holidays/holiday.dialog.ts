@@ -31,7 +31,7 @@ export interface HolidayDialogData {
 export class HolidayDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _fb = inject(FormBuilder);
-  private _store = inject<Store<any>>(Store);
+  private _store = inject(Store);
   private _dialogRef = inject<MatDialogRef<HolidayDialog, boolean>>(MatDialogRef);
 
   readonly editingId: string | null;

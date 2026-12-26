@@ -28,7 +28,7 @@ import { TheaterContextService } from '../../../core/theater-context.service';
 export class AuditLogComponent implements OnInit {
   private _report = inject(CinemaServiceAgent.HttpService);
   private _fb = inject(FormBuilder);
-  private _store = inject<Store<any>>(Store);
+  private _store = inject(Store);
   private _cd = inject(ChangeDetectorRef);
 
   readonly pageSize = 20;

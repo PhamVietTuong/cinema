@@ -62,7 +62,7 @@ export interface PatronCategoryDialogData {
 export class PatronCategoryDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _fb = inject(FormBuilder);
-  private _store = inject<Store<any>>(Store);
+  private _store = inject(Store);
   private _cdr = inject(ChangeDetectorRef);
   private _dialogRef = inject<MatDialogRef<PatronCategoryDialog, boolean>>(MatDialogRef);
   private _data = inject<PatronCategoryDialogData>(MAT_DIALOG_DATA);

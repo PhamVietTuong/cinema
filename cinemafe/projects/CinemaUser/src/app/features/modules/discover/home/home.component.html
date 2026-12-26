@@ -37,13 +37,13 @@
           }
           @if (f.genres?.length) {
             <span class="badge-pill badge-genre hero-fade-up" style="animation-delay: 0.1s">{{
-              f.genres[0]
+              f.genres?.[0]
             }}</span>
           }
         </div>
         <div class="hero-content">
           <h1 class="hero-title hero-fade-up" style="animation-delay: 0.2s">
-            @for (w of f.title.split(' '); track $index) {
+            @for (w of (f.title ?? '').split(' '); track $index) {
               <span class="hw" [style.--i]="$index">{{ w }}&#32;</span>
             }
           </h1>

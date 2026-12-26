@@ -72,7 +72,7 @@ interface PriceRow {
 export class RoomTypePricesDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _cd = inject(ChangeDetectorRef);
-  private _store = inject<Store<any>>(Store);
+  private _store = inject(Store);
   private _dialogRef = inject<MatDialogRef<RoomTypePricesDialog, boolean>>(MatDialogRef);
   private _data = inject<RoomTypePricesDialogData>(MAT_DIALOG_DATA);
 

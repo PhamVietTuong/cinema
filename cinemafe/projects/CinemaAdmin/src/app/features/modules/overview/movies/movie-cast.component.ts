@@ -74,7 +74,7 @@ export class MovieCastComponent implements OnInit, OnDestroy {
   private _route = inject(ActivatedRoute);
   private _router = inject(Router);
   private _svc = inject(CinemaServiceAgent.HttpService);
-  private _store = inject<Store<any>>(Store);
+  private _store = inject(Store);
   private _upload = inject(ImageUploadService);
   private _cdr = inject(ChangeDetectorRef);
   private _i18n = inject(TranslateService);

@@ -56,7 +56,7 @@ export interface TemplateDialogData {
 export class TemplateDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _fb = inject(FormBuilder);
-  private _store = inject<Store<any>>(Store);
+  private _store = inject(Store);
   private _dialogRef = inject<MatDialogRef<TemplateDialog, boolean>>(MatDialogRef);
 
   readonly editingId: string | null;

@@ -53,7 +53,7 @@ export interface TheaterDialogData {
 export class TheaterDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _fb = inject(FormBuilder);
-  private _store = inject<Store<any>>(Store);
+  private _store = inject(Store);
   private _upload = inject(ImageUploadService);
   private _cdr = inject(ChangeDetectorRef);
   private _dialogRef = inject<MatDialogRef<TheaterDialog, boolean>>(MatDialogRef);

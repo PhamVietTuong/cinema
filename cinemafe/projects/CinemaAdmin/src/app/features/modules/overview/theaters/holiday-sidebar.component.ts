@@ -56,7 +56,7 @@ interface HolidayRowVm {
 })
 export class HolidaySidebarComponent implements OnChanges {
   private _svc = inject(CinemaServiceAgent.HttpService);
-  private _store = inject<Store<any>>(Store);
+  private _store = inject(Store);
   private _dialog = inject(MatDialog);
   private _dialogService = inject(DialogService);
 

@@ -8,7 +8,7 @@ import { FormControl, FormGroup } from '@angular/forms';
 import {
   SharedModule, loadMovies, MOVIE_PAGE_SIZE, FilterPillsComponent, FilterBarField, FilterBarOption,
   selectPagedMovies, selectMoviesLoading, screeningFormatLabel, rawApiErrorMessage, CinemaServiceAgent,
-  LookupCacheService, toDateKey,
+  LookupCacheService, toDateKey, Movie, PagedResult,
 } from 'CinemaLib';
 import { MovieCardComponent } from '../../../../../shared/movie-card/movie-card.component';
 import { SiteFooterComponent } from '../../../../../shared/site-footer/site-footer.component';
@@ -67,7 +67,7 @@ export class MovieListComponent implements OnInit, OnDestroy {
    * so the OnPush filter bar is not handed a fresh array on every change detection. */
   filterFields: readonly FilterBarField[] = [];
 
-  private _paged: any[] = [];
+  private _paged: Movie[] = [];
   private _pagedTotal = 0;
 
   /** Showtime search state (mode 'showtimes'). */
@@ -93,7 +93,7 @@ export class MovieListComponent implements OnInit, OnDestroy {
       : this.isShowtimes ? 'movies.list.titleShowtimes'
       : 'movies.list.titleAll';
   }
-  get displayed(): any[] { return this._paged; }
+  get displayed(): Movie[] { return this._paged; }
   get total(): number { return this.isShowtimes ? this.showtimesTotal : this._pagedTotal; }
   get loadedCount(): number { return this.isShowtimes ? this.showtimes.length : this._paged.length; }
   get canLoadMore(): boolean { return this.loadedCount > 0 && this.loadedCount < this.total; }
@@ -105,7 +105,7 @@ export class MovieListComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loading$.pipe(takeUntil(this._destroy$)).subscribe(l => { this._loading = l; this._cdr.markForCheck(); });
-    this._store.select(selectPagedMovies).pipe(takeUntil(this._destroy$)).subscribe((p: any) => {
+    this._store.select(selectPagedMovies).pipe(takeUntil(this._destroy$)).subscribe((p: PagedResult<Movie> | null) => {
       const items = p?.items ?? [];
       // Keyed on the response's own page (not ambient component state), so a page-2
       // response that outlives a tab switch back to page 1 can't clobber the fresh list.

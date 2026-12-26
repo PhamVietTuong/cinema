@@ -1,5 +1,5 @@
 ﻿import { createAction, props } from '@ngrx/store';
-import { Movie, MovieDetail, PagedResult } from '../../models/movie.models';
+import { Comment, Movie, MovieDetail, PagedResult } from '../../models/movie.models';
 
 export const loadNowShowing = createAction('[Movies] Load Now Showing', props<{ page: number; pageSize: number }>());
 export const loadNowShowingSuccess = createAction('[Movies] Load Now Showing Success', props<{ movies: Movie[]; total: number; page: number }>());
@@ -34,11 +34,11 @@ export const rateMovieSuccess = createAction('[Movies] Rate Movie Success', prop
 export const rateMovieFailure = createAction('[Movies] Rate Movie Failure', props<{ error: string }>());
 
 export const addComment = createAction('[Movies] Add Comment', props<{ movieId: string; content: string; parentId?: string }>());
-export const addCommentSuccess = createAction('[Movies] Add Comment Success', props<{ movieId: string; comment: any }>());
+export const addCommentSuccess = createAction('[Movies] Add Comment Success', props<{ movieId: string; comment: Comment }>());
 export const addCommentFailure = createAction('[Movies] Add Comment Failure', props<{ error: string }>());
 
 export const updateOwnComment = createAction('[Movies] Update Own Comment', props<{ movieId: string; commentId: string; content: string }>());
-export const updateOwnCommentSuccess = createAction('[Movies] Update Own Comment Success', props<{ movieId: string; commentId: string; comment: any }>());
+export const updateOwnCommentSuccess = createAction('[Movies] Update Own Comment Success', props<{ movieId: string; commentId: string; comment: Comment }>());
 export const updateOwnCommentFailure = createAction('[Movies] Update Own Comment Failure', props<{ error: string }>());
 
 export const deleteOwnComment = createAction('[Movies] Delete Own Comment', props<{ movieId: string; commentId: string }>());

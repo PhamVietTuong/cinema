@@ -53,7 +53,7 @@ export interface SeatTypeDialogData {
 export class SeatTypeDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _fb = inject(FormBuilder);
-  private _store = inject<Store<any>>(Store);
+  private _store = inject(Store);
   private _dialogRef = inject<MatDialogRef<SeatTypeDialog, boolean>>(MatDialogRef);
   private _data = inject<SeatTypeDialogData>(MAT_DIALOG_DATA);
 

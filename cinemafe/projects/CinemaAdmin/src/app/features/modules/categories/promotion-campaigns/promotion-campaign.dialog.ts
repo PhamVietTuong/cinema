@@ -51,7 +51,7 @@ export interface PromotionCampaignDialogData {
 export class PromotionCampaignDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _fb = inject(FormBuilder);
-  private _store = inject<Store<any>>(Store);
+  private _store = inject(Store);
   private _dialogRef = inject<MatDialogRef<PromotionCampaignDialog, boolean>>(MatDialogRef);
 
   readonly editingId: string | null;

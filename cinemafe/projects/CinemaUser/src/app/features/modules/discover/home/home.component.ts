@@ -17,6 +17,7 @@ import {
   loadNowShowing,
   loadComingSoon,
   stripHtml,
+  Movie,
   selectNowShowing,
   selectComingSoon,
   selectMoviesLoading,
@@ -62,7 +63,7 @@ export class HomeComponent implements OnInit {
   heroDots: number[] = [0];
   heroIndex = 0;
   /** The first four now-showing movies; the hero is a carousel over them. */
-  heroSlides: any[] = [];
+  heroSlides: Movie[] = [];
   /** True while the pointer or keyboard focus is inside the hero (auto-advance waits). */
   heroPaused = false;
   private _heroTimer: ReturnType<typeof setInterval> | undefined;
@@ -78,12 +79,12 @@ export class HomeComponent implements OnInit {
   readonly skeletons = [0, 1, 2, 3, 4];
   private static readonly HERO_INTERVAL_MS = 7000;
 
-  nowShowing$: Observable<any[]>;
-  comingSoon$: Observable<any[]>;
+  nowShowing$: Observable<Movie[]>;
+  comingSoon$: Observable<Movie[]>;
   loading$: Observable<boolean>;
 
   /** Personalised picks (top-rated for anonymous visitors). */
-  recommended: any[] = [];
+  recommended: Movie[] = [];
   /** True until the picks answered: the section shows skeletons meanwhile instead of appearing late and shifting the page. */
   recommendedLoading = true;
   /** Cards rendered per horizontal row on the home page; the rest is one "view all" click away (keeps the DOM small). */
@@ -109,7 +110,7 @@ export class HomeComponent implements OnInit {
   }
 
   /** The slide the hero currently shows (null until the now-showing list answered: the default hero renders meanwhile). */
-  get heroSlide(): any {
+  get heroSlide(): Movie | null {
     return this.heroSlides[this.heroIndex] ?? null;
   }
 
@@ -233,11 +234,11 @@ export class HomeComponent implements OnInit {
   }
 
   /** Opens the trailer dialog for the hero's featured movie. */
-  openTrailer(movie: any): void {
+  openTrailer(movie: Movie): void {
     if (!movie?.trailerUrl) {
       return;
     }
-    this._dialogs.openTrailerDialog({ title: movie.title, trailerUrl: movie.trailerUrl });
+    this._dialogs.openTrailerDialog({ title: movie.title ?? '', trailerUrl: movie.trailerUrl ?? '' });
   }
 
   eligibilityLabel(p: CinemaServiceAgent.PromotionProgramDTO): string {

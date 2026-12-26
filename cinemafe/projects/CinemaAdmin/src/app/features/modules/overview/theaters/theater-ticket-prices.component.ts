@@ -47,7 +47,7 @@ export class TheaterTicketPricesComponent implements OnInit {
   private _cd = inject(ChangeDetectorRef);
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _dialog = inject(MatDialog);
-  private _store = inject<Store<any>>(Store);
+  private _store = inject(Store);
 
   @Input({ required: true }) theaterId!: string;
 

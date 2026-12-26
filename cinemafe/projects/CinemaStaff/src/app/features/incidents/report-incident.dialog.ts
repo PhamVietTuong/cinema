@@ -29,7 +29,7 @@ export interface ReportIncidentDialogData {
 })
 export class ReportIncidentDialog {
   private _ops = inject(CinemaServiceAgent.HttpService);
-  private _store = inject<Store<any>>(Store);
+  private _store = inject(Store);
   private _translate = inject(TranslateService);
   private _dialogRef =
     inject<MatDialogRef<ReportIncidentDialog, CinemaServiceAgent.IncidentDTO | undefined>>(

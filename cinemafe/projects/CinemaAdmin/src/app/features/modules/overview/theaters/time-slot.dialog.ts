@@ -51,7 +51,7 @@ export interface TimeSlotDialogData {
 export class TimeSlotDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _fb = inject(FormBuilder);
-  private _store = inject<Store<any>>(Store);
+  private _store = inject(Store);
   private _dialogRef = inject<MatDialogRef<TimeSlotDialog, boolean>>(MatDialogRef);
   private _data = inject<TimeSlotDialogData>(MAT_DIALOG_DATA);
 

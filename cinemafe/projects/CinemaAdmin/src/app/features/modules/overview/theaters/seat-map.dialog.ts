@@ -73,7 +73,7 @@ type SeatTool = 'standard' | 'double' | 'aisle' | 'remove';
 export class SeatMapDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _cdr = inject(ChangeDetectorRef);
-  private _store = inject<Store<any>>(Store);
+  private _store = inject(Store);
   private _dialogService = inject(DialogService);
   private _dialogRef = inject<MatDialogRef<SeatMapDialog, boolean>>(MatDialogRef);
 

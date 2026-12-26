@@ -50,7 +50,7 @@ export interface MovieTypeDialogData {
 export class MovieTypeDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _fb = inject(FormBuilder);
-  private _store = inject<Store<any>>(Store);
+  private _store = inject(Store);
   private _dialogRef = inject<MatDialogRef<MovieTypeDialog, boolean>>(MatDialogRef);
 
   readonly editingId: string | null;

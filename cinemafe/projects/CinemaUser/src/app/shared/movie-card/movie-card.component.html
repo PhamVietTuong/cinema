@@ -31,7 +31,7 @@
         <div class="mc-coming-badge">{{ 'home.card.comingSoonBadge' | translate }}</div>
       }
       <ng-container *ngTemplateOutlet="flag"></ng-container>
-      <app-watch-toggle class="mc-watch" [movieId]="movie.id"></app-watch-toggle>
+      <app-watch-toggle class="mc-watch" [movieId]="movie.id ?? ''"></app-watch-toggle>
     </div>
     <div class="mc-body">
       <h3 class="mc-title">{{ movie.title }}</h3>
@@ -79,14 +79,14 @@
         <span class="mc-badge mc-badge--age badge-fade">{{ movie.ageRestrictionCode }}</span>
       }
       @if (movie.genres?.length) {
-        <span class="mc-badge mc-badge--genre badge-fade">{{ movie.genres[0] }}</span>
+        <span class="mc-badge mc-badge--genre badge-fade">{{ movie.genres?.[0] }}</span>
       }
       <div class="mc-info-overlay">
         <dl class="mc-info-list">
           @if (movie.genres?.length) {
             <div>
               <dt>{{ 'home.card.info.genre' | translate }}</dt>
-              <dd>{{ movie.genres[0] }}</dd>
+              <dd>{{ movie.genres?.[0] }}</dd>
             </div>
           }
           @if (movie.duration) {
@@ -115,7 +115,7 @@
         </div>
       }
       <ng-container *ngTemplateOutlet="flag"></ng-container>
-      <app-watch-toggle class="mc-watch" [movieId]="movie.id"></app-watch-toggle>
+      <app-watch-toggle class="mc-watch" [movieId]="movie.id ?? ''"></app-watch-toggle>
     </div>
     <div class="mc-body">
       <a class="mc-title mc-title--link" [routerLink]="detailCommands">{{ movie.title }}</a>

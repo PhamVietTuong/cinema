@@ -68,7 +68,7 @@ export interface TicketPriceDialogData {
 export class TicketPriceDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _fb = inject(FormBuilder);
-  private _store = inject<Store<any>>(Store);
+  private _store = inject(Store);
   private _dialogService = inject(DialogService);
   private _dialogRef = inject<MatDialogRef<TicketPriceDialog, boolean>>(MatDialogRef);
   data = inject<TicketPriceDialogData>(MAT_DIALOG_DATA);

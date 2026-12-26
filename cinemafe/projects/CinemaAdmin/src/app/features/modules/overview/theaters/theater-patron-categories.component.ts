@@ -45,7 +45,7 @@ export class TheaterPatronCategoriesComponent implements OnInit {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _dialog = inject(MatDialog);
   private _dialogService = inject(DialogService);
-  private _store = inject<Store<any>>(Store);
+  private _store = inject(Store);
 
   @Input({ required: true }) theaterId!: string;
 

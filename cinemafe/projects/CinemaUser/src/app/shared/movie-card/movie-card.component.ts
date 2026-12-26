@@ -1,6 +1,6 @@
 import { Component, ElementRef, HostListener, Input, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { SharedModule, DialogService } from 'CinemaLib';
+import { SharedModule, DialogService, Movie } from 'CinemaLib';
 import { movieDetailCommands, setPosterHint } from '../movie-route';
 import { MovieRibbon, daysUntilRelease, movieRibbon } from '../movie-badges';
 import { RevealOnScrollDirective } from '../reveal-on-scroll.directive';
@@ -22,7 +22,7 @@ export class MovieCardComponent {
   private _router = inject(Router);
   private _host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  @Input({ required: true }) movie: any;
+  @Input({ required: true }) movie!: Movie;
   /** 'showing' renders the rating badge + book-on-hover overlay + clicks through to detail;
    *  'coming' renders a "coming soon" badge + release date instead, and is not clickable. */
   @Input() variant: 'showing' | 'coming' = 'showing';
@@ -101,7 +101,7 @@ export class MovieCardComponent {
     }
     event?.stopPropagation();
     event?.preventDefault();
-    this._dialogs.openTrailerDialog({ title: this.movie.title, trailerUrl: this.movie.trailerUrl });
+    this._dialogs.openTrailerDialog({ title: this.movie.title ?? '', trailerUrl: this.movie.trailerUrl ?? '' });
   }
 
   /**

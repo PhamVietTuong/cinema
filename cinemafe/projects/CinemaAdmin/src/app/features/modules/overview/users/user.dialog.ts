@@ -60,7 +60,7 @@ export class UserDialog {
   private _identity = inject(IdentityServiceAgent.HttpService);
   private _cinema = inject(CinemaServiceAgent.HttpService);
   private _fb = inject(FormBuilder);
-  private _store = inject<Store<any>>(Store);
+  private _store = inject(Store);
   private _dialogRef = inject<MatDialogRef<UserDialog, boolean>>(MatDialogRef);
   private _translate = inject(TranslateService);
   private _cd = inject(ChangeDetectorRef);

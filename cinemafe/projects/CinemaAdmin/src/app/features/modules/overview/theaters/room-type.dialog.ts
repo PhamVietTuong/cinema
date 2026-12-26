@@ -54,7 +54,7 @@ export interface RoomTypeDialogData {
 export class RoomTypeDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _fb = inject(FormBuilder);
-  private _store = inject<Store<any>>(Store);
+  private _store = inject(Store);
   private _dialogRef = inject<MatDialogRef<RoomTypeDialog, boolean>>(MatDialogRef);
   private _data = inject<RoomTypeDialogData>(MAT_DIALOG_DATA);
 

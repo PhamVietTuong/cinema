@@ -8,19 +8,14 @@ import { BaseReactiveComponent } from './base-reactive.component';
 import { saveSearchState } from '../../store/actions/search.actions';
 import { selectSearchState } from '../../store/selectors/search.selector';
 import { showException } from '../../store/actions/notification.actions';
+import { TableSearchCriteria } from '../../store/reducers/search.reducer';
+
+export type { TableSearchCriteria };
 
 /** Shape of the paged result returned by a list endpoint. */
 export interface TablePage<T> {
   results?: T[] | undefined;
   totalCount?: number | undefined;
-}
-
-/** Per-route criteria snapshot persisted so a list restores its page/filters/sort on return. */
-export interface TableSearchCriteria {
-  pageSize: number;
-  pageIndex: number;
-  filters: Record<string, unknown>;
-  sort: { field: string; ascending: boolean } | null;
 }
 
 /**
@@ -57,7 +52,7 @@ export abstract class BaseTableComponent<TRow = any> extends BaseReactiveCompone
   protected _cd = inject(ChangeDetectorRef);
   protected _formBuilder = inject(FormBuilder);
   protected _router = inject(Router);
-  protected _store = inject<Store<any>>(Store);
+  protected _store = inject(Store);
 
   constructor() {
     super();
