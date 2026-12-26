@@ -17,7 +17,10 @@ function businessDayNumber(instant: Date): number {
 }
 
 /** A release date is a business date: its own (local) calendar fields are the day, not its UTC instant. */
-function releaseDayNumber(releaseDate: Date | string): number | null {
+function releaseDayNumber(releaseDate: Date | string | undefined): number | null {
+  if (releaseDate === undefined) {
+    return null;
+  }
   const d = new Date(releaseDate);
   if (isNaN(d.getTime())) {
     return null;
@@ -57,7 +60,7 @@ function icsText(value: string): string {
 }
 
 /** An all-day iCalendar (.ics) event for a movie's release date; null when the date is unusable. */
-export function buildReleaseIcs(title: string, releaseDate: Date | string, url: string, now: Date = new Date()): string | null {
+export function buildReleaseIcs(title: string, releaseDate: Date | string | undefined, url: string, now: Date = new Date()): string | null {
   const day = releaseDayNumber(releaseDate);
   if (day === null) {
     return null;

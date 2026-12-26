@@ -4,12 +4,12 @@ import * as MoviesActions from './movies.actions';
 import { Movie, PagedResult } from '../../models/movie.models';
 
 const movie = (id: number, title: string): Movie => ({
-  id,
+  id: String(id),
   title,
   slug: `movie-${id}`,
   description: '',
   duration: 120,
-  releaseDate: '2026-07-01',
+  releaseDate: new Date('2026-07-01'),
   ageRestrictionCode: 'P',
   genres: ['Action'],
   averageRating: 4,

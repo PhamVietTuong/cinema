@@ -47,7 +47,7 @@
         </div>
         <h1 class="hero-title">{{ movie.title }}</h1>
         <div class="hero-meta">
-          @if (movie.ratingCount > 0) {
+          @if ((movie.ratingCount ?? 0) > 0) {
             <span class="meta-star"
               ><mat-icon>star</mat-icon> {{ displayScore(movie) | number: '1.1-1' }}</span
             >
@@ -86,12 +86,12 @@
           <app-watch-toggle
             class="hero-watch"
             variant="hero"
-            [movieId]="movie.id"
+            [movieId]="movie.id ?? ''"
           ></app-watch-toggle>
         </div>
       </div>
       <div class="hero-score">
-        @if (movie.ratingCount > 0) {
+        @if ((movie.ratingCount ?? 0) > 0) {
           <div class="score-ring">
             <span class="score-pct">{{ displayScore(movie) * 10 | number: '1.0-0' }}%</span>
             <span class="score-label">Audience<br />Score</span>
@@ -113,7 +113,7 @@
             </button>
           }
         </div>
-        @if (movie.ratingCount > 0) {
+        @if ((movie.ratingCount ?? 0) > 0) {
           <span class="score-count">{{
             'movies.detail.ratingCount' | translate: { count: (movie.ratingCount | number) }
           }}</span>
@@ -134,25 +134,25 @@
           movie.externalRatings?.metascore
         ) {
           <div class="external-ratings">
-            @if (movie.externalRatings.rottenTomatoes) {
+            @if (movie.externalRatings?.rottenTomatoes) {
               <span
                 class="ext-rating ext-rating--rt"
-                [class.rt-fresh]="rtTier(movie.externalRatings.rottenTomatoes) === 'fresh'"
-                [class.rt-rotten]="rtTier(movie.externalRatings.rottenTomatoes) === 'rotten'"
+                [class.rt-fresh]="rtTier(movie.externalRatings?.rottenTomatoes) === 'fresh'"
+                [class.rt-rotten]="rtTier(movie.externalRatings?.rottenTomatoes) === 'rotten'"
               >
-                {{ movie.externalRatings.rottenTomatoes }}
+                {{ movie.externalRatings?.rottenTomatoes }}
                 {{ 'movies.detail.rottenTomatoes' | translate }}
               </span>
             }
-            @if (movie.externalRatings.imdbRating) {
+            @if (movie.externalRatings?.imdbRating) {
               <span class="ext-rating ext-rating--secondary">
                 {{ 'movies.detail.imdbRating' | translate }}
-                {{ movie.externalRatings.imdbRating }}/10
+                {{ movie.externalRatings?.imdbRating }}/10
               </span>
             }
-            @if (movie.externalRatings.metascore) {
+            @if (movie.externalRatings?.metascore) {
               <span class="ext-rating ext-rating--secondary">
-                {{ 'movies.detail.metascore' | translate }} {{ movie.externalRatings.metascore }}
+                {{ 'movies.detail.metascore' | translate }} {{ movie.externalRatings?.metascore }}
               </span>
             }
             <span class="ext-rating-source">{{

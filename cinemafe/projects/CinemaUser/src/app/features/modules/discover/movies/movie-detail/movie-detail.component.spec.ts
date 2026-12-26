@@ -7,7 +7,13 @@ import { Actions } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
 import { TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, NEVER, of, throwError } from 'rxjs';
-import { selectIsAuthenticated, CinemaServiceAgent, DialogService, ToastService } from 'CinemaLib';
+import {
+  selectIsAuthenticated,
+  CinemaServiceAgent,
+  DialogService,
+  MovieDetail,
+  ToastService,
+} from 'CinemaLib';
 import { MovieDetailComponent } from './movie-detail.component';
 
 const showTime = (over: Partial<any>): any => ({
@@ -72,7 +78,7 @@ describe('MovieDetailComponent', () => {
   let store: { select: (selector: unknown) => unknown; dispatch: ReturnType<typeof vi.fn> };
   let toast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn>; info: ReturnType<typeof vi.fn> };
   let isAuthenticated = true;
-  let selectedMovie: unknown = null;
+  let selectedMovie: MovieDetail | null = null;
   let location: { replaceState: ReturnType<typeof vi.fn> };
   let routeParam = 'movie-1';
   // The ?showTimeId= query param and the stream the component follows (tests push new values into it).
@@ -511,7 +517,7 @@ describe('MovieDetailComponent', () => {
         id: 'movie-1', slug: 'movie-1', director: 'Christopher Nolan', cast: 'A, B', showTimes: [],
         credits: [
           { personId: 'p2', personName: 'Emily Blunt', personPhotoUrl: 'eb.jpg', creditType: CinemaServiceAgent.CreditType.Actor, characterName: 'Kitty Oppenheimer', displayOrder: 1 },
-          { personId: 'p1', personName: 'Christopher Nolan', personPhotoUrl: 'cn.jpg', creditType: CinemaServiceAgent.CreditType.Director, characterName: null, displayOrder: 0 },
+          { personId: 'p1', personName: 'Christopher Nolan', personPhotoUrl: 'cn.jpg', creditType: CinemaServiceAgent.CreditType.Director, characterName: undefined, displayOrder: 0 },
         ],
       };
       const c = build();
@@ -519,9 +525,9 @@ describe('MovieDetailComponent', () => {
       c.ngOnInit();
 
       expect(cinemaSvc.getPeopleByNames).not.toHaveBeenCalled();
-      expect(c.hasCredits(selectedMovie)).toBe(true);
-      expect(c.creditDirectors(selectedMovie).map((x: any) => x.personName)).toEqual(['Christopher Nolan']);
-      expect(c.creditActors(selectedMovie).map((x: any) => x.personName)).toEqual(['Emily Blunt']);
+      expect(c.hasCredits(selectedMovie!)).toBe(true);
+      expect(c.creditDirectors(selectedMovie!).map((x: any) => x.personName)).toEqual(['Christopher Nolan']);
+      expect(c.creditActors(selectedMovie!).map((x: any) => x.personName)).toEqual(['Emily Blunt']);
     });
 
     it('sorts directors and actors by displayOrder', () => {
@@ -534,7 +540,7 @@ describe('MovieDetailComponent', () => {
       };
       const c = build();
 
-      expect(c.creditActors(selectedMovie).map((x: any) => x.personName)).toEqual(['First Actor', 'Second Actor']);
+      expect(c.creditActors(selectedMovie!).map((x: any) => x.personName)).toEqual(['First Actor', 'Second Actor']);
     });
 
     it('falls back to string-splitting + getPeopleByNames when credits is an empty array', () => {
