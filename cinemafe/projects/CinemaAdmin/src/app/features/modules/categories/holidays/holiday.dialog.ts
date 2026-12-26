@@ -1,10 +1,10 @@
 import { Component, inject } from '@angular/core';
+import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import {
   CinemaServiceAgent,
-  SharedModule,
   showLoading,
   hideLoading,
   showSuccess,
@@ -25,7 +25,7 @@ export interface HolidayDialogData {
 @Component({
   selector: 'app-holiday-dialog',
   standalone: true,
-  imports: [SharedModule],
+  imports: [...ADMIN_UI],
   templateUrl: './holiday.dialog.html',
 })
 export class HolidayDialog {

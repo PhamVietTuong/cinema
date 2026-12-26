@@ -1,4 +1,10 @@
-import { CinemaServiceAgent, DayOfWeekValues, MultiplierBand, multiplierBand, toDateKey } from 'CinemaLib';
+import {
+  CinemaServiceAgent,
+  DayOfWeekValues,
+  MultiplierBand,
+  multiplierBand,
+  toDateKey,
+} from 'CinemaLib';
 
 type TimeSlotDTO = CinemaServiceAgent.TimeSlotDTO;
 type TicketPriceDTO = CinemaServiceAgent.TicketPriceDTO;
@@ -77,7 +83,11 @@ function dayOfWeekOfIso(iso: string): DayOfWeek {
   return new Date(`${iso}T00:00:00Z`).getUTCDay() as DayOfWeek;
 }
 
-interface ValidSlot { slot: TimeSlotDTO; start: number; end: number }
+interface ValidSlot {
+  slot: TimeSlotDTO;
+  start: number;
+  end: number;
+}
 
 /** The holiday's factor for each valid slot: its own override row when it has one, else the default. */
 function holidaySegmentsFor(
@@ -86,7 +96,7 @@ function holidaySegmentsFor(
   holidayPrices: HolidayTimeSlotPriceDTO[],
 ): HolidaySegmentVm[] {
   return validSlots.map(({ slot, start, end }) => {
-    const row = holidayPrices.find(p => p.holidayId === holiday.id && p.timeSlotId === slot.id);
+    const row = holidayPrices.find((p) => p.holidayId === holiday.id && p.timeSlotId === slot.id);
     const multiplier = row?.priceMultiplier ?? holiday.priceMultiplier ?? 1;
     return {
       timeSlot: slot,
@@ -163,13 +173,15 @@ export function buildWeekRows(
   holidayPrices: HolidayTimeSlotPriceDTO[] = [],
 ): { rows: WeekRowVm[]; invalidSlots: TimeSlotDTO[] } {
   const validSlots = validSlotsOf(timeSlots);
-  const invalidSlots = timeSlots.filter(s => !validSlots.some(v => v.slot === s));
+  const invalidSlots = timeSlots.filter((s) => !validSlots.some((v) => v.slot === s));
 
   const todayStart = new Date(`${todayIso}T00:00:00Z`).getTime();
   const windowHolidaysByDay = new Map<DayOfWeek, { holiday: HolidayDTO; iso: string }>();
   for (const h of holidays) {
     const iso = holidayIso(h);
-    const offsetDays = Math.round((new Date(`${iso}T00:00:00Z`).getTime() - todayStart) / 86_400_000);
+    const offsetDays = Math.round(
+      (new Date(`${iso}T00:00:00Z`).getTime() - todayStart) / 86_400_000,
+    );
     if (offsetDays < 0 || offsetDays > 6) {
       continue;
     }
@@ -181,9 +193,9 @@ export function buildWeekRows(
     }
   }
 
-  const rows: WeekRowVm[] = DayOfWeekValues.map(d => {
+  const rows: WeekRowVm[] = DayOfWeekValues.map((d) => {
     const segments: TimelineSegmentVm[] = validSlots.map(({ slot, start, end }) => {
-      const row = prices.find(p => p.timeSlotId === slot.id && p.dayOfWeek === d.value);
+      const row = prices.find((p) => p.timeSlotId === slot.id && p.dayOfWeek === d.value);
       const multiplier = row?.priceMultiplier ?? 1;
       return {
         timeSlot: slot,
@@ -197,7 +209,9 @@ export function buildWeekRows(
     });
 
     const windowHoliday = windowHolidaysByDay.get(d.value);
-    const holidaySegments = windowHoliday ? holidaySegmentsFor(validSlots, windowHoliday.holiday, holidayPrices) : [];
+    const holidaySegments = windowHoliday
+      ? holidaySegmentsFor(validSlots, windowHoliday.holiday, holidayPrices)
+      : [];
     return {
       day: d.value,
       labelKey: d.name,
@@ -239,7 +253,12 @@ export function precedingMultipliers(
   for (const candidate of timeSlots) {
     const candidateStart = parseMinutes(candidate.startTime);
     const candidateEnd = parseMinutes(candidate.endTime);
-    if (candidateStart === null || candidateEnd === null || candidateEnd <= candidateStart || candidate.id === slot.id) {
+    if (
+      candidateStart === null ||
+      candidateEnd === null ||
+      candidateEnd <= candidateStart ||
+      candidate.id === slot.id
+    ) {
       continue;
     }
     if (candidateStart < start && candidateStart > precedingStart) {
@@ -249,7 +268,9 @@ export function precedingMultipliers(
   }
   const result: Record<number, number> = {};
   for (const d of DayOfWeekValues) {
-    const row = preceding ? prices.find(p => p.timeSlotId === preceding!.id && p.dayOfWeek === d.value) : undefined;
+    const row = preceding
+      ? prices.find((p) => p.timeSlotId === preceding!.id && p.dayOfWeek === d.value)
+      : undefined;
     result[d.value] = row?.priceMultiplier ?? 1;
   }
   return result;
@@ -264,5 +285,5 @@ export function exceedsPrecedingSlot(
   if (!preceding || !Number.isFinite(multiplier)) {
     return false;
   }
-  return days.some(day => multiplier > (preceding[day] ?? 1) + 1e-9);
+  return days.some((day) => multiplier > (preceding[day] ?? 1) + 1e-9);
 }

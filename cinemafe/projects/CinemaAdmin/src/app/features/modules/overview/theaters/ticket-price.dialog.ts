@@ -1,13 +1,8 @@
 import { Component, inject } from '@angular/core';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { ADMIN_UI } from '../../../../shared/admin-ui';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
-import {
-  MatDialogRef,
-  MAT_DIALOG_DATA,
-  MatDialogTitle,
-  MatDialogContent,
-  MatDialogActions,
-} from '@angular/material/dialog';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import {
   CinemaServiceAgent,
   DayOfWeekValues,
@@ -18,12 +13,6 @@ import {
   showException,
 } from 'CinemaLib';
 import { exceedsPrecedingSlot } from './ticket-price-timeline';
-import { CdkScrollable } from '@angular/cdk/scrolling';
-import { MatError, MatFormField, MatHint } from '@angular/material/form-field';
-import { MatIconButton, MatButton } from '@angular/material/button';
-import { MatIcon } from '@angular/material/icon';
-import { MatInput } from '@angular/material/input';
-import { TranslatePipe } from '@ngx-translate/core';
 
 type TimeSlotDTO = CinemaServiceAgent.TimeSlotDTO;
 type TicketPriceDTO = CinemaServiceAgent.TicketPriceDTO;
@@ -49,21 +38,7 @@ export interface TicketPriceDialogData {
   selector: 'app-ticket-price-dialog',
   templateUrl: './ticket-price.dialog.html',
   styleUrls: ['./ticket-price.dialog.scss'],
-  imports: [
-    MatDialogTitle,
-    ReactiveFormsModule,
-    CdkScrollable,
-    MatDialogContent,
-    MatError,
-    MatIconButton,
-    MatIcon,
-    MatFormField,
-    MatInput,
-    MatHint,
-    MatDialogActions,
-    MatButton,
-    TranslatePipe,
-  ],
+  imports: [...ADMIN_UI],
 })
 export class TicketPriceDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);

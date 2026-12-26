@@ -5,20 +5,11 @@ import {
   ChangeDetectionStrategy,
   inject,
 } from '@angular/core';
+import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import {
-  MatDialogRef,
-  MAT_DIALOG_DATA,
-  MatDialogTitle,
-  MatDialogContent,
-  MatDialogActions,
-} from '@angular/material/dialog';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { CinemaServiceAgent } from 'CinemaLib';
 import { renderTemplatePreview } from './template-preview';
-import { CdkScrollable } from '@angular/cdk/scrolling';
-import { MatButton, MatIconButton } from '@angular/material/button';
-import { MatIcon } from '@angular/material/icon';
-import { TranslatePipe } from '@ngx-translate/core';
 
 export interface TemplatePreviewDialogData {
   template: CinemaServiceAgent.TemplateDTO;
@@ -52,16 +43,7 @@ export interface TemplatePreviewDialogData {
       <mat-icon>close</mat-icon>
     </button>
   `,
-  imports: [
-    MatDialogTitle,
-    CdkScrollable,
-    MatDialogContent,
-    MatDialogActions,
-    MatButton,
-    MatIconButton,
-    MatIcon,
-    TranslatePipe,
-  ],
+  imports: [...ADMIN_UI],
 })
 export class TemplatePreviewDialog implements OnInit {
   private _dialogRef = inject<MatDialogRef<TemplatePreviewDialog>>(MatDialogRef);

@@ -1,20 +1,14 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { ADMIN_UI } from '../../../../shared/admin-ui';
 import {
   AbstractControl,
   FormBuilder,
   FormGroup,
   ValidationErrors,
   Validators,
-  ReactiveFormsModule,
 } from '@angular/forms';
 import { Store } from '@ngrx/store';
-import {
-  MatDialogRef,
-  MAT_DIALOG_DATA,
-  MatDialogTitle,
-  MatDialogContent,
-  MatDialogActions,
-} from '@angular/material/dialog';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import {
   CinemaServiceAgent,
   showLoading,
@@ -24,13 +18,6 @@ import {
   toDateKey,
 } from 'CinemaLib';
 import { ImageUploadService } from '../../../../shared/image-upload.service';
-import { CdkScrollable } from '@angular/cdk/scrolling';
-import { MatFormField, MatError, MatHint } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
-import { MatIcon } from '@angular/material/icon';
-import { MatButton, MatIconButton } from '@angular/material/button';
-import { MatSlideToggle } from '@angular/material/slide-toggle';
-import { TranslatePipe } from '@ngx-translate/core';
 
 type Dto = CinemaServiceAgent.SplashBannerDTO;
 
@@ -55,22 +42,7 @@ function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
   selector: 'app-splash-banner-dialog',
   templateUrl: './splash-banner.dialog.html',
   styleUrl: './splash-banner.dialog.scss',
-  imports: [
-    MatDialogTitle,
-    ReactiveFormsModule,
-    CdkScrollable,
-    MatDialogContent,
-    MatFormField,
-    MatInput,
-    MatError,
-    MatIcon,
-    MatButton,
-    MatHint,
-    MatSlideToggle,
-    MatDialogActions,
-    MatIconButton,
-    TranslatePipe,
-  ],
+  imports: [...ADMIN_UI],
 })
 export class SplashBannerDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);

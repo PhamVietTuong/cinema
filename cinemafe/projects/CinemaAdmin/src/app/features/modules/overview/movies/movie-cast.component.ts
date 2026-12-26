@@ -6,9 +6,10 @@ import {
   OnInit,
   inject,
 } from '@angular/core';
+import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { ActivatedRoute, CanDeactivateFn, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
-import { TranslateService, TranslatePipe } from '@ngx-translate/core';
+import { TranslateService } from '@ngx-translate/core';
 import { EMPTY, Subject, Subscription } from 'rxjs';
 import {
   catchError,
@@ -28,9 +29,6 @@ import {
   showException,
 } from 'CinemaLib';
 import { ImageUploadService } from '../../../../shared/image-upload.service';
-import { MatIcon } from '@angular/material/icon';
-import { EmptyStateComponent } from '../../../../../../../CinemaLib/src/lib/components/empty-state/empty-state.component';
-import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { DashboardComponent } from '../dashboard/dashboard.component';
 
 /** One credit line on the page. `personId` is null for a person created here and not saved yet. */
@@ -61,14 +59,7 @@ export const movieCastCanDeactivate: CanDeactivateFn<MovieCastComponent> = (comp
   selector: 'app-movie-cast',
   templateUrl: './movie-cast.component.html',
   styleUrl: './movie-cast.component.scss',
-  imports: [
-    MatIcon,
-    EmptyStateComponent,
-    ReactiveFormsModule,
-    FormsModule,
-    DashboardComponent,
-    TranslatePipe,
-  ],
+  imports: [...ADMIN_UI, DashboardComponent],
 })
 export class MovieCastComponent implements OnInit, OnDestroy {
   private _route = inject(ActivatedRoute);

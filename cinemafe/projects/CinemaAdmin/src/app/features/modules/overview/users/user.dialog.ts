@@ -1,14 +1,9 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { ADMIN_UI } from '../../../../shared/admin-ui';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
-import {
-  MatDialogRef,
-  MAT_DIALOG_DATA,
-  MatDialogTitle,
-  MatDialogContent,
-  MatDialogActions,
-} from '@angular/material/dialog';
-import { TranslateService, TranslatePipe } from '@ngx-translate/core';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { TranslateService } from '@ngx-translate/core';
 import {
   IdentityServiceAgent,
   CinemaServiceAgent,
@@ -20,12 +15,6 @@ import {
   LookupCacheService,
   VN_PHONE_PATTERN,
 } from 'CinemaLib';
-import { CdkScrollable } from '@angular/cdk/scrolling';
-import { MatFormField, MatError } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
-import { MatSelect, MatOption } from '@angular/material/select';
-import { MatButton, MatIconButton } from '@angular/material/button';
-import { MatIcon } from '@angular/material/icon';
 
 type Dto = IdentityServiceAgent.UserDTO;
 
@@ -39,22 +28,7 @@ export interface UserDialogData {
 @Component({
   selector: 'app-user-dialog',
   templateUrl: './user.dialog.html',
-  imports: [
-    MatDialogTitle,
-    ReactiveFormsModule,
-    CdkScrollable,
-    MatDialogContent,
-    MatFormField,
-    MatInput,
-    MatError,
-    MatSelect,
-    MatOption,
-    MatDialogActions,
-    MatButton,
-    MatIconButton,
-    MatIcon,
-    TranslatePipe,
-  ],
+  imports: [...ADMIN_UI],
 })
 export class UserDialog {
   private _identity = inject(IdentityServiceAgent.HttpService);

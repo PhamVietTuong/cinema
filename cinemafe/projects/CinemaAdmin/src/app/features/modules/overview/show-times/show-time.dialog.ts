@@ -1,20 +1,14 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
-import { TranslateService, TranslatePipe } from '@ngx-translate/core';
+import { ADMIN_UI } from '../../../../shared/admin-ui';
+import { TranslateService } from '@ngx-translate/core';
 import {
   AbstractControl,
   FormBuilder,
   FormGroup,
   ValidationErrors,
   Validators,
-  ReactiveFormsModule,
 } from '@angular/forms';
-import {
-  MatDialogRef,
-  MAT_DIALOG_DATA,
-  MatDialogTitle,
-  MatDialogContent,
-  MatDialogActions,
-} from '@angular/material/dialog';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import {
   CinemaServiceAgent,
   DialogService,
@@ -25,14 +19,6 @@ import {
   toDateKey,
   toTimeKey,
 } from 'CinemaLib';
-import { CdkScrollable } from '@angular/cdk/scrolling';
-import { MatFormField, MatError, MatHint } from '@angular/material/form-field';
-import { MatSelect, MatOption } from '@angular/material/select';
-import { MatInput } from '@angular/material/input';
-import { MatButtonToggleGroup, MatButtonToggle } from '@angular/material/button-toggle';
-import { MatSlideToggle } from '@angular/material/slide-toggle';
-import { MatIcon } from '@angular/material/icon';
-import { MatButton, MatIconButton } from '@angular/material/button';
 
 type Dto = CinemaServiceAgent.ShowTimeDTO;
 
@@ -48,26 +34,7 @@ export interface ShowTimeDialogData {
   selector: 'app-show-time-dialog',
   templateUrl: './show-time.dialog.html',
   styleUrl: './show-time.dialog.scss',
-  imports: [
-    MatDialogTitle,
-    ReactiveFormsModule,
-    CdkScrollable,
-    MatDialogContent,
-    MatFormField,
-    MatSelect,
-    MatOption,
-    MatError,
-    MatHint,
-    MatInput,
-    MatButtonToggleGroup,
-    MatButtonToggle,
-    MatSlideToggle,
-    MatIcon,
-    MatDialogActions,
-    MatButton,
-    MatIconButton,
-    TranslatePipe,
-  ],
+  imports: [...ADMIN_UI],
 })
 export class ShowTimeDialog {
   data = inject<ShowTimeDialogData>(MAT_DIALOG_DATA);

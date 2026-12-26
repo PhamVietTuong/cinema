@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { ADMIN_LIST_UI } from '../../../../shared/admin-ui';
 import { Observable } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import {
@@ -15,54 +16,13 @@ import {
 } from 'CinemaLib';
 import { TemplateDialog } from './template.dialog';
 import { TemplatePreviewDialog } from './template-preview.dialog';
-import { MatButton, MatIconButton } from '@angular/material/button';
-import { MatIcon } from '@angular/material/icon';
-import { MatCard, MatCardContent } from '@angular/material/card';
-import { ReactiveFormsModule } from '@angular/forms';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
-import { MatSelect, MatOption } from '@angular/material/select';
-import {
-  DatatableComponent,
-  DataTableColumnDirective,
-  DataTableColumnCellDirective,
-  DatatableFooterDirective,
-  DataTableFooterTemplateDirective,
-  DatatablePagerComponent,
-} from '@swimlane/ngx-datatable';
-import { MatTooltip } from '@angular/material/tooltip';
-import { EmptyStateComponent } from '../../../../../../../CinemaLib/src/lib/components/empty-state/empty-state.component';
-import { MatPaginator } from '@angular/material/paginator';
-import { TranslatePipe } from '@ngx-translate/core';
 
 type Dto = CinemaServiceAgent.TemplateDTO;
 
 @Component({
   selector: 'app-templates',
   templateUrl: './templates.component.html',
-  imports: [
-    MatButton,
-    MatIcon,
-    MatCard,
-    MatCardContent,
-    ReactiveFormsModule,
-    MatFormField,
-    MatLabel,
-    MatInput,
-    MatSelect,
-    MatOption,
-    DatatableComponent,
-    DataTableColumnDirective,
-    DataTableColumnCellDirective,
-    MatTooltip,
-    MatIconButton,
-    DatatableFooterDirective,
-    DataTableFooterTemplateDirective,
-    DatatablePagerComponent,
-    EmptyStateComponent,
-    MatPaginator,
-    TranslatePipe,
-  ],
+  imports: [...ADMIN_LIST_UI],
 })
 export class TemplatesManagementComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);

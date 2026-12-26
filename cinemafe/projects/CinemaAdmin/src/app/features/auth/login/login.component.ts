@@ -24,7 +24,9 @@ export class LoginComponent {
     { icon: 'confirmation_number', labelKey: 'login.statTickets' },
   ];
   /** Shown after a non-Admin account was signed in and bounced back here. */
-  readonly rejectedNotice: string | null = inject(ActivatedRoute).snapshot.queryParamMap.has('rejected')
+  readonly rejectedNotice: string | null = inject(ActivatedRoute).snapshot.queryParamMap.has(
+    'rejected',
+  )
     ? 'login.notAdminAccount'
     : null;
 

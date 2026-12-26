@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { ADMIN_LIST_UI } from '../../../../shared/admin-ui';
 import { Observable } from 'rxjs';
 import {
   AUDIT_LOG_FILTER_FIELDS,
@@ -9,22 +10,8 @@ import {
   FilterBarField,
   LookupCacheService,
 } from 'CinemaLib';
-import { FilterBarComponent } from '../../../../../../../CinemaLib/src/lib/components/filter-bar/filter-bar.component';
-import { MatCard, MatCardContent } from '@angular/material/card';
-import {
-  DatatableComponent,
-  DataTableColumnDirective,
-  DataTableColumnCellDirective,
-  DatatableFooterDirective,
-  DataTableFooterTemplateDirective,
-  DatatablePagerComponent,
-} from '@swimlane/ngx-datatable';
-import { StatusPillComponent } from '../../../../../../../CinemaLib/src/lib/components/status-pill/status-pill.component';
-import { EmptyStateComponent } from '../../../../../../../CinemaLib/src/lib/components/empty-state/empty-state.component';
-import { MatPaginator } from '@angular/material/paginator';
-import { DecimalPipe, DatePipe } from '@angular/common';
-import { TranslatePipe } from '@ngx-translate/core';
-import { ServerUtcPipe } from '../../../../../../../CinemaLib/src/lib/pipes/server-utc.pipe';
+import { FilterBarComponent } from 'CinemaLib';
+import { StatusPillComponent } from 'CinemaLib';
 
 type Dto = CinemaServiceAgent.AuditLogDTO;
 
@@ -36,24 +23,7 @@ type Dto = CinemaServiceAgent.AuditLogDTO;
 @Component({
   selector: 'app-audit-log',
   templateUrl: './audit-log.component.html',
-  imports: [
-    FilterBarComponent,
-    MatCard,
-    DatatableComponent,
-    DataTableColumnDirective,
-    DataTableColumnCellDirective,
-    StatusPillComponent,
-    DatatableFooterDirective,
-    DataTableFooterTemplateDirective,
-    DatatablePagerComponent,
-    MatCardContent,
-    EmptyStateComponent,
-    MatPaginator,
-    DecimalPipe,
-    DatePipe,
-    TranslatePipe,
-    ServerUtcPipe,
-  ],
+  imports: [...ADMIN_LIST_UI, FilterBarComponent, StatusPillComponent],
 })
 export class AuditLogManagementComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);

@@ -1,12 +1,7 @@
 import { Component, inject } from '@angular/core';
+import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { ChangeDetectorRef } from '@angular/core';
-import {
-  MatDialogRef,
-  MAT_DIALOG_DATA,
-  MatDialogTitle,
-  MatDialogContent,
-  MatDialogActions,
-} from '@angular/material/dialog';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Store } from '@ngrx/store';
 import {
   CinemaServiceAgent,
@@ -15,12 +10,6 @@ import {
   seatCellsByRow,
   showException,
 } from 'CinemaLib';
-import { CdkScrollable } from '@angular/cdk/scrolling';
-import { EmptyStateComponent } from '../../../../../../../CinemaLib/src/lib/components/empty-state/empty-state.component';
-import { MatButton, MatIconButton } from '@angular/material/button';
-import { MatIcon } from '@angular/material/icon';
-import { DragScrollDirective } from '../../../../../../../CinemaLib/src/lib/directives/drag-scroll.directive';
-import { TranslatePipe } from '@ngx-translate/core';
 
 /** One drawn box of the editor grid with its colour/label/title precomputed once per seat-map change. */
 export interface SeatCellView {
@@ -57,18 +46,7 @@ type SeatTool = 'standard' | 'double' | 'aisle' | 'remove';
   selector: 'app-seat-map-dialog',
   templateUrl: './seat-map.dialog.html',
   styleUrl: './seat-map.dialog.scss',
-  imports: [
-    MatDialogTitle,
-    CdkScrollable,
-    MatDialogContent,
-    EmptyStateComponent,
-    MatButton,
-    MatIcon,
-    DragScrollDirective,
-    MatDialogActions,
-    MatIconButton,
-    TranslatePipe,
-  ],
+  imports: [...ADMIN_UI],
 })
 export class SeatMapDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);

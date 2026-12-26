@@ -5,13 +5,12 @@ import {
   ChangeDetectionStrategy,
   inject,
 } from '@angular/core';
+import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { ActivatedRoute, Router } from '@angular/router';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
-import { TranslateService, TranslatePipe } from '@ngx-translate/core';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { TranslateService } from '@ngx-translate/core';
 import { CinemaServiceAgent, VN_PHONE_PATTERN } from 'CinemaLib';
 import { ImageUploadService } from '../../../../shared/image-upload.service';
-import { MatIcon } from '@angular/material/icon';
-import { MatTabGroup, MatTab, MatTabLabel } from '@angular/material/tabs';
 import { TheaterRoomsComponent } from './theater-rooms.component';
 import { TheaterRoomTypesComponent } from './theater-room-types.component';
 import { TheaterSeatTypesComponent } from './theater-seat-types.component';
@@ -30,11 +29,7 @@ import { TheaterStaffComponent } from './theater-staff.component';
   templateUrl: './theater-detail.component.html',
   styleUrl: './theater-detail.component.scss',
   imports: [
-    MatIcon,
-    ReactiveFormsModule,
-    MatTabGroup,
-    MatTab,
-    MatTabLabel,
+    ...ADMIN_UI,
     TheaterRoomsComponent,
     TheaterRoomTypesComponent,
     TheaterSeatTypesComponent,
@@ -45,7 +40,6 @@ import { TheaterStaffComponent } from './theater-staff.component';
     TheaterPatronCategoriesComponent,
     TheaterLoyaltyComponent,
     TheaterStaffComponent,
-    TranslatePipe,
   ],
 })
 export class TheaterDetailComponent implements OnInit {

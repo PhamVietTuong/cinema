@@ -1,4 +1,5 @@
 import { Component, Input, inject } from '@angular/core';
+import { ADMIN_LIST_UI } from '../../../../shared/admin-ui';
 import { Observable } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import {
@@ -14,22 +15,6 @@ import {
 } from 'CinemaLib';
 import { RoomTypeDialog } from './room-type.dialog';
 import { RoomTypePricesDialog } from './room-type-prices.dialog';
-import { MatButton, MatIconButton } from '@angular/material/button';
-import { MatIcon } from '@angular/material/icon';
-import { MatCard, MatCardContent } from '@angular/material/card';
-import {
-  DatatableComponent,
-  DataTableColumnDirective,
-  DataTableColumnCellDirective,
-  DatatableFooterDirective,
-  DataTableFooterTemplateDirective,
-  DatatablePagerComponent,
-} from '@swimlane/ngx-datatable';
-import { MatTooltip } from '@angular/material/tooltip';
-import { EmptyStateComponent } from '../../../../../../../CinemaLib/src/lib/components/empty-state/empty-state.component';
-import { MatPaginator } from '@angular/material/paginator';
-import { DecimalPipe } from '@angular/common';
-import { TranslatePipe } from '@ngx-translate/core';
 
 type Dto = CinemaServiceAgent.RoomTypeDTO;
 
@@ -41,24 +26,7 @@ type Dto = CinemaServiceAgent.RoomTypeDTO;
   selector: 'app-theater-room-types',
   templateUrl: './theater-room-types.component.html',
   styleUrls: ['./theater-catalog-tab.scss'],
-  imports: [
-    MatButton,
-    MatIcon,
-    MatCard,
-    DatatableComponent,
-    DataTableColumnDirective,
-    DataTableColumnCellDirective,
-    MatIconButton,
-    MatTooltip,
-    DatatableFooterDirective,
-    DataTableFooterTemplateDirective,
-    DatatablePagerComponent,
-    MatCardContent,
-    EmptyStateComponent,
-    MatPaginator,
-    DecimalPipe,
-    TranslatePipe,
-  ],
+  imports: [...ADMIN_LIST_UI],
 })
 export class TheaterRoomTypesComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);

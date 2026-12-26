@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, Component, Input, OnInit, inject } from '@angular/core';
+import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { MatDialog } from '@angular/material/dialog';
 import { Store } from '@ngrx/store';
 import {
@@ -10,13 +11,6 @@ import {
   showException,
 } from 'CinemaLib';
 import { PatronCategoryDialog } from './patron-category.dialog';
-import { MatButton, MatIconButton } from '@angular/material/button';
-import { MatIcon } from '@angular/material/icon';
-import { MatCard, MatCardContent } from '@angular/material/card';
-import { MatTooltip } from '@angular/material/tooltip';
-import { EmptyStateComponent } from '../../../../../../../CinemaLib/src/lib/components/empty-state/empty-state.component';
-import { TranslatePipe } from '@ngx-translate/core';
-import { VndPipe } from '../../../../../../../CinemaLib/src/lib/pipes/vnd.pipe';
 
 type Dto = CinemaServiceAgent.PatronCategoryDTO;
 
@@ -28,17 +22,7 @@ type Dto = CinemaServiceAgent.PatronCategoryDTO;
   selector: 'app-theater-patron-categories',
   templateUrl: './theater-patron-categories.component.html',
   styleUrls: ['./theater-catalog-tab.scss'],
-  imports: [
-    MatButton,
-    MatIcon,
-    MatCard,
-    MatIconButton,
-    MatTooltip,
-    EmptyStateComponent,
-    MatCardContent,
-    TranslatePipe,
-    VndPipe,
-  ],
+  imports: [...ADMIN_UI],
 })
 export class TheaterPatronCategoriesComponent implements OnInit {
   private _cd = inject(ChangeDetectorRef);

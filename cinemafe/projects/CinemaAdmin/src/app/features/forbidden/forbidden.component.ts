@@ -1,6 +1,11 @@
 import { Component, computed, inject } from '@angular/core';
 import { Store } from '@ngrx/store';
-import { ForbiddenExtraLink, ForbiddenPageComponent, STAFF_APP_ROLES, selectCurrentUser } from 'CinemaLib';
+import {
+  ForbiddenExtraLink,
+  ForbiddenPageComponent,
+  STAFF_APP_ROLES,
+  selectCurrentUser,
+} from 'CinemaLib';
 import { environment } from '../../../environments/environment';
 
 /**

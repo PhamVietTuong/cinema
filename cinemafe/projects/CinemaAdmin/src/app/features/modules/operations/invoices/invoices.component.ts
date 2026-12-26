@@ -1,4 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
+import { ADMIN_LIST_UI } from '../../../../shared/admin-ui';
 import { Observable } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import {
@@ -15,57 +16,14 @@ import {
   showException,
 } from 'CinemaLib';
 import { InvoiceStatusDialog } from './invoice-status.dialog';
-import { MatCard, MatCardContent } from '@angular/material/card';
-import { ReactiveFormsModule } from '@angular/forms';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
-import { MatSelect, MatOption } from '@angular/material/select';
-import {
-  DatatableComponent,
-  DataTableColumnDirective,
-  DataTableColumnCellDirective,
-  DatatableFooterDirective,
-  DataTableFooterTemplateDirective,
-  DatatablePagerComponent,
-} from '@swimlane/ngx-datatable';
-import { StatusPillComponent } from '../../../../../../../CinemaLib/src/lib/components/status-pill/status-pill.component';
-import { MatIconButton } from '@angular/material/button';
-import { MatTooltip } from '@angular/material/tooltip';
-import { MatIcon } from '@angular/material/icon';
-import { EmptyStateComponent } from '../../../../../../../CinemaLib/src/lib/components/empty-state/empty-state.component';
-import { MatPaginator } from '@angular/material/paginator';
-import { DatePipe } from '@angular/common';
-import { TranslatePipe } from '@ngx-translate/core';
-import { VndPipe } from '../../../../../../../CinemaLib/src/lib/pipes/vnd.pipe';
+import { StatusPillComponent } from 'CinemaLib';
 
 type Dto = CinemaServiceAgent.InvoiceAdminDTO;
 
 @Component({
   selector: 'app-invoices',
   templateUrl: './invoices.component.html',
-  imports: [
-    MatCard,
-    MatCardContent,
-    ReactiveFormsModule,
-    MatFormField,
-    MatLabel,
-    MatSelect,
-    MatOption,
-    DatatableComponent,
-    DataTableColumnDirective,
-    DataTableColumnCellDirective,
-    StatusPillComponent,
-    MatIconButton,
-    MatTooltip,
-    MatIcon,
-    DatatableFooterDirective,
-    DataTableFooterTemplateDirective,
-    DatatablePagerComponent,
-    EmptyStateComponent,
-    MatPaginator,
-    DatePipe,
-    TranslatePipe,
-    VndPipe,
-  ],
+  imports: [...ADMIN_LIST_UI, StatusPillComponent],
 })
 export class InvoicesManagementComponent extends BaseTableComponent<Dto> implements OnInit {
   private _svc = inject(CinemaServiceAgent.HttpService);

@@ -1,13 +1,8 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { ADMIN_UI } from '../../../../shared/admin-ui';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
-import {
-  MatDialogRef,
-  MAT_DIALOG_DATA,
-  MatDialogTitle,
-  MatDialogContent,
-  MatDialogActions,
-} from '@angular/material/dialog';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import {
   CinemaServiceAgent,
   showLoading,
@@ -15,14 +10,6 @@ import {
   showSuccess,
   showException,
 } from 'CinemaLib';
-import { CdkScrollable } from '@angular/cdk/scrolling';
-import { MatFormField, MatError, MatSuffix } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
-import { MatSlideToggle } from '@angular/material/slide-toggle';
-import { MatSelect, MatOption } from '@angular/material/select';
-import { MatButton, MatIconButton } from '@angular/material/button';
-import { MatIcon } from '@angular/material/icon';
-import { TranslatePipe } from '@ngx-translate/core';
 
 type Dto = CinemaServiceAgent.PatronCategoryDTO;
 
@@ -40,24 +27,7 @@ export interface PatronCategoryDialogData {
   selector: 'app-patron-category-dialog',
   templateUrl: './patron-category.dialog.html',
   styleUrls: ['./theater-catalog-tab.scss'],
-  imports: [
-    MatDialogTitle,
-    ReactiveFormsModule,
-    CdkScrollable,
-    MatDialogContent,
-    MatFormField,
-    MatInput,
-    MatError,
-    MatSlideToggle,
-    MatSelect,
-    MatOption,
-    MatSuffix,
-    MatDialogActions,
-    MatButton,
-    MatIconButton,
-    MatIcon,
-    TranslatePipe,
-  ],
+  imports: [...ADMIN_UI],
 })
 export class PatronCategoryDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);

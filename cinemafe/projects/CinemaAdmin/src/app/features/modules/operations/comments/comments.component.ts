@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
+import { ADMIN_LIST_UI } from '../../../../shared/admin-ui';
 import { Observable } from 'rxjs';
-import { TranslateService, TranslatePipe } from '@ngx-translate/core';
+import { TranslateService } from '@ngx-translate/core';
 import {
   CinemaServiceAgent,
   BaseTableComponent,
@@ -13,53 +14,13 @@ import {
   showSuccess,
   showException,
 } from 'CinemaLib';
-import { MatCard, MatCardContent } from '@angular/material/card';
-import { ReactiveFormsModule } from '@angular/forms';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
-import { MatSelect, MatOption } from '@angular/material/select';
-import {
-  DatatableComponent,
-  DataTableColumnDirective,
-  DataTableColumnCellDirective,
-  DatatableFooterDirective,
-  DataTableFooterTemplateDirective,
-  DatatablePagerComponent,
-} from '@swimlane/ngx-datatable';
-import { NgClass, DatePipe } from '@angular/common';
-import { MatIconButton } from '@angular/material/button';
-import { MatTooltip } from '@angular/material/tooltip';
-import { MatIcon } from '@angular/material/icon';
-import { EmptyStateComponent } from '../../../../../../../CinemaLib/src/lib/components/empty-state/empty-state.component';
-import { MatPaginator } from '@angular/material/paginator';
 
 type Dto = CinemaServiceAgent.CommentModerationDTO;
 
 @Component({
   selector: 'app-comments',
   templateUrl: './comments.component.html',
-  imports: [
-    MatCard,
-    MatCardContent,
-    ReactiveFormsModule,
-    MatFormField,
-    MatLabel,
-    MatSelect,
-    MatOption,
-    DatatableComponent,
-    DataTableColumnDirective,
-    DataTableColumnCellDirective,
-    NgClass,
-    MatIconButton,
-    MatTooltip,
-    MatIcon,
-    DatatableFooterDirective,
-    DataTableFooterTemplateDirective,
-    DatatablePagerComponent,
-    EmptyStateComponent,
-    MatPaginator,
-    DatePipe,
-    TranslatePipe,
-  ],
+  imports: [...ADMIN_LIST_UI],
 })
 export class CommentsModerationComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);

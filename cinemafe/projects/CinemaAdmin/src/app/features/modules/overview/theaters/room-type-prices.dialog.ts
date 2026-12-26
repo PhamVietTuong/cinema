@@ -1,12 +1,7 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { Store } from '@ngrx/store';
-import {
-  MatDialogRef,
-  MAT_DIALOG_DATA,
-  MatDialogTitle,
-  MatDialogContent,
-  MatDialogActions,
-} from '@angular/material/dialog';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import {
   CinemaServiceAgent,
   showLoading,
@@ -14,17 +9,6 @@ import {
   showSuccess,
   showException,
 } from 'CinemaLib';
-import { CdkScrollable } from '@angular/cdk/scrolling';
-import { MatIcon } from '@angular/material/icon';
-import { EmptyStateComponent } from '../../../../../../../CinemaLib/src/lib/components/empty-state/empty-state.component';
-import { MatButton, MatIconButton } from '@angular/material/button';
-import { MatMenuTrigger, MatMenu, MatMenuItem } from '@angular/material/menu';
-import { MatFormField, MatSuffix } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
-import { ReactiveFormsModule, FormsModule } from '@angular/forms';
-import { MatTooltip } from '@angular/material/tooltip';
-import { TranslatePipe } from '@ngx-translate/core';
-import { VndPipe } from '../../../../../../../CinemaLib/src/lib/pipes/vnd.pipe';
 
 export interface RoomTypePricesDialogData {
   theaterId: string;
@@ -47,27 +31,7 @@ interface PriceRow {
   selector: 'app-room-type-prices-dialog',
   templateUrl: './room-type-prices.dialog.html',
   styleUrls: ['./theater-catalog-tab.scss'],
-  imports: [
-    MatDialogTitle,
-    CdkScrollable,
-    MatDialogContent,
-    MatIcon,
-    EmptyStateComponent,
-    MatButton,
-    MatMenuTrigger,
-    MatMenu,
-    MatMenuItem,
-    MatFormField,
-    MatInput,
-    ReactiveFormsModule,
-    FormsModule,
-    MatSuffix,
-    MatIconButton,
-    MatTooltip,
-    MatDialogActions,
-    TranslatePipe,
-    VndPipe,
-  ],
+  imports: [...ADMIN_UI],
 })
 export class RoomTypePricesDialog {
   private _svc = inject(CinemaServiceAgent.HttpService);

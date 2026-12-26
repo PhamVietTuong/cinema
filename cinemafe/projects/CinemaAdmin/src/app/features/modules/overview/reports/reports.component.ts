@@ -6,43 +6,18 @@ import {
   OnInit,
   inject,
 } from '@angular/core';
+import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, finalize, forkJoin, of, switchMap } from 'rxjs';
 import { PaymentServiceAgent, toDateKey } from 'CinemaLib';
 import { inclusiveDays } from './report-range';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
-import { ReactiveFormsModule, FormsModule } from '@angular/forms';
-import { MatButton } from '@angular/material/button';
-import { MatIcon } from '@angular/material/icon';
-import { KpiCardComponent } from '../../../../../../../CinemaLib/src/lib/components/kpi-card/kpi-card.component';
-import { DragScrollDirective } from '../../../../../../../CinemaLib/src/lib/directives/drag-scroll.directive';
-import { EmptyStateComponent } from '../../../../../../../CinemaLib/src/lib/components/empty-state/empty-state.component';
-import { DecimalPipe, DatePipe } from '@angular/common';
-import { TranslatePipe } from '@ngx-translate/core';
-import { VndPipe } from '../../../../../../../CinemaLib/src/lib/pipes/vnd.pipe';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-reports',
   templateUrl: './reports.component.html',
   styleUrl: './reports.component.scss',
-  imports: [
-    MatFormField,
-    MatLabel,
-    MatInput,
-    ReactiveFormsModule,
-    FormsModule,
-    MatButton,
-    MatIcon,
-    KpiCardComponent,
-    DragScrollDirective,
-    EmptyStateComponent,
-    DecimalPipe,
-    DatePipe,
-    TranslatePipe,
-    VndPipe,
-  ],
+  imports: [...ADMIN_UI],
 })
 export class ReportsComponent implements OnInit {
   private _payment = inject(PaymentServiceAgent.HttpService);

@@ -1,10 +1,15 @@
 import { Component, inject } from '@angular/core';
+import { ADMIN_UI } from '../../../../shared/admin-ui';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import {
-  CinemaServiceAgent, DialogService, SharedModule,
-  showLoading, hideLoading, showSuccess, showException,
+  CinemaServiceAgent,
+  DialogService,
+  showLoading,
+  hideLoading,
+  showSuccess,
+  showException,
 } from 'CinemaLib';
 
 type TimeSlotDTO = CinemaServiceAgent.TimeSlotDTO;
@@ -31,7 +36,7 @@ export interface HolidaySlotPriceDialogData {
 @Component({
   selector: 'app-holiday-slot-price-dialog',
   standalone: true,
-  imports: [SharedModule],
+  imports: [...ADMIN_UI],
   templateUrl: './holiday-slot-price.dialog.html',
   // The stepper/hint/actions styles are the same ones the weekday cell editor uses.
   styleUrls: ['./ticket-price.dialog.scss'],
@@ -75,8 +80,10 @@ export class HolidaySlotPriceDialog {
     if (!this.data.existing?.id) {
       return;
     }
-    this._dialogService.openConfirmDialog({ message: 'theaters.ticketPrices.confirmHolidayReset' })
-      .afterClosed().subscribe(confirmed => {
+    this._dialogService
+      .openConfirmDialog({ message: 'theaters.ticketPrices.confirmHolidayReset' })
+      .afterClosed()
+      .subscribe((confirmed) => {
         if (confirmed) {
           this._upsert(null);
         }
@@ -95,12 +102,15 @@ export class HolidaySlotPriceDialog {
       items: [{ timeSlotId: this.data.timeSlot.id, priceMultiplier }],
     });
     this._store.dispatch(showLoading());
-    this._svc.upsertHolidayTimeSlotPrices(request).subscribe({
-      next: () => {
-        this._store.dispatch(showSuccess({}));
-        this._dialogRef.close(true);
-      },
-      error: error => this._store.dispatch(showException({ error })),
-    }).add(() => this._store.dispatch(hideLoading()));
+    this._svc
+      .upsertHolidayTimeSlotPrices(request)
+      .subscribe({
+        next: () => {
+          this._store.dispatch(showSuccess({}));
+          this._dialogRef.close(true);
+        },
+        error: (error) => this._store.dispatch(showException({ error })),
+      })
+      .add(() => this._store.dispatch(hideLoading()));
   }
 }
