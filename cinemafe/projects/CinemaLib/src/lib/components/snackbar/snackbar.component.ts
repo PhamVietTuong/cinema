@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MAT_SNACK_BAR_DATA, MatSnackBarRef } from '@angular/material/snack-bar';
 
@@ -10,11 +10,11 @@ import { MAT_SNACK_BAR_DATA, MatSnackBarRef } from '@angular/material/snack-bar'
   styleUrls: ['./snackbar.component.scss'],
 })
 export class SnackBarComponent {
-  constructor(
-    public snackBarRef: MatSnackBarRef<SnackBarComponent>,
-    @Inject(MAT_SNACK_BAR_DATA) public data: { message: string; className: string },
-  ) {
-  }
+  snackBarRef = inject<MatSnackBarRef<SnackBarComponent>>(MatSnackBarRef);
+  data = inject<{
+    message: string;
+    className: string;
+  }>(MAT_SNACK_BAR_DATA);
 
   close(): void {
     this.snackBarRef.dismiss();

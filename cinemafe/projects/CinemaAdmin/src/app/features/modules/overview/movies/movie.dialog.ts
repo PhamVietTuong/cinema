@@ -1,9 +1,17 @@
-import { ChangeDetectorRef, Component, Inject, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { TranslateService } from '@ngx-translate/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { CinemaServiceAgent, showLoading, hideLoading, showSuccess, showException, LookupCacheService, toDateKey } from 'CinemaLib';
+import {
+  CinemaServiceAgent,
+  showLoading,
+  hideLoading,
+  showSuccess,
+  showException,
+  LookupCacheService,
+  toDateKey,
+} from 'CinemaLib';
 import { ImageUploadService } from '../../../../shared/image-upload.service';
 
 type Dto = CinemaServiceAgent.MovieDTO;
@@ -20,6 +28,13 @@ export interface MovieDialogData {
   styleUrl: './movie.dialog.scss',
 })
 export class MovieDialog implements OnInit {
+  private _svc = inject(CinemaServiceAgent.HttpService);
+  private _fb = inject(FormBuilder);
+  private _store = inject<Store<any>>(Store);
+  private _upload = inject(ImageUploadService);
+  private _cdr = inject(ChangeDetectorRef);
+  private _dialogRef = inject<MatDialogRef<MovieDialog, boolean>>(MatDialogRef);
+
   readonly editingId: string | null;
   form: FormGroup;
 
@@ -28,20 +43,17 @@ export class MovieDialog implements OnInit {
   uploading = false;
   uploadError = '';
 
-  constructor(
-    private _svc: CinemaServiceAgent.HttpService,
-    private _fb: FormBuilder,
-    private _store: Store<any>,
-    private _upload: ImageUploadService,
-    private _cdr: ChangeDetectorRef,
-    private _dialogRef: MatDialogRef<MovieDialog, boolean>,
-    @Inject(MAT_DIALOG_DATA) data: MovieDialogData,
-  ) {
+  constructor() {
+    const data = inject<MovieDialogData>(MAT_DIALOG_DATA);
+
     this.editingId = data.movie?.id ?? null;
     this.form = this._fb.group({
       title: [data.movie?.title ?? '', Validators.required],
       description: [data.movie?.description ?? '', Validators.required],
-      duration: [data.movie?.duration ?? 0, [Validators.required, Validators.min(1), Validators.max(600)]],
+      duration: [
+        data.movie?.duration ?? 0,
+        [Validators.required, Validators.min(1), Validators.max(600)],
+      ],
       releaseDate: [this._toDateInput(data.movie?.releaseDate), Validators.required],
       endDate: [this._toDateInput(data.movie?.endDate)],
       director: [data.movie?.director ?? ''],
@@ -60,11 +72,11 @@ export class MovieDialog implements OnInit {
   private readonly _i18n = inject(TranslateService);
 
   ngOnInit(): void {
-    this._lookup.ageRestrictions().subscribe(r => {
+    this._lookup.ageRestrictions().subscribe((r) => {
       this.ageRestrictions = r.results ?? [];
       this._cdr.markForCheck();
     });
-    this._lookup.movieTypes().subscribe(r => {
+    this._lookup.movieTypes().subscribe((r) => {
       this.movieTypes = r.results ?? [];
       this._cdr.markForCheck();
     });
@@ -79,33 +91,40 @@ export class MovieDialog implements OnInit {
   }
 
   movieTypeName(id: string): string {
-    return this.movieTypes.find(t => t.id === id)?.name ?? '';
+    return this.movieTypes.find((t) => t.id === id)?.name ?? '';
   }
 
   removeMovieType(id: string, event: Event): void {
     event.stopPropagation();
     event.preventDefault();
     const control = this.form.controls['movieTypeIds'];
-    control.setValue((control.value as string[]).filter(t => t !== id));
+    control.setValue((control.value as string[]).filter((t) => t !== id));
     control.markAsDirty();
   }
 
   onPickImage(event: Event): void {
     this._uploadImage(
       event,
-      url => this.form.patchValue({ posterUrl: url }),
-      (uploading, error) => { this.uploading = uploading; this.uploadError = error; },
+      (url) => this.form.patchValue({ posterUrl: url }),
+      (uploading, error) => {
+        this.uploading = uploading;
+        this.uploadError = error;
+      },
     );
   }
 
-  private _uploadImage(event: Event, onUrl: (url: string) => void, setState: (uploading: boolean, error: string) => void): void {
+  private _uploadImage(
+    event: Event,
+    onUrl: (url: string) => void,
+    setState: (uploading: boolean, error: string) => void,
+  ): void {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) {
       return;
     }
     setState(true, '');
     this._upload.upload(file).subscribe({
-      next: url => {
+      next: (url) => {
         onUrl(url);
         setState(false, '');
         this._cdr.markForCheck();
@@ -124,19 +143,27 @@ export class MovieDialog implements OnInit {
     }
     // Credits are deliberately omitted (null = untouched on the server); they are edited on the cast page.
     const v = this.form.value;
-    const payload: Record<string, unknown> = { ...v, endDate: v.endDate || undefined, imdbId: v.imdbId?.trim() || undefined };
+    const payload: Record<string, unknown> = {
+      ...v,
+      endDate: v.endDate || undefined,
+      imdbId: v.imdbId?.trim() || undefined,
+    };
     const obs = this.editingId
-      ? this._svc.updateMovie(CinemaServiceAgent.UpdateMovieRequest.fromJS({ ...payload, id: this.editingId }))
+      ? this._svc.updateMovie(
+          CinemaServiceAgent.UpdateMovieRequest.fromJS({ ...payload, id: this.editingId }),
+        )
       : this._svc.createMovie(CinemaServiceAgent.CreateMovieRequest.fromJS(payload));
 
     this._store.dispatch(showLoading());
-    obs.subscribe({
-      next: () => {
-        this._store.dispatch(showSuccess({}));
-        this._dialogRef.close(true);
-      },
-      error: error => this._store.dispatch(showException({ error })),
-    }).add(() => this._store.dispatch(hideLoading()));
+    obs
+      .subscribe({
+        next: () => {
+          this._store.dispatch(showSuccess({}));
+          this._dialogRef.close(true);
+        },
+        error: (error) => this._store.dispatch(showException({ error })),
+      })
+      .add(() => this._store.dispatch(hideLoading()));
   }
 
   /** Candidates from the last "Find IMDb ID" lookup; null = no lookup done yet, [] = nothing found. */
@@ -155,18 +182,22 @@ export class MovieDialog implements OnInit {
       filters['year'] = String(year);
     }
     this.searchingImdb = true;
-    this._svc.searchImdbMatches(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 10, filters })).subscribe({
-      next: r => {
-        this.imdbMatches = r.results ?? [];
-        this.searchingImdb = false;
-        this._cdr.markForCheck();
-      },
-      error: error => {
-        this.searchingImdb = false;
-        this._store.dispatch(showException({ error }));
-        this._cdr.markForCheck();
-      },
-    });
+    this._svc
+      .searchImdbMatches(
+        CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 10, filters }),
+      )
+      .subscribe({
+        next: (r) => {
+          this.imdbMatches = r.results ?? [];
+          this.searchingImdb = false;
+          this._cdr.markForCheck();
+        },
+        error: (error) => {
+          this.searchingImdb = false;
+          this._store.dispatch(showException({ error }));
+          this._cdr.markForCheck();
+        },
+      });
   }
 
   pickImdbMatch(match: CinemaServiceAgent.ImdbMatchDTO): void {
@@ -183,7 +214,10 @@ export class MovieDialog implements OnInit {
 
   /** Leaving for the cast page closes the dialog, so unsaved dialog edits need an explicit OK. */
   onManageCast(event: Event): void {
-    if (this.form.dirty && !window.confirm(this._i18n.instant('movies.cast.discardDialogConfirm'))) {
+    if (
+      this.form.dirty &&
+      !window.confirm(this._i18n.instant('movies.cast.discardDialogConfirm'))
+    ) {
       event.preventDefault();
       return;
     }

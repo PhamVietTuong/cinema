@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Directive, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Directive, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormBuilder, FormGroup } from '@angular/forms';
 import { Observable, Subject } from 'rxjs';
@@ -54,12 +54,12 @@ export abstract class BaseTableComponent<TRow = any> extends BaseReactiveCompone
 
   private readonly _filterChange$ = new Subject<void>();
 
-  constructor(
-    protected _cd: ChangeDetectorRef,
-    protected _formBuilder: FormBuilder,
-    protected _router: Router,
-    protected _store: Store<any>,
-  ) {
+  protected _cd = inject(ChangeDetectorRef);
+  protected _formBuilder = inject(FormBuilder);
+  protected _router = inject(Router);
+  protected _store = inject<Store<any>>(Store);
+
+  constructor() {
     super();
     this._createSearchForm();
   }

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { SharedModule } from 'CinemaLib';
 import { BookingSelectionComponent } from '../booking-selection/booking-selection.component';
@@ -15,15 +15,15 @@ import { BookingCheckoutState } from '../booking-checkout/booking-checkout.state
   standalone: true,
   imports: [SharedModule, BookingSelectionComponent],
   templateUrl: './booking-page.component.html',
-  styleUrl: './booking-page.component.scss'
+  styleUrl: './booking-page.component.scss',
 })
 export class BookingPageComponent implements OnInit {
+  private _route = inject(ActivatedRoute);
+
   showTimeId = '';
   roomId = '';
   /** Order carried back via BookingCheckoutComponent's "back to seats", when it came from here. */
   restoreState?: BookingCheckoutState;
-
-  constructor(private _route: ActivatedRoute) {}
 
   ngOnInit(): void {
     this.showTimeId = this._route.snapshot.queryParams['showTimeId'] ?? '';

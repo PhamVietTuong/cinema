@@ -5,8 +5,16 @@ import { Store } from '@ngrx/store';
 import { TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import {
-  DialogService, EmptyStateComponent, SharedModule, CinemaServiceAgent, StatusPillComponent, incidentCategoryLabel,
-  hideLoading, showException, showLoading, showSuccess,
+  DialogService,
+  EmptyStateComponent,
+  SharedModule,
+  CinemaServiceAgent,
+  StatusPillComponent,
+  incidentCategoryLabel,
+  hideLoading,
+  showException,
+  showLoading,
+  showSuccess,
 } from 'CinemaLib';
 import { RoomSeatPickerComponent } from '../../core/room-seat-picker.component';
 import { TheaterContextService } from '../../core/theater-context.service';
@@ -42,7 +50,9 @@ export class IncidentDetailComponent implements OnInit {
   private readonly _translate = inject(TranslateService);
   private readonly _cd = inject(ChangeDetectorRef);
 
-  constructor(fb: FormBuilder) {
+  constructor() {
+    const fb = inject(FormBuilder);
+
     this.blockForm = fb.group({ roomId: [''], seatId: [''] });
   }
 
@@ -51,7 +61,7 @@ export class IncidentDetailComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this._route.paramMap.subscribe(params => {
+    this._route.paramMap.subscribe((params) => {
       this._load(params.get('id') ?? '', true);
     });
   }
@@ -66,9 +76,16 @@ export class IncidentDetailComponent implements OnInit {
     if (!incident || !seatId) {
       return;
     }
-    this._block(incident, this._ops.blockSeat(CinemaServiceAgent.BlockSeatRequest.fromJS({
-      theaterId: incident.theaterId, seatId, incidentId: incident.id,
-    })));
+    this._block(
+      incident,
+      this._ops.blockSeat(
+        CinemaServiceAgent.BlockSeatRequest.fromJS({
+          theaterId: incident.theaterId,
+          seatId,
+          incidentId: incident.id,
+        }),
+      ),
+    );
   }
 
   blockRoom(): void {
@@ -77,9 +94,16 @@ export class IncidentDetailComponent implements OnInit {
     if (!incident || !roomId) {
       return;
     }
-    this._block(incident, this._ops.blockRoom(CinemaServiceAgent.BlockRoomRequest.fromJS({
-      theaterId: incident.theaterId, roomId, incidentId: incident.id,
-    })));
+    this._block(
+      incident,
+      this._ops.blockRoom(
+        CinemaServiceAgent.BlockRoomRequest.fromJS({
+          theaterId: incident.theaterId,
+          roomId,
+          incidentId: incident.id,
+        }),
+      ),
+    );
   }
 
   resolve(): void {
@@ -87,30 +111,44 @@ export class IncidentDetailComponent implements OnInit {
     if (!incident) {
       return;
     }
-    this._dialogs.openReasonDialog({
-      titleKey: 'incidents.resolve.title',
-      confirmKey: 'incidents.resolve.action',
-      note: { labelKey: 'incidents.resolve.note' },
-    }).afterClosed().subscribe(result => {
-      if (!result) {
-        return;
-      }
-      const unblock = this.unblock && !!(incident.blocksSeat || incident.blocksRoom);
-      const request$ = this._ops.resolveIncident(CinemaServiceAgent.ResolveIncidentRequest.fromJS({
-        incidentId: incident.id, resolutionNote: result.note || undefined, unblock,
-      }));
-      this._run(request$, () => {
-        this._store.dispatch(showSuccess({ message: this._translate.instant('incidents.toast.resolved') }));
-        this.blockResult = null;
-        this._load(incident.id!, false);
+    this._dialogs
+      .openReasonDialog({
+        titleKey: 'incidents.resolve.title',
+        confirmKey: 'incidents.resolve.action',
+        note: { labelKey: 'incidents.resolve.note' },
+      })
+      .afterClosed()
+      .subscribe((result) => {
+        if (!result) {
+          return;
+        }
+        const unblock = this.unblock && !!(incident.blocksSeat || incident.blocksRoom);
+        const request$ = this._ops.resolveIncident(
+          CinemaServiceAgent.ResolveIncidentRequest.fromJS({
+            incidentId: incident.id,
+            resolutionNote: result.note || undefined,
+            unblock,
+          }),
+        );
+        this._run(request$, () => {
+          this._store.dispatch(
+            showSuccess({ message: this._translate.instant('incidents.toast.resolved') }),
+          );
+          this.blockResult = null;
+          this._load(incident.id!, false);
+        });
       });
-    });
   }
 
-  private _block(incident: CinemaServiceAgent.IncidentDTO, request$: Observable<CinemaServiceAgent.BlockResultDTO>): void {
-    this._run(request$, result => {
+  private _block(
+    incident: CinemaServiceAgent.IncidentDTO,
+    request$: Observable<CinemaServiceAgent.BlockResultDTO>,
+  ): void {
+    this._run(request$, (result) => {
       this.blockResult = result;
-      this._store.dispatch(showSuccess({ message: this._translate.instant('incidents.toast.blocked') }));
+      this._store.dispatch(
+        showSuccess({ message: this._translate.instant('incidents.toast.blocked') }),
+      );
       this._load(incident.id!, false);
     });
   }
@@ -118,34 +156,41 @@ export class IncidentDetailComponent implements OnInit {
   private _run<T>(request$: Observable<T>, onNext: (value: T) => void): void {
     this.busy = true;
     this._store.dispatch(showLoading());
-    request$.subscribe({
-      next: value => onNext(value),
-      error: error => this._store.dispatch(showException({ error })),
-    }).add(() => {
-      this.busy = false;
-      this._store.dispatch(hideLoading());
-      this._cd.markForCheck();
-    });
+    request$
+      .subscribe({
+        next: (value) => onNext(value),
+        error: (error) => this._store.dispatch(showException({ error })),
+      })
+      .add(() => {
+        this.busy = false;
+        this._store.dispatch(hideLoading());
+        this._cd.markForCheck();
+      });
   }
 
   private _load(id: string, prefill: boolean): void {
     if (!id) {
       return;
     }
-    this._ops.getIncident(CinemaServiceAgent.GetIncidentRequest.fromJS({ incidentId: id })).subscribe({
-      next: incident => {
-        this.incident = incident;
-        this.notFound = false;
-        if (prefill) {
-          this.blockForm.patchValue({ roomId: incident.roomId ?? '', seatId: incident.seatId ?? '' });
-        }
-        this._cd.markForCheck();
-      },
-      error: error => {
-        this.notFound = true;
-        this._store.dispatch(showException({ error }));
-        this._cd.markForCheck();
-      },
-    });
+    this._ops
+      .getIncident(CinemaServiceAgent.GetIncidentRequest.fromJS({ incidentId: id }))
+      .subscribe({
+        next: (incident) => {
+          this.incident = incident;
+          this.notFound = false;
+          if (prefill) {
+            this.blockForm.patchValue({
+              roomId: incident.roomId ?? '',
+              seatId: incident.seatId ?? '',
+            });
+          }
+          this._cd.markForCheck();
+        },
+        error: (error) => {
+          this.notFound = true;
+          this._store.dispatch(showException({ error }));
+          this._cd.markForCheck();
+        },
+      });
   }
 }

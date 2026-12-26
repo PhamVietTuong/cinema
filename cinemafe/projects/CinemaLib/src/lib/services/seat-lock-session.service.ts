@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy } from '@angular/core';
+import { Injectable, OnDestroy, inject } from '@angular/core';
 import { Subject, Subscription } from 'rxjs';
 import { BookingHubService } from './booking-hub.service';
 
@@ -13,6 +13,8 @@ import { BookingHubService } from './booking-hub.service';
  */
 @Injectable()
 export class SeatLockSessionService implements OnDestroy {
+  private readonly _hub = inject(BookingHubService);
+
   /** Mirrors SeatLockRegistry._seatLockTtl (5 minutes); keep in sync with the backend. */
   static readonly LOCK_HOLD_MS = 5 * 60 * 1000;
 
@@ -32,13 +34,13 @@ export class SeatLockSessionService implements OnDestroy {
   private readonly _lockedAt = new Map<string, number>();
   private readonly _subs = new Subscription();
 
-  constructor(private readonly _hub: BookingHubService) {
+  constructor() {
     // The server never echoes our own lock back (it broadcasts to the room except the locker), so every
     // SeatLocked here is another viewer's.
-    this._subs.add(this._hub.seatLocked$.subscribe(e => this.locked$.next(e.seatId)));
-    this._subs.add(this._hub.seatUnlocked$.subscribe(seatId => this.unlocked$.next(seatId)));
-    this._subs.add(this._hub.seatLockFailed$.subscribe(e => this.lockFailed$.next(e.seatId)));
-    this._subs.add(this._hub.seatBooked$.subscribe(seatIds => this.booked$.next(seatIds)));
+    this._subs.add(this._hub.seatLocked$.subscribe((e) => this.locked$.next(e.seatId)));
+    this._subs.add(this._hub.seatUnlocked$.subscribe((seatId) => this.unlocked$.next(seatId)));
+    this._subs.add(this._hub.seatLockFailed$.subscribe((e) => this.lockFailed$.next(e.seatId)));
+    this._subs.add(this._hub.seatBooked$.subscribe((seatIds) => this.booked$.next(seatIds)));
     this._subs.add(this._hub.reconnected$.subscribe(() => this.reconnected$.next()));
   }
 
@@ -54,7 +56,9 @@ export class SeatLockSessionService implements OnDestroy {
   start(showTimeId: string, roomId: string): Promise<void> {
     this._showTimeId = showTimeId;
     this._roomId = roomId;
-    return this._hub.startConnection(showTimeId, roomId).catch(() => { /* degrade to non-realtime */ });
+    return this._hub.startConnection(showTimeId, roomId).catch(() => {
+      /* degrade to non-realtime */
+    });
   }
 
   /** Closes the connection, which releases every seat lock it holds on the server. */
@@ -66,7 +70,9 @@ export class SeatLockSessionService implements OnDestroy {
   /** Locks a seat on the current target and starts its hold clock. */
   lock(seatId: string): void {
     this._lockedAt.set(seatId, Date.now());
-    this._hub.lockSeat(this._showTimeId, this._roomId, seatId).catch(() => { /* see lockFailed$ */ });
+    this._hub.lockSeat(this._showTimeId, this._roomId, seatId).catch(() => {
+      /* see lockFailed$ */
+    });
   }
 
   /** Releases a seat on the current target. */
@@ -91,7 +97,7 @@ export class SeatLockSessionService implements OnDestroy {
    */
   soonestExpiry(seatIds: readonly string[]): number | null {
     const stamps = seatIds
-      .map(id => this._lockedAt.get(id))
+      .map((id) => this._lockedAt.get(id))
       .filter((t): t is number => t !== undefined);
     if (stamps.length === 0) {
       return null;

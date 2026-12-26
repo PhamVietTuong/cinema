@@ -1,4 +1,11 @@
-import { ChangeDetectorRef, Component, Input, OnChanges, ChangeDetectionStrategy } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  Input,
+  OnChanges,
+  ChangeDetectionStrategy,
+  inject,
+} from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { TranslateService } from '@ngx-translate/core';
 import { CinemaServiceAgent, ToastService } from 'CinemaLib';
@@ -14,6 +21,12 @@ import { CinemaServiceAgent, ToastService } from 'CinemaLib';
   styleUrls: ['./theater-catalog-tab.scss', './theater-loyalty.component.scss'],
 })
 export class TheaterLoyaltyComponent implements OnChanges {
+  private _fb = inject(FormBuilder);
+  private _cinemaService = inject(CinemaServiceAgent.HttpService);
+  private _toast = inject(ToastService);
+  private _translate = inject(TranslateService);
+  private _cdr = inject(ChangeDetectorRef);
+
   @Input({ required: true }) theaterId!: string;
 
   form: FormGroup;
@@ -30,13 +43,7 @@ export class TheaterLoyaltyComponent implements OnChanges {
   readonly defaultPointsPerUnit = 1000;
   readonly defaultPointValueVnd = 10;
 
-  constructor(
-    private _fb: FormBuilder,
-    private _cinemaService: CinemaServiceAgent.HttpService,
-    private _toast: ToastService,
-    private _translate: TranslateService,
-    private _cdr: ChangeDetectorRef,
-  ) {
+  constructor() {
     this.form = this._fb.group({
       pointsPerUnit: [this.defaultPointsPerUnit, [Validators.required, Validators.min(1)]],
       pointValueVnd: [this.defaultPointValueVnd, [Validators.required, Validators.min(1)]],
@@ -52,9 +59,12 @@ export class TheaterLoyaltyComponent implements OnChanges {
   private _load(): void {
     this.loading = true;
     this._cinemaService.getEffectiveLoyaltyRate(this.theaterId).subscribe({
-      next: rate => {
+      next: (rate) => {
         this.hasOverride = !!rate.isCustom;
-        this.form.patchValue({ pointsPerUnit: rate.pointsPerUnit, pointValueVnd: rate.pointValueVnd });
+        this.form.patchValue({
+          pointsPerUnit: rate.pointsPerUnit,
+          pointValueVnd: rate.pointValueVnd,
+        });
         this.loading = false;
         this._cdr.markForCheck();
       },
@@ -71,23 +81,27 @@ export class TheaterLoyaltyComponent implements OnChanges {
       return;
     }
     this.saving = true;
-    this._cinemaService.saveLoyaltySetting(CinemaServiceAgent.SaveLoyaltySettingRequest.fromJS({
-      theaterId: this.theaterId,
-      pointsPerUnit: this.form.value.pointsPerUnit,
-      pointValueVnd: this.form.value.pointValueVnd,
-    })).subscribe({
-      next: () => {
-        this.hasOverride = true;
-        this.saving = false;
-        this._toast.success(this._translate.instant('theaters.loyalty.saved'));
-        this._cdr.markForCheck();
-      },
-      error: e => {
-        this.saving = false;
-        this._toast.error(this._err(e, this._translate.instant('theaters.loyalty.saveFailed')));
-        this._cdr.markForCheck();
-      },
-    });
+    this._cinemaService
+      .saveLoyaltySetting(
+        CinemaServiceAgent.SaveLoyaltySettingRequest.fromJS({
+          theaterId: this.theaterId,
+          pointsPerUnit: this.form.value.pointsPerUnit,
+          pointValueVnd: this.form.value.pointValueVnd,
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.hasOverride = true;
+          this.saving = false;
+          this._toast.success(this._translate.instant('theaters.loyalty.saved'));
+          this._cdr.markForCheck();
+        },
+        error: (e) => {
+          this.saving = false;
+          this._toast.error(this._err(e, this._translate.instant('theaters.loyalty.saveFailed')));
+          this._cdr.markForCheck();
+        },
+      });
   }
 
   clearOverride(): void {
@@ -100,7 +114,7 @@ export class TheaterLoyaltyComponent implements OnChanges {
         this._cdr.markForCheck();
         this._load();
       },
-      error: e => {
+      error: (e) => {
         this.clearing = false;
         this._toast.error(this._err(e, this._translate.instant('theaters.loyalty.clearFailed')));
         this._cdr.markForCheck();
@@ -123,6 +137,6 @@ export class TheaterLoyaltyComponent implements OnChanges {
 
   private _err(e: any, fallback: string): string {
     const x = e?.error;
-    return (typeof x === 'string' && x) ? x : (x?.error || x?.message || fallback);
+    return typeof x === 'string' && x ? x : x?.error || x?.message || fallback;
   }
 }

@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -24,10 +24,8 @@ export interface ConfirmDialogData {
   templateUrl: './confirm.dialog.html',
 })
 export class ConfirmDialog {
-  constructor(
-    private _dialogRef: MatDialogRef<ConfirmDialog, boolean>,
-    @Inject(MAT_DIALOG_DATA) public data: ConfirmDialogData,
-  ) {}
+  private _dialogRef = inject<MatDialogRef<ConfirmDialog, boolean>>(MatDialogRef);
+  data = inject<ConfirmDialogData>(MAT_DIALOG_DATA);
 
   confirm(): void {
     this._dialogRef.close(true);

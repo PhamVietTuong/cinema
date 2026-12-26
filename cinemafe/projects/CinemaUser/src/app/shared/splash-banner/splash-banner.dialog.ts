@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -14,11 +14,8 @@ import { CinemaServiceAgent } from 'CinemaLib';
   styleUrl: './splash-banner.dialog.scss',
 })
 export class SplashBannerDialogComponent {
-  constructor(
-    private _dialogRef: MatDialogRef<SplashBannerDialogComponent, void>,
-    @Inject(MAT_DIALOG_DATA) public data: CinemaServiceAgent.SplashBannerDTO,
-  ) {
-  }
+  private _dialogRef = inject<MatDialogRef<SplashBannerDialogComponent, void>>(MatDialogRef);
+  data = inject<CinemaServiceAgent.SplashBannerDTO>(MAT_DIALOG_DATA);
 
   onImageClick(): void {
     if (this.data.linkUrl) {

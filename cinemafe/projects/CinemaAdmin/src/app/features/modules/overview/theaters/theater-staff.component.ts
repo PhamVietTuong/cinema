@@ -1,16 +1,19 @@
-import { ChangeDetectorRef, Component, Input } from '@angular/core';
-import { FormBuilder } from '@angular/forms';
-import { Router } from '@angular/router';
-import { Store } from '@ngrx/store';
+import { Component, Input, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { MatDialog } from '@angular/material/dialog';
 import {
   IdentityServiceAgent,
-  UserRole, UserRoles,
-  BaseTableComponent, TablePage, TableSearchCriteria,
+  UserRole,
+  UserRoles,
+  BaseTableComponent,
+  TablePage,
+  TableSearchCriteria,
   DialogService,
-  showLoading, hideLoading, showSuccess, showException,
+  showLoading,
+  hideLoading,
+  showSuccess,
+  showException,
 } from 'CinemaLib';
 import { UserDialog } from '../users/user.dialog';
 
@@ -33,20 +36,12 @@ interface StaffRow {
   styleUrls: ['./theater-catalog-tab.scss'],
 })
 export class TheaterStaffComponent extends BaseTableComponent<StaffRow> {
+  private _identity = inject(IdentityServiceAgent.HttpService);
+  private _dialog = inject(MatDialog);
+  private _dialogService = inject(DialogService);
+
   @Input({ required: true }) theaterId!: string;
   readonly UserRole = UserRole;
-
-  constructor(
-    cd: ChangeDetectorRef,
-    fb: FormBuilder,
-    router: Router,
-    store: Store<any>,
-    private _identity: IdentityServiceAgent.HttpService,
-    private _dialog: MatDialog,
-    private _dialogService: DialogService,
-  ) {
-    super(cd, fb, router, store);
-  }
 
   protected override _createSearchForm(): void {
     this.searchForm = this._formBuilder.group({});
@@ -61,12 +56,20 @@ export class TheaterStaffComponent extends BaseTableComponent<StaffRow> {
   }
 
   protected _search(criteria: TableSearchCriteria): Observable<TablePage<StaffRow>> {
-    return this._identity.getUsers(IdentityServiceAgent.PagingSearchDTO.fromJS({
-      pageIndex: criteria.pageIndex, pageSize: criteria.pageSize, filters: criteria.filters,
-    })).pipe(map(r => ({
-      results: (r.results ?? []).map(u => this._toRow(u)),
-      totalCount: r.totalCount,
-    })));
+    return this._identity
+      .getUsers(
+        IdentityServiceAgent.PagingSearchDTO.fromJS({
+          pageIndex: criteria.pageIndex,
+          pageSize: criteria.pageSize,
+          filters: criteria.filters,
+        }),
+      )
+      .pipe(
+        map((r) => ({
+          results: (r.results ?? []).map((u) => this._toRow(u)),
+          totalCount: r.totalCount,
+        })),
+      );
   }
 
   private _toRow(u: IdentityServiceAgent.UserDTO): StaffRow {
@@ -77,34 +80,61 @@ export class TheaterStaffComponent extends BaseTableComponent<StaffRow> {
       email: u.email ?? '',
       phone: u.phone ?? '',
       role: this._toRole(u.userTypeName),
-      active: (u.status ?? IdentityServiceAgent.UserStatus.Active) === IdentityServiceAgent.UserStatus.Active,
+      active:
+        (u.status ?? IdentityServiceAgent.UserStatus.Active) ===
+        IdentityServiceAgent.UserStatus.Active,
     };
   }
 
   private _toRole(userTypeName?: string): UserRole {
     switch (userTypeName) {
-      case UserRoles.Admin: return UserRole.Admin;
-      case UserRoles.TheaterStaff: return UserRole.TheaterStaff;
-      default: return UserRole.Customer;
+      case UserRoles.Admin:
+        return UserRole.Admin;
+      case UserRoles.TheaterStaff:
+        return UserRole.TheaterStaff;
+      default:
+        return UserRole.Customer;
     }
   }
 
   openCreate(): void {
-    this._dialog.open(UserDialog, { width: '560px', maxWidth: '100vw', data: { user: null, lockedTheaterId: this.theaterId } })
-      .afterClosed().subscribe(saved => { if (saved) { this.triggerSearch(); } });
+    this._dialog
+      .open(UserDialog, {
+        width: '560px',
+        maxWidth: '100vw',
+        data: { user: null, lockedTheaterId: this.theaterId },
+      })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.triggerSearch();
+        }
+      });
   }
 
   edit(row: StaffRow): void {
-    this._dialog.open(UserDialog, { width: '560px', maxWidth: '100vw', data: { user: row.dto, lockedTheaterId: this.theaterId } })
-      .afterClosed().subscribe(saved => { if (saved) { this.triggerSearch(); } });
+    this._dialog
+      .open(UserDialog, {
+        width: '560px',
+        maxWidth: '100vw',
+        data: { user: row.dto, lockedTheaterId: this.theaterId },
+      })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.triggerSearch();
+        }
+      });
   }
 
   delete(id?: string): void {
     if (!id) {
       return;
     }
-    this._dialogService.openConfirmDialog({ message: 'common.confirmDelete' })
-      .afterClosed().subscribe(confirmed => {
+    this._dialogService
+      .openConfirmDialog({ message: 'common.confirmDelete' })
+      .afterClosed()
+      .subscribe((confirmed) => {
         if (confirmed) {
           this._deleteConfirmed(id);
         }
@@ -113,13 +143,16 @@ export class TheaterStaffComponent extends BaseTableComponent<StaffRow> {
 
   private _deleteConfirmed(id: string): void {
     this._store.dispatch(showLoading());
-    this._identity.deleteUser(id).subscribe({
-      next: () => {
-        this._store.dispatch(showSuccess({}));
-        this.triggerSearch();
-      },
-      error: error => this._store.dispatch(showException({ error })),
-    }).add(() => this._store.dispatch(hideLoading()));
+    this._identity
+      .deleteUser(id)
+      .subscribe({
+        next: () => {
+          this._store.dispatch(showSuccess({}));
+          this.triggerSearch();
+        },
+        error: (error) => this._store.dispatch(showException({ error })),
+      })
+      .add(() => this._store.dispatch(hideLoading()));
   }
 
   initials(name: string): string {

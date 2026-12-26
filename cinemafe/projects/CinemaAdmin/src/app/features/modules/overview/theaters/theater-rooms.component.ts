@@ -1,13 +1,13 @@
-import { ChangeDetectorRef, Component, Input, inject } from '@angular/core';
-import { FormBuilder } from '@angular/forms';
-import { Router } from '@angular/router';
-import { Store } from '@ngrx/store';
+import { Component, Input, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import {
   CinemaServiceAgent,
-  BaseTableComponent, TablePage, TableSearchCriteria,
-  DialogService, RoomStatusValues,
+  BaseTableComponent,
+  TablePage,
+  TableSearchCriteria,
+  DialogService,
+  RoomStatusValues,
   LookupCacheService,
 } from 'CinemaLib';
 import { RoomDialog } from './room.dialog';
@@ -23,6 +23,10 @@ type Dto = CinemaServiceAgent.RoomDTO;
   styleUrl: './theater-rooms.component.scss',
 })
 export class TheaterRoomsComponent extends BaseTableComponent {
+  private _svc = inject(CinemaServiceAgent.HttpService);
+  private _dialog = inject(MatDialog);
+  private _dialogService = inject(DialogService);
+
   private readonly _lookup = inject(LookupCacheService);
   /** The theater whose rooms this list manages. */
   @Input({ required: true }) theaterId!: string;
@@ -30,22 +34,20 @@ export class TheaterRoomsComponent extends BaseTableComponent {
   readonly statuses = RoomStatusValues;
   roomTypes: CinemaServiceAgent.RoomTypeDTO[] = [];
 
-  constructor(
-    cd: ChangeDetectorRef,
-    fb: FormBuilder,
-    router: Router,
-    store: Store<any>,
-    private _svc: CinemaServiceAgent.HttpService,
-    private _dialog: MatDialog,
-    private _dialogService: DialogService,
-  ) {
-    super(cd, fb, router, store);
-  }
-
   override ngOnInit(): void {
     super.ngOnInit();
-    this._svc.getRoomTypes(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 200, filters: { theaterId: this.theaterId } }))
-      .subscribe(r => { this.roomTypes = r.results ?? []; this._cd.markForCheck(); });
+    this._svc
+      .getRoomTypes(
+        CinemaServiceAgent.PagingSearchDTO.fromJS({
+          pageIndex: 1,
+          pageSize: 200,
+          filters: { theaterId: this.theaterId },
+        }),
+      )
+      .subscribe((r) => {
+        this.roomTypes = r.results ?? [];
+        this._cd.markForCheck();
+      });
   }
 
   protected override _createSearchForm(): void {
@@ -53,9 +55,13 @@ export class TheaterRoomsComponent extends BaseTableComponent {
   }
 
   protected _search(criteria: TableSearchCriteria): Observable<TablePage<Dto>> {
-    return this._svc.getRooms(CinemaServiceAgent.PagingSearchDTO.fromJS({
-      pageIndex: criteria.pageIndex, pageSize: criteria.pageSize, filters: criteria.filters,
-    }));
+    return this._svc.getRooms(
+      CinemaServiceAgent.PagingSearchDTO.fromJS({
+        pageIndex: criteria.pageIndex,
+        pageSize: criteria.pageSize,
+        filters: criteria.filters,
+      }),
+    );
   }
 
   protected override _extraFilters(): Record<string, unknown> {
@@ -67,26 +73,61 @@ export class TheaterRoomsComponent extends BaseTableComponent {
   }
 
   openCreate(): void {
-    this._dialog.open(RoomDialog, { width: '600px', maxWidth: '100vw', data: { theaterId: this.theaterId, room: null, roomTypes: this.roomTypes } })
-      .afterClosed().subscribe(saved => { if (saved) { this._lookup.invalidate('rooms'); this.triggerSearch(); } });
+    this._dialog
+      .open(RoomDialog, {
+        width: '600px',
+        maxWidth: '100vw',
+        data: { theaterId: this.theaterId, room: null, roomTypes: this.roomTypes },
+      })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this._lookup.invalidate('rooms');
+          this.triggerSearch();
+        }
+      });
   }
 
   edit(item: Dto): void {
-    this._dialog.open(RoomDialog, { width: '600px', maxWidth: '100vw', data: { theaterId: this.theaterId, room: item, roomTypes: this.roomTypes } })
-      .afterClosed().subscribe(saved => { if (saved) { this._lookup.invalidate('rooms'); this.triggerSearch(); } });
+    this._dialog
+      .open(RoomDialog, {
+        width: '600px',
+        maxWidth: '100vw',
+        data: { theaterId: this.theaterId, room: item, roomTypes: this.roomTypes },
+      })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this._lookup.invalidate('rooms');
+          this.triggerSearch();
+        }
+      });
   }
 
   openSeatMap(room: Dto): void {
-    this._dialog.open(SeatMapDialog, { width: '90vw', maxWidth: '1100px', data: { theaterId: this.theaterId, room } })
-      .afterClosed().subscribe(saved => { if (saved) { this._lookup.invalidate('rooms'); this.triggerSearch(); } });
+    this._dialog
+      .open(SeatMapDialog, {
+        width: '90vw',
+        maxWidth: '1100px',
+        data: { theaterId: this.theaterId, room },
+      })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this._lookup.invalidate('rooms');
+          this.triggerSearch();
+        }
+      });
   }
 
   delete(id?: string): void {
     if (!id) {
       return;
     }
-    this._dialogService.openConfirmDialog({ message: 'common.confirmDelete' })
-      .afterClosed().subscribe(confirmed => {
+    this._dialogService
+      .openConfirmDialog({ message: 'common.confirmDelete' })
+      .afterClosed()
+      .subscribe((confirmed) => {
         if (confirmed) {
           this._deleteConfirmed(id);
         }
@@ -94,14 +135,17 @@ export class TheaterRoomsComponent extends BaseTableComponent {
   }
 
   private _deleteConfirmed(id: string): void {
-    this._svc.deleteRoom(id).subscribe(() => { this._lookup.invalidate('rooms'); this.triggerSearch(); });
+    this._svc.deleteRoom(id).subscribe(() => {
+      this._lookup.invalidate('rooms');
+      this.triggerSearch();
+    });
   }
 
   roomTypeName(id?: string): string {
-    return this.roomTypes.find(t => t.id === id)?.name ?? '—';
+    return this.roomTypes.find((t) => t.id === id)?.name ?? '—';
   }
 
   statusLabel(s?: CinemaServiceAgent.RoomStatus): string {
-    return this.statuses.find(x => x.value === s)?.name ?? '—';
+    return this.statuses.find((x) => x.value === s)?.name ?? '—';
   }
 }

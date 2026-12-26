@@ -1,10 +1,15 @@
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import {
-  CinemaServiceAgent, DayOfWeekValues, DialogService,
-  showLoading, hideLoading, showSuccess, showException,
+  CinemaServiceAgent,
+  DayOfWeekValues,
+  DialogService,
+  showLoading,
+  hideLoading,
+  showSuccess,
+  showException,
 } from 'CinemaLib';
 import { exceedsPrecedingSlot } from './ticket-price-timeline';
 
@@ -35,20 +40,25 @@ export interface TicketPriceDialogData {
   styleUrls: ['./ticket-price.dialog.scss'],
 })
 export class TicketPriceDialog {
+  private _svc = inject(CinemaServiceAgent.HttpService);
+  private _fb = inject(FormBuilder);
+  private _store = inject<Store<any>>(Store);
+  private _dialogService = inject(DialogService);
+  private _dialogRef = inject<MatDialogRef<TicketPriceDialog, boolean>>(MatDialogRef);
+  data = inject<TicketPriceDialogData>(MAT_DIALOG_DATA);
+
   readonly dayOptions = DayOfWeekValues;
   form: FormGroup;
 
-  constructor(
-    private _svc: CinemaServiceAgent.HttpService,
-    private _fb: FormBuilder,
-    private _store: Store<any>,
-    private _dialogService: DialogService,
-    private _dialogRef: MatDialogRef<TicketPriceDialog, boolean>,
-    @Inject(MAT_DIALOG_DATA) public data: TicketPriceDialogData,
-  ) {
+  constructor() {
+    const data = this.data;
+
     this.form = this._fb.group({
       daysOfWeek: [[data.day], Validators.required],
-      priceMultiplier: [data.existing?.priceMultiplier ?? 1, [Validators.required, Validators.min(0.05)]],
+      priceMultiplier: [
+        data.existing?.priceMultiplier ?? 1,
+        [Validators.required, Validators.min(0.05)],
+      ],
     });
   }
 
@@ -63,7 +73,7 @@ export class TicketPriceDialog {
 
   toggleDay(day: DayOfWeek): void {
     const current: DayOfWeek[] = this.form.controls['daysOfWeek'].value ?? [];
-    const next = current.includes(day) ? current.filter(d => d !== day) : [...current, day];
+    const next = current.includes(day) ? current.filter((d) => d !== day) : [...current, day];
     this.form.controls['daysOfWeek'].setValue(next);
   }
 
@@ -91,21 +101,26 @@ export class TicketPriceDialog {
     });
 
     this._store.dispatch(showLoading());
-    this._svc.upsertTicketPrices(request).subscribe({
-      next: () => {
-        this._store.dispatch(showSuccess({}));
-        this._dialogRef.close(true);
-      },
-      error: error => this._store.dispatch(showException({ error })),
-    }).add(() => this._store.dispatch(hideLoading()));
+    this._svc
+      .upsertTicketPrices(request)
+      .subscribe({
+        next: () => {
+          this._store.dispatch(showSuccess({}));
+          this._dialogRef.close(true);
+        },
+        error: (error) => this._store.dispatch(showException({ error })),
+      })
+      .add(() => this._store.dispatch(hideLoading()));
   }
 
   resetDefault(): void {
     if (!this.data.existing?.id) {
       return;
     }
-    this._dialogService.openConfirmDialog({ message: 'theaters.ticketPrices.confirmReset' })
-      .afterClosed().subscribe(confirmed => {
+    this._dialogService
+      .openConfirmDialog({ message: 'theaters.ticketPrices.confirmReset' })
+      .afterClosed()
+      .subscribe((confirmed) => {
         if (confirmed) {
           this._resetConfirmed(this.data.existing!.id!);
         }
@@ -114,13 +129,16 @@ export class TicketPriceDialog {
 
   private _resetConfirmed(id: string): void {
     this._store.dispatch(showLoading());
-    this._svc.deleteTicketPrice(id).subscribe({
-      next: () => {
-        this._store.dispatch(showSuccess({}));
-        this._dialogRef.close(true);
-      },
-      error: error => this._store.dispatch(showException({ error })),
-    }).add(() => this._store.dispatch(hideLoading()));
+    this._svc
+      .deleteTicketPrice(id)
+      .subscribe({
+        next: () => {
+          this._store.dispatch(showSuccess({}));
+          this._dialogRef.close(true);
+        },
+        error: (error) => this._store.dispatch(showException({ error })),
+      })
+      .add(() => this._store.dispatch(hideLoading()));
   }
 
   cancel(): void {

@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -68,41 +68,68 @@ export interface ReasonDialogResult {
   selector: 'cl-reason-dialog',
   standalone: true,
   imports: [
-    CommonModule, ReactiveFormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule,
-    MatIconModule, MatInputModule, MatSelectModule, TranslatePipe,
+    CommonModule,
+    ReactiveFormsModule,
+    MatDialogModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatSelectModule,
+    TranslatePipe,
   ],
   templateUrl: './reason.dialog.html',
   styleUrl: './reason.dialog.scss',
 })
 export class ReasonDialogComponent {
+  private _dialogRef =
+    inject<MatDialogRef<ReasonDialogComponent, ReasonDialogResult | undefined>>(MatDialogRef);
+  data = inject<ReasonDialogData>(MAT_DIALOG_DATA);
+
   readonly maxQuantity: number;
   form: FormGroup;
 
-  constructor(
-    fb: FormBuilder,
-    private _dialogRef: MatDialogRef<ReasonDialogComponent, ReasonDialogResult | undefined>,
-    @Inject(MAT_DIALOG_DATA) public data: ReasonDialogData,
-  ) {
+  constructor() {
+    const fb = inject(FormBuilder);
+    const data = this.data;
+
     this.maxQuantity = data.lines?.max ?? 100000;
     const controls: Record<string, unknown> = {};
     if (data.codes) {
       controls['code'] = [null, Validators.required];
     }
     if (data.note) {
-      controls['note'] = ['', data.note.required ? [Validators.required, Validators.pattern(/\S/)] : []];
+      controls['note'] = [
+        '',
+        data.note.required ? [Validators.required, Validators.pattern(/\S/)] : [],
+      ];
     }
     if (data.lines) {
-      controls['lines'] = fb.array(data.lines.items.map(item => fb.group({
-        quantity: [item.value, [Validators.required, Validators.min(0), Validators.max(this.maxQuantity), Validators.pattern(/^\d+$/)]],
-      })));
+      controls['lines'] = fb.array(
+        data.lines.items.map((item) =>
+          fb.group({
+            quantity: [
+              item.value,
+              [
+                Validators.required,
+                Validators.min(0),
+                Validators.max(this.maxQuantity),
+                Validators.pattern(/^\d+$/),
+              ],
+            ],
+          }),
+        ),
+      );
     }
     this.form = fb.group(controls);
 
     const requiredWhenCode = data.note?.requiredWhenCode;
     if (data.codes && requiredWhenCode !== undefined) {
       const noteControl = this.form.controls['note'];
-      this.form.controls['code'].valueChanges.subscribe(code => {
-        noteControl.setValidators(code === requiredWhenCode ? [Validators.required, Validators.pattern(/\S/)] : []);
+      this.form.controls['code'].valueChanges.subscribe((code) => {
+        noteControl.setValidators(
+          code === requiredWhenCode ? [Validators.required, Validators.pattern(/\S/)] : [],
+        );
         noteControl.updateValueAndValidity();
       });
     }
@@ -126,7 +153,10 @@ export class ReasonDialogComponent {
     }
     if (this.data.lines) {
       const rows = (this.form.controls['lines'] as FormArray).value as { quantity: number }[];
-      result.lines = this.data.lines.items.map((item, i) => ({ id: item.id, quantity: Number(rows[i].quantity) }));
+      result.lines = this.data.lines.items.map((item, i) => ({
+        id: item.id,
+        quantity: Number(rows[i].quantity),
+      }));
     }
     this._dialogRef.close(result);
   }

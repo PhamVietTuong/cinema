@@ -1,11 +1,25 @@
-import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 import { Store } from '@ngrx/store';
 import {
-  SharedModule, CinemaServiceAgent, DialogService, PromotionEligibilityValues,
-  loadNowShowing, loadComingSoon, stripHtml,
-  selectNowShowing, selectComingSoon, selectMoviesLoading,
+  SharedModule,
+  CinemaServiceAgent,
+  DialogService,
+  PromotionEligibilityValues,
+  loadNowShowing,
+  loadComingSoon,
+  stripHtml,
+  selectNowShowing,
+  selectComingSoon,
+  selectMoviesLoading,
 } from 'CinemaLib';
 import { MovieCardComponent } from '../../../../shared/movie-card/movie-card.component';
 import { SiteFooterComponent } from '../../../../shared/site-footer/site-footer.component';
@@ -20,11 +34,22 @@ import { QuickBookingComponent } from '../../../../shared/quick-booking/quick-bo
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-home',
   standalone: true,
-  imports: [SharedModule, MovieCardComponent, SiteFooterComponent, ScrollRowComponent, RevealOnScrollDirective, CountUpDirective, HeroMotionDirective, QuickBookingComponent],
+  imports: [
+    SharedModule,
+    MovieCardComponent,
+    SiteFooterComponent,
+    ScrollRowComponent,
+    RevealOnScrollDirective,
+    CountUpDirective,
+    HeroMotionDirective,
+    QuickBookingComponent,
+  ],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
 export class HomeComponent implements OnInit {
+  private _store = inject(Store);
+
   private _cinema = inject(CinemaServiceAgent.HttpService);
   private _cdr = inject(ChangeDetectorRef);
   private _dialogs = inject(DialogService);
@@ -69,11 +94,11 @@ export class HomeComponent implements OnInit {
   theatersLoading = true;
   readonly theaterSkeletons = [0, 1, 2, 3];
 
-  constructor(private _store: Store) {
+  constructor() {
     this.nowShowing$ = this._store.select(selectNowShowing);
     this.comingSoon$ = this._store.select(selectComingSoon);
     this.loading$ = this._store.select(selectMoviesLoading);
-    this.nowShowing$.pipe(takeUntilDestroyed()).subscribe(movies => {
+    this.nowShowing$.pipe(takeUntilDestroyed()).subscribe((movies) => {
       this.heroSlides = (movies ?? []).slice(0, 4);
       this.heroDots = this.heroSlides.length ? this.heroSlides.map((_, i) => i) : [0];
       if (this.heroIndex >= this.heroSlides.length) {
@@ -154,30 +179,51 @@ export class HomeComponent implements OnInit {
     this._store.dispatch(loadNowShowing({ page: 1, pageSize: 50 }));
     this._store.dispatch(loadComingSoon({ page: 1, pageSize: 50 }));
     this._cinema.getRecommendedMovies(8).subscribe({
-      next: r => { this.recommended = r ?? []; this.recommendedLoading = false; this._cdr.markForCheck(); },
-      error: () => { this.recommendedLoading = false; this._cdr.markForCheck(); },
+      next: (r) => {
+        this.recommended = r ?? [];
+        this.recommendedLoading = false;
+        this._cdr.markForCheck();
+      },
+      error: () => {
+        this.recommendedLoading = false;
+        this._cdr.markForCheck();
+      },
     });
-    this._cinema.getPublishedPromotionPrograms(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 8 }))
+    this._cinema
+      .getPublishedPromotionPrograms(
+        CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 8 }),
+      )
       .subscribe({
-        next: r => { this.promotions = r.results ?? []; this._cdr.markForCheck(); },
-        error: () => this._cdr.markForCheck(),
-      });
-    this._cinema.getMemberShips(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 50 }))
-      .subscribe({
-        next: r => {
-          this.tiers = (r.results ?? []).slice().sort((a, b) => (a.minPoints ?? 0) - (b.minPoints ?? 0));
+        next: (r) => {
+          this.promotions = r.results ?? [];
           this._cdr.markForCheck();
         },
         error: () => this._cdr.markForCheck(),
       });
-    this._cinema.getTheaters(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 50 }))
+    this._cinema
+      .getMemberShips(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 50 }))
       .subscribe({
-        next: r => {
-          this.theaters = (r.results ?? []).filter(t => t.isActive !== false);
+        next: (r) => {
+          this.tiers = (r.results ?? [])
+            .slice()
+            .sort((a, b) => (a.minPoints ?? 0) - (b.minPoints ?? 0));
+          this._cdr.markForCheck();
+        },
+        error: () => this._cdr.markForCheck(),
+      });
+    this._cinema
+      .getTheaters(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 50 }))
+      .subscribe({
+        next: (r) => {
+          this.theaters = (r.results ?? []).filter((t) => t.isActive !== false);
           this.theatersLoading = false;
           this._cdr.markForCheck();
         },
-        error: () => { this.theaters = []; this.theatersLoading = false; this._cdr.markForCheck(); },
+        error: () => {
+          this.theaters = [];
+          this.theatersLoading = false;
+          this._cdr.markForCheck();
+        },
       });
   }
 
@@ -195,7 +241,7 @@ export class HomeComponent implements OnInit {
   }
 
   eligibilityLabel(p: CinemaServiceAgent.PromotionProgramDTO): string {
-    return PromotionEligibilityValues.find(x => x.value === p.eligibility)?.name ?? '';
+    return PromotionEligibilityValues.find((x) => x.value === p.eligibility)?.name ?? '';
   }
 
   /** The highest tier gets the pulsing-glow chip. */

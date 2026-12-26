@@ -1,4 +1,4 @@
-import { Directive, ElementRef, HostListener, forwardRef } from '@angular/core';
+import { Directive, ElementRef, HostListener, forwardRef, inject } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 /** Formats a whole-number text input with "." thousands separators as the user types (1000 → 1.000,
@@ -7,17 +7,25 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 @Directive({
   selector: 'input[cinemaThousands]',
   standalone: true,
-  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => ThousandsInputDirective), multi: true }],
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => ThousandsInputDirective),
+      multi: true,
+    },
+  ],
   host: { inputmode: 'numeric', autocomplete: 'off' },
 })
 export class ThousandsInputDirective implements ControlValueAccessor {
+  private _el = inject<ElementRef<HTMLInputElement>>(ElementRef);
+
   private _onChange: (value: number | null) => void = () => {};
   private _onTouched: () => void = () => {};
 
-  constructor(private _el: ElementRef<HTMLInputElement>) {}
-
   writeValue(value: number | null | undefined): void {
-    this._el.nativeElement.value = this._format(value == null ? '' : String(Math.trunc(Number(value))));
+    this._el.nativeElement.value = this._format(
+      value == null ? '' : String(Math.trunc(Number(value))),
+    );
   }
 
   registerOnChange(fn: (value: number | null) => void): void {

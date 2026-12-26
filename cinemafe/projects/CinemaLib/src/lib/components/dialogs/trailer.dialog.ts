@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -25,13 +25,15 @@ export interface TrailerDialogData {
   styleUrl: './trailer.dialog.scss',
 })
 export class TrailerDialogComponent {
+  private _dialogRef = inject<MatDialogRef<TrailerDialogComponent, void>>(MatDialogRef);
+  data = inject<TrailerDialogData>(MAT_DIALOG_DATA);
+
   readonly embedUrl: SafeResourceUrl | null;
 
-  constructor(
-    private _dialogRef: MatDialogRef<TrailerDialogComponent, void>,
-    @Inject(MAT_DIALOG_DATA) public data: TrailerDialogData,
-    sanitizer: DomSanitizer,
-  ) {
+  constructor() {
+    const data = this.data;
+    const sanitizer = inject(DomSanitizer);
+
     const resolved = toYouTubeEmbedUrl(data.trailerUrl);
     this.embedUrl = resolved ? sanitizer.bypassSecurityTrustResourceUrl(resolved) : null;
   }

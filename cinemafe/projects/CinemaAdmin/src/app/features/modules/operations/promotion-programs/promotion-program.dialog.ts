@@ -1,11 +1,22 @@
-import { ChangeDetectorRef, Component, Inject, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import {
-  CinemaServiceAgent, showLoading, hideLoading, showSuccess, showException,
-  PromotionMechanicValues, PromotionEligibilityValues, SalesChannel, SalesChannelValues, DayOfWeekValues,
-  daysMaskToList, daysListToMask, channelsMaskToList, channelsListToMask,
+  CinemaServiceAgent,
+  showLoading,
+  hideLoading,
+  showSuccess,
+  showException,
+  PromotionMechanicValues,
+  PromotionEligibilityValues,
+  SalesChannel,
+  SalesChannelValues,
+  DayOfWeekValues,
+  daysMaskToList,
+  daysListToMask,
+  channelsMaskToList,
+  channelsListToMask,
   LookupCacheService,
 } from 'CinemaLib';
 import { ImageUploadService } from '../../../../shared/image-upload.service';
@@ -31,6 +42,14 @@ export interface PromotionProgramDialogData {
   styleUrl: './promotion-program.dialog.scss',
 })
 export class PromotionProgramDialog implements OnInit {
+  private _svc = inject(CinemaServiceAgent.HttpService);
+  private _fb = inject(FormBuilder);
+  private _store = inject<Store<any>>(Store);
+  private _upload = inject(ImageUploadService);
+  private _cdr = inject(ChangeDetectorRef);
+  private _dialogRef = inject<MatDialogRef<PromotionProgramDialog, boolean>>(MatDialogRef);
+  private _data = inject<PromotionProgramDialogData>(MAT_DIALOG_DATA);
+
   readonly editingId: string | null;
   form: FormGroup;
 
@@ -81,15 +100,7 @@ export class PromotionProgramDialog implements OnInit {
   uploading = false;
   uploadError = '';
 
-  constructor(
-    private _svc: CinemaServiceAgent.HttpService,
-    private _fb: FormBuilder,
-    private _store: Store<any>,
-    private _upload: ImageUploadService,
-    private _cdr: ChangeDetectorRef,
-    private _dialogRef: MatDialogRef<PromotionProgramDialog, boolean>,
-    @Inject(MAT_DIALOG_DATA) private _data: PromotionProgramDialogData,
-  ) {
+  constructor() {
     this.editingId = this._data.program?.id ?? null;
     const item = this._data.program;
 
@@ -123,17 +134,23 @@ export class PromotionProgramDialog implements OnInit {
       maxDiscountAmount: [item?.maxDiscountAmount ?? null],
       movieId: [item?.movieId ?? null],
 
-      prices: this._fb.array((item?.prices ?? []).map(p => this._priceRow(p.projectionForm ?? null, p.seatKind ?? null, p.price ?? null))),
+      prices: this._fb.array(
+        (item?.prices ?? []).map((p) =>
+          this._priceRow(p.projectionForm ?? null, p.seatKind ?? null, p.price ?? null),
+        ),
+      ),
       schedules: this._fb.array([]),
     });
 
     this.channelSelection = new Set(channelsMaskToList(item?.allowedChannelsMask));
-    (item?.schedules ?? []).forEach(s => this._addScheduleRow(s));
+    (item?.schedules ?? []).forEach((s) => this._addScheduleRow(s));
 
     // The three-way triggerMode choice drives autoApply/code directly, so the xor rule is a UI
     // structure instead of a silently-corrected combination.
     this._applyTriggerMode(this.form.value.triggerMode, { emitEvent: false });
-    this.form.get('triggerMode')!.valueChanges.subscribe((mode: TriggerMode) => this._applyTriggerMode(mode));
+    this.form
+      .get('triggerMode')!
+      .valueChanges.subscribe((mode: TriggerMode) => this._applyTriggerMode(mode));
 
     // Auto-apply can become disallowed after the fact (switching Mechanic to Info, or Eligibility to
     // StudentOrTeacher/AgeLimit) — fall back to "not triggered online" rather than leaving a now-invalid
@@ -150,7 +167,10 @@ export class PromotionProgramDialog implements OnInit {
 
   /** Keeps autoApply/code (the fields actually sent to the server) and the code control's
    * required-ness in sync with the triggerMode choice. */
-  private _applyTriggerMode(mode: TriggerMode, opts: { emitEvent: boolean } = { emitEvent: false }): void {
+  private _applyTriggerMode(
+    mode: TriggerMode,
+    opts: { emitEvent: boolean } = { emitEvent: false },
+  ): void {
     this.form.get('autoApply')!.setValue(mode === 'auto', opts);
     const codeCtrl = this.form.get('code')!;
     if (mode === 'code') {
@@ -166,38 +186,76 @@ export class PromotionProgramDialog implements OnInit {
   private readonly _lookup = inject(LookupCacheService);
 
   ngOnInit(): void {
-    this._lookup.memberships()
-      .subscribe(r => { this.memberShips = r.results ?? []; this._cdr.markForCheck(); });
-    this._lookup.theaters()
-      .subscribe(r => { this.theaters = r.results ?? []; this._cdr.markForCheck(); });
-    this._svc.getMovies(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 200 }))
-      .subscribe(r => { this.movies = r.results ?? []; this._cdr.markForCheck(); });
-    this._svc.getPromotionCampaigns(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 200 }))
-      .subscribe(r => { this.campaigns = r.results ?? []; this._cdr.markForCheck(); });
+    this._lookup.memberships().subscribe((r) => {
+      this.memberShips = r.results ?? [];
+      this._cdr.markForCheck();
+    });
+    this._lookup.theaters().subscribe((r) => {
+      this.theaters = r.results ?? [];
+      this._cdr.markForCheck();
+    });
+    this._svc
+      .getMovies(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 200 }))
+      .subscribe((r) => {
+        this.movies = r.results ?? [];
+        this._cdr.markForCheck();
+      });
+    this._svc
+      .getPromotionCampaigns(
+        CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 200 }),
+      )
+      .subscribe((r) => {
+        this.campaigns = r.results ?? [];
+        this._cdr.markForCheck();
+      });
   }
 
   // ── Derived state for the template ──────────────────────────────────────────
-  get mechanic(): Mechanic { return this.form.value.mechanic; }
-  get eligibility(): Eligibility { return this.form.value.eligibility; }
-  get isFixedPrice(): boolean { return this.mechanic === CinemaServiceAgent.PromotionMechanic.FixedPrice; }
-  get isPercentOff(): boolean { return this.mechanic === CinemaServiceAgent.PromotionMechanic.PercentOff; }
-  get isMembers(): boolean { return this.eligibility === CinemaServiceAgent.PromotionEligibility.Members; }
-  get isAgeLimit(): boolean { return this.eligibility === CinemaServiceAgent.PromotionEligibility.AgeLimit; }
-  get triggerMode(): TriggerMode { return this.form.value.triggerMode; }
+  get mechanic(): Mechanic {
+    return this.form.value.mechanic;
+  }
+  get eligibility(): Eligibility {
+    return this.form.value.eligibility;
+  }
+  get isFixedPrice(): boolean {
+    return this.mechanic === CinemaServiceAgent.PromotionMechanic.FixedPrice;
+  }
+  get isPercentOff(): boolean {
+    return this.mechanic === CinemaServiceAgent.PromotionMechanic.PercentOff;
+  }
+  get isMembers(): boolean {
+    return this.eligibility === CinemaServiceAgent.PromotionEligibility.Members;
+  }
+  get isAgeLimit(): boolean {
+    return this.eligibility === CinemaServiceAgent.PromotionEligibility.AgeLimit;
+  }
+  get triggerMode(): TriggerMode {
+    return this.form.value.triggerMode;
+  }
   /** Whether Mechanic/Eligibility allow "Auto-apply" as a triggerMode choice (StudentOrTeacher/AgeLimit
    * have no online verification; Info is display-only) — independent of which mode is currently picked. */
   get autoApplyAllowed(): boolean {
-    return this.mechanic !== CinemaServiceAgent.PromotionMechanic.Info
-      && this.eligibility !== CinemaServiceAgent.PromotionEligibility.StudentOrTeacher
-      && this.eligibility !== CinemaServiceAgent.PromotionEligibility.AgeLimit;
+    return (
+      this.mechanic !== CinemaServiceAgent.PromotionMechanic.Info &&
+      this.eligibility !== CinemaServiceAgent.PromotionEligibility.StudentOrTeacher &&
+      this.eligibility !== CinemaServiceAgent.PromotionEligibility.AgeLimit
+    );
   }
 
-  get priceRows(): FormArray { return this.form.get('prices') as FormArray; }
-  get scheduleRows(): FormArray { return this.form.get('schedules') as FormArray; }
+  get priceRows(): FormArray {
+    return this.form.get('prices') as FormArray;
+  }
+  get scheduleRows(): FormArray {
+    return this.form.get('schedules') as FormArray;
+  }
 
   // ── Step navigation ───────────────────────────────────────────────────────────
-  get isFirstStep(): boolean { return this.currentStep === 0; }
-  get isLastStep(): boolean { return this.currentStep === this.stepLabelKeys.length - 1; }
+  get isFirstStep(): boolean {
+    return this.currentStep === 0;
+  }
+  get isLastStep(): boolean {
+    return this.currentStep === this.stepLabelKeys.length - 1;
+  }
 
   goToStep(i: number): void {
     this.currentStep = i;
@@ -216,13 +274,15 @@ export class PromotionProgramDialog implements OnInit {
     }
   }
 
-  stepDone(i: number): boolean { return i < this.currentStep; }
+  stepDone(i: number): boolean {
+    return i < this.currentStep;
+  }
 
   /** First step with an invalid control, or -1 if every step is valid — lets save() land the
    * admin on the step that needs attention instead of a generic "fix the form" dead end. */
   private _firstInvalidStep(): number {
     for (let i = 0; i < this._stepControlNames.length; i++) {
-      if (this._stepControlNames[i].some(name => this.form.get(name)?.invalid)) {
+      if (this._stepControlNames[i].some((name) => this.form.get(name)?.invalid)) {
         return i;
       }
       if (i === 1 && this.isFixedPrice && this.priceRows.invalid) {
@@ -241,7 +301,11 @@ export class PromotionProgramDialog implements OnInit {
     this.priceRows.removeAt(index);
   }
 
-  private _priceRow(projectionForm: CinemaServiceAgent.ProjectionForm | null, seatKind: CinemaServiceAgent.SeatKind | null, price: number | null): FormGroup {
+  private _priceRow(
+    projectionForm: CinemaServiceAgent.ProjectionForm | null,
+    seatKind: CinemaServiceAgent.SeatKind | null,
+    price: number | null,
+  ): FormGroup {
     return this._fb.group({
       projectionForm: [projectionForm],
       seatKind: [seatKind],
@@ -261,7 +325,11 @@ export class PromotionProgramDialog implements OnInit {
 
   toggleScheduleDay(rowIndex: number, day: CinemaServiceAgent.DayOfWeek): void {
     const set = this.scheduleDaySelections[rowIndex];
-    if (set.has(day)) { set.delete(day); } else { set.add(day); }
+    if (set.has(day)) {
+      set.delete(day);
+    } else {
+      set.add(day);
+    }
     this._cdr.markForCheck();
   }
 
@@ -270,17 +338,23 @@ export class PromotionProgramDialog implements OnInit {
   }
 
   private _addScheduleRow(existing: CinemaServiceAgent.PromotionProgramScheduleDTO | null): void {
-    this.scheduleRows.push(this._fb.group({
-      theaterId: [existing?.theaterId ?? null],
-      startTimeOfDay: [existing?.startTimeOfDay ?? ''],
-      endTimeOfDay: [existing?.endTimeOfDay ?? ''],
-    }));
+    this.scheduleRows.push(
+      this._fb.group({
+        theaterId: [existing?.theaterId ?? null],
+        startTimeOfDay: [existing?.startTimeOfDay ?? ''],
+        endTimeOfDay: [existing?.endTimeOfDay ?? ''],
+      }),
+    );
     this.scheduleDaySelections.push(new Set(daysMaskToList(existing?.daysOfWeekMask)));
   }
 
   // ── Channels ─────────────────────────────────────────────────────────────────
   toggleChannel(value: SalesChannel): void {
-    if (this.channelSelection.has(value)) { this.channelSelection.delete(value); } else { this.channelSelection.add(value); }
+    if (this.channelSelection.has(value)) {
+      this.channelSelection.delete(value);
+    } else {
+      this.channelSelection.add(value);
+    }
     this._cdr.markForCheck();
   }
 
@@ -292,8 +366,11 @@ export class PromotionProgramDialog implements OnInit {
   onPickImage(event: Event): void {
     this._uploadImage(
       event,
-      url => this.form.patchValue({ bannerUrl: url }),
-      (uploading, error) => { this.uploading = uploading; this.uploadError = error; },
+      (url) => this.form.patchValue({ bannerUrl: url }),
+      (uploading, error) => {
+        this.uploading = uploading;
+        this.uploadError = error;
+      },
     );
   }
 
@@ -301,14 +378,18 @@ export class PromotionProgramDialog implements OnInit {
     this.form.patchValue({ bannerUrl: '' });
   }
 
-  private _uploadImage(event: Event, onUrl: (url: string) => void, setState: (uploading: boolean, error: string) => void): void {
+  private _uploadImage(
+    event: Event,
+    onUrl: (url: string) => void,
+    setState: (uploading: boolean, error: string) => void,
+  ): void {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) {
       return;
     }
     setState(true, '');
     this._upload.upload(file).subscribe({
-      next: url => {
+      next: (url) => {
         onUrl(url);
         setState(false, '');
         this._cdr.markForCheck();
@@ -331,17 +412,26 @@ export class PromotionProgramDialog implements OnInit {
     }
     const payload = this._payload();
     const obs = this.editingId
-      ? this._svc.updatePromotionProgram(CinemaServiceAgent.UpdatePromotionProgramRequest.fromJS({ ...payload, id: this.editingId }))
-      : this._svc.createPromotionProgram(CinemaServiceAgent.CreatePromotionProgramRequest.fromJS(payload));
+      ? this._svc.updatePromotionProgram(
+          CinemaServiceAgent.UpdatePromotionProgramRequest.fromJS({
+            ...payload,
+            id: this.editingId,
+          }),
+        )
+      : this._svc.createPromotionProgram(
+          CinemaServiceAgent.CreatePromotionProgramRequest.fromJS(payload),
+        );
 
     this._store.dispatch(showLoading());
-    obs.subscribe({
-      next: () => {
-        this._store.dispatch(showSuccess({}));
-        this._dialogRef.close(true);
-      },
-      error: error => this._store.dispatch(showException({ error })),
-    }).add(() => this._store.dispatch(hideLoading()));
+    obs
+      .subscribe({
+        next: () => {
+          this._store.dispatch(showSuccess({}));
+          this._dialogRef.close(true);
+        },
+        error: (error) => this._store.dispatch(showException({ error })),
+      })
+      .add(() => this._store.dispatch(hideLoading()));
   }
 
   cancel(): void {
@@ -351,7 +441,11 @@ export class PromotionProgramDialog implements OnInit {
   private _payload() {
     const v = this.form.value;
     const prices = this.isFixedPrice
-      ? this.priceRows.value.map((p: any) => ({ projectionForm: p.projectionForm ?? null, seatKind: p.seatKind ?? null, price: p.price }))
+      ? this.priceRows.value.map((p: any) => ({
+          projectionForm: p.projectionForm ?? null,
+          seatKind: p.seatKind ?? null,
+          price: p.price,
+        }))
       : [];
     const schedules = this.scheduleRows.value.map((s: any, i: number) => ({
       theaterId: s.theaterId || null,
@@ -381,7 +475,7 @@ export class PromotionProgramDialog implements OnInit {
       termsText: v.termsText?.trim() || null,
       // triggerMode is the single source of truth for Code-xor-AutoApply — see _applyTriggerMode.
       autoApply: mode === 'auto',
-      code: mode === 'code' ? (v.code?.trim() || null) : null,
+      code: mode === 'code' ? v.code?.trim() || null : null,
       maxUsage: v.maxUsage || null,
       maxDiscountAmount: v.maxDiscountAmount || null,
       movieId: v.movieId || null,

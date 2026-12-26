@@ -1,4 +1,10 @@
-import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  ChangeDetectionStrategy,
+  inject,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { TranslateService } from '@ngx-translate/core';
@@ -14,21 +20,21 @@ import { ImageUploadService } from '../../../../shared/image-upload.service';
   styleUrl: './theater-detail.component.scss',
 })
 export class TheaterDetailComponent implements OnInit {
+  private _route = inject(ActivatedRoute);
+  private _router = inject(Router);
+  private _cinemaService = inject(CinemaServiceAgent.HttpService);
+  private _fb = inject(FormBuilder);
+  private _cdr = inject(ChangeDetectorRef);
+  private _upload = inject(ImageUploadService);
+  private _translate = inject(TranslateService);
+
   theaterId = '';
   saving = false;
   uploading = false;
   uploadError = '';
   form: FormGroup;
 
-  constructor(
-    private _route: ActivatedRoute,
-    private _router: Router,
-    private _cinemaService: CinemaServiceAgent.HttpService,
-    private _fb: FormBuilder,
-    private _cdr: ChangeDetectorRef,
-    private _upload: ImageUploadService,
-    private _translate: TranslateService,
-  ) {
+  constructor() {
     this.form = this._fb.group({
       name: ['', Validators.required],
       city: ['', Validators.required],
@@ -38,7 +44,10 @@ export class TheaterDetailComponent implements OnInit {
       imageUrl: [''],
       latitude: [null, [Validators.min(-90), Validators.max(90)]],
       longitude: [null, [Validators.min(-180), Validators.max(180)]],
-      maxSeatsPerBooking: [10, [Validators.required, Validators.min(1), Validators.max(50), Validators.pattern(/^\d+$/)]],
+      maxSeatsPerBooking: [
+        10,
+        [Validators.required, Validators.min(1), Validators.max(50), Validators.pattern(/^\d+$/)],
+      ],
     });
   }
 
@@ -48,10 +57,16 @@ export class TheaterDetailComponent implements OnInit {
   }
 
   loadTheater(): void {
-    this._cinemaService.getTheater(this.theaterId).subscribe(t => {
+    this._cinemaService.getTheater(this.theaterId).subscribe((t) => {
       this.form.patchValue({
-        name: t.name, city: t.city, address: t.address, phone: t.phone, imageUrl: t.imageUrl,
-        latitude: t.latitude, longitude: t.longitude, maxSeatsPerBooking: t.maxSeatsPerBooking,
+        name: t.name,
+        city: t.city,
+        address: t.address,
+        phone: t.phone,
+        imageUrl: t.imageUrl,
+        latitude: t.latitude,
+        longitude: t.longitude,
+        maxSeatsPerBooking: t.maxSeatsPerBooking,
       });
       this._cdr.markForCheck();
     });
@@ -59,22 +74,44 @@ export class TheaterDetailComponent implements OnInit {
 
   onPickImage(e: Event): void {
     const file = (e.target as HTMLInputElement).files?.[0];
-    if (!file) { return; }
-    this.uploading = true; this.uploadError = '';
+    if (!file) {
+      return;
+    }
+    this.uploading = true;
+    this.uploadError = '';
     this._upload.upload(file).subscribe({
-      next: url => { this.form.patchValue({ imageUrl: url }); this.uploading = false; this._cdr.markForCheck(); },
-      error: () => { this.uploadError = this._translate.instant('theaters.detail.uploadFailed'); this.uploading = false; this._cdr.markForCheck(); },
+      next: (url) => {
+        this.form.patchValue({ imageUrl: url });
+        this.uploading = false;
+        this._cdr.markForCheck();
+      },
+      error: () => {
+        this.uploadError = this._translate.instant('theaters.detail.uploadFailed');
+        this.uploading = false;
+        this._cdr.markForCheck();
+      },
     });
   }
 
   save(): void {
-    if (!this.form.valid) { this.form.markAllAsTouched(); return; }
+    if (!this.form.valid) {
+      this.form.markAllAsTouched();
+      return;
+    }
     this.saving = true;
-    this._cinemaService.updateTheater(
-      CinemaServiceAgent.UpdateTheaterRequest.fromJS({ ...this.form.value, id: this.theaterId }))
+    this._cinemaService
+      .updateTheater(
+        CinemaServiceAgent.UpdateTheaterRequest.fromJS({ ...this.form.value, id: this.theaterId }),
+      )
       .subscribe({
-        next: () => { this.saving = false; this._cdr.markForCheck(); },
-        error: () => { this.saving = false; this._cdr.markForCheck(); },
+        next: () => {
+          this.saving = false;
+          this._cdr.markForCheck();
+        },
+        error: () => {
+          this.saving = false;
+          this._cdr.markForCheck();
+        },
       });
   }
 

@@ -1,4 +1,4 @@
-import { Component, Inject, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, inject } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -22,15 +22,17 @@ export interface PointsRedeemDialogData {
   styleUrls: ['./ticket-dialog.scss', './points-redeem.dialog.scss'],
 })
 export class PointsRedeemDialog implements OnDestroy {
+  private _dialogRef = inject<MatDialogRef<PointsRedeemDialog, number>>(MatDialogRef);
+  data = inject<PointsRedeemDialogData>(MAT_DIALOG_DATA);
+
   points: number;
 
   private _holdDelay: ReturnType<typeof setTimeout> | null = null;
   private _holdTick: ReturnType<typeof setInterval> | null = null;
 
-  constructor(
-    private _dialogRef: MatDialogRef<PointsRedeemDialog, number>,
-    @Inject(MAT_DIALOG_DATA) public data: PointsRedeemDialogData,
-  ) {
+  constructor() {
+    const data = this.data;
+
     this.points = data.value;
   }
 

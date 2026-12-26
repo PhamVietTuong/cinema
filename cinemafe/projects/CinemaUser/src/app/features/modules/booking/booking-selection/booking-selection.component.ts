@@ -1,13 +1,42 @@
-import { ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnDestroy,
+  OnInit,
+  Output,
+  ViewChild,
+  inject,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { Subject, Subscription, take, takeUntil } from 'rxjs';
 import {
-  SharedModule, PaymentServiceAgent, CinemaServiceAgent, BookingHubService, seatKindLabel, selectIsAuthenticated,
-  SeatMapComponent, SeatLockSessionService, SelectableSeat, seatRows, seatsByRow, seatLabel, joinSeatLabels, seatGroupOf, isGroupBlocked, physicalSeatPrice, foodOrderCap,
+  SharedModule,
+  PaymentServiceAgent,
+  CinemaServiceAgent,
+  seatKindLabel,
+  selectIsAuthenticated,
+  SeatMapComponent,
+  SeatLockSessionService,
+  SelectableSeat,
+  seatRows,
+  seatsByRow,
+  seatLabel,
+  joinSeatLabels,
+  seatGroupOf,
+  isGroupBlocked,
+  physicalSeatPrice,
+  foodOrderCap,
 } from 'CinemaLib';
 import { TranslateService } from '@ngx-translate/core';
-import { BookingCheckoutState, stashPendingCheckout } from '../booking-checkout/booking-checkout.state';
+import {
+  BookingCheckoutState,
+  stashPendingCheckout,
+} from '../booking-checkout/booking-checkout.state';
 import { CountUpDirective } from '../../../../shared/count-up.directive';
 
 type ShowTimePriceDTO = PaymentServiceAgent.ShowTimePriceDTO;
@@ -34,9 +63,19 @@ interface TicketSlot {
   standalone: true,
   imports: [SharedModule, SeatMapComponent, CountUpDirective],
   templateUrl: './booking-selection.component.html',
-  styleUrl: './booking-selection.component.scss'
+  styleUrl: './booking-selection.component.scss',
+  // One seat-lock session per booking screen: provided here so it is created with this component
+  // and destroyed with it, exactly as the service's own doc describes.
+  providers: [SeatLockSessionService],
 })
 export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
+  private _router = inject(Router);
+  private _store = inject(Store);
+  private _paymentService = inject(PaymentServiceAgent.HttpService);
+  private _cinemaService = inject(CinemaServiceAgent.HttpService);
+  private _cdr = inject(ChangeDetectorRef);
+  private _translate = inject(TranslateService);
+
   /** Completes on destroy so in-flight room/theater/seat lookups don't touch a dead view. */
   private readonly _destroy$ = new Subject<void>();
   /** Fallback cap until the theater's own `maxSeatsPerBooking` has loaded. */
@@ -99,7 +138,6 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
   /** Shows the "sign in to hold seats" invitation after a guest clicked a seat. */
   loginPrompt = false;
   private _holdTimer: any;
-  private _lockSession?: SeatLockSessionService;
 
   /** The resolved price list for this showtime+room: one row per (patron category, seat kind)
    * combination actually bookable here (all pricing factors already applied server-side). Each row
@@ -119,8 +157,11 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
   /** Ticket-type cards, grouped by category name then Standard-before-Double, purely for a stable,
    * readable display order — each row is still its own independent card/quantity. */
   get priceRows(): ShowTimePriceDTO[] {
-    return [...this.showTimePrices].sort((a, b) =>
-      (a.patronCategoryName ?? '').localeCompare(b.patronCategoryName ?? '') || (a.isDouble ? 1 : 0) - (b.isDouble ? 1 : 0));
+    return [...this.showTimePrices].sort(
+      (a, b) =>
+        (a.patronCategoryName ?? '').localeCompare(b.patronCategoryName ?? '') ||
+        (a.isDouble ? 1 : 0) - (b.isDouble ? 1 : 0),
+    );
   }
 
   canIncrement(_row: ShowTimePriceDTO): boolean {
@@ -128,7 +169,7 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private _rowFor(patronCategoryId: string): ShowTimePriceDTO | undefined {
-    return this.showTimePrices.find(r => r.patronCategoryId === patronCategoryId);
+    return this.showTimePrices.find((r) => r.patronCategoryId === patronCategoryId);
   }
 
   foods: CinemaServiceAgent.FoodAndDrinkDTO[] = [];
@@ -146,24 +187,9 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
   private _restoreTicketsApplied = false;
   private _restoreFoodsApplied = false;
 
-  constructor(
-    private _router: Router,
-    private _store: Store,
-    private _paymentService: PaymentServiceAgent.HttpService,
-    private _cinemaService: CinemaServiceAgent.HttpService,
-    private _hub: BookingHubService,
-    private _cdr: ChangeDetectorRef,
-    private _translate: TranslateService,
-  ) {}
-
-  /** The seat-lock session on the booking hub (hold clocks, lock/unlock, room events). Created on
-   * first use so it exists before the first load, and torn down in ngOnDestroy. */
-  private get _session(): SeatLockSessionService {
-    if (!this._lockSession) {
-      this._lockSession = new SeatLockSessionService(this._hub);
-    }
-    return this._lockSession;
-  }
+  /** The seat-lock session on the booking hub (hold clocks, lock/unlock, room events). Provided on
+   * this component, so it lives and dies with the screen; also torn down by hand in ngOnDestroy. */
+  private readonly _session = inject(SeatLockSessionService);
 
   get rows(): string[] {
     return seatRows(this.seats);
@@ -182,16 +208,16 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   get remainingTickets(): number {
-    return this.slots.filter(s => s.seatIds.length === 0).length;
+    return this.slots.filter((s) => s.seatIds.length === 0).length;
   }
 
   get canProceed(): boolean {
     return this.totalTickets > 0 && this.remainingTickets === 0;
   }
 
-/** The (patron category × seat kind) row pricing the given seat, once a slot has claimed it. */
+  /** The (patron category × seat kind) row pricing the given seat, once a slot has claimed it. */
   categoryForSeat(seatId: string): ShowTimePriceDTO | undefined {
-    const slot = this.slots.find(sl => sl.seatIds.includes(seatId));
+    const slot = this.slots.find((sl) => sl.seatIds.includes(seatId));
     if (!slot) {
       return undefined;
     }
@@ -214,16 +240,29 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
   /** One row per purchased ticket (not per physical seat) for the sidebar: a Double ticket combines
    * its two seats into a single line at the whole-seat price, avoiding a misleading "half price"
    * display split across two lines. */
-  get selectedTickets(): { label: string; isDouble: boolean; categoryName: string; price: number }[] {
+  get selectedTickets(): {
+    label: string;
+    isDouble: boolean;
+    categoryName: string;
+    price: number;
+  }[] {
     return this.slots
-      .filter(sl => sl.seatIds.length > 0)
-      .map(sl => {
+      .filter((sl) => sl.seatIds.length > 0)
+      .map((sl) => {
         const seats = sl.seatIds
-          .map(id => this.seats.find(s => s.id === id))
+          .map((id) => this.seats.find((s) => s.id === id))
           .filter((s): s is SelectableSeat => !!s);
-        const label = joinSeatLabels(seats.map(s => seatLabel(s)), '-');
+        const label = joinSeatLabels(
+          seats.map((s) => seatLabel(s)),
+          '-',
+        );
         const row = this._rowFor(sl.patronCategoryId);
-        return { label, isDouble: sl.isDouble, categoryName: row?.patronCategoryName ?? '', price: row?.price ?? 0 };
+        return {
+          label,
+          isDouble: sl.isDouble,
+          categoryName: row?.patronCategoryName ?? '',
+          price: row?.price ?? 0,
+        };
       });
   }
 
@@ -232,7 +271,7 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   get selectedFoods(): CinemaServiceAgent.FoodAndDrinkDTO[] {
-    return this.foods.filter(f => (this.foodQty[f.id!] ?? 0) > 0);
+    return this.foods.filter((f) => (this.foodQty[f.id!] ?? 0) > 0);
   }
 
   get grandTotal(): number {
@@ -250,19 +289,21 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
     // Long-lived, root-provided subjects — subscribed once regardless of how many showtimes this
     // instance goes on to target; re-subscribing per switch would fire each handler N times over.
     // (The session already drops our own lock broadcasts.)
-    this._subs.add(this._store.select(selectIsAuthenticated).subscribe(isAuthenticated => {
-      this.isAuthenticated = isAuthenticated;
-      if (isAuthenticated) {
-        this.loginPrompt = false;
-      }
-      this._cdr.markForCheck();
-    }));
-    this._subs.add(this._session.locked$.subscribe(seatId => this._setLocked(seatId, true)));
-    this._subs.add(this._session.unlocked$.subscribe(seatId => this._setLocked(seatId, false)));
+    this._subs.add(
+      this._store.select(selectIsAuthenticated).subscribe((isAuthenticated) => {
+        this.isAuthenticated = isAuthenticated;
+        if (isAuthenticated) {
+          this.loginPrompt = false;
+        }
+        this._cdr.markForCheck();
+      }),
+    );
+    this._subs.add(this._session.locked$.subscribe((seatId) => this._setLocked(seatId, true)));
+    this._subs.add(this._session.unlocked$.subscribe((seatId) => this._setLocked(seatId, false)));
     // Our lock attempt lost the race — revert the optimistic selection.
-    this._subs.add(this._session.lockFailed$.subscribe(seatId => this._setLocked(seatId, true)));
+    this._subs.add(this._session.lockFailed$.subscribe((seatId) => this._setLocked(seatId, true)));
     // Someone completed a booking — those seats are now permanently unavailable.
-    this._subs.add(this._session.booked$.subscribe(seatIds => this._setBooked(seatIds)));
+    this._subs.add(this._session.booked$.subscribe((seatIds) => this._setBooked(seatIds)));
     // After a dropped connection came back, lock/unlock/booked events were missed: re-read the map.
     this._subs.add(this._session.reconnected$.subscribe(() => this._resyncAvailability()));
   }
@@ -272,24 +313,29 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
   private _resyncAvailability(): void {
     const showTimeId = this.showTimeId;
     const roomId = this.roomId;
-    this._paymentService.getSeats(
-      PaymentServiceAgent.PagingSearchDTO.fromJS({ filters: { showTimeId, roomId } })
-    ).pipe(takeUntil(this._destroy$)).subscribe({
-      next: r => {
-        if (showTimeId !== this.showTimeId || roomId !== this.roomId) { return; } // switched showtime meanwhile
-        const fresh = new Map((r.results ?? []).map(s => [s.id, s]));
-        for (const seat of this.seats) {
-          const latest = fresh.get(seat.id);
-          if (latest && !seat.isSelected) {
-            seat.status = latest.status;
-            seat.isLocked = latest.isLocked ?? false;
+    this._paymentService
+      .getSeats(PaymentServiceAgent.PagingSearchDTO.fromJS({ filters: { showTimeId, roomId } }))
+      .pipe(takeUntil(this._destroy$))
+      .subscribe({
+        next: (r) => {
+          if (showTimeId !== this.showTimeId || roomId !== this.roomId) {
+            return;
+          } // switched showtime meanwhile
+          const fresh = new Map((r.results ?? []).map((s) => [s.id, s]));
+          for (const seat of this.seats) {
+            const latest = fresh.get(seat.id);
+            if (latest && !seat.isSelected) {
+              seat.status = latest.status;
+              seat.isLocked = latest.isLocked ?? false;
+            }
           }
-        }
-        this._applyGate();
-        this._cdr.markForCheck();
-      },
-      error: () => { /* keep what is shown; the next event or reload corrects it */ },
-    });
+          this._applyGate();
+          this._cdr.markForCheck();
+        },
+        error: () => {
+          /* keep what is shown; the next event or reload corrects it */
+        },
+      });
   }
 
   ngOnChanges(): void {
@@ -325,7 +371,8 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
       return;
     }
     BookingSelectionComponent._barOwner = this;
-    const publish = () => root.style.setProperty('--cx-order-bar-h', `${el.nativeElement.offsetHeight}px`);
+    const publish = () =>
+      root.style.setProperty('--cx-order-bar-h', `${el.nativeElement.offsetHeight}px`);
     publish();
     if (typeof ResizeObserver === 'undefined') {
       return;
@@ -433,80 +480,120 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
     this.seatsLoadFailed = false;
     this.pricesLoaded = false;
 
-    this._paymentService.getSeats(
-      PaymentServiceAgent.PagingSearchDTO.fromJS({ filters: { showTimeId: this.showTimeId, roomId: this.roomId } })
-    ).pipe(takeUntil(this._destroy$)).subscribe({
-      next: r => {
-        if (seq !== this._loadSeq) { return; } // superseded by a later switch
-        this.seats = r.results ?? [];
-        this.loadingSeats = false;
-        this._applyGate();
-        this._tryRestoreTickets();
-        this._cdr.markForCheck();
-      },
-      error: () => {
-        if (seq !== this._loadSeq) { return; }
-        this.loadingSeats = false;
-        this.seatsLoadFailed = true;
-        this._cdr.markForCheck();
-      }
-    });
-
-    if (this.roomId) {
-      this._cinemaService.getRoom(this.roomId).pipe(takeUntil(this._destroy$)).subscribe({
-        next: room => {
-          if (seq !== this._loadSeq) { return; }
-          this.roomName = room?.name ?? '';
+    this._paymentService
+      .getSeats(
+        PaymentServiceAgent.PagingSearchDTO.fromJS({
+          filters: { showTimeId: this.showTimeId, roomId: this.roomId },
+        }),
+      )
+      .pipe(takeUntil(this._destroy$))
+      .subscribe({
+        next: (r) => {
+          if (seq !== this._loadSeq) {
+            return;
+          } // superseded by a later switch
+          this.seats = r.results ?? [];
+          this.loadingSeats = false;
+          this._applyGate();
+          this._tryRestoreTickets();
           this._cdr.markForCheck();
-          if (!room?.theaterId) { return; }
-          this._theaterId = room.theaterId;
-          this._cinemaService.getTheater(room.theaterId).pipe(takeUntil(this._destroy$)).subscribe({
-            next: t => {
-              if (seq !== this._loadSeq) { return; }
-              if (t?.maxSeatsPerBooking && t.maxSeatsPerBooking > 0) {
-                this._maxSeats = t.maxSeatsPerBooking;
-              }
-              this._cdr.markForCheck();
-            },
-            error: () => { /* keeps the default cap; the server still enforces the real one */ },
-          });
-          this._cinemaService.getFoodAndDrinks(CinemaServiceAgent.PagingSearchDTO.fromJS(
-            { pageIndex: 1, pageSize: 100, filters: { theaterId: room.theaterId } }))
-            .pipe(takeUntil(this._destroy$))
-            .subscribe(r => {
-              if (seq !== this._loadSeq) { return; }
-              // Sold-out items and combos (a combo is out when any component runs short) are not offered at all.
-              this.foods = (r.results ?? []).filter(f => f.isAvailable && !f.isOutOfStock);
-              this._clampFoodQty();
-              this._restoreFoods();
-              this._cdr.markForCheck();
-            });
         },
         error: () => {
-          if (seq !== this._loadSeq) { return; }
+          if (seq !== this._loadSeq) {
+            return;
+          }
+          this.loadingSeats = false;
+          this.seatsLoadFailed = true;
           this._cdr.markForCheck();
         },
       });
+
+    if (this.roomId) {
+      this._cinemaService
+        .getRoom(this.roomId)
+        .pipe(takeUntil(this._destroy$))
+        .subscribe({
+          next: (room) => {
+            if (seq !== this._loadSeq) {
+              return;
+            }
+            this.roomName = room?.name ?? '';
+            this._cdr.markForCheck();
+            if (!room?.theaterId) {
+              return;
+            }
+            this._theaterId = room.theaterId;
+            this._cinemaService
+              .getTheater(room.theaterId)
+              .pipe(takeUntil(this._destroy$))
+              .subscribe({
+                next: (t) => {
+                  if (seq !== this._loadSeq) {
+                    return;
+                  }
+                  if (t?.maxSeatsPerBooking && t.maxSeatsPerBooking > 0) {
+                    this._maxSeats = t.maxSeatsPerBooking;
+                  }
+                  this._cdr.markForCheck();
+                },
+                error: () => {
+                  /* keeps the default cap; the server still enforces the real one */
+                },
+              });
+            this._cinemaService
+              .getFoodAndDrinks(
+                CinemaServiceAgent.PagingSearchDTO.fromJS({
+                  pageIndex: 1,
+                  pageSize: 100,
+                  filters: { theaterId: room.theaterId },
+                }),
+              )
+              .pipe(takeUntil(this._destroy$))
+              .subscribe((r) => {
+                if (seq !== this._loadSeq) {
+                  return;
+                }
+                // Sold-out items and combos (a combo is out when any component runs short) are not offered at all.
+                this.foods = (r.results ?? []).filter((f) => f.isAvailable && !f.isOutOfStock);
+                this._clampFoodQty();
+                this._restoreFoods();
+                this._cdr.markForCheck();
+              });
+          },
+          error: () => {
+            if (seq !== this._loadSeq) {
+              return;
+            }
+            this._cdr.markForCheck();
+          },
+        });
     }
 
-    this._paymentService.getShowTimePrices(this.showTimeId, this.roomId).pipe(takeUntil(this._destroy$)).subscribe({
-      next: rows => {
-        if (seq !== this._loadSeq) { return; }
-        // ID-check categories (student, senior...) are counter-only: the server rejects them online, so they are not offered.
-        this.showTimePrices = (rows ?? []).filter(row => !row.requiresIdCheck);
-        this.pricesLoaded = true;
-        for (const row of this.showTimePrices) {
-          this.ticketQty[row.patronCategoryId!] = 0;
-        }
-        this._tryRestoreTickets();
-        this._cdr.markForCheck();
-      },
-      error: () => {
-        if (seq !== this._loadSeq) { return; }
-        this.pricesLoaded = true;
-        this._cdr.markForCheck();
-      },
-    });
+    this._paymentService
+      .getShowTimePrices(this.showTimeId, this.roomId)
+      .pipe(takeUntil(this._destroy$))
+      .subscribe({
+        next: (rows) => {
+          if (seq !== this._loadSeq) {
+            return;
+          }
+          // ID-check categories (student, senior...) are counter-only: the server rejects them online, so they are not offered.
+          this.showTimePrices = (rows ?? []).filter((row) => !row.requiresIdCheck);
+          this.pricesLoaded = true;
+          for (const row of this.showTimePrices) {
+            this.ticketQty[row.patronCategoryId!] = 0;
+          }
+          this._tryRestoreTickets();
+          this._cdr.markForCheck();
+        },
+        error: () => {
+          if (seq !== this._loadSeq) {
+            return;
+          }
+          this.pricesLoaded = true;
+          this._cdr.markForCheck();
+        },
+      });
 
     this._session.start(this.showTimeId, this.roomId); // a failed handshake degrades to non-realtime
   }
@@ -517,7 +604,12 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
    * in the meantime just leaves its slot open with a warning, instead of blocking the rest. */
   private _tryRestoreTickets(): void {
     const restore = this._pendingRestore;
-    if (!restore || this._restoreTicketsApplied || this.seats.length === 0 || this.showTimePrices.length === 0) {
+    if (
+      !restore ||
+      this._restoreTicketsApplied ||
+      this.seats.length === 0 ||
+      this.showTimePrices.length === 0
+    ) {
       return;
     }
     this._restoreTicketsApplied = true;
@@ -537,28 +629,39 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
       const isDouble = rs.seatKind === 'Double';
       const seatIds = [rs.seatId];
       if (isDouble && rs.seatGroupId) {
-        const partner = restore.seats.find(o => o.seatGroupId === rs.seatGroupId && o.seatId !== rs.seatId);
+        const partner = restore.seats.find(
+          (o) => o.seatGroupId === rs.seatGroupId && o.seatId !== rs.seatId,
+        );
         if (partner) {
           seen.add(partner.seatId);
           seatIds.push(partner.seatId);
         }
       }
 
-      const seatObjs = seatIds.map(id => this.seats.find(s => s.id === id)).filter((s): s is SelectableSeat => !!s);
-      const available = seatObjs.length === seatIds.length
-        && seatObjs.every(s => s.status === PaymentServiceAgent.SeatStatus.Available && !s.isLocked);
+      const seatObjs = seatIds
+        .map((id) => this.seats.find((s) => s.id === id))
+        .filter((s): s is SelectableSeat => !!s);
+      const available =
+        seatObjs.length === seatIds.length &&
+        seatObjs.every((s) => s.status === PaymentServiceAgent.SeatStatus.Available && !s.isLocked);
 
-      this.setTicketQty(rs.patronCategoryId, (this.ticketQty[rs.patronCategoryId] ?? 0) + 1, isDouble);
+      this.setTicketQty(
+        rs.patronCategoryId,
+        (this.ticketQty[rs.patronCategoryId] ?? 0) + 1,
+        isDouble,
+      );
 
       if (!available) {
         anyUnavailable = true;
         continue;
       }
-      const slotIndex = this.slots.findIndex(sl => sl.seatIds.length === 0 && sl.patronCategoryId === rs.patronCategoryId);
+      const slotIndex = this.slots.findIndex(
+        (sl) => sl.seatIds.length === 0 && sl.patronCategoryId === rs.patronCategoryId,
+      );
       if (slotIndex === -1) {
         continue;
       }
-      this.slots[slotIndex].seatIds = seatObjs.map(s => s.id!);
+      this.slots[slotIndex].seatIds = seatObjs.map((s) => s.id!);
       for (const s of seatObjs) {
         s.isSelected = true;
         if (!this.selectedSeats.includes(s)) {
@@ -584,7 +687,7 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
     }
     this._restoreFoodsApplied = true;
     for (const f of restore.foods) {
-      if (this.foods.some(x => x.id === f.foodAndDrinkId)) {
+      if (this.foods.some((x) => x.id === f.foodAndDrinkId)) {
         this.foodQty[f.foodAndDrinkId] = f.quantity;
       }
     }
@@ -599,7 +702,11 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   decTicket(row: ShowTimePriceDTO): void {
-    this.setTicketQty(row.patronCategoryId!, Math.max(0, (this.ticketQty[row.patronCategoryId!] ?? 0) - 1), !!row.isDouble);
+    this.setTicketQty(
+      row.patronCategoryId!,
+      Math.max(0, (this.ticketQty[row.patronCategoryId!] ?? 0) - 1),
+      !!row.isDouble,
+    );
   }
 
   setTicketQty(patronCategoryId: string, qty: number, isDouble: boolean): void {
@@ -620,11 +727,14 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
       const diff = prev - clamped;
       const forThisCategory = this.slots
         .map((slot, index) => ({ slot, index }))
-        .filter(x => x.slot.patronCategoryId === patronCategoryId);
+        .filter((x) => x.slot.patronCategoryId === patronCategoryId);
       // Free (unassigned) slots go first; assigned slots are freed last-declared-first.
       const removable = [
-        ...forThisCategory.filter(x => x.slot.seatIds.length === 0).map(x => x.index),
-        ...forThisCategory.filter(x => x.slot.seatIds.length > 0).map(x => x.index).reverse(),
+        ...forThisCategory.filter((x) => x.slot.seatIds.length === 0).map((x) => x.index),
+        ...forThisCategory
+          .filter((x) => x.slot.seatIds.length > 0)
+          .map((x) => x.index)
+          .reverse(),
       ].slice(0, diff);
 
       // A slot already holds every physical seat of its group (both halves of a double, filled
@@ -633,12 +743,12 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
       for (const index of removable) {
         const slot = this.slots[index];
         for (const seatId of slot.seatIds) {
-          const seat = this.seats.find(s => s.id === seatId);
+          const seat = this.seats.find((s) => s.id === seatId);
           if (!seat) {
             continue;
           }
           seat.isSelected = false;
-          this.selectedSeats = this.selectedSeats.filter(x => x.id !== seatId);
+          this.selectedSeats = this.selectedSeats.filter((x) => x.id !== seatId);
           this._session.unlock(seatId);
           removedLabels.push(seatLabel(seat));
         }
@@ -648,7 +758,9 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
       }
 
       this.categoryWarning = removedLabels.length
-        ? this._translate.instant('booking.tickets.removedByQuantityChange', { seats: joinSeatLabels(removedLabels) })
+        ? this._translate.instant('booking.tickets.removedByQuantityChange', {
+            seats: joinSeatLabels(removedLabels),
+          })
         : '';
     }
 
@@ -659,7 +771,7 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
   /** Picks the first free slot of this seat kind. Returns -1 when no free slot has this kind (either
    * no ticket of this kind was chosen at all, or they're all already filled). */
   private _bestSlotFor(isDouble: boolean): number {
-    return this.slots.findIndex(slot => slot.seatIds.length === 0 && slot.isDouble === isDouble);
+    return this.slots.findIndex((slot) => slot.seatIds.length === 0 && slot.isDouble === isDouble);
   }
 
   /** Recomputes each seat's isAllowedForPatronCategory (is there a chosen ticket of this seat's kind
@@ -674,10 +786,17 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
         continue;
       }
       const isDouble = !!seat.isDouble;
-      const allowedByAny = this.slots.length === 0 || this.slots.some(sl => sl.isDouble === isDouble);
-      const hasFreeMatch = this.slots.some(sl => sl.seatIds.length === 0 && sl.isDouble === isDouble);
+      const allowedByAny =
+        this.slots.length === 0 || this.slots.some((sl) => sl.isDouble === isDouble);
+      const hasFreeMatch = this.slots.some(
+        (sl) => sl.seatIds.length === 0 && sl.isDouble === isDouble,
+      );
       seat.isAllowedForPatronCategory = allowedByAny;
-      seat.isSelectable = seat.status === PaymentServiceAgent.SeatStatus.Available && !seat.isLocked && allowedByAny && (!!seat.isSelected || hasFreeMatch);
+      seat.isSelectable =
+        seat.status === PaymentServiceAgent.SeatStatus.Available &&
+        !seat.isLocked &&
+        allowedByAny &&
+        (!!seat.isSelected || hasFreeMatch);
     }
     this._cdr.markForCheck();
   }
@@ -711,7 +830,7 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
         this._cdr.markForCheck();
         return;
       }
-      this.slots[slotIndex].seatIds = group.map(s => s.id!);
+      this.slots[slotIndex].seatIds = group.map((s) => s.id!);
       for (const s of group) {
         s.isSelected = true;
         if (!this.selectedSeats.includes(s)) {
@@ -721,13 +840,13 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
       }
       this.categoryWarning = '';
     } else {
-      const slot = this.slots.find(sl => sl.seatIds.includes(seat.id!));
+      const slot = this.slots.find((sl) => sl.seatIds.includes(seat.id!));
       if (slot) {
         slot.seatIds = [];
       }
       for (const s of group) {
         s.isSelected = false;
-        this.selectedSeats = this.selectedSeats.filter(x => x.id !== s.id);
+        this.selectedSeats = this.selectedSeats.filter((x) => x.id !== s.id);
         this._session.unlock(s.id!);
       }
     }
@@ -744,7 +863,7 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
   /** The soonest lock-expiry timestamp (ms epoch) among currently selected seats, or null if none
    * are selected. That seat's lock is the first to lapse, so it's the one worth counting down to. */
   private _soonestLockExpiry(): number | null {
-    return this._session.soonestExpiry(this.selectedSeats.map(s => s.id!));
+    return this._session.soonestExpiry(this.selectedSeats.map((s) => s.id!));
   }
 
   /** Starts/stops the countdown interval as selections come and go, and refreshes it immediately. */
@@ -797,24 +916,26 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
   /** Releases the ticket slot holding this seat, if any — frees the WHOLE slot (both halves of a
    * double), since a couple seat is always fully selected or fully unselected together. */
   private _releaseSlotFor(seatId: string): void {
-    const slot = this.slots.find(sl => sl.seatIds.includes(seatId));
+    const slot = this.slots.find((sl) => sl.seatIds.includes(seatId));
     if (!slot) {
       return;
     }
     for (const id of slot.seatIds) {
-      const seat = this.seats.find(s => s.id === id);
+      const seat = this.seats.find((s) => s.id === id);
       if (seat) {
         seat.isSelected = false;
       }
-      this.selectedSeats = this.selectedSeats.filter(s => s.id !== id);
+      this.selectedSeats = this.selectedSeats.filter((s) => s.id !== id);
       this._session.forget(id);
     }
     slot.seatIds = [];
   }
 
   private _setLocked(seatId: string, locked: boolean): void {
-    const seat = this.seats.find(s => s.id === seatId);
-    if (!seat) { return; }
+    const seat = this.seats.find((s) => s.id === seatId);
+    if (!seat) {
+      return;
+    }
     seat.isLocked = locked;
     if (locked && seat.isSelected) {
       this._releaseSlotFor(seatId);
@@ -825,8 +946,10 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
 
   private _setBooked(seatIds: string[]): void {
     for (const seatId of seatIds) {
-      const seat = this.seats.find(s => s.id === seatId);
-      if (!seat) { continue; }
+      const seat = this.seats.find((s) => s.id === seatId);
+      if (!seat) {
+        continue;
+      }
       seat.status = PaymentServiceAgent.SeatStatus.Occupied;
       seat.isLocked = false;
       seat.isSelected = false;
@@ -892,7 +1015,7 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
     const state: BookingCheckoutState = {
       showTimeId: this.showTimeId,
       roomId: this.roomId,
-      seats: this.selectedSeats.map(s => {
+      seats: this.selectedSeats.map((s) => {
         const category = this.categoryForSeat(s.id!);
         return {
           seatId: s.id!,
@@ -905,7 +1028,7 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
           seatGroupId: s.seatGroupId ?? undefined,
         };
       }),
-      foods: this.selectedFoods.map(f => ({
+      foods: this.selectedFoods.map((f) => ({
         foodAndDrinkId: f.id!,
         name: f.name ?? '',
         unitPrice: f.price ?? 0,
@@ -913,21 +1036,31 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
       })),
       backUrl: this.backUrl || undefined,
     };
-    this._store.select(selectIsAuthenticated).pipe(take(1)).subscribe(isAuthenticated => {
-      const queryParams = { showTimeId: this.showTimeId, roomId: this.roomId };
-      if (!isAuthenticated) {
-        // Park the order, log in, then resume at checkout (it reads the parked order back).
-        stashPendingCheckout(state);
-        const returnUrl = this._router.serializeUrl(this._router.createUrlTree(['/booking/checkout'], { queryParams }));
-        this._router.navigate(['/auth/login'], { queryParams: { returnUrl } });
-        return;
-      }
-      this._navigatingToCheckout = true;
-      this._router.navigate(['/booking/checkout'], { state, queryParams })
-        .then(
-          ok => { if (!ok) { this._navigatingToCheckout = false; } },
-          () => { this._navigatingToCheckout = false; },
+    this._store
+      .select(selectIsAuthenticated)
+      .pipe(take(1))
+      .subscribe((isAuthenticated) => {
+        const queryParams = { showTimeId: this.showTimeId, roomId: this.roomId };
+        if (!isAuthenticated) {
+          // Park the order, log in, then resume at checkout (it reads the parked order back).
+          stashPendingCheckout(state);
+          const returnUrl = this._router.serializeUrl(
+            this._router.createUrlTree(['/booking/checkout'], { queryParams }),
+          );
+          this._router.navigate(['/auth/login'], { queryParams: { returnUrl } });
+          return;
+        }
+        this._navigatingToCheckout = true;
+        this._router.navigate(['/booking/checkout'], { state, queryParams }).then(
+          (ok) => {
+            if (!ok) {
+              this._navigatingToCheckout = false;
+            }
+          },
+          () => {
+            this._navigatingToCheckout = false;
+          },
         );
-    });
+      });
   }
 }

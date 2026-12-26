@@ -7,8 +7,19 @@ import { Store } from '@ngrx/store';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, filter, pairwise } from 'rxjs/operators';
 import {
-  EmptyStateComponent, FilterBarComponent, FilterBarField, IncidentCategoryValues, IncidentStatusValues,
-  SharedModule, CinemaServiceAgent, StaffHubService, StatusPillComponent, incidentCategoryLabel, hideLoading, showException, showLoading,
+  EmptyStateComponent,
+  FilterBarComponent,
+  FilterBarField,
+  IncidentCategoryValues,
+  IncidentStatusValues,
+  SharedModule,
+  CinemaServiceAgent,
+  StaffHubService,
+  StatusPillComponent,
+  incidentCategoryLabel,
+  hideLoading,
+  showException,
+  showLoading,
 } from 'CinemaLib';
 import { TheaterContextService } from '../../core/theater-context.service';
 import { ReportIncidentDialog } from './report-incident.dialog';
@@ -26,8 +37,18 @@ export class IncidentListComponent implements OnInit {
   readonly categoryLabel = incidentCategoryLabel;
 
   readonly filterFields: FilterBarField[] = [
-    { key: 'status', type: 'select', labelKey: 'common.status', options: IncidentStatusValues.map(s => ({ value: String(s.value), labelKey: s.name })) },
-    { key: 'category', type: 'select', labelKey: 'incidents.fields.category', options: IncidentCategoryValues.map(c => ({ value: String(c.value), labelKey: c.name })) },
+    {
+      key: 'status',
+      type: 'select',
+      labelKey: 'common.status',
+      options: IncidentStatusValues.map((s) => ({ value: String(s.value), labelKey: s.name })),
+    },
+    {
+      key: 'category',
+      type: 'select',
+      labelKey: 'incidents.fields.category',
+      options: IncidentCategoryValues.map((c) => ({ value: String(c.value), labelKey: c.name })),
+    },
     { key: 'from', type: 'date', labelKey: 'opsCommon.from' },
     { key: 'to', type: 'date', labelKey: 'opsCommon.to' },
   ];
@@ -48,7 +69,9 @@ export class IncidentListComponent implements OnInit {
   private readonly _filterChange$ = new Subject<void>();
   private readonly _destroyRef = inject(DestroyRef);
 
-  constructor(fb: FormBuilder) {
+  constructor() {
+    const fb = inject(FormBuilder);
+
     this.searchForm = fb.group({ status: [''], category: [''], from: [''], to: [''] });
     effect(() => {
       const theaterId = this._theaterContext.currentTheaterId();
@@ -69,7 +92,7 @@ export class IncidentListComponent implements OnInit {
     // Live updates: the list refreshes itself when an incident is raised for this theater (IncidentRaised) and after a
     // reconnect (events may have been missed). It still works without the hub: a failed connect only means no push.
     this._hub.start().catch(() => undefined);
-    this._hub.incidentRaised$.pipe(takeUntilDestroyed(this._destroyRef)).subscribe(incident => {
+    this._hub.incidentRaised$.pipe(takeUntilDestroyed(this._destroyRef)).subscribe((incident) => {
       if (!incident.theaterId || incident.theaterId === this.theaterId) {
         this.load();
       }
@@ -77,16 +100,20 @@ export class IncidentListComponent implements OnInit {
     this._hub.reconnected$.pipe(takeUntilDestroyed(this._destroyRef)).subscribe(() => this.load());
     // The list loads as soon as the screen opens but the hub connects a moment later: an incident raised in that gap would
     // be missed forever. When the connection comes up (false -> true) refetch once; if it was already up, nothing is missed.
-    this._hub.connected$.pipe(
-      distinctUntilChanged(),
-      pairwise(),
-      filter(([wasUp, isUp]) => !wasUp && isUp),
-      takeUntilDestroyed(this._destroyRef),
-    ).subscribe(() => this.load());
-    this._filterChange$.pipe(debounceTime(300), takeUntilDestroyed(this._destroyRef)).subscribe(() => {
-      this.pageIndex = 0;
-      this.load();
-    });
+    this._hub.connected$
+      .pipe(
+        distinctUntilChanged(),
+        pairwise(),
+        filter(([wasUp, isUp]) => !wasUp && isUp),
+        takeUntilDestroyed(this._destroyRef),
+      )
+      .subscribe(() => this.load());
+    this._filterChange$
+      .pipe(debounceTime(300), takeUntilDestroyed(this._destroyRef))
+      .subscribe(() => {
+        this.pageIndex = 0;
+        this.load();
+      });
   }
 
   onFilterChange(): void {
@@ -116,25 +143,39 @@ export class IncidentListComponent implements OnInit {
     }
     this.loading = true;
     this._store.dispatch(showLoading());
-    this._ops.getIncidents(CinemaServiceAgent.PagingSearchDTO.fromJS({
-      pageIndex: this.pageIndex + 1, pageSize: this.pageSize, filters,
-    })).pipe(takeUntilDestroyed(this._destroyRef)).subscribe({
-      next: result => {
-        this.rows = result.results ?? [];
-        this.total = result.totalCount ?? 0;
+    this._ops
+      .getIncidents(
+        CinemaServiceAgent.PagingSearchDTO.fromJS({
+          pageIndex: this.pageIndex + 1,
+          pageSize: this.pageSize,
+          filters,
+        }),
+      )
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe({
+        next: (result) => {
+          this.rows = result.results ?? [];
+          this.total = result.totalCount ?? 0;
+          this._cd.markForCheck();
+        },
+        error: (error) => this._store.dispatch(showException({ error })),
+      })
+      .add(() => {
+        this.loading = false;
+        this._store.dispatch(hideLoading());
         this._cd.markForCheck();
-      },
-      error: error => this._store.dispatch(showException({ error })),
-    }).add(() => {
-      this.loading = false;
-      this._store.dispatch(hideLoading());
-      this._cd.markForCheck();
-    });
+      });
   }
 
   report(): void {
-    this._dialog.open(ReportIncidentDialog, { width: '560px', maxWidth: '95vw', data: { theaterId: this.theaterId } })
-      .afterClosed().subscribe(incident => {
+    this._dialog
+      .open(ReportIncidentDialog, {
+        width: '560px',
+        maxWidth: '95vw',
+        data: { theaterId: this.theaterId },
+      })
+      .afterClosed()
+      .subscribe((incident) => {
         if (incident?.id) {
           this._router.navigate(['/incidents', incident.id]);
         }

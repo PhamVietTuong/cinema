@@ -1,12 +1,33 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { SharedModule, QrCodeComponent, PaymentServiceAgent, IdentityServiceAgent, CinemaServiceAgent, BookingHubService, seatKindLabel, screeningFormatLabel, joinSeatLabels, translateApiError, formatVnd } from 'CinemaLib';
+import {
+  SharedModule,
+  QrCodeComponent,
+  PaymentServiceAgent,
+  IdentityServiceAgent,
+  CinemaServiceAgent,
+  BookingHubService,
+  seatKindLabel,
+  screeningFormatLabel,
+  joinSeatLabels,
+  translateApiError,
+  formatVnd,
+} from 'CinemaLib';
 import { MatDialog } from '@angular/material/dialog';
 import { Observable, Subscription, catchError, map, of } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
-import { DiscountCodeDialog, DiscountCheckResult, DiscountCodeDialogResult } from './discount-code.dialog';
+import {
+  DiscountCodeDialog,
+  DiscountCheckResult,
+  DiscountCodeDialogResult,
+} from './discount-code.dialog';
 import { PointsRedeemDialog } from './points-redeem.dialog';
-import { BookingCheckoutSeat, BookingCheckoutFood, BookingCheckoutState, takePendingCheckout } from './booking-checkout.state';
+import {
+  BookingCheckoutSeat,
+  BookingCheckoutFood,
+  BookingCheckoutState,
+  takePendingCheckout,
+} from './booking-checkout.state';
 import { movieDetailUrl } from '../../../../shared/movie-route';
 
 /**
@@ -21,9 +42,19 @@ import { movieDetailUrl } from '../../../../shared/movie-route';
   standalone: true,
   imports: [SharedModule, QrCodeComponent],
   templateUrl: './booking-checkout.component.html',
-  styleUrl: './booking-checkout.component.scss'
+  styleUrl: './booking-checkout.component.scss',
 })
 export class BookingCheckoutComponent implements OnInit, OnDestroy {
+  private _route = inject(ActivatedRoute);
+  private _router = inject(Router);
+  private _paymentService = inject(PaymentServiceAgent.HttpService);
+  private _identityService = inject(IdentityServiceAgent.HttpService);
+  private _hub = inject(BookingHubService);
+  private _cdr = inject(ChangeDetectorRef);
+  private _translate = inject(TranslateService);
+  private _cinemaService = inject(CinemaServiceAgent.HttpService);
+  private _dialog = inject(MatDialog);
+
   seatKindLabel(seat: { seatKind: string }): string {
     return seatKindLabel(seat.seatKind === 'Double');
   }
@@ -64,13 +95,17 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
   ticketQrs: { seatLabel: string; qrCode: string }[] = [];
 
   /** Payment options in display order; `svg` picks a custom svg-icon, otherwise `icon` is a Material icon. */
-  readonly methods: { value: string; labelKey: string; app: string; svg?: string; icon?: string }[] = [
-    { value: 'VNPay', labelKey: 'booking.confirm.vnpay', app: 'VNPAY', svg: 'vnpay' },
-  ];
+  readonly methods: {
+    value: string;
+    labelKey: string;
+    app: string;
+    svg?: string;
+    icon?: string;
+  }[] = [{ value: 'VNPay', labelKey: 'booking.confirm.vnpay', app: 'VNPAY', svg: 'vnpay' }];
 
   /** Display name of the selected gateway for the instruction note; never falls back to another gateway's name. */
   get paymentAppName(): string {
-    return this.methods.find(m => m.value === this.paymentMethod)?.app ?? this.paymentMethod;
+    return this.methods.find((m) => m.value === this.paymentMethod)?.app ?? this.paymentMethod;
   }
 
   // Order context for the summary card, loaded after arrival; blank until each lookup answers.
@@ -106,18 +141,6 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
   pointsToRedeem = 0;
   pointsRedeemed = 0;
 
-  constructor(
-    private _route: ActivatedRoute,
-    private _router: Router,
-    private _paymentService: PaymentServiceAgent.HttpService,
-    private _identityService: IdentityServiceAgent.HttpService,
-    private _hub: BookingHubService,
-    private _cdr: ChangeDetectorRef,
-    private _translate: TranslateService,
-    private _cinemaService: CinemaServiceAgent.HttpService,
-    private _dialog: MatDialog,
-  ) {}
-
   get totalPrice(): number {
     return this.seats.reduce((sum, s) => sum + s.price, 0);
   }
@@ -135,8 +158,11 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
         groups.set(key, [s]);
       }
     }
-    return [...groups.values()].map(group => ({
-      label: joinSeatLabels(group.map(s => s.label), '-'),
+    return [...groups.values()].map((group) => ({
+      label: joinSeatLabels(
+        group.map((s) => s.label),
+        '-',
+      ),
       seatKind: group[0].seatKind,
       categoryName: group[0].patronCategoryName,
       price: group.reduce((sum, s) => sum + s.price, 0),
@@ -162,7 +188,9 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
       return Math.round((this.quote.finalAmount ?? 0) + (this.quote.pointsValue ?? 0));
     }
     // Whole VND, like the server, which rounds before redeeming points.
-    return Math.round(Math.max(0, this.grandTotal - (this.discountValid ? this.discountAmount : 0)));
+    return Math.round(
+      Math.max(0, this.grandTotal - (this.discountValid ? this.discountAmount : 0)),
+    );
   }
 
   get maxRedeemablePoints(): number {
@@ -202,14 +230,18 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
       showTimeId: this.showTimeId,
       roomId: this.roomId,
       // Price is derived server-side from each seat's type multiplier and its own patron category.
-      seats: this.seats.map(s => PaymentServiceAgent.BookingSeatItem.fromJS({
-        seatId: s.seatId,
-        patronCategoryId: s.patronCategoryId || undefined,
-      })),
-      foods: this.foods.map(f => PaymentServiceAgent.BookingFoodItem.fromJS({
-        foodAndDrinkId: f.foodAndDrinkId,
-        quantity: f.quantity,
-      })),
+      seats: this.seats.map((s) =>
+        PaymentServiceAgent.BookingSeatItem.fromJS({
+          seatId: s.seatId,
+          patronCategoryId: s.patronCategoryId || undefined,
+        }),
+      ),
+      foods: this.foods.map((f) =>
+        PaymentServiceAgent.BookingFoodItem.fromJS({
+          foodAndDrinkId: f.foodAndDrinkId,
+          quantity: f.quantity,
+        }),
+      ),
       discountCode: this.discountCode.trim() || undefined,
       paymentMethod: this.paymentMethod,
       pointsToRedeem: this.pointsToRedeem || undefined,
@@ -230,7 +262,7 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
     const request = this._bookingRequest();
     request.ageConfirmed = true;
     this._quoteSub = this._paymentService.quoteBooking(request).subscribe({
-      next: quote => {
+      next: (quote) => {
         this.quote = quote ?? null;
         this._cdr.markForCheck();
       },
@@ -276,118 +308,149 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
 
     this._startHoldCountdown();
     // The selection lock lasts 5 minutes but this page promises 15: stretch the server-side lock to match.
-    this._hub.extendHold(this.showTimeId, this.roomId, this.seats.map(s => s.seatId))
-      .catch(() => { /* best effort: the seat lock is advisory, the booking itself still validates the seats */ });
+    this._hub
+      .extendHold(
+        this.showTimeId,
+        this.roomId,
+        this.seats.map((s) => s.seatId),
+      )
+      .catch(() => {
+        /* best effort: the seat lock is advisory, the booking itself still validates the seats */
+      });
     this._loadOrderContext();
     this.refreshQuote();
 
     this._identityService.getProfile().subscribe({
-      next: u => { this.pointsBalance = u.points ?? 0; this._cdr.markForCheck(); },
+      next: (u) => {
+        this.pointsBalance = u.points ?? 0;
+        this._cdr.markForCheck();
+      },
       error: () => this._cdr.markForCheck(),
     });
   }
 
   /** Asks the server whether a promo code can be used for this order; failures come back as an invalid result. */
   checkDiscountCode(code: string): Observable<DiscountCheckResult> {
-    return this._paymentService.validateDiscountCode(PaymentServiceAgent.ValidateDiscountCodeRequest.fromJS({
-      code,
-      roomId: this.roomId,
-      showTimeId: this.showTimeId,
-      total: this.grandTotal,
-      // The promo's saving is computed per-ticket-unit server-side, same basis as booking — send the
-      // seats already chosen on this page (a food-only order sends none; the code is still validated).
-      seats: this.seats.map(s => PaymentServiceAgent.BookingSeatItem.fromJS({
-        seatId: s.seatId,
-        patronCategoryId: s.patronCategoryId || undefined,
-      })),
-    })).pipe(
-      map(res => {
-        const amount = res?.discountAmount ?? 0;
-        return {
-          valid: !!res?.valid,
-          discountAmount: amount,
-          message: res?.valid
-            ? this._translate.instant('booking.summary.discountSaves', { code, amount: formatVnd(amount) })
-            : (res?.message ? translateApiError(res.message) : this._translate.instant('booking.summary.discountInvalid')),
-        };
-      }),
-      catchError(err => of({
-        valid: false,
-        discountAmount: 0,
-        message: this._err(err, this._translate.instant('booking.summary.discountInvalid')),
-      })),
-    );
+    return this._paymentService
+      .validateDiscountCode(
+        PaymentServiceAgent.ValidateDiscountCodeRequest.fromJS({
+          code,
+          roomId: this.roomId,
+          showTimeId: this.showTimeId,
+          total: this.grandTotal,
+          // The promo's saving is computed per-ticket-unit server-side, same basis as booking — send the
+          // seats already chosen on this page (a food-only order sends none; the code is still validated).
+          seats: this.seats.map((s) =>
+            PaymentServiceAgent.BookingSeatItem.fromJS({
+              seatId: s.seatId,
+              patronCategoryId: s.patronCategoryId || undefined,
+            }),
+          ),
+        }),
+      )
+      .pipe(
+        map((res) => {
+          const amount = res?.discountAmount ?? 0;
+          return {
+            valid: !!res?.valid,
+            discountAmount: amount,
+            message: res?.valid
+              ? this._translate.instant('booking.summary.discountSaves', {
+                  code,
+                  amount: formatVnd(amount),
+                })
+              : res?.message
+                ? translateApiError(res.message)
+                : this._translate.instant('booking.summary.discountInvalid'),
+          };
+        }),
+        catchError((err) =>
+          of({
+            valid: false,
+            discountAmount: 0,
+            message: this._err(err, this._translate.instant('booking.summary.discountInvalid')),
+          }),
+        ),
+      );
   }
 
   openDiscountDialog(): void {
-    this._dialog.open(DiscountCodeDialog, {
-      data: { code: this.discountCode, check: (code: string) => this.checkDiscountCode(code) },
-      width: '420px',
-      maxWidth: '92vw',
-    }).afterClosed().subscribe((result: DiscountCodeDialogResult | undefined) => {
-      if (result) {
-        this.discountCode = result.code;
-        this.discountValid = result.valid;
-        this.discountMessage = result.message;
-        this.discountAmount = result.discountAmount;
-        // A new or removed code changes the remainder points can cover — re-clamp what was entered.
-        this.clampPoints();
-        this.refreshQuote();
-        this._cdr.markForCheck();
-      }
-    });
+    this._dialog
+      .open(DiscountCodeDialog, {
+        data: { code: this.discountCode, check: (code: string) => this.checkDiscountCode(code) },
+        width: '420px',
+        maxWidth: '92vw',
+      })
+      .afterClosed()
+      .subscribe((result: DiscountCodeDialogResult | undefined) => {
+        if (result) {
+          this.discountCode = result.code;
+          this.discountValid = result.valid;
+          this.discountMessage = result.message;
+          this.discountAmount = result.discountAmount;
+          // A new or removed code changes the remainder points can cover — re-clamp what was entered.
+          this.clampPoints();
+          this.refreshQuote();
+          this._cdr.markForCheck();
+        }
+      });
   }
 
   openPointsDialog(): void {
-    this._dialog.open(PointsRedeemDialog, {
-      data: {
-        balance: this.pointsBalance,
-        max: this.maxRedeemablePoints,
-        value: this.pointsToRedeem,
-        pointValue: this.pointValue,
-      },
-      width: '420px',
-      maxWidth: '92vw',
-    }).afterClosed().subscribe((points: number | undefined) => {
-      if (points !== undefined) {
-        this.pointsToRedeem = points;
-        this.clampPoints();
-        this.refreshQuote();
-        this._cdr.markForCheck();
-      }
-    });
+    this._dialog
+      .open(PointsRedeemDialog, {
+        data: {
+          balance: this.pointsBalance,
+          max: this.maxRedeemablePoints,
+          value: this.pointsToRedeem,
+          pointValue: this.pointValue,
+        },
+        width: '420px',
+        maxWidth: '92vw',
+      })
+      .afterClosed()
+      .subscribe((points: number | undefined) => {
+        if (points !== undefined) {
+          this.pointsToRedeem = points;
+          this.clampPoints();
+          this.refreshQuote();
+          this._cdr.markForCheck();
+        }
+      });
   }
 
   /** The redeem value is disabled (max 0) until this resolves; a failed lookup never blocks payment. */
   private _loadLoyaltyRate(): void {
     this._cinemaService.getEffectiveLoyaltyRate(this.theaterId).subscribe({
-      next: rate => {
+      next: (rate) => {
         this.pointValue = rate?.pointValueVnd ?? 0;
         this.pointsPerUnit = rate?.pointsPerUnit ?? 0;
         this._cdr.markForCheck();
       },
-      error: () => { this._cdr.markForCheck(); },
+      error: () => {
+        this._cdr.markForCheck();
+      },
     });
   }
 
   /** Best-effort display data only: a failed lookup leaves its fields blank and never blocks payment. */
   private _loadOrderContext(): void {
     this._cinemaService.getShowTime(this.showTimeId).subscribe({
-      next: st => {
+      next: (st) => {
         this.startTime = st.startTime ?? null;
         this.roomName = st.roomName ?? '';
         this.screeningFormat = screeningFormatLabel(st.roomTypeName, st.projectionForm);
         this._cdr.markForCheck();
         if (st.movieId) {
           this._cinemaService.getMovie(st.movieId).subscribe({
-            next: m => {
+            next: (m) => {
               this.movieTitle = m.title ?? '';
               this.ageCode = m.ageRestrictionCode ?? '';
               this.ageMinAge = m.ageRestrictionMinAge ?? 0;
               this.moviePosterUrl = m.posterUrl ?? '';
               this.movieDuration = m.duration ?? 0;
               this.movieGenres = (m.genres ?? []).join(', ');
-              this.movieLanguage = [m.language, m.subtitle].filter(x => !!x).join(' · ');
+              this.movieLanguage = [m.language, m.subtitle].filter((x) => !!x).join(' · ');
               this._movieSlug = m.slug ?? '';
               this._cdr.markForCheck();
             },
@@ -406,37 +469,41 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
       },
     });
     this._cinemaService.getRoom(this.roomId).subscribe({
-      next: room => {
+      next: (room) => {
         this.roomName = this.roomName || (room.name ?? '');
         this._cdr.markForCheck();
         if (room.theaterId) {
           this.theaterId = room.theaterId;
           this._loadLoyaltyRate();
           this._cinemaService.getTheater(room.theaterId).subscribe({
-            next: t => {
+            next: (t) => {
               this.theaterName = t.name ?? '';
               this.theaterAddress = t.address ?? '';
               this._cdr.markForCheck();
             },
-            error: () => { /* summary stays without the cinema */ },
+            error: () => {
+              /* summary stays without the cinema */
+            },
           });
         }
       },
-      error: () => { /* summary stays without the room */ },
+      error: () => {
+        /* summary stays without the room */
+      },
     });
   }
 
   /** Distinct ticket categories in the order, e.g. "Adult, Student". */
   get ticketTypes(): string {
-    return [...new Set(this.ticketLines.map(t => t.categoryName))].join(', ');
+    return [...new Set(this.ticketLines.map((t) => t.categoryName))].join(', ');
   }
 
   get seatCodes(): string {
-    return this.ticketLines.map(t => t.label).join(', ');
+    return this.ticketLines.map((t) => t.label).join(', ');
   }
 
   get foodSummary(): string {
-    return this.foods.map(f => `${f.quantity} × ${f.name}`).join(' · ');
+    return this.foods.map((f) => `${f.quantity} × ${f.name}`).join(' · ');
   }
 
   ngOnDestroy(): void {
@@ -457,12 +524,20 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
   backToSeats(): void {
     // Hands the order back so the seat-selection UI (standalone page or movie-detail panel) can
     // re-select and re-lock the same seats/tickets/food instead of starting the customer over.
-    const restore: BookingCheckoutState = { showTimeId: this.showTimeId, roomId: this.roomId, seats: this.seats, foods: this.foods };
+    const restore: BookingCheckoutState = {
+      showTimeId: this.showTimeId,
+      roomId: this.roomId,
+      seats: this.seats,
+      foods: this.foods,
+    };
     if (this._backUrl) {
       this._router.navigateByUrl(this._backUrl, { state: { restore } });
       return;
     }
-    this._router.navigate(['/booking/seats'], { queryParams: { showTimeId: this.showTimeId, roomId: this.roomId }, state: { restore } });
+    this._router.navigate(['/booking/seats'], {
+      queryParams: { showTimeId: this.showTimeId, roomId: this.roomId },
+      state: { restore },
+    });
   }
 
   private _startHoldCountdown(): void {
@@ -513,9 +588,10 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
 
   confirmBooking(): void {
     if (this.needsAgeConfirmation && !this.ageConfirmed) {
-      this.error = this.ageRatingUnknown && this.ageMinAge === 0
-        ? this._translate.instant('booking.errors.ageNotConfirmedGeneric')
-        : this._translate.instant('booking.errors.ageNotConfirmed', { age: this.ageMinAge });
+      this.error =
+        this.ageRatingUnknown && this.ageMinAge === 0
+          ? this._translate.instant('booking.errors.ageNotConfirmedGeneric')
+          : this._translate.instant('booking.errors.ageNotConfirmed', { age: this.ageMinAge });
       this._cdr.markForCheck();
       return;
     }
@@ -525,7 +601,7 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
     this.stockProblem = false;
     const request = this._bookingRequest();
     this._paymentService.createBooking(request).subscribe({
-      next: res => {
+      next: (res) => {
         this.pointsRedeemed = res?.pointsRedeemed ?? 0;
         const invoiceId = res?.invoiceId;
         const code = res?.invoiceCode ?? res?.invoiceId ?? '';
@@ -535,7 +611,7 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
         }
         this._initiatePayment(invoiceId, code);
       },
-      error: err => {
+      error: (err) => {
         this.error = this._err(err, this._translate.instant('booking.errors.bookingFailed'));
         this.stockProblem = BookingCheckoutComponent.isStockError(this.error);
         this.loading = false;
@@ -569,7 +645,7 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
       returnUrl,
     });
     this._paymentService.initiatePayment(request).subscribe({
-      next: init => {
+      next: (init) => {
         if (init?.alreadyPaid) {
           this._showSuccess(code, invoiceId);
           return;
@@ -580,15 +656,28 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
         }
         this._confirmSandbox(invoiceId, init?.paymentReference ?? '', code);
       },
-      error: err => { this.error = this._err(err, this._translate.instant('booking.errors.paymentFailed')); this.loading = false; this._cdr.markForCheck(); },
+      error: (err) => {
+        this.error = this._err(err, this._translate.instant('booking.errors.paymentFailed'));
+        this.loading = false;
+        this._cdr.markForCheck();
+      },
     });
   }
 
   private _confirmSandbox(invoiceId: string, paymentReference: string, code: string): void {
-    const request = PaymentServiceAgent.ConfirmPaymentRequest.fromJS({ invoiceId, paymentReference });
+    const request = PaymentServiceAgent.ConfirmPaymentRequest.fromJS({
+      invoiceId,
+      paymentReference,
+    });
     this._paymentService.confirmPayment(request).subscribe({
-      next: () => { this._showSuccess(code, invoiceId); },
-      error: err => { this.error = this._err(err, this._translate.instant('booking.errors.paymentFailed')); this.loading = false; this._cdr.markForCheck(); },
+      next: () => {
+        this._showSuccess(code, invoiceId);
+      },
+      error: (err) => {
+        this.error = this._err(err, this._translate.instant('booking.errors.paymentFailed'));
+        this.loading = false;
+        this._cdr.markForCheck();
+      },
     });
   }
 
@@ -601,19 +690,21 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
       return;
     }
     this._paymentService.getInvoice(invoiceId).subscribe({
-      next: inv => {
+      next: (inv) => {
         this.ticketQrs = (inv?.tickets ?? [])
-          .filter(t => !!t.qrCode)
-          .map(t => ({ seatLabel: t.seatLabel ?? '', qrCode: t.qrCode as string }));
+          .filter((t) => !!t.qrCode)
+          .map((t) => ({ seatLabel: t.seatLabel ?? '', qrCode: t.qrCode as string }));
         this._cdr.markForCheck();
       },
-      error: () => { /* The ticket QRs are also in the e-mail and the profile page. */ },
+      error: () => {
+        /* The ticket QRs are also in the e-mail and the profile page. */
+      },
     });
   }
 
   private _err(e: any, fallback: string): string {
     const x = e?.error;
-    return (typeof x === 'string' && x) ? x : (x?.error || x?.message || fallback);
+    return typeof x === 'string' && x ? x : x?.error || x?.message || fallback;
   }
 
   goHome(): void {

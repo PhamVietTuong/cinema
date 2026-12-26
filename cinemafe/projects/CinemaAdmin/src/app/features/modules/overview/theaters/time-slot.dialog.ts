@@ -1,8 +1,14 @@
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { CinemaServiceAgent, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
+import {
+  CinemaServiceAgent,
+  showLoading,
+  hideLoading,
+  showSuccess,
+  showException,
+} from 'CinemaLib';
 
 type Dto = CinemaServiceAgent.TimeSlotDTO;
 
@@ -18,16 +24,18 @@ export interface TimeSlotDialogData {
   templateUrl: './time-slot.dialog.html',
 })
 export class TimeSlotDialog {
+  private _svc = inject(CinemaServiceAgent.HttpService);
+  private _fb = inject(FormBuilder);
+  private _store = inject<Store<any>>(Store);
+  private _dialogRef = inject<MatDialogRef<TimeSlotDialog, boolean>>(MatDialogRef);
+  private _data = inject<TimeSlotDialogData>(MAT_DIALOG_DATA);
+
   readonly editingId: string | null;
   form: FormGroup;
 
-  constructor(
-    private _svc: CinemaServiceAgent.HttpService,
-    private _fb: FormBuilder,
-    private _store: Store<any>,
-    private _dialogRef: MatDialogRef<TimeSlotDialog, boolean>,
-    @Inject(MAT_DIALOG_DATA) private _data: TimeSlotDialogData,
-  ) {
+  constructor() {
+    const _data = this._data;
+
     this.editingId = _data.timeSlot?.id ?? null;
     this.form = this._fb.group({
       name: [_data.timeSlot?.name ?? '', Validators.required],
@@ -43,17 +51,30 @@ export class TimeSlotDialog {
     }
     const v = this.form.value;
     const obs = this.editingId
-      ? this._svc.updateTimeSlot(CinemaServiceAgent.UpdateTimeSlotRequest.fromJS({ ...v, id: this.editingId, theaterId: this._data.theaterId }))
-      : this._svc.createTimeSlot(CinemaServiceAgent.CreateTimeSlotRequest.fromJS({ ...v, theaterId: this._data.theaterId }));
+      ? this._svc.updateTimeSlot(
+          CinemaServiceAgent.UpdateTimeSlotRequest.fromJS({
+            ...v,
+            id: this.editingId,
+            theaterId: this._data.theaterId,
+          }),
+        )
+      : this._svc.createTimeSlot(
+          CinemaServiceAgent.CreateTimeSlotRequest.fromJS({
+            ...v,
+            theaterId: this._data.theaterId,
+          }),
+        );
 
     this._store.dispatch(showLoading());
-    obs.subscribe({
-      next: () => {
-        this._store.dispatch(showSuccess({}));
-        this._dialogRef.close(true);
-      },
-      error: error => this._store.dispatch(showException({ error })),
-    }).add(() => this._store.dispatch(hideLoading()));
+    obs
+      .subscribe({
+        next: () => {
+          this._store.dispatch(showSuccess({}));
+          this._dialogRef.close(true);
+        },
+        error: (error) => this._store.dispatch(showException({ error })),
+      })
+      .add(() => this._store.dispatch(hideLoading()));
   }
 
   cancel(): void {

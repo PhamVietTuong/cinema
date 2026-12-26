@@ -1,8 +1,15 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { Store } from '@ngrx/store';
-import { SharedModule, register, selectAuthLoading, selectAuthError, VN_PHONE_PATTERN, passwordsMatch } from 'CinemaLib';
+import {
+  SharedModule,
+  register,
+  selectAuthLoading,
+  selectAuthError,
+  VN_PHONE_PATTERN,
+  passwordsMatch,
+} from 'CinemaLib';
 
 @Component({
   selector: 'app-register',
@@ -12,23 +19,26 @@ import { SharedModule, register, selectAuthLoading, selectAuthError, VN_PHONE_PA
   styleUrl: './register.component.scss',
 })
 export class RegisterComponent {
+  private _store = inject(Store);
+  private _fb = inject(FormBuilder);
+
   loading$: Observable<boolean>;
   error$: Observable<string | null>;
   form: FormGroup;
 
-  constructor(
-    private _store: Store,
-    private _fb: FormBuilder,
-  ) {
+  constructor() {
     this.loading$ = this._store.select(selectAuthLoading);
     this.error$ = this._store.select(selectAuthError);
-    this.form = this._fb.group({
-      name: ['', Validators.required],
-      email: ['', [Validators.required, Validators.email]],
-      phone: ['', [Validators.required, Validators.pattern(VN_PHONE_PATTERN)]],
-      password: ['', [Validators.required, Validators.minLength(8)]],
-      confirmPassword: ['', Validators.required],
-    }, { validators: passwordsMatch() });
+    this.form = this._fb.group(
+      {
+        name: ['', Validators.required],
+        email: ['', [Validators.required, Validators.email]],
+        phone: ['', [Validators.required, Validators.pattern(VN_PHONE_PATTERN)]],
+        password: ['', [Validators.required, Validators.minLength(8)]],
+        confirmPassword: ['', Validators.required],
+      },
+      { validators: passwordsMatch() },
+    );
   }
 
   onSubmit(): void {

@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormControl, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SharedModule } from 'CinemaLib';
@@ -21,13 +21,18 @@ export interface PriceOverrideDialogData {
   styleUrl: './price-override.dialog.scss',
 })
 export class PriceOverrideDialog {
+  ref = inject<MatDialogRef<PriceOverrideDialog, number | null | undefined>>(MatDialogRef);
+  data = inject<PriceOverrideDialogData>(MAT_DIALOG_DATA);
+
   readonly price: FormControl<number | null>;
 
-  constructor(
-    public ref: MatDialogRef<PriceOverrideDialog, number | null | undefined>,
-    @Inject(MAT_DIALOG_DATA) public data: PriceOverrideDialogData,
-  ) {
-    this.price = new FormControl<number | null>(data.current, [Validators.required, Validators.min(0)]);
+  constructor() {
+    const data = this.data;
+
+    this.price = new FormControl<number | null>(data.current, [
+      Validators.required,
+      Validators.min(0),
+    ]);
   }
 
   apply(): void {
