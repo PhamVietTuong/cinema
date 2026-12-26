@@ -25,8 +25,8 @@ export class AuthEffects {
       switchMap(({ request, rememberMe }) =>
         this._identityService.login(IdentityServiceAgent.LoginRequest.fromJS(request)).pipe(
           // An empty token means the password was accepted but a 2FA code is required.
-          map(response => (response as any)?.token
-            ? AuthActions.loginSuccess({ response: response as any, rememberMe })
+          map(response => response?.token
+            ? AuthActions.loginSuccess({ response, rememberMe })
             : AuthActions.twoFactorRequired()),
           catchError(err => of(AuthActions.loginFailure({ error: apiErrorMessage(err, this._translate.instant('errors.loginFailed')) })))
         )
@@ -39,7 +39,7 @@ export class AuthEffects {
       ofType(AuthActions.register),
       switchMap(({ request }) =>
         this._identityService.register(IdentityServiceAgent.RegisterRequest.fromJS(request)).pipe(
-          map(response => AuthActions.registerSuccess({ response: response as any })),
+          map(response => AuthActions.registerSuccess({ response })),
           catchError(err => of(AuthActions.registerFailure({ error: apiErrorMessage(err, this._translate.instant('errors.registerFailed')) })))
         )
       )
@@ -50,7 +50,7 @@ export class AuthEffects {
     this.actions$.pipe(
       ofType(AuthActions.loginSuccess, AuthActions.registerSuccess),
       tap(action => {
-        const response = (action as any).response;
+        const response = action.response;
         // Registration no longer opens a session: the address is unverified, so send the user to the
         // "check your email" screen (which also offers a resend) instead of storing a token that is not there.
         if (!response.token) {
@@ -58,7 +58,7 @@ export class AuthEffects {
           return;
         }
         // Register (and a login without an explicit choice) defaults to persisting.
-        const remember = 'rememberMe' in action ? (action as any).rememberMe !== false : true;
+        const remember = 'rememberMe' in action ? action.rememberMe !== false : true;
         TokenStorage.save(response.token, response.user, remember);
         this._router.navigateByUrl(this._resolveReturnUrl());
       })

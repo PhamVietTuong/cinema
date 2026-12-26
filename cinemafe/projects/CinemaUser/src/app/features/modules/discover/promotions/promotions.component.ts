@@ -107,7 +107,7 @@ export class PromotionsComponent implements OnInit {
   }
 
   hasStarted(p: ProgramDTO): boolean {
-    return !p.startDate || new Date(p.startDate as any).getTime() <= Date.now();
+    return !p.startDate || new Date(p.startDate).getTime() <= Date.now();
   }
 
   theaterCountLabel(p: ProgramDTO): string {

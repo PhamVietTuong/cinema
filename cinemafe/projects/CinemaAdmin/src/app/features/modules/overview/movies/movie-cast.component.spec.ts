@@ -1,11 +1,11 @@
 import { TestBed } from '@angular/core/testing';
+import { OverviewModule } from '../overview.module';
 import { FormsModule } from '@angular/forms';
-import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
-import { provideTranslateService, TranslatePipe } from '@ngx-translate/core';
+import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
-import { CinemaServiceAgent } from 'CinemaLib';
+import { SharedModule, CinemaServiceAgent } from 'CinemaLib';
 import { ImageUploadService } from '../../../../shared/image-upload.service';
 import { MovieCastComponent } from './movie-cast.component';
 
@@ -24,16 +24,29 @@ function setup() {
     cast: 'Free cast',
     language: 'en',
     credits: [
-      { personId: 'p-2', personName: 'Actor Two', creditType: Actor, characterName: 'Hero', displayOrder: 0 },
+      {
+        personId: 'p-2',
+        personName: 'Actor Two',
+        creditType: Actor,
+        characterName: 'Hero',
+        displayOrder: 0,
+      },
       { personId: 'p-1', personName: 'Dir One', creditType: Director, displayOrder: 1 },
-      { personId: 'p-1', personName: 'Dir One', creditType: Actor, characterName: 'Cameo', displayOrder: 2 },
+      {
+        personId: 'p-1',
+        personName: 'Dir One',
+        creditType: Actor,
+        characterName: 'Cameo',
+        displayOrder: 2,
+      },
     ],
   });
   const requests: CinemaServiceAgent.UpdateMovieRequest[] = [];
   const dispatched: unknown[] = [];
   TestBed.configureTestingModule({
-    declarations: [MovieCastComponent],
-    imports: [FormsModule, MatIconModule, TranslatePipe],
+    // MovieCastComponent is declared by OverviewModule, so the spec pulls in that module to get
+    // the template scope the component inherits from it.
+    imports: [FormsModule, OverviewModule],
     providers: [
       provideTranslateService({ fallbackLang: 'vi' }),
       {
@@ -72,8 +85,8 @@ describe('MovieCastComponent', () => {
     expect(r.director).toBe('Free text');
     expect(r.cast).toBe('Free cast');
     const credits = r.credits ?? [];
-    expect(credits.map(c => c.creditType)).toEqual([Director, Actor, Actor]);
-    expect(credits.map(c => c.displayOrder)).toEqual([0, 1, 2]);
+    expect(credits.map((c) => c.creditType)).toEqual([Director, Actor, Actor]);
+    expect(credits.map((c) => c.displayOrder)).toEqual([0, 1, 2]);
     expect(credits[0].characterName).toBeUndefined();
     expect(credits[1].characterName).toBe('Hero 2');
   });
@@ -86,20 +99,20 @@ describe('MovieCastComponent', () => {
     const row = cmp.rows[cmp.rows.length - 1];
     expect(row.personId).toBeNull();
     cmp.save();
-    const sent = (requests[0].credits ?? []).find(c => c.personName === 'Brand New');
+    const sent = (requests[0].credits ?? []).find((c) => c.personName === 'Brand New');
     expect(sent?.personId).toBeUndefined();
   });
 
   it('refuses to switch a row into a role the person already has', () => {
     const { cmp } = setup();
-    const director = cmp.rows.find(r => r.personId === 'p-1' && r.creditType === Director)!;
+    const director = cmp.rows.find((r) => r.personId === 'p-1' && r.creditType === Director)!;
     cmp.setType(director, Actor);
     expect(director.creditType).toBe(Director);
   });
 
   it('keeps rows of the same person in sync when the name is edited', () => {
     const { cmp } = setup();
-    const [a, b] = cmp.rows.filter(r => r.personId === 'p-1');
+    const [a, b] = cmp.rows.filter((r) => r.personId === 'p-1');
     a.name = 'Renamed';
     cmp.onPersonEdited(a, 'name');
     expect(b.name).toBe('Renamed');

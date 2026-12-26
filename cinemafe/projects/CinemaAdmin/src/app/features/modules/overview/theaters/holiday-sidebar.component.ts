@@ -1,10 +1,7 @@
-import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, inject } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { MatDialog } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent, DialogService,
-  showLoading, hideLoading, showSuccess, showException,
-} from 'CinemaLib';
+import { CinemaServiceAgent, DialogService, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 import { HolidayDialog } from '../../categories/holidays/holiday.dialog';
 import { HolidaySlotPriceDialog } from './holiday-slot-price.dialog';
 import { HolidaySegmentVm, holidayIso, holidaySlotSegments, precedingHolidayMultiplier } from './ticket-price-timeline';
@@ -25,66 +22,90 @@ interface HolidayRowVm {
  * as chips, so a holiday's slot prices can be set ahead of time, before it enters the timeline's 7-day window.
  */
 @Component({
-  selector: 'app-holiday-sidebar',
   standalone: false,
+  selector: 'app-holiday-sidebar',
   templateUrl: './holiday-sidebar.component.html',
   styleUrls: ['./holiday-sidebar.component.scss'],
 })
 export class HolidaySidebarComponent implements OnChanges {
+  private _svc = inject(CinemaServiceAgent.HttpService);
+  private _store = inject(Store);
+  private _dialog = inject(MatDialog);
+  private _dialogService = inject(DialogService);
+
   @Input() holidays: Dto[] = [];
   @Input() theaterId = '';
   @Input() timeSlots: TimeSlotDTO[] = [];
   @Input() holidayPrices: HolidayTimeSlotPriceDTO[] = [];
   @Output() changed = new EventEmitter<void>();
 
-  constructor(
-    private _svc: CinemaServiceAgent.HttpService,
-    private _store: Store<any>,
-    private _dialog: MatDialog,
-    private _dialogService: DialogService,
-  ) {}
-
   rows: HolidayRowVm[] = [];
 
   ngOnChanges(): void {
-    this.rows = this.holidays.map(holiday => ({
+    this.rows = this.holidays.map((holiday) => ({
       holiday,
       chips: holidaySlotSegments(this.timeSlots, holiday, this.holidayPrices),
     }));
   }
 
   editSlot(holiday: Dto, chip: HolidaySegmentVm): void {
-    const existing = chip.rowId ? this.holidayPrices.find(p => p.id === chip.rowId) : undefined;
-    this._dialog.open(HolidaySlotPriceDialog, {
-      width: '480px',
-      maxWidth: '100vw',
-      data: {
-        theaterId: this.theaterId,
-        holiday,
-        holidayDate: holidayIso(holiday),
-        timeSlot: chip.timeSlot,
-        existing,
-        precedingMultiplier: precedingHolidayMultiplier(this.timeSlots, holiday, this.holidayPrices, chip.timeSlot),
-      },
-    }).afterClosed().subscribe(saved => { if (saved) { this.changed.emit(); } });
+    const existing = chip.rowId ? this.holidayPrices.find((p) => p.id === chip.rowId) : undefined;
+    this._dialog
+      .open(HolidaySlotPriceDialog, {
+        width: '480px',
+        maxWidth: '100vw',
+        data: {
+          theaterId: this.theaterId,
+          holiday,
+          holidayDate: holidayIso(holiday),
+          timeSlot: chip.timeSlot,
+          existing,
+          precedingMultiplier: precedingHolidayMultiplier(
+            this.timeSlots,
+            holiday,
+            this.holidayPrices,
+            chip.timeSlot,
+          ),
+        },
+      })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.changed.emit();
+        }
+      });
   }
 
   add(): void {
-    this._dialog.open(HolidayDialog, { width: '560px', maxWidth: '100vw', data: { holiday: null } })
-      .afterClosed().subscribe(saved => { if (saved) { this.changed.emit(); } });
+    this._dialog
+      .open(HolidayDialog, { width: '560px', maxWidth: '100vw', data: { holiday: null } })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.changed.emit();
+        }
+      });
   }
 
   edit(holiday: Dto): void {
-    this._dialog.open(HolidayDialog, { width: '560px', maxWidth: '100vw', data: { holiday } })
-      .afterClosed().subscribe(saved => { if (saved) { this.changed.emit(); } });
+    this._dialog
+      .open(HolidayDialog, { width: '560px', maxWidth: '100vw', data: { holiday } })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.changed.emit();
+        }
+      });
   }
 
   remove(id?: string): void {
     if (!id) {
       return;
     }
-    this._dialogService.openConfirmDialog({ message: 'common.confirmDelete' })
-      .afterClosed().subscribe(confirmed => {
+    this._dialogService
+      .openConfirmDialog({ message: 'common.confirmDelete' })
+      .afterClosed()
+      .subscribe((confirmed) => {
         if (confirmed) {
           this._removeConfirmed(id);
         }
@@ -93,12 +114,15 @@ export class HolidaySidebarComponent implements OnChanges {
 
   private _removeConfirmed(id: string): void {
     this._store.dispatch(showLoading());
-    this._svc.deleteHoliday(id).subscribe({
-      next: () => {
-        this._store.dispatch(showSuccess({}));
-        this.changed.emit();
-      },
-      error: error => this._store.dispatch(showException({ error })),
-    }).add(() => this._store.dispatch(hideLoading()));
+    this._svc
+      .deleteHoliday(id)
+      .subscribe({
+        next: () => {
+          this._store.dispatch(showSuccess({}));
+          this.changed.emit();
+        },
+        error: (error) => this._store.dispatch(showException({ error })),
+      })
+      .add(() => this._store.dispatch(hideLoading()));
   }
 }

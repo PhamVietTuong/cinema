@@ -12,5 +12,5 @@ export const showError = createAction(
 
 export const showException = createAction(
   '[Notification] showException',
-  props<{error?: any}>()
+  props<{error?: unknown}>()
 );

@@ -2,19 +2,37 @@
   <div class="page-header-inner">
     <h1 class="page-title">{{ 'theaters.pageTitle' | translate }}</h1>
     <p class="page-sub">{{ 'theaters.pageSub' | translate }}</p>
-    <div class="filter-row" *ngIf="cities.length">
-      <mat-form-field appearance="outline">
-        <mat-select [(ngModel)]="city">
-          <mat-option value="">{{ 'theaters.allCities' | translate }}</mat-option>
-          <mat-option *ngFor="let c of cities" [value]="c">{{ c }}</mat-option>
-        </mat-select>
-      </mat-form-field>
-      <button mat-stroked-button type="button" class="near-btn" (click)="findNearest()" [disabled]="locating">
-        <mat-icon>my_location</mat-icon>
-        {{ locating ? ('theaters.locating' | translate) : (hasLocation ? ('theaters.sortByDistance' | translate) : ('theaters.findNearest' | translate)) }}
-      </button>
-    </div>
-    <p class="geo-error" *ngIf="geoError"><mat-icon>warning</mat-icon> {{ geoError }}</p>
+    @if (cities.length) {
+      <div class="filter-row">
+        <mat-form-field appearance="outline">
+          <mat-select [(ngModel)]="city">
+            <mat-option value="">{{ 'theaters.allCities' | translate }}</mat-option>
+            @for (c of cities; track c) {
+              <mat-option [value]="c">{{ c }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <button
+          mat-stroked-button
+          type="button"
+          class="near-btn"
+          (click)="findNearest()"
+          [disabled]="locating"
+        >
+          <mat-icon>my_location</mat-icon>
+          {{
+            locating
+              ? ('theaters.locating' | translate)
+              : hasLocation
+                ? ('theaters.sortByDistance' | translate)
+                : ('theaters.findNearest' | translate)
+          }}
+        </button>
+      </div>
+    }
+    @if (geoError) {
+      <p class="geo-error"><mat-icon>warning</mat-icon> {{ geoError }}</p>
+    }
   </div>
 </div>
 
@@ -22,49 +40,91 @@
   @if (loading) {
     <div class="cu-skeleton-grid" aria-busy="true">
       @for (s of [0, 1, 2, 3, 4, 5]; track s) {
-        <div class="cu-skeleton-card"><i class="cu-sk cu-sk--poster"></i><i class="cu-sk cu-sk--line"></i><i class="cu-sk cu-sk--line cu-sk--short"></i></div>
+        <div class="cu-skeleton-card">
+          <i class="cu-sk cu-sk--poster"></i><i class="cu-sk cu-sk--line"></i
+          ><i class="cu-sk cu-sk--line cu-sk--short"></i>
+        </div>
       }
     </div>
   }
 
   @if (!loading && !filtered.length) {
-    <cl-empty-state illustrated icon="theaters" messageKey="theaters.empty" hintKey="ux.empty.theatersHint"
-                    ctaKey="ux.empty.browseMovies" ctaLink="/movies"></cl-empty-state>
+    <cl-empty-state
+      illustrated
+      icon="theaters"
+      messageKey="theaters.empty"
+      hintKey="ux.empty.theatersHint"
+      ctaKey="ux.empty.browseMovies"
+      ctaLink="/movies"
+    ></cl-empty-state>
   }
 
   <div class="theater-grid">
-    <div class="theater-card cu-rise" appRevealOnScroll *ngFor="let t of filtered">
-      <div class="theater-photo">
-        <img loading="lazy" decoding="async" [src]="t.imageUrl || 'assets/no-theater.svg'" [alt]="t.name">
-        <span class="city-chip" *ngIf="t.city">{{ t.city }}</span>
-        <span class="dist-chip" *ngIf="distanceKm(t) as d"><mat-icon>near_me</mat-icon> {{ d | number:'1.0-1' }} km</span>
-      </div>
-      <div class="theater-body">
-        <h3 class="theater-name">{{ t.name }}</h3>
-        <p class="theater-addr"><mat-icon>place</mat-icon> {{ t.address }}</p>
-        <div class="theater-meta">
-          <span><mat-icon>meeting_room</mat-icon> {{ 'theaters.roomCount' | translate:{ n: (t.roomCount || 0) } }}</span>
-          <span *ngIf="t.phone"><mat-icon>phone</mat-icon> {{ t.phone }}</span>
-        </div>
-        @if (hasMapTarget(t)) {
-          <div class="theater-actions">
-            <button mat-stroked-button type="button" class="map-btn" (click)="toggleMap(t)"
-                    [attr.aria-expanded]="isMapOpen(t)">
-              <mat-icon>map</mat-icon> {{ (isMapOpen(t) ? 'theaters.hideMap' : 'theaters.showMap') | translate }}
-            </button>
-            <a mat-stroked-button class="map-btn" [href]="directionsUrl(t)" target="_blank" rel="noopener noreferrer">
-              <mat-icon>directions</mat-icon> {{ 'theaters.directions' | translate }}
-            </a>
-          </div>
-          @if (isMapOpen(t)) {
-            <iframe class="theater-map" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
-                    [src]="mapUrl(t)!" [title]="'theaters.mapTitle' | translate:{ name: t.name }"></iframe>
+    @for (t of filtered; track t) {
+      <div class="theater-card cu-rise" appRevealOnScroll>
+        <div class="theater-photo">
+          <img
+            loading="lazy"
+            decoding="async"
+            [src]="t.imageUrl || 'assets/no-theater.svg'"
+            [alt]="t.name"
+          />
+          @if (t.city) {
+            <span class="city-chip">{{ t.city }}</span>
           }
-        }
-        <a mat-raised-button class="btn-primary-cta theater-cta" routerLink="/movies">
-          <mat-icon>local_activity</mat-icon> {{ 'theaters.viewShowtimes' | translate }}
-        </a>
+          @if (distanceKm(t); as d) {
+            <span class="dist-chip"><mat-icon>near_me</mat-icon> {{ d | number: '1.0-1' }} km</span>
+          }
+        </div>
+        <div class="theater-body">
+          <h3 class="theater-name">{{ t.name }}</h3>
+          <p class="theater-addr"><mat-icon>place</mat-icon> {{ t.address }}</p>
+          <div class="theater-meta">
+            <span
+              ><mat-icon>meeting_room</mat-icon>
+              {{ 'theaters.roomCount' | translate: { n: t.roomCount || 0 } }}</span
+            >
+            @if (t.phone) {
+              <span><mat-icon>phone</mat-icon> {{ t.phone }}</span>
+            }
+          </div>
+          @if (hasMapTarget(t)) {
+            <div class="theater-actions">
+              <button
+                mat-stroked-button
+                type="button"
+                class="map-btn"
+                (click)="toggleMap(t)"
+                [attr.aria-expanded]="isMapOpen(t)"
+              >
+                <mat-icon>map</mat-icon>
+                {{ (isMapOpen(t) ? 'theaters.hideMap' : 'theaters.showMap') | translate }}
+              </button>
+              <a
+                mat-stroked-button
+                class="map-btn"
+                [href]="directionsUrl(t)"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <mat-icon>directions</mat-icon> {{ 'theaters.directions' | translate }}
+              </a>
+            </div>
+            @if (isMapOpen(t)) {
+              <iframe
+                class="theater-map"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                [src]="mapUrl(t)!"
+                [title]="'theaters.mapTitle' | translate: { name: t.name }"
+              ></iframe>
+            }
+          }
+          <a mat-raised-button class="btn-primary-cta theater-cta" routerLink="/movies">
+            <mat-icon>local_activity</mat-icon> {{ 'theaters.viewShowtimes' | translate }}
+          </a>
+        </div>
       </div>
-    </div>
+    }
   </div>
 </div>

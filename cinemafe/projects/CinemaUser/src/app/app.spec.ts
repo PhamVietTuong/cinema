@@ -13,9 +13,16 @@ import { BackToTopComponent } from './shared/back-to-top/back-to-top.component';
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [App],
-      // ChatbotComponent is standalone and used by the App template; app.module imports it (and the search box / back-to-top) too.
-      imports: [NoopAnimationsModule, SharedModule, ChatbotComponent, SearchBoxComponent, BackToTopComponent],
+      // App is standalone and brings its own template scope; ChatbotComponent is loaded at runtime
+      // through ngComponentOutlet, so it is listed here rather than in the component's own imports.
+      imports: [
+        NoopAnimationsModule,
+        SharedModule,
+        ChatbotComponent,
+        SearchBoxComponent,
+        BackToTopComponent,
+        App,
+      ],
       providers: [
         provideRouter([]),
         provideMockStore(),
@@ -26,7 +33,10 @@ describe('App', () => {
         provideTranslateService({ fallbackLang: 'vi' }),
         // SplashBannerService (started from App.ngOnInit) calls getActiveSplashBanner() — stub it
         // rather than hitting a real backend.
-        { provide: CinemaServiceAgent.HttpService, useValue: { getActiveSplashBanner: () => of([]) } },
+        {
+          provide: CinemaServiceAgent.HttpService,
+          useValue: { getActiveSplashBanner: () => of([]) },
+        },
       ],
     }).compileComponents();
   });
@@ -46,7 +56,9 @@ describe('App', () => {
 
 describe('bookingStepDirection', () => {
   it('slides forward from seats to checkout and back again', () => {
-    expect(bookingStepDirection('/booking/seats?showTimeId=1', '/booking/checkout')).toBe('forward');
+    expect(bookingStepDirection('/booking/seats?showTimeId=1', '/booking/checkout')).toBe(
+      'forward',
+    );
     expect(bookingStepDirection('/booking/checkout', '/booking/seats')).toBe('back');
   });
 

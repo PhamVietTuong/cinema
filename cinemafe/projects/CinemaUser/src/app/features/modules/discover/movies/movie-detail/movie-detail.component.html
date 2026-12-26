@@ -7,107 +7,181 @@
   </section>
 }
 
-<div *ngIf="!posterHint && (loading$ | async) && !(movie$ | async)" class="spinner-wrap">
-  <mat-spinner diameter="48"></mat-spinner>
-</div>
+@if (initialSpinner$ | async) {
+  <div class="spinner-wrap">
+    <mat-spinner diameter="48"></mat-spinner>
+  </div>
+}
 
-<div *ngIf="!(loading$ | async) && !(movie$ | async)" class="not-found">
-  <p>{{ 'movies.detail.notFound' | translate }}</p>
-  <a mat-stroked-button routerLink="/movies">{{ 'movies.detail.backToMovies' | translate }}</a>
-</div>
+@if (notFound$ | async) {
+  <div class="not-found">
+    <p>{{ 'movies.detail.notFound' | translate }}</p>
+    <a mat-stroked-button routerLink="/movies">{{ 'movies.detail.backToMovies' | translate }}</a>
+  </div>
+}
 
-<ng-container *ngIf="movie$ | async as movie">
-
+@if (movie$ | async; as movie) {
   <!-- ── HERO ──────────────────────────────────────────────────────────────── -->
   <section class="hero">
-    <div class="hero-backdrop-blur" [style.background-image]="'url(' + (movie.posterUrl || 'assets/no-poster.jpg') + ')'"></div>
-    <div class="hero-backdrop" [style.background-image]="'url(' + (movie.posterUrl || 'assets/no-poster.jpg') + ')'"></div>
+    <div
+      class="hero-backdrop-blur"
+      [style.background-image]="'url(' + (movie.posterUrl || 'assets/no-poster.jpg') + ')'"
+    ></div>
+    <div
+      class="hero-backdrop"
+      [style.background-image]="'url(' + (movie.posterUrl || 'assets/no-poster.jpg') + ')'"
+    ></div>
     <div class="hero-scrim"></div>
-
     <div class="hero-inner">
       <div class="hero-main">
         <div class="hero-tags">
-          <span class="tag-format" *ngFor="let g of groupByFormat(movie.showTimes)">{{ g.label }}</span>
-          <span class="tag-genre" *ngFor="let g of movie.genres | slice:0:3">{{ g }}</span>
-          <span class="tag-age" *ngIf="movie.ageRestrictionCode">{{ movie.ageRestrictionCode }}</span>
+          @for (g of groupByFormat(movie.showTimes); track g) {
+            <span class="tag-format">{{ g.label }}</span>
+          }
+          @for (g of movie.genres | slice: 0 : 3; track g) {
+            <span class="tag-genre">{{ g }}</span>
+          }
+          @if (movie.ageRestrictionCode) {
+            <span class="tag-age">{{ movie.ageRestrictionCode }}</span>
+          }
         </div>
-
         <h1 class="hero-title">{{ movie.title }}</h1>
-
         <div class="hero-meta">
-          <ng-container *ngIf="movie.ratingCount > 0">
-            <span class="meta-star"><mat-icon>star</mat-icon> {{ displayScore(movie) | number:'1.1-1' }}</span>
+          @if ((movie.ratingCount ?? 0) > 0) {
+            <span class="meta-star"
+              ><mat-icon>star</mat-icon> {{ displayScore(movie) | number: '1.1-1' }}</span
+            >
             <span class="sep">·</span>
-          </ng-container>
+          }
           <span>{{ movie.duration }} phút</span>
           <span class="sep">·</span>
-          <span>{{ movie.releaseDate | date:'yyyy' }}</span>
-          <ng-container *ngIf="movie.language">
+          <span>{{ movie.releaseDate | date: 'yyyy' }}</span>
+          @if (movie.language) {
             <span class="sep">·</span>
             <span>{{ movie.language }}</span>
-          </ng-container>
-        </div>
-
-        <div class="hero-actions">
-          <button mat-raised-button type="button" (click)="scrollToShowtimes()"><mat-icon>confirmation_number</mat-icon> {{ 'movies.detail.bookNow' | translate }}</button>
-          <button mat-stroked-button type="button" *ngIf="movie.trailerUrl" (click)="scrollToTrailer()"><mat-icon>play_arrow</mat-icon> {{ 'movies.detail.watchTrailer' | translate }}</button>
-          <button mat-stroked-button type="button" class="hero-share" (click)="share(movie)"><mat-icon>share</mat-icon> {{ 'movieExtras.share' | translate }}</button>
-          @if (isUpcoming(movie)) {
-            <button mat-stroked-button type="button" class="hero-calendar" (click)="addToCalendar(movie)"><mat-icon>event</mat-icon> {{ 'movieExtras.addToCalendar' | translate }}</button>
           }
-          <app-watch-toggle class="hero-watch" variant="hero" [movieId]="movie.id"></app-watch-toggle>
+        </div>
+        <div class="hero-actions">
+          <button mat-raised-button type="button" (click)="scrollToShowtimes()">
+            <mat-icon>confirmation_number</mat-icon> {{ 'movies.detail.bookNow' | translate }}
+          </button>
+          @if (movie.trailerUrl) {
+            <button mat-stroked-button type="button" (click)="scrollToTrailer()">
+              <mat-icon>play_arrow</mat-icon> {{ 'movies.detail.watchTrailer' | translate }}
+            </button>
+          }
+          <button mat-stroked-button type="button" class="hero-share" (click)="share(movie)">
+            <mat-icon>share</mat-icon> {{ 'movieExtras.share' | translate }}
+          </button>
+          @if (isUpcoming(movie)) {
+            <button
+              mat-stroked-button
+              type="button"
+              class="hero-calendar"
+              (click)="addToCalendar(movie)"
+            >
+              <mat-icon>event</mat-icon> {{ 'movieExtras.addToCalendar' | translate }}
+            </button>
+          }
+          <app-watch-toggle
+            class="hero-watch"
+            variant="hero"
+            [movieId]="movie.id ?? ''"
+          ></app-watch-toggle>
         </div>
       </div>
-
       <div class="hero-score">
-        <div class="score-ring" *ngIf="movie.ratingCount > 0">
-          <span class="score-pct">{{ (displayScore(movie) * 10) | number:'1.0-0' }}%</span>
-          <span class="score-label">Audience<br>Score</span>
-        </div>
+        @if ((movie.ratingCount ?? 0) > 0) {
+          <div class="score-ring">
+            <span class="score-pct">{{ displayScore(movie) * 10 | number: '1.0-0' }}%</span>
+            <span class="score-label">Audience<br />Score</span>
+          </div>
+        }
         <div class="score-stars" (mouseleave)="onHeroStarLeave()">
-          <button type="button" class="score-star" *ngFor="let s of heroStars"
-                  [class.on]="s <= (hoverScore || myScore || displayScore(movie))"
-                  [disabled]="(isAuthenticated$ | async) && !canReview(movie)"
-                  (mouseenter)="onHeroStarHover(s)"
-                  (click)="rateFromHero(movie, s)"
-                  [attr.aria-label]="(('movies.detail.rateThisMovie' | translate) + ' ' + s + '/10')"
-                  [title]="s + '/10'">★</button>
+          @for (s of heroStars; track s) {
+            <button
+              type="button"
+              class="score-star"
+              [class.on]="s <= (hoverScore || myScore || displayScore(movie))"
+              [disabled]="(isAuthenticated$ | async) && !canReview(movie)"
+              (mouseenter)="onHeroStarHover(s)"
+              (click)="rateFromHero(movie, s)"
+              [attr.aria-label]="('movies.detail.rateThisMovie' | translate) + ' ' + s + '/10'"
+              [title]="s + '/10'"
+            >
+              ★
+            </button>
+          }
         </div>
-        <span class="score-count" *ngIf="movie.ratingCount > 0; else noRatingsYet">{{ 'movies.detail.ratingCount' | translate:{ count: (movie.ratingCount | number) } }}</span>
-        <ng-template #noRatingsYet><span class="score-count">{{ 'movies.detail.noRatingsYet' | translate }}</span></ng-template>
-        <span class="score-hint" *ngIf="myScore > 0">{{ 'movies.detail.yourRatingValue' | translate:{ score: myScore } }}</span>
-        <span class="score-hint" *ngIf="(isAuthenticated$ | async) && !canReview(movie)">{{ 'movies.detail.watchFirstToReview' | translate }}</span>
-
-        <div class="external-ratings" *ngIf="movie.externalRatings?.rottenTomatoes || movie.externalRatings?.imdbRating || movie.externalRatings?.metascore">
-          <span class="ext-rating ext-rating--rt" [class.rt-fresh]="rtTier(movie.externalRatings.rottenTomatoes) === 'fresh'" [class.rt-rotten]="rtTier(movie.externalRatings.rottenTomatoes) === 'rotten'" *ngIf="movie.externalRatings.rottenTomatoes">
-            {{ movie.externalRatings.rottenTomatoes }} {{ 'movies.detail.rottenTomatoes' | translate }}
-          </span>
-          <span class="ext-rating ext-rating--secondary" *ngIf="movie.externalRatings.imdbRating">
-            {{ 'movies.detail.imdbRating' | translate }} {{ movie.externalRatings.imdbRating }}/10
-          </span>
-          <span class="ext-rating ext-rating--secondary" *ngIf="movie.externalRatings.metascore">
-            {{ 'movies.detail.metascore' | translate }} {{ movie.externalRatings.metascore }}
-          </span>
-          <span class="ext-rating-source">{{ 'movies.detail.externalRatingsSource' | translate }}</span>
-        </div>
+        @if ((movie.ratingCount ?? 0) > 0) {
+          <span class="score-count">{{
+            'movies.detail.ratingCount' | translate: { count: (movie.ratingCount | number) }
+          }}</span>
+        } @else {
+          <span class="score-count">{{ 'movies.detail.noRatingsYet' | translate }}</span>
+        }
+        @if (myScore > 0) {
+          <span class="score-hint">{{
+            'movies.detail.yourRatingValue' | translate: { score: myScore }
+          }}</span>
+        }
+        @if ((isAuthenticated$ | async) && !canReview(movie)) {
+          <span class="score-hint">{{ 'movies.detail.watchFirstToReview' | translate }}</span>
+        }
+        @if (
+          movie.externalRatings?.rottenTomatoes ||
+          movie.externalRatings?.imdbRating ||
+          movie.externalRatings?.metascore
+        ) {
+          <div class="external-ratings">
+            @if (movie.externalRatings?.rottenTomatoes) {
+              <span
+                class="ext-rating ext-rating--rt"
+                [class.rt-fresh]="rtTier(movie.externalRatings?.rottenTomatoes) === 'fresh'"
+                [class.rt-rotten]="rtTier(movie.externalRatings?.rottenTomatoes) === 'rotten'"
+              >
+                {{ movie.externalRatings?.rottenTomatoes }}
+                {{ 'movies.detail.rottenTomatoes' | translate }}
+              </span>
+            }
+            @if (movie.externalRatings?.imdbRating) {
+              <span class="ext-rating ext-rating--secondary">
+                {{ 'movies.detail.imdbRating' | translate }}
+                {{ movie.externalRatings?.imdbRating }}/10
+              </span>
+            }
+            @if (movie.externalRatings?.metascore) {
+              <span class="ext-rating ext-rating--secondary">
+                {{ 'movies.detail.metascore' | translate }} {{ movie.externalRatings?.metascore }}
+              </span>
+            }
+            <span class="ext-rating-source">{{
+              'movies.detail.externalRatingsSource' | translate
+            }}</span>
+          </div>
+        }
       </div>
     </div>
   </section>
-
   <!-- ── BODY ──────────────────────────────────────────────────────────────── -->
   <div class="md-body">
-
     <!-- Synopsis -->
     <section class="md-section">
       <h2 class="md-title">{{ 'movies.detail.synopsisTitle' | translate }}</h2>
       <div class="md-text md-rich" [innerHTML]="movie.description"></div>
       <div class="md-facts">
-        <span><b>{{ 'movies.detail.director' | translate }}</b> {{ movie.director || '—' }}</span>
-        <span><b>{{ 'movies.detail.releaseDate' | translate }}</b> {{ movie.releaseDate | date:'dd/MM/yyyy' }}</span>
-        <span><b>{{ 'movies.detail.language' | translate }}</b> {{ movie.language || '—' }}</span>
+        <span
+          ><b>{{ 'movies.detail.director' | translate }}</b> {{ movie.director || '—' }}</span
+        >
+        <span
+          ><b>{{ 'movies.detail.releaseDate' | translate }}</b>
+          {{ movie.releaseDate | date: 'dd/MM/yyyy' }}</span
+        >
+        <span
+          ><b>{{ 'movies.detail.language' | translate }}</b> {{ movie.language || '—' }}</span
+        >
       </div>
     </section>
-
     <!-- Trailer (inline; the iframe is created on play so it never autoplays on load) -->
     @if (movie.trailerUrl) {
       <section class="md-section" id="trailer">
@@ -115,252 +189,454 @@
         <div class="trailer-frame">
           @if (trailerEmbed(movie); as embed) {
             @if (trailerPlaying) {
-              <iframe class="trailer-iframe" [src]="embed" [title]="movie.title"
-                      allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+              <iframe
+                class="trailer-iframe"
+                [src]="embed"
+                [title]="movie.title"
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                allowfullscreen
+                referrerpolicy="strict-origin-when-cross-origin"
+              ></iframe>
             } @else {
-              <button type="button" class="trailer-poster" (click)="playTrailer()" [attr.aria-label]="('movies.detail.watchTrailer' | translate) + ' ' + movie.title">
-                <img loading="lazy" decoding="async" [src]="movie.posterUrl || 'assets/no-poster.jpg'" alt="">
+              <button
+                type="button"
+                class="trailer-poster"
+                (click)="playTrailer()"
+                [attr.aria-label]="('movies.detail.watchTrailer' | translate) + ' ' + movie.title"
+              >
+                <img
+                  loading="lazy"
+                  decoding="async"
+                  [src]="movie.posterUrl || 'assets/no-poster.jpg'"
+                  alt=""
+                />
                 <span class="trailer-play"><mat-icon>play_arrow</mat-icon></span>
               </button>
             }
           } @else {
-            <a mat-stroked-button class="trailer-external" [href]="movie.trailerUrl" target="_blank" rel="noopener noreferrer"><mat-icon>open_in_new</mat-icon> {{ 'movieExtras.trailerOpenExternal' | translate }}</a>
+            <a
+              mat-stroked-button
+              class="trailer-external"
+              [href]="movie.trailerUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              ><mat-icon>open_in_new</mat-icon>
+              {{ 'movieExtras.trailerOpenExternal' | translate }}</a
+            >
           }
         </div>
       </section>
     }
-
     <!-- Showtimes -->
     <section class="md-section" id="showtimes">
       <h2 class="md-title">{{ 'movies.detail.showtimesTitle' | translate }}</h2>
-
-      <ng-container *ngIf="movie.showTimes?.length; else noShowtimes">
-        <div class="date-strip" role="group" [attr.aria-label]="'movieExtras.dateChips' | translate">
-          <button type="button" class="date-tab" *ngFor="let t of dateTabs; let i = index"
-                  [class.active]="t.key === selectedDateKey" [attr.aria-pressed]="t.key === selectedDateKey" (click)="selectDate(t.key)">
-            @if (i < 2) {
-              <span class="date-tab-rel">{{ (i === 0 ? 'movies.showtimes.today' : 'movies.showtimes.tomorrow') | translate }}</span>
-            }
-            <span class="date-tab-label">{{ weekday(t.date, 'short') }}</span>
-            <span class="date-tab-date">{{ t.date | date:'dd/MM' }}</span>
-            <span class="date-tab-count">{{ 'movies.showtimes.showtimeCount' | translate:{ count: countForDate(movie.showTimes, t.key) } }}</span>
-          </button>
+      @if (movie.showTimes?.length) {
+        <div
+          class="date-strip"
+          role="group"
+          [attr.aria-label]="'movieExtras.dateChips' | translate"
+        >
+          @for (t of dateTabs; track t; let i = $index) {
+            <button
+              type="button"
+              class="date-tab"
+              [class.active]="t.key === selectedDateKey"
+              [attr.aria-pressed]="t.key === selectedDateKey"
+              (click)="selectDate(t.key)"
+            >
+              @if (i < 2) {
+                <span class="date-tab-rel">{{
+                  (i === 0 ? 'movies.showtimes.today' : 'movies.showtimes.tomorrow') | translate
+                }}</span>
+              }
+              <span class="date-tab-label">{{ weekday(t.date, 'short') }}</span>
+              <span class="date-tab-date">{{ t.date | date: 'dd/MM' }}</span>
+              <span class="date-tab-count">{{
+                'movies.showtimes.showtimeCount'
+                  | translate: { count: countForDate(movie.showTimes, t.key) }
+              }}</span>
+            </button>
+          }
         </div>
-
-        <div class="cinema-list" *ngIf="groupByTheater(movie.showTimes, selectedDateKey).length; else noShowtimesForDate">
-          <div class="cinema-card" *ngFor="let cinema of groupByTheater(movie.showTimes, selectedDateKey); trackBy: trackByTheater">
-            <div class="cinema-head">
-              <mat-icon class="cinema-pin" aria-hidden="true">location_on</mat-icon>
-              <div class="cinema-head-text">
-                <h3 class="cinema-name">{{ cinema.theaterName }}</h3>
-                <p class="cinema-address" *ngIf="cinema.theaterAddress">{{ cinema.theaterAddress }}</p>
-              </div>
-            </div>
-            <div class="format-card" *ngFor="let group of cinema.formats; trackBy: trackByFormat">
-              <div class="format-head">
-                <span class="format-badge">{{ group.label }}</span>
-              </div>
-              <div class="slot-row">
-                <button type="button" class="time-slot" *ngFor="let st of group.items; trackBy: trackByShowTime"
-                   [class.active]="st.id === selectedShowTimeId"
-                   [class.seats-low]="seatTier(st) === 'low'"
-                   [class.seats-soldout]="seatTier(st) === 'soldout'"
-                   (click)="selectShowTime(st)"
-                   [title]="(weekday(st.startTime, 'long') + ' ' + (st.startTime | date:'dd/MM/yyyy HH:mm')) + ' · ' + st.theaterName + ' · ' + st.roomName">
-                  <span class="slot-time">{{ st.startTime | date:'HH:mm' }}</span>
-                  <span class="slot-seats">
-                    @if (seatTier(st) === 'soldout') {
-                      {{ 'movieExtras.seatsSoldOut' | translate }}
-                    } @else {
-                      @if (seatTier(st) === 'low') {
-                        <b class="seats-flag">{{ 'movieExtras.seatsLow' | translate }} · </b>
-                      }
-                      {{ 'movies.showtimes.seats' | translate:{ count: st.availableSeats } }}
+        @if (groupByTheater(movie.showTimes, selectedDateKey).length) {
+          <div class="cinema-list">
+            @for (
+              cinema of groupByTheater(movie.showTimes, selectedDateKey);
+              track trackByTheater($index, cinema)
+            ) {
+              <div class="cinema-card">
+                <div class="cinema-head">
+                  <mat-icon class="cinema-pin" aria-hidden="true">location_on</mat-icon>
+                  <div class="cinema-head-text">
+                    <h3 class="cinema-name">{{ cinema.theaterName }}</h3>
+                    @if (cinema.theaterAddress) {
+                      <p class="cinema-address">{{ cinema.theaterAddress }}</p>
                     }
-                  </span>
-                </button>
+                  </div>
+                </div>
+                @for (group of cinema.formats; track trackByFormat($index, group)) {
+                  <div class="format-card">
+                    <div class="format-head">
+                      <span class="format-badge">{{ group.label }}</span>
+                    </div>
+                    <div class="slot-row">
+                      @for (st of group.items; track trackByShowTime($index, st)) {
+                        <button
+                          type="button"
+                          class="time-slot"
+                          [class.active]="st.id === selectedShowTimeId"
+                          [class.seats-low]="seatTier(st) === 'low'"
+                          [class.seats-soldout]="seatTier(st) === 'soldout'"
+                          (click)="selectShowTime(st)"
+                          [title]="
+                            weekday(st.startTime, 'long') +
+                            ' ' +
+                            (st.startTime | date: 'dd/MM/yyyy HH:mm') +
+                            ' · ' +
+                            st.theaterName +
+                            ' · ' +
+                            st.roomName
+                          "
+                        >
+                          <span class="slot-time">{{ st.startTime | date: 'HH:mm' }}</span>
+                          <span class="slot-seats">
+                            @if (seatTier(st) === 'soldout') {
+                              {{ 'movieExtras.seatsSoldOut' | translate }}
+                            } @else {
+                              @if (seatTier(st) === 'low') {
+                                <b class="seats-flag"
+                                  >{{ 'movieExtras.seatsLow' | translate }} ·
+                                </b>
+                              }
+                              {{
+                                'movies.showtimes.seats' | translate: { count: st.availableSeats }
+                              }}
+                            }
+                          </span>
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
               </div>
-            </div>
+            }
           </div>
-        </div>
-        <ng-template #noShowtimesForDate>
+        } @else {
           <p class="md-text">{{ 'movies.showtimes.emptyForDate' | translate }}</p>
-        </ng-template>
-
-        <div id="inline-booking" class="inline-booking" *ngIf="selectedShowTimeId">
-          <app-booking-selection
-            [embedded]="true"
-            [showTimeId]="selectedShowTimeId"
-            [roomId]="selectedRoomId"
-            [headerLabel]="selectedShowTimeLabel"
-            [backUrl]="detailUrl"
-            [restoreState]="pendingRestore"
-            (closed)="closeBookingPanel()">
-          </app-booking-selection>
-        </div>
-      </ng-container>
-      <ng-template #noShowtimes>
+        }
+        @if (selectedShowTimeId) {
+          <div id="inline-booking" class="inline-booking">
+            <app-booking-selection
+              [embedded]="true"
+              [showTimeId]="selectedShowTimeId"
+              [roomId]="selectedRoomId"
+              [headerLabel]="selectedShowTimeLabel"
+              [backUrl]="detailUrl"
+              [restoreState]="pendingRestore"
+              (closed)="closeBookingPanel()"
+            >
+            </app-booking-selection>
+          </div>
+        }
+      } @else {
         <p class="md-text">{{ 'movies.showtimes.empty' | translate }}</p>
-      </ng-template>
+      }
     </section>
-
     <!-- Cast -->
-    <section class="md-section" *ngIf="hasCredits(movie) || getDirectors(movie.director).length || getCastMembers(movie.cast).length">
-      <h2 class="md-title">{{ 'movies.detail.castTitle' | translate }}</h2>
-      <app-scroll-row>
-        <ng-container *ngIf="hasCredits(movie); else legacyCast">
-          <div class="cast-item" *ngFor="let c of creditDirectors(movie)">
-            <div class="cast-avatar">
-              <img loading="lazy" decoding="async" *ngIf="c.personPhotoUrl" [src]="c.personPhotoUrl" [alt]="c.personName">
-              <span *ngIf="!c.personPhotoUrl">{{ getInitials(c.personName) }}</span>
-            </div>
-            <p class="cast-name">{{ c.personName }}</p>
-            <p class="cast-role">{{ 'movies.detail.directorRole' | translate }}</p>
-          </div>
-          <div class="cast-item" *ngFor="let c of creditActors(movie)">
-            <div class="cast-avatar">
-              <img loading="lazy" decoding="async" *ngIf="c.personPhotoUrl" [src]="c.personPhotoUrl" [alt]="c.personName">
-              <span *ngIf="!c.personPhotoUrl">{{ getInitials(c.personName) }}</span>
-            </div>
-            <p class="cast-name">{{ c.personName }}</p>
-            <p class="cast-role" *ngIf="c.characterName">{{ c.characterName }}</p>
-          </div>
-        </ng-container>
-        <ng-template #legacyCast>
-          <div class="cast-item" *ngFor="let name of getDirectors(movie.director)">
-            <div class="cast-avatar">
-              <img loading="lazy" decoding="async" *ngIf="photoFor(name)" [src]="photoFor(name)" [alt]="name">
-              <span *ngIf="!photoFor(name)">{{ getInitials(name) }}</span>
-            </div>
-            <p class="cast-name">{{ name }}</p>
-            <p class="cast-role">{{ 'movies.detail.directorRole' | translate }}</p>
-          </div>
-          <div class="cast-item" *ngFor="let name of getCastMembers(movie.cast)">
-            <div class="cast-avatar">
-              <img loading="lazy" decoding="async" *ngIf="photoFor(name)" [src]="photoFor(name)" [alt]="name">
-              <span *ngIf="!photoFor(name)">{{ getInitials(name) }}</span>
-            </div>
-            <p class="cast-name">{{ name }}</p>
-          </div>
-        </ng-template>
-      </app-scroll-row>
-    </section>
-
+    @if (
+      hasCredits(movie) || getDirectors(movie.director).length || getCastMembers(movie.cast).length
+    ) {
+      <section class="md-section">
+        <h2 class="md-title">{{ 'movies.detail.castTitle' | translate }}</h2>
+        <app-scroll-row>
+          @if (hasCredits(movie)) {
+            @for (c of creditDirectors(movie); track c) {
+              <div class="cast-item">
+                <div class="cast-avatar">
+                  @if (c.personPhotoUrl) {
+                    <img
+                      loading="lazy"
+                      decoding="async"
+                      [src]="c.personPhotoUrl"
+                      [alt]="c.personName"
+                    />
+                  }
+                  @if (!c.personPhotoUrl) {
+                    <span>{{ getInitials(c.personName) }}</span>
+                  }
+                </div>
+                <p class="cast-name">{{ c.personName }}</p>
+                <p class="cast-role">{{ 'movies.detail.directorRole' | translate }}</p>
+              </div>
+            }
+            @for (c of creditActors(movie); track c) {
+              <div class="cast-item">
+                <div class="cast-avatar">
+                  @if (c.personPhotoUrl) {
+                    <img
+                      loading="lazy"
+                      decoding="async"
+                      [src]="c.personPhotoUrl"
+                      [alt]="c.personName"
+                    />
+                  }
+                  @if (!c.personPhotoUrl) {
+                    <span>{{ getInitials(c.personName) }}</span>
+                  }
+                </div>
+                <p class="cast-name">{{ c.personName }}</p>
+                @if (c.characterName) {
+                  <p class="cast-role">{{ c.characterName }}</p>
+                }
+              </div>
+            }
+          } @else {
+            @for (name of getDirectors(movie.director); track $index) {
+              <div class="cast-item">
+                <div class="cast-avatar">
+                  @if (photoFor(name)) {
+                    <img loading="lazy" decoding="async" [src]="photoFor(name)" [alt]="name" />
+                  }
+                  @if (!photoFor(name)) {
+                    <span>{{ getInitials(name) }}</span>
+                  }
+                </div>
+                <p class="cast-name">{{ name }}</p>
+                <p class="cast-role">{{ 'movies.detail.directorRole' | translate }}</p>
+              </div>
+            }
+            @for (name of getCastMembers(movie.cast); track $index) {
+              <div class="cast-item">
+                <div class="cast-avatar">
+                  @if (photoFor(name)) {
+                    <img loading="lazy" decoding="async" [src]="photoFor(name)" [alt]="name" />
+                  }
+                  @if (!photoFor(name)) {
+                    <span>{{ getInitials(name) }}</span>
+                  }
+                </div>
+                <p class="cast-name">{{ name }}</p>
+              </div>
+            }
+          }
+        </app-scroll-row>
+      </section>
+    }
     <!-- Similar movies -->
     @if (similarMovies.length) {
       <section class="md-section" aria-labelledby="similar-title">
         <h2 class="md-title" id="similar-title">{{ 'ux.similar.title' | translate }}</h2>
         <app-scroll-row>
           @for (m of similarMovies; track m.id) {
-            <app-movie-card [movie]="m" [variant]="similarVariant(m)" [fixedWidth]="true" [actions]="true"></app-movie-card>
+            <app-movie-card
+              [movie]="m"
+              [variant]="similarVariant(m)"
+              [fixedWidth]="true"
+              [actions]="true"
+            ></app-movie-card>
           }
         </app-scroll-row>
       </section>
     }
-
     <!-- Comments -->
     <section class="md-section">
       <div class="md-title-row">
         <h2 class="md-title-flush">{{ 'movies.detail.commentsTitle' | translate }}</h2>
         <span class="comment-badge">{{ commentCount(movie) }}</span>
       </div>
-
       <div class="comment-composer">
         <div class="composer-avatar">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+          </svg>
         </div>
         <div class="composer-body">
-          <textarea class="comment-input" [(ngModel)]="newComment" rows="3"
-                    [readonly]="!(isAuthenticated$ | async) || !canReview(movie)"
-                    [placeholder]="'movies.detail.commentPlaceholder' | translate"></textarea>
+          <textarea
+            class="comment-input"
+            [(ngModel)]="newComment"
+            rows="3"
+            [readonly]="(isGuest$ | async) || !canReview(movie)"
+            [placeholder]="'movies.detail.commentPlaceholder' | translate"
+          ></textarea>
           <div class="composer-actions">
-            <ng-container *ngIf="(isAuthenticated$ | async); else loginToComment">
-              <ng-container *ngIf="canReview(movie); else watchFirstToComment">
-                <button type="button" class="composer-btn" [disabled]="!newComment.trim()" (click)="submitComment(movie)">{{ 'movies.detail.submitComment' | translate }}</button>
-              </ng-container>
-              <ng-template #watchFirstToComment>
-                <span class="composer-hint">{{ 'movies.detail.watchFirstToReview' | translate }}</span>
-              </ng-template>
-            </ng-container>
-            <ng-template #loginToComment>
-              <a class="composer-btn" routerLink="/auth/login" [queryParams]="{ returnUrl: detailUrl }">{{ 'movies.detail.loginToComment' | translate }}</a>
-            </ng-template>
+            @if (isAuthenticated$ | async) {
+              @if (canReview(movie)) {
+                <button
+                  type="button"
+                  class="composer-btn"
+                  [disabled]="!newComment.trim()"
+                  (click)="submitComment(movie)"
+                >
+                  {{ 'movies.detail.submitComment' | translate }}
+                </button>
+              } @else {
+                <span class="composer-hint">{{
+                  'movies.detail.watchFirstToReview' | translate
+                }}</span>
+              }
+            } @else {
+              <a
+                class="composer-btn"
+                routerLink="/auth/login"
+                [queryParams]="{ returnUrl: detailUrl }"
+                >{{ 'movies.detail.loginToComment' | translate }}</a
+              >
+            }
           </div>
         </div>
       </div>
-
       <!-- Own rating + private review (only for viewers who watched the movie) -->
-      <div class="review-card" *ngIf="(isAuthenticated$ | async) && canReview(movie)">
-        <div class="review-head">
-          <span class="review-title">{{ 'movies.detail.reviewTitle' | translate }}</span>
-          <span class="review-score" *ngIf="myScore > 0">{{ 'movies.detail.yourRatingValue' | translate:{ score: myScore } }}</span>
-        </div>
-        <p class="review-hint">{{ 'movies.detail.reviewHint' | translate }}</p>
-        <textarea class="comment-input review-input" [(ngModel)]="reviewText" rows="3" [maxLength]="maxReviewLength"
-                  [placeholder]="'movies.detail.reviewPlaceholder' | translate"></textarea>
-        <div class="composer-actions">
-          <button type="button" class="composer-btn" (click)="saveReview(movie)">{{ 'movies.detail.saveReview' | translate }}</button>
-        </div>
-      </div>
-
-      <div class="comment-list" *ngIf="allComments(movie).length; else noComments">
-        <ng-container *ngFor="let c of allComments(movie)">
-          <ng-container *ngTemplateOutlet="commentTpl; context: { $implicit: c, isReply: false }"></ng-container>
-          <ng-container *ngFor="let r of c.replies">
-            <ng-container *ngTemplateOutlet="commentTpl; context: { $implicit: r, isReply: true }"></ng-container>
-          </ng-container>
-          <div class="comment-row is-reply" *ngIf="replyingToId === c.id">
-            <div class="comment-card reply-form">
-              <textarea class="comment-input" [(ngModel)]="replyText" rows="2" [maxLength]="maxCommentLength"
-                        [placeholder]="'movies.detail.replyPlaceholder' | translate"></textarea>
-              <div class="composer-actions">
-                <button type="button" class="comment-link" (click)="cancelReply()">{{ 'movies.detail.cancel' | translate }}</button>
-                <button type="button" class="composer-btn" [disabled]="!replyText.trim()" (click)="submitReply(c)">{{ 'movies.detail.sendReply' | translate }}</button>
-              </div>
-            </div>
+      @if ((isAuthenticated$ | async) && canReview(movie)) {
+        <div class="review-card">
+          <div class="review-head">
+            <span class="review-title">{{ 'movies.detail.reviewTitle' | translate }}</span>
+            @if (myScore > 0) {
+              <span class="review-score">{{
+                'movies.detail.yourRatingValue' | translate: { score: myScore }
+              }}</span>
+            }
           </div>
-        </ng-container>
-      </div>
-      <div class="comment-more" *ngIf="commentsHasMore">
-        <button type="button" class="composer-btn" [disabled]="commentsLoadingMore" (click)="loadMoreComments()">{{ 'movies.detail.loadMoreComments' | translate }}</button>
-      </div>
-
+          <p class="review-hint">{{ 'movies.detail.reviewHint' | translate }}</p>
+          <textarea
+            class="comment-input review-input"
+            [(ngModel)]="reviewText"
+            rows="3"
+            [maxLength]="maxReviewLength"
+            [placeholder]="'movies.detail.reviewPlaceholder' | translate"
+          ></textarea>
+          <div class="composer-actions">
+            <button type="button" class="composer-btn" (click)="saveReview(movie)">
+              {{ 'movies.detail.saveReview' | translate }}
+            </button>
+          </div>
+        </div>
+      }
+      @if (allComments(movie).length) {
+        <div class="comment-list">
+          @for (c of allComments(movie); track c) {
+            <ng-container
+              *ngTemplateOutlet="commentTpl; context: { $implicit: c, isReply: false }"
+            ></ng-container>
+            @for (r of c.replies; track r) {
+              <ng-container
+                *ngTemplateOutlet="commentTpl; context: { $implicit: r, isReply: true }"
+              ></ng-container>
+            }
+            @if (replyingToId === c.id) {
+              <div class="comment-row is-reply">
+                <div class="comment-card reply-form">
+                  <textarea
+                    class="comment-input"
+                    [(ngModel)]="replyText"
+                    rows="2"
+                    [maxLength]="maxCommentLength"
+                    [placeholder]="'movies.detail.replyPlaceholder' | translate"
+                  ></textarea>
+                  <div class="composer-actions">
+                    <button type="button" class="comment-link" (click)="cancelReply()">
+                      {{ 'movies.detail.cancel' | translate }}
+                    </button>
+                    <button
+                      type="button"
+                      class="composer-btn"
+                      [disabled]="!replyText.trim()"
+                      (click)="submitReply(c)"
+                    >
+                      {{ 'movies.detail.sendReply' | translate }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            }
+          }
+        </div>
+      } @else {
+        <p class="md-text">{{ 'movies.detail.noCommentsYet' | translate }}</p>
+      }
+      @if (commentsHasMore) {
+        <div class="comment-more">
+          <button
+            type="button"
+            class="composer-btn"
+            [disabled]="commentsLoadingMore"
+            (click)="loadMoreComments()"
+          >
+            {{ 'movies.detail.loadMoreComments' | translate }}
+          </button>
+        </div>
+      }
       <ng-template #commentTpl let-c let-isReply="isReply">
         <div class="comment-row" [class.is-reply]="isReply" [attr.data-comment-id]="c.id">
           <span class="comment-avatar">
-            <img loading="lazy" decoding="async" *ngIf="c.userAvatar" [src]="c.userAvatar" alt="">
-            <span *ngIf="!c.userAvatar">{{ getInitials(c.userName || 'U') }}</span>
+            @if (c.userAvatar) {
+              <img loading="lazy" decoding="async" [src]="c.userAvatar" alt="" />
+            }
+            @if (!c.userAvatar) {
+              <span>{{ getInitials(c.userName || 'U') }}</span>
+            }
           </span>
           <div class="comment-card" [class.is-mine]="c.isMine">
-            <span class="comment-name">{{ c.userName }}</span><span class="comment-mine" *ngIf="c.isMine">{{ 'movies.detail.you' | translate }}</span><span class="comment-time">{{ c.creationTime | date:'HH:mm dd/MM/yyyy' }}</span>
-            <ng-container *ngIf="editingId !== c.id; else editForm">
+            <span class="comment-name">{{ c.userName }}</span>
+            @if (c.isMine) {
+              <span class="comment-mine">{{ 'movies.detail.you' | translate }}</span>
+            }
+            <span class="comment-time">{{ c.creationTime | date: 'HH:mm dd/MM/yyyy' }}</span>
+            @if (editingId !== c.id) {
               <p class="comment-text">{{ c.content }}</p>
               <div class="comment-actions">
-                <button type="button" class="comment-link" *ngIf="!isReply && canReview(movie)" (click)="startReply(c)">{{ 'movies.detail.reply' | translate }}</button>
-                <button type="button" class="comment-link" *ngIf="c.isMine" (click)="startEdit(c)">{{ 'movies.detail.edit' | translate }}</button>
-                <button type="button" class="comment-link comment-link--danger" *ngIf="c.isMine" (click)="deleteComment(c)">{{ 'movies.detail.delete' | translate }}</button>
+                @if (!isReply && canReview(movie)) {
+                  <button type="button" class="comment-link" (click)="startReply(c)">
+                    {{ 'movies.detail.reply' | translate }}
+                  </button>
+                }
+                @if (c.isMine) {
+                  <button type="button" class="comment-link" (click)="startEdit(c)">
+                    {{ 'movies.detail.edit' | translate }}
+                  </button>
+                }
+                @if (c.isMine) {
+                  <button
+                    type="button"
+                    class="comment-link comment-link--danger"
+                    (click)="deleteComment(c)"
+                  >
+                    {{ 'movies.detail.delete' | translate }}
+                  </button>
+                }
               </div>
-            </ng-container>
-            <ng-template #editForm>
-              <textarea class="comment-input" [(ngModel)]="editText" rows="2" [maxLength]="maxCommentLength"></textarea>
+            } @else {
+              <textarea
+                class="comment-input"
+                [(ngModel)]="editText"
+                rows="2"
+                [maxLength]="maxCommentLength"
+              ></textarea>
               <div class="composer-actions">
-                <button type="button" class="comment-link" (click)="cancelEdit()">{{ 'movies.detail.cancel' | translate }}</button>
-                <button type="button" class="composer-btn" [disabled]="!editText.trim()" (click)="saveEdit(c)">{{ 'movies.detail.save' | translate }}</button>
+                <button type="button" class="comment-link" (click)="cancelEdit()">
+                  {{ 'movies.detail.cancel' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="composer-btn"
+                  [disabled]="!editText.trim()"
+                  (click)="saveEdit(c)"
+                >
+                  {{ 'movies.detail.save' | translate }}
+                </button>
               </div>
-            </ng-template>
+            }
           </div>
         </div>
       </ng-template>
-      <ng-template #noComments><p class="md-text">{{ 'movies.detail.noCommentsYet' | translate }}</p></ng-template>
     </section>
-
   </div>
-
   <!-- Sticky mobile "Book now" bar: scrolls to the showtimes; hidden while that section is on screen. -->
   @if (movie.showTimes?.length && showBookBar) {
     <div class="book-bar">
-      <button type="button" class="book-bar-btn" (click)="scrollToShowtimes()"><mat-icon>confirmation_number</mat-icon> {{ 'movieExtras.bookNowBar' | translate }}</button>
+      <button type="button" class="book-bar-btn" (click)="scrollToShowtimes()">
+        <mat-icon>confirmation_number</mat-icon> {{ 'movieExtras.bookNowBar' | translate }}
+      </button>
     </div>
   }
-
-</ng-container>
+}

@@ -49,8 +49,11 @@ export class NotificationEffects {
       // The error interceptor already toasts (or redirects for) these: a bare 401 means the session ended and it
       // signed the user out; a bare 403 (no message body) already got the "no permission" toast.
       // A second generic "unexpected server error" toast on top of them is noise (and would replace the specific one).
-      filter((error: any) => !((error?.status === 401 || error?.status === 403) && rawApiErrorMessage(error) === null)),
-      tap((error: any) =>
+      filter((error: unknown) => {
+        const status = (error as { status?: number } | null | undefined)?.status;
+        return !((status === 401 || status === 403) && rawApiErrorMessage(error) === null);
+      }),
+      tap((error: unknown) =>
         this._matSnackBar.openFromComponent(SnackBarComponent, {
           ...this._commonConfig,
           data: {
@@ -63,19 +66,20 @@ export class NotificationEffects {
   );
 
   /** Pulls a readable message out of an NSwag ApiException body ({ error | Message | message }), never raw JSON. */
-  private _errorMessage(error: any): string {
+  private _errorMessage(error: unknown): string {
     const fallback = 'Đã xảy ra lỗi.';
     if (!error) {
       return fallback;
     }
-    if (error.isApiException) {
+    const e = error as { isApiException?: boolean; response?: string; message?: string };
+    if (e.isApiException) {
       try {
-        const body = JSON.parse(error.response);
-        return translateApiError(body.Message || body.message || body.error || error.response || fallback);
+        const body = JSON.parse(e.response ?? '');
+        return translateApiError(body.Message || body.message || body.error || e.response || fallback);
       } catch {
-        return translateApiError(error.response || error.message || fallback);
+        return translateApiError(e.response || e.message || fallback);
       }
     }
-    return translateApiError(typeof error === 'string' ? error : (error.message || fallback));
+    return translateApiError(typeof error === 'string' ? error : (e.message || fallback));
   }
 }

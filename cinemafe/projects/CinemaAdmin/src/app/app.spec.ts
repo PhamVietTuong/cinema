@@ -4,18 +4,13 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideMockStore } from '@ngrx/store/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { SharedModule, AppShellComponent } from 'CinemaLib';
-// App is declared (standalone: false) in AppModule. Importing the module puts it in the
-// compilation graph so the AOT compiler can resolve the template's scope (Material, RouterOutlet,
-// the translate pipe); without it every element in app.html fails to resolve at build time.
-import './app.module';
 import { App } from './app';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      // App is declared (standalone: false) in app.module, so it is declared here too.
-      declarations: [App],
-      imports: [NoopAnimationsModule, SharedModule, AppShellComponent],
+      // App is standalone and brings its own template scope; these cover what the test itself needs.
+      imports: [NoopAnimationsModule, SharedModule, AppShellComponent, App],
       providers: [
         provideRouter([]),
         provideMockStore(),

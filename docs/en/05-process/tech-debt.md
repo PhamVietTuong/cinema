@@ -10,7 +10,7 @@ Each item says what is wrong, why it matters and the intended fix. "Plan" is a d
 
 | ID | Debt | Risk | Plan |
 |---|---|---|---|
-| D-01 | 1378 frontend ESLint warnings and 632 backend analyzer warnings, held down only by ratchets | Noise hides new problems; a11y label warnings are real accessibility gaps | Fix by rule: start with a11y labels, then `prefer-control-flow` (mechanical), then `prefer-inject`. Lower the ratchet number with each batch, never raise it |
+| D-01 | 632 backend analyzer warnings, held down only by a ratchet (the 1,378 frontend ESLint warnings were cleared on 2026-12-27; `lint:ci` now allows none) | Noise hides new problems | Fix by rule, lowering the baseline with each batch, never raising it |
 | D-02 | `master` has no branch protection and only 2 of 131 merged PRs carry a recorded GitHub review | Unreviewed changes can reach `master` | Enable branch protection with a required review; post the `/code-review` result as a PR review for every new PR |
 | D-03 | HTML templates duplicate about 14% of their lines (list and dialog layouts) | A fix has to be repeated in several templates | Extract shared `CinemaLib` components when a template is touched, as `AGENTS.md` already requires for UI used by two or more apps |
 | D-04 | No test checks the layer dependency direction (ADR-0001) | A new upward project reference compiles without any test failing | Add an architecture test over the `.csproj` references, like the controller-count test |

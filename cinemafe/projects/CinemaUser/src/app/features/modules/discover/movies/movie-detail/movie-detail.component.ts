@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, DestroyRef, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Location } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -8,7 +8,38 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { Actions, ofType } from '@ngrx/effects';
 import { TranslateService } from '@ngx-translate/core';
-import { SharedModule, loadMovieDetail, loadMovieDetailBySlug, rateMovie, rateMovieSuccess, rateMovieFailure, addComment, addCommentSuccess, addCommentFailure, updateOwnComment, updateOwnCommentSuccess, updateOwnCommentFailure, deleteOwnComment, deleteOwnCommentSuccess, deleteOwnCommentFailure, selectSelectedMovie, selectMoviesLoading, selectIsAuthenticated, screeningFormatLabel, rottenTomatoesTier, ToastService, DialogService, CinemaServiceAgent, toDateKey, toTimeKey, toYouTubeEmbedUrl } from 'CinemaLib';
+import {
+  SharedModule,
+  loadMovieDetail,
+  loadMovieDetailBySlug,
+  rateMovie,
+  rateMovieSuccess,
+  rateMovieFailure,
+  addComment,
+  addCommentSuccess,
+  addCommentFailure,
+  updateOwnComment,
+  updateOwnCommentSuccess,
+  updateOwnCommentFailure,
+  deleteOwnComment,
+  deleteOwnCommentSuccess,
+  deleteOwnCommentFailure,
+  selectSelectedMovie,
+  selectMoviesLoading,
+  selectIsAuthenticated,
+  screeningFormatLabel,
+  rottenTomatoesTier,
+  ToastService,
+  DialogService,
+  CinemaServiceAgent,
+  toDateKey,
+  toTimeKey,
+  toYouTubeEmbedUrl,
+  Comment,
+  Movie,
+  MovieDetail,
+  ShowTimeSummary,
+} from 'CinemaLib';
 import { BookingSelectionComponent } from '../../../booking/booking-selection/booking-selection.component';
 import { BookingCheckoutState } from '../../../booking/booking-checkout/booking-checkout.state';
 import { movieDetailUrl, isLegacyMovieId, getPosterHint } from '../../../../../shared/movie-route';
@@ -20,18 +51,43 @@ import { WatchToggleComponent } from '../../../../../shared/watchlist/watch-togg
 @Component({
   selector: 'app-movie-detail',
   standalone: true,
-  imports: [SharedModule, BookingSelectionComponent, ScrollRowComponent, MovieCardComponent, WatchToggleComponent],
+  imports: [
+    SharedModule,
+    BookingSelectionComponent,
+    ScrollRowComponent,
+    MovieCardComponent,
+    WatchToggleComponent,
+  ],
   templateUrl: './movie-detail.component.html',
   styleUrl: './movie-detail.component.scss',
 })
 export class MovieDetailComponent implements OnInit, OnDestroy {
-  movie$: Observable<any>;
+  private _store = inject(Store);
+  private _route = inject(ActivatedRoute);
+  private _router = inject(Router);
+  private _location = inject(Location);
+  private _destroyRef = inject(DestroyRef);
+  private _cdr = inject(ChangeDetectorRef);
+  private _translate = inject(TranslateService);
+  private _toast = inject(ToastService);
+  private _actions$ = inject(Actions);
+  private _cinemaSvc = inject(CinemaServiceAgent.HttpService);
+  private _dialog = inject(DialogService);
+  private _sanitizer = inject(DomSanitizer);
+
+  movie$: Observable<MovieDetail | null>;
   loading$: Observable<boolean>;
   /** Poster of the card the visitor just clicked: paints a placeholder hero while the movie loads. */
   readonly posterHint = getPosterHint();
   /** True while the movie loads and a poster hint exists: the placeholder hero is shown instead of the spinner. */
   placeholderHero$: Observable<boolean>;
   isAuthenticated$: Observable<boolean>;
+  /** True while the first load is still running and nothing is on screen yet. */
+  initialSpinner$!: Observable<boolean>;
+  /** True once loading finished without a movie. */
+  notFound$!: Observable<boolean>;
+  /** The negation of `isAuthenticated$`. */
+  isGuest$!: Observable<boolean>;
 
   movieId = '';
   /** Canonical `/movies/:slug` URL for the loaded movie. Used for the login `returnUrl` so it always
@@ -53,7 +109,7 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   /** Matches the backend's per-page size of top-level comments. */
   private readonly _commentPageSize = 10;
   /** Extra top-level comments fetched by "load more", appended after `movie.recentComments`. */
-  extraComments: any[] = [];
+  extraComments: Comment[] = [];
   commentsHasMore = false;
   commentsLoadingMore = false;
   private _commentsPage = 1;
@@ -76,7 +132,7 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   /** The `?showTimeId=` the page was opened with, and the latest movie (with showtimes) it is matched against. */
   private _linkedShowTimeId = '';
   private _linkedApplied = false;
-  private _latestMovie: { showTimes?: { id: string; startTime: string }[] } | null = null;
+  private _latestMovie: MovieDetail | null = null;
   selectedDateKey = '';
 
   /** The showtime the inline booking panel is currently targeting; empty when no panel is open.
@@ -96,24 +152,22 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   /** Guards against re-fetching on every movie$ re-emission (e.g. after rating/commenting). */
   private _photoLookupKey = '';
 
-  constructor(
-    private _store: Store,
-    private _route: ActivatedRoute,
-    private _router: Router,
-    private _location: Location,
-    private _destroyRef: DestroyRef,
-    private _cdr: ChangeDetectorRef,
-    private _translate: TranslateService,
-    private _toast: ToastService,
-    private _actions$: Actions,
-    private _cinemaSvc: CinemaServiceAgent.HttpService,
-    private _dialog: DialogService,
-    private _sanitizer: DomSanitizer,
-  ) {
+  constructor() {
     this.movie$ = this._store.select(selectSelectedMovie);
     this.loading$ = this._store.select(selectMoviesLoading);
     this.isAuthenticated$ = this._store.select(selectIsAuthenticated);
-    this.placeholderHero$ = combineLatest([this.loading$, this.movie$]).pipe(map(([loading, movie]) => !!this.posterHint && loading && !movie));
+    this.placeholderHero$ = combineLatest([this.loading$, this.movie$]).pipe(
+      map(([loading, movie]) => !!this.posterHint && loading && !movie),
+    );
+    // Derived here rather than negated in the template: `!(obs | async)` reads as true before the
+    // stream's first emission, which is not what any of these mean.
+    this.initialSpinner$ = combineLatest([this.loading$, this.movie$]).pipe(
+      map(([loading, movie]) => !this.posterHint && loading && !movie),
+    );
+    this.notFound$ = combineLatest([this.loading$, this.movie$]).pipe(
+      map(([loading, movie]) => !loading && !movie),
+    );
+    this.isGuest$ = this.isAuthenticated$.pipe(map((signedIn) => !signedIn));
   }
 
   ngOnInit(): void {
@@ -150,17 +204,20 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
 
     this.movie$
       .pipe(
-        filter(movie => !!movie && (movie.id === this._routeParam || movie.slug === this._routeParam)),
+        filter(
+          (movie): movie is MovieDetail =>
+            !!movie && (movie.id === this._routeParam || movie.slug === this._routeParam),
+        ),
         takeUntilDestroyed(this._destroyRef),
       )
-      .subscribe(movie => {
-        this.movieId = movie.id;
+      .subscribe((movie) => {
+        this.movieId = movie.id ?? '';
         // Server state wins on every (re)load: own rating/review, and a fresh first comments page.
         this.myScore = movie.myRating ?? 0;
         this.reviewText = movie.myReview ?? '';
         this._detailSeq += 1;
         if (this._commentsMovieId !== movie.id) {
-          this._commentsMovieId = movie.id;
+          this._commentsMovieId = movie.id ?? '';
           this.extraComments = [];
           this._commentsPage = 1;
         }
@@ -184,7 +241,7 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
 
     // Followed as a stream, not read once: the router reuses this component when only the query string
     // changes (back/forward, another in-app link), and the panel must retarget to the new showtime.
-    this._route.queryParamMap.pipe(takeUntilDestroyed(this._destroyRef)).subscribe(params => {
+    this._route.queryParamMap.pipe(takeUntilDestroyed(this._destroyRef)).subscribe((params) => {
       this._linkedShowTimeId = params.get('showTimeId') ?? '';
       this._linkedApplied = false;
       if (!restore) {
@@ -192,71 +249,91 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
       }
     });
 
-    this._actions$.pipe(
-      ofType(rateMovieSuccess),
-      filter(a => a.movieId === this.movieId),
-      takeUntilDestroyed(this._destroyRef),
-    ).subscribe(a => {
-      this.myScore = a.score;
-      this._toast.success(this._translate.instant('movies.detail.ratingSaved'));
-      this._cdr.markForCheck();
-    });
+    this._actions$
+      .pipe(
+        ofType(rateMovieSuccess),
+        filter((a) => a.movieId === this.movieId),
+        takeUntilDestroyed(this._destroyRef),
+      )
+      .subscribe((a) => {
+        this.myScore = a.score;
+        this._toast.success(this._translate.instant('movies.detail.ratingSaved'));
+        this._cdr.markForCheck();
+      });
 
-    this._actions$.pipe(
-      ofType(addCommentSuccess),
-      filter(a => a.movieId === this.movieId),
-      takeUntilDestroyed(this._destroyRef),
-    ).subscribe(a => {
-      this._patchExtraAfterAdd(a.comment);
-      this.newComment = '';
-      this.replyText = '';
-      this.replyingToId = '';
-      this._toast.success(this._translate.instant('movies.detail.commentPosted'));
-      this._cdr.markForCheck();
-    });
+    this._actions$
+      .pipe(
+        ofType(addCommentSuccess),
+        filter((a) => a.movieId === this.movieId),
+        takeUntilDestroyed(this._destroyRef),
+      )
+      .subscribe((a) => {
+        this._patchExtraAfterAdd(a.comment);
+        this.newComment = '';
+        this.replyText = '';
+        this.replyingToId = '';
+        this._toast.success(this._translate.instant('movies.detail.commentPosted'));
+        this._cdr.markForCheck();
+      });
 
-    this._actions$.pipe(
-      ofType(updateOwnCommentSuccess),
-      filter(a => a.movieId === this.movieId),
-      takeUntilDestroyed(this._destroyRef),
-    ).subscribe(a => {
-      this._mapExtra(c => c.id === a.commentId ? { ...c, content: a.comment?.content ?? c.content } : c);
-      this.editingId = '';
-      this.editText = '';
-      this._toast.success(this._translate.instant('movies.detail.commentUpdated'));
-      this._cdr.markForCheck();
-    });
+    this._actions$
+      .pipe(
+        ofType(updateOwnCommentSuccess),
+        filter((a) => a.movieId === this.movieId),
+        takeUntilDestroyed(this._destroyRef),
+      )
+      .subscribe((a) => {
+        this._mapExtra((c) =>
+          c.id === a.commentId ? { ...c, content: a.comment?.content ?? c.content } : c,
+        );
+        this.editingId = '';
+        this.editText = '';
+        this._toast.success(this._translate.instant('movies.detail.commentUpdated'));
+        this._cdr.markForCheck();
+      });
 
-    this._actions$.pipe(
-      ofType(deleteOwnCommentSuccess),
-      filter(a => a.movieId === this.movieId),
-      takeUntilDestroyed(this._destroyRef),
-    ).subscribe(a => {
-      this.extraComments = this.extraComments
-        .filter(c => c.id !== a.commentId)
-        .map(c => ({ ...c, replies: (c.replies ?? []).filter((r: any) => r.id !== a.commentId) }));
-      this._toast.success(this._translate.instant('movies.detail.commentDeleted'));
-      this._cdr.markForCheck();
-    });
+    this._actions$
+      .pipe(
+        ofType(deleteOwnCommentSuccess),
+        filter((a) => a.movieId === this.movieId),
+        takeUntilDestroyed(this._destroyRef),
+      )
+      .subscribe((a) => {
+        this.extraComments = this.extraComments
+          .filter((c) => c.id !== a.commentId)
+          .map((c) => ({
+            ...c,
+            replies: (c.replies ?? []).filter((r) => r.id !== a.commentId),
+          }));
+        this._toast.success(this._translate.instant('movies.detail.commentDeleted'));
+        this._cdr.markForCheck();
+      });
 
-    this._actions$.pipe(
-      ofType(rateMovieFailure, addCommentFailure, updateOwnCommentFailure, deleteOwnCommentFailure),
-      takeUntilDestroyed(this._destroyRef),
-    ).subscribe(() => {
-      // The interceptor already showed the translated error toast; just resync eligibility/state.
-      this.hoverScore = 0;
-      this._store.dispatch(loadMovieDetail({ id: this.movieId }));
-      this._cdr.markForCheck();
-    });
+    this._actions$
+      .pipe(
+        ofType(
+          rateMovieFailure,
+          addCommentFailure,
+          updateOwnCommentFailure,
+          deleteOwnCommentFailure,
+        ),
+        takeUntilDestroyed(this._destroyRef),
+      )
+      .subscribe(() => {
+        // The interceptor already showed the translated error toast; just resync eligibility/state.
+        this.hoverScore = 0;
+        this._store.dispatch(loadMovieDetail({ id: this.movieId }));
+        this._cdr.markForCheck();
+      });
   }
 
   /** Keeps the address bar on `/movies/:slug` without re-navigating (which would recreate this
    * component and re-dispatch loadMovieDetail): replaces a legacy GUID, or a differently-cased
    * slug, with the movie's real slug in place. */
-  private _syncCanonicalUrl(movie: any): void {
+  private _syncCanonicalUrl(movie: MovieDetail): void {
     this.detailUrl = movieDetailUrl(movie.slug);
     if (this._routeParam !== movie.slug) {
-      this._routeParam = movie.slug;
+      this._routeParam = movie.slug ?? '';
       this._location.replaceState(this.detailUrl);
     }
   }
@@ -273,8 +350,8 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
 
   /** Local (not UTC) yyyy-MM-dd — a showtime near midnight must bucket to the day it's shown on
    * the theater's wall clock, not shift a day via a UTC string conversion. */
-  private toDateKey(value: string | Date): string {
-    return toDateKey(new Date(value));
+  private toDateKey(value: string | Date | undefined): string {
+    return value ? toDateKey(new Date(value)) : '';
   }
 
   selectDate(key: string): void {
@@ -289,25 +366,28 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
    * browse seats and food too (the seat map and prices are public reads); login is only required at
    * checkout, where BookingSelectionComponent parks the order and resumes it after sign-in.
    */
-  selectShowTime(st: any): void {
+  selectShowTime(st: ShowTimeSummary): void {
     this._openShowTime(st);
     this._cdr.markForCheck();
     setTimeout(() => this._scrollToBookingPanel(), 0);
   }
 
-  private _openShowTime(st: any): void {
-    this.selectedShowTimeId = st.id;
-    this.selectedRoomId = st.roomId;
+  private _openShowTime(st: ShowTimeSummary): void {
+    this.selectedShowTimeId = st.id ?? '';
+    this.selectedRoomId = st.roomId ?? '';
     const format = screeningFormatLabel(st.roomTypeName, st.projectionForm);
-    this.selectedShowTimeLabel = `${st.theaterName} · ${toTimeKey(new Date(st.startTime))} · ${format}`;
+    // No start time means there is no time to show — labelling it with the current one would read
+    // as a real screening time.
+    const time = st.startTime ? toTimeKey(new Date(st.startTime)) : null;
+    this.selectedShowTimeLabel = [st.theaterName, time, format].filter(Boolean).join(' · ');
   }
 
   /** Reopens the inline panel on the showtime carried back from checkout's "back to seats", on the
    * date tab it falls on, and hands the restored order down so BookingSelectionComponent re-selects
    * (and re-locks) the same seats/tickets/food once that showtime's data loads. A showtime that no
    * longer exists on this movie (e.g. cancelled) is silently ignored — the page just opens normally. */
-  private _applyRestore(movie: any, restore: BookingCheckoutState): void {
-    const st = (movie.showTimes ?? []).find((s: any) => s.id === restore.showTimeId);
+  private _applyRestore(movie: MovieDetail, restore: BookingCheckoutState): void {
+    const st = (movie.showTimes ?? []).find((s) => s.id === restore.showTimeId);
     if (!st) {
       return;
     }
@@ -328,8 +408,8 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   /** Opens the inline panel on the showtime named by the `showTimeId` query param, on its date tab.
    * An id that is not (or no longer) one of this movie's showtimes is ignored — the page opens normally.
    * Returns whether the showtime was found and opened. */
-  private _openLinkedShowTime(movie: { showTimes?: { id: string; startTime: string }[] }, showTimeId: string): boolean {
-    const st = (movie.showTimes ?? []).find(s => s.id === showTimeId);
+  private _openLinkedShowTime(movie: MovieDetail, showTimeId: string): boolean {
+    const st = (movie.showTimes ?? []).find((s) => s.id === showTimeId);
     if (!st || !this._selectDateOf(st)) {
       return false;
     }
@@ -352,13 +432,17 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
    * covers today and the next three days, but a link can name a later date (the Showtimes list filters by any
    * date): that day gets a tab of its own. A day before today has nothing to show, so it returns false.
    */
-  private _selectDateOf(st: { startTime: string }): boolean {
-    const dateKey = this.toDateKey(st.startTime);
-    if (!this.dateTabs.some(t => t.key === dateKey)) {
+  private _selectDateOf(st: ShowTimeSummary): boolean {
+    if (!st.startTime) {
+      return false;
+    }
+    const startTime = st.startTime;
+    const dateKey = this.toDateKey(startTime);
+    if (!this.dateTabs.some((t) => t.key === dateKey)) {
       if (dateKey < this.dateTabs[0].key) {
         return false;
       }
-      this.dateTabs.push({ key: dateKey, date: new Date(st.startTime) });
+      this.dateTabs.push({ key: dateKey, date: new Date(startTime) });
       this.dateTabs.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
     }
     this.selectedDateKey = dateKey;
@@ -373,18 +457,25 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   }
 
   private _scrollToBookingPanel(): void {
-    document.getElementById('inline-booking')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document
+      .getElementById('inline-booking')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   /** Number of showtimes on the given local date — used for each date tab's count badge. */
   /** Weekday name in the UI language (the Angular date pipe has no vi locale registered, so it always printed English). */
-  weekday(value: string | Date, style: 'short' | 'long'): string {
+  weekday(value: string | Date | undefined, style: 'short' | 'long'): string {
+    if (!value) {
+      return '';
+    }
     const lang = this._translate.currentLang() || 'vi';
-    return new Intl.DateTimeFormat(lang === 'vi' ? 'vi-VN' : 'en-US', { weekday: style }).format(new Date(value));
+    return new Intl.DateTimeFormat(lang === 'vi' ? 'vi-VN' : 'en-US', { weekday: style }).format(
+      new Date(value),
+    );
   }
 
-  countForDate(showTimes: any[] | undefined, key: string): number {
-    return (showTimes ?? []).filter(st => this.toDateKey(st.startTime) === key).length;
+  countForDate(showTimes: ShowTimeSummary[] | undefined, key: string): number {
+    return (showTimes ?? []).filter((st) => this.toDateKey(st.startTime) === key).length;
   }
 
   /**
@@ -394,13 +485,22 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
    * also carries the theater's name/address, read off its first showtime (every showtime in a group
    * shares the same theater).
    */
-  groupByTheater(showTimes: any[] | undefined, key: string):
-    { theaterId: string; theaterName: string; theaterAddress: string; formats: { label: string; items: any[] }[] }[] {
-    const forDate = (showTimes ?? []).filter(st => this.toDateKey(st.startTime) === key);
-    const map = new Map<string, any[]>();
+  groupByTheater(
+    showTimes: ShowTimeSummary[] | undefined,
+    key: string,
+  ): {
+    theaterId: string;
+    theaterName: string;
+    theaterAddress: string;
+    formats: { label: string; items: ShowTimeSummary[] }[];
+  }[] {
+    const forDate = (showTimes ?? []).filter((st) => this.toDateKey(st.startTime) === key);
+    const map = new Map<string, ShowTimeSummary[]>();
     for (const st of forDate) {
       const id = st.theaterId ?? '';
-      if (!map.has(id)) { map.set(id, []); }
+      if (!map.has(id)) {
+        map.set(id, []);
+      }
       map.get(id)!.push(st);
     }
     return [...map.entries()]
@@ -425,14 +525,19 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
     return group.label;
   }
 
-  trackByShowTime(_index: number, st: { id: string }): string {
-    return st.id;
+  /** A showtime's start as epoch ms; 0 for the (contract-optional) missing case, so sorting is total. */
+  private _startMs(st: ShowTimeSummary): number {
+    return st.startTime ? new Date(st.startTime).getTime() : 0;
+  }
+
+  trackByShowTime(_index: number, st: ShowTimeSummary): string {
+    return st.id ?? '';
   }
 
   /** Score to paint in the hero widget: the real average once the movie has ratings, else 0 (no
    * ratings yet: no ring, no filled stars). */
-  displayScore(movie: any): number {
-    return movie.ratingCount > 0 ? movie.averageRating : 0;
+  displayScore(movie: MovieDetail): number {
+    return (movie.ratingCount ?? 0) > 0 ? (movie.averageRating ?? 0) : 0;
   }
 
   onHeroStarHover(score: number): void {
@@ -447,15 +552,15 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
 
   /** True once the user has a paid, watched (finished-screening) ticket for this movie — only then
    * can they rate or comment. Backend re-checks this regardless; this just drives the UI. */
-  canReview(movie: any): boolean {
+  canReview(movie: MovieDetail): boolean {
     return !!movie?.canReview;
   }
 
   /** Submits immediately on star click — no separate confirm button. RateMovieAsync is an upsert,
    * so re-clicking just updates this user's existing rating rather than adding a duplicate. The
    * rating is only applied locally once the server confirms it (see the rateMovieSuccess handler). */
-  rateFromHero(movie: any, score: number): void {
-    this.isAuthenticated$.pipe(take(1)).subscribe(isAuthenticated => {
+  rateFromHero(movie: MovieDetail, score: number): void {
+    this.isAuthenticated$.pipe(take(1)).subscribe((isAuthenticated) => {
       if (!isAuthenticated) {
         this._router.navigate(['/auth/login'], { queryParams: { returnUrl: this.detailUrl } });
         return;
@@ -468,74 +573,90 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
     });
   }
 
-  commentCount(movie: any): number {
+  commentCount(movie: MovieDetail): number {
     return movie.totalComments ?? 0;
   }
 
   /** Top-level comments to render: the first page from the detail plus any "load more" pages
    * (de-duplicated by id: a new comment shifts the page boundary). */
-  allComments(movie: any): any[] {
+  allComments(movie: MovieDetail): Comment[] {
     const first = movie.recentComments ?? [];
-    const seen = new Set<string>(first.map((c: any) => c.id));
-    return [...first, ...this.extraComments.filter(c => !seen.has(c.id))];
+    const seen = new Set<string | undefined>(first.map((c) => c.id));
+    return [...first, ...this.extraComments.filter((c) => !seen.has(c.id))];
   }
 
   /** Applies `fn` to every comment and reply held in the "load more" pages. */
-  private _mapExtra(fn: (c: any) => any): void {
-    this.extraComments = this.extraComments.map(c => ({ ...fn(c), replies: (c.replies ?? []).map((r: any) => fn(r)) }));
+  private _mapExtra(fn: (c: Comment) => Comment): void {
+    this.extraComments = this.extraComments.map((c) => ({
+      ...fn(c),
+      replies: (c.replies ?? []).map((r) => fn(r)),
+    }));
   }
 
   /** A reply to a comment that lives in a "load more" page is appended there; the reloaded first page
    * already carries replies to its own comments. */
-  private _patchExtraAfterAdd(comment: any): void {
-    if (!comment?.parentId) { return; }
-    this.extraComments = this.extraComments.map(c =>
-      c.id === comment.parentId ? { ...c, replies: [...(c.replies ?? []), comment] } : c);
+  private _patchExtraAfterAdd(comment: Comment): void {
+    if (!comment?.parentId) {
+      return;
+    }
+    this.extraComments = this.extraComments.map((c) =>
+      c.id === comment.parentId ? { ...c, replies: [...(c.replies ?? []), comment] } : c,
+    );
   }
 
   loadMoreComments(): void {
-    if (this.commentsLoadingMore) { return; }
+    if (this.commentsLoadingMore) {
+      return;
+    }
     this.commentsLoadingMore = true;
     this._commentsPage += 1;
     const seq = this._detailSeq;
-    this._cinemaSvc.getMovieComments(
-      CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: this._commentsPage, pageSize: this._commentPageSize }),
-      this.movieId,
-    ).pipe(takeUntilDestroyed(this._destroyRef)).subscribe({
-      next: r => {
-        if (seq !== this._detailSeq) {
-          // The detail reloaded while this page was in flight; its page boundaries no longer match.
+    this._cinemaSvc
+      .getMovieComments(
+        CinemaServiceAgent.PagingSearchDTO.fromJS({
+          pageIndex: this._commentsPage,
+          pageSize: this._commentPageSize,
+        }),
+        this.movieId,
+      )
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe({
+        next: (r) => {
+          if (seq !== this._detailSeq) {
+            // The detail reloaded while this page was in flight; its page boundaries no longer match.
+            this._commentsPage -= 1;
+            this.commentsLoadingMore = false;
+            this._cdr.markForCheck();
+            return;
+          }
+          this.extraComments = [...this.extraComments, ...(r.results ?? [])];
+          const loadedTopLevel = this._commentPageSize + this.extraComments.length;
+          this.commentsHasMore = loadedTopLevel < (r.totalCount ?? 0);
+          this.commentsLoadingMore = false;
+          this._cdr.markForCheck();
+        },
+        error: () => {
           this._commentsPage -= 1;
           this.commentsLoadingMore = false;
           this._cdr.markForCheck();
-          return;
-        }
-        this.extraComments = [...this.extraComments, ...(r.results ?? [])];
-        const loadedTopLevel = this._commentPageSize + this.extraComments.length;
-        this.commentsHasMore = loadedTopLevel < (r.totalCount ?? 0);
-        this.commentsLoadingMore = false;
-        this._cdr.markForCheck();
-      },
-      error: () => {
-        this._commentsPage -= 1;
-        this.commentsLoadingMore = false;
-        this._cdr.markForCheck();
-      },
-    });
+        },
+      });
   }
 
   /** Saves the star rating together with the review text typed in the review card. */
-  saveReview(movie: any): void {
+  saveReview(movie: MovieDetail): void {
     const score = this.myScore || movie.myRating || 0;
     if (!score) {
       this._toast.info(this._translate.instant('movies.detail.pickScoreFirst'));
       return;
     }
-    this._store.dispatch(rateMovie({ movieId: this.movieId, score, review: this.reviewText.trim() }));
+    this._store.dispatch(
+      rateMovie({ movieId: this.movieId, score, review: this.reviewText.trim() }),
+    );
   }
 
-  startReply(c: any): void {
-    this.replyingToId = c.id;
+  startReply(c: Comment): void {
+    this.replyingToId = c.id ?? '';
     this.replyText = '';
     this.editingId = '';
   }
@@ -545,15 +666,17 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
     this.replyText = '';
   }
 
-  submitReply(parent: any): void {
+  submitReply(parent: Comment): void {
     const content = this.replyText.trim();
-    if (!content || content.length > this.maxCommentLength) { return; }
+    if (!content || content.length > this.maxCommentLength) {
+      return;
+    }
     this._store.dispatch(addComment({ movieId: this.movieId, content, parentId: parent.id }));
   }
 
-  startEdit(c: any): void {
-    this.editingId = c.id;
-    this.editText = c.content;
+  startEdit(c: Comment): void {
+    this.editingId = c.id ?? '';
+    this.editText = c.content ?? '';
     this.replyingToId = '';
   }
 
@@ -562,29 +685,37 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
     this.editText = '';
   }
 
-  saveEdit(c: any): void {
+  saveEdit(c: Comment): void {
     const content = this.editText.trim();
-    if (!content || content.length > this.maxCommentLength) { return; }
-    this._store.dispatch(updateOwnComment({ movieId: this.movieId, commentId: c.id, content }));
+    if (!content || content.length > this.maxCommentLength) {
+      return;
+    }
+    this._store.dispatch(updateOwnComment({ movieId: this.movieId, commentId: c.id ?? '', content }));
   }
 
-  deleteComment(c: any): void {
-    this._dialog.openConfirmDialog({
-      title: 'movies.detail.delete',
-      message: 'movies.detail.deleteCommentConfirm',
-      confirmText: 'movies.detail.delete',
-      cancelText: 'movies.detail.cancel',
-    }).afterClosed().pipe(takeUntilDestroyed(this._destroyRef)).subscribe(confirmed => {
-      if (confirmed) {
-        this._store.dispatch(deleteOwnComment({ movieId: this.movieId, commentId: c.id }));
-      }
-    });
+  deleteComment(c: Comment): void {
+    this._dialog
+      .openConfirmDialog({
+        title: 'movies.detail.delete',
+        message: 'movies.detail.deleteCommentConfirm',
+        confirmText: 'movies.detail.delete',
+        cancelText: 'movies.detail.cancel',
+      })
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          this._store.dispatch(deleteOwnComment({ movieId: this.movieId, commentId: c.id ?? '' }));
+        }
+      });
   }
 
-  submitComment(movie: any): void {
+  submitComment(movie: MovieDetail): void {
     const content = this.newComment.trim();
-    if (!content) { return; }
-    this.isAuthenticated$.pipe(take(1)).subscribe(isAuthenticated => {
+    if (!content) {
+      return;
+    }
+    this.isAuthenticated$.pipe(take(1)).subscribe((isAuthenticated) => {
       if (!isAuthenticated) {
         this._router.navigate(['/auth/login'], { queryParams: { returnUrl: this.detailUrl } });
         return;
@@ -602,7 +733,12 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   }
 
   private _splitNames(value: string | undefined): string[] {
-    return value ? value.split(',').map(s => s.trim()).filter(Boolean) : [];
+    return value
+      ? value
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : [];
   }
 
   getCastMembers(cast: string | undefined): string[] {
@@ -613,8 +749,14 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
     return this._splitNames(director);
   }
 
-  getInitials(name: string): string {
-    return name.split(' ').filter(Boolean).map(w => w[0]).join('').toUpperCase().slice(0, 2);
+  getInitials(name: string | undefined): string {
+    return (name ?? '')
+      .split(' ')
+      .filter(Boolean)
+      .map((w) => w[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
   }
 
   /** Photo URL for a Cast & Crew tile name, resolved from the Person directory; undefined falls
@@ -625,58 +767,65 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
 
   /** True when the movie has explicit MovieCredit rows — the Cast & Crew section then renders those
    * (with real linked photos and character names) instead of splitting Director/Cast strings. */
-  hasCredits(movie: any): boolean {
+  hasCredits(movie: MovieDetail): boolean {
     return (movie?.credits?.length ?? 0) > 0;
   }
 
-  creditDirectors(movie: any): any[] {
+  creditDirectors(movie: MovieDetail): CinemaServiceAgent.IMovieCreditDTO[] {
     return (movie?.credits ?? [])
-      .filter((c: any) => c.creditType === CinemaServiceAgent.CreditType.Director)
-      .sort((a: any, b: any) => a.displayOrder - b.displayOrder);
+      .filter((c) => c.creditType === CinemaServiceAgent.CreditType.Director)
+      .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
   }
 
-  creditActors(movie: any): any[] {
+  creditActors(movie: MovieDetail): CinemaServiceAgent.IMovieCreditDTO[] {
     return (movie?.credits ?? [])
-      .filter((c: any) => c.creditType === CinemaServiceAgent.CreditType.Actor)
-      .sort((a: any, b: any) => a.displayOrder - b.displayOrder);
+      .filter((c) => c.creditType === CinemaServiceAgent.CreditType.Actor)
+      .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
   }
 
   /** Other now-showing / coming-soon movies sharing a genre with the current one, best match first. */
-  similarMovies: any[] = [];
+  similarMovies: Movie[] = [];
   private _similarForId = '';
   private static readonly SIMILAR_LIMIT = 12;
   private static readonly SIMILAR_POOL = 50;
 
   /** Built client-side from the two existing list endpoints (no dedicated API); once per movie. */
-  private _loadSimilar(movie: any): void {
+  private _loadSimilar(movie: MovieDetail): void {
     if (this._similarForId === movie.id) {
       return;
     }
-    this._similarForId = movie.id;
+    this._similarForId = movie.id ?? '';
     this.similarMovies = [];
     const genres: string[] = movie.genres ?? [];
     if (genres.length === 0) {
       return;
     }
-    const page = () => CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: MovieDetailComponent.SIMILAR_POOL });
-    forkJoin([this._cinemaSvc.getNowShowingMovies(page()), this._cinemaSvc.getComingSoonMovies(page())])
+    const page = () =>
+      CinemaServiceAgent.PagingSearchDTO.fromJS({
+        pageIndex: 1,
+        pageSize: MovieDetailComponent.SIMILAR_POOL,
+      });
+    forkJoin([
+      this._cinemaSvc.getNowShowingMovies(page()),
+      this._cinemaSvc.getComingSoonMovies(page()),
+    ])
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe({
         next: ([now, coming]) => {
-          const seen = new Set<string>([movie.id]);
-          const scored: { m: any; score: number }[] = [];
-          for (const m of [...(now.results ?? []), ...(coming.results ?? [])] as any[]) {
+          const seen = new Set<string | undefined>([movie.id]);
+          const scored: { m: Movie; score: number }[] = [];
+          for (const m of [...(now.results ?? []), ...(coming.results ?? [])]) {
             if (!m.id || seen.has(m.id)) {
               continue;
             }
             seen.add(m.id);
-            const score = (m.genres ?? []).filter((g: string) => genres.includes(g)).length;
+            const score = (m.genres ?? []).filter((g) => genres.includes(g)).length;
             if (score > 0) {
               scored.push({ m, score });
             }
           }
           scored.sort((a, b) => b.score - a.score);
-          this.similarMovies = scored.slice(0, MovieDetailComponent.SIMILAR_LIMIT).map(s => s.m);
+          this.similarMovies = scored.slice(0, MovieDetailComponent.SIMILAR_LIMIT).map((s) => s.m);
           this._cdr.markForCheck();
         },
         // Purely additive section: a failed lookup just hides it.
@@ -685,17 +834,17 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   }
 
   /** Card variant: coming-soon-only movies show their release date instead of the rating. */
-  similarVariant(m: any): 'showing' | 'coming' {
+  similarVariant(m: Movie): 'showing' | 'coming' {
     return m.isComingSoon && !m.isNowShowing ? 'coming' : 'showing';
   }
 
   /** Batch-resolves photos for this movie's director(s) + cast in a single request, once per
    * distinct name set — later movie$ re-emissions (rating/comment reloads) don't re-fetch. Skipped
    * entirely when the movie has explicit MovieCredit rows, since those already carry their photo. */
-  private _loadPhotos(movie: any): void {
+  private _loadPhotos(movie: MovieDetail): void {
     if (this.hasCredits(movie)) {
       this._photoByName = new Map<string, string>();
-      this._photoLookupKey = 'credits:' + movie.id;
+      this._photoLookupKey = 'credits:' + (movie.id ?? '');
       return;
     }
 
@@ -711,10 +860,11 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this._cinemaSvc.getPeopleByNames(names)
+    this._cinemaSvc
+      .getPeopleByNames(names)
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe({
-        next: people => {
+        next: (people) => {
           const map = new Map<string, string>();
           for (const p of people) {
             if (p.name && p.photoUrl) {
@@ -730,11 +880,11 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   }
 
   /** Plays the movie's trailer in the shared trailer dialog (same as the Home hero and movie cards). */
-  openTrailer(movie: any): void {
+  openTrailer(movie: MovieDetail): void {
     if (!movie?.trailerUrl) {
       return;
     }
-    this._dialog.openTrailerDialog({ title: movie.title, trailerUrl: movie.trailerUrl });
+    this._dialog.openTrailerDialog({ title: movie.title ?? '', trailerUrl: movie.trailerUrl });
   }
 
   // ── Inline trailer, share, calendar, sticky mobile "Book now" bar ───────────────────────────────
@@ -755,7 +905,10 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
     }
     if (this._trailerEmbed?.url !== raw) {
       const resolved = toYouTubeEmbedUrl(raw);
-      this._trailerEmbed = { url: raw, safe: resolved ? this._sanitizer.bypassSecurityTrustResourceUrl(resolved) : null };
+      this._trailerEmbed = {
+        url: raw,
+        safe: resolved ? this._sanitizer.bypassSecurityTrustResourceUrl(resolved) : null,
+      };
     }
     return this._trailerEmbed.safe;
   }
@@ -770,7 +923,7 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   }
 
   /** Native share sheet where available (phones); otherwise copies the canonical link and confirms with a toast. */
-  async share(movie: { slug: string; title?: string }): Promise<void> {
+  async share(movie: Movie): Promise<void> {
     const url = `${location.origin}${this.detailUrl || movieDetailUrl(movie.slug)}`;
     if (typeof navigator.share === 'function') {
       try {
@@ -797,9 +950,9 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   }
 
   /** Downloads an all-day .ics reminder for the release date, generated in the browser. */
-  addToCalendar(movie: { slug: string; title: string; releaseDate: Date | string }): void {
+  addToCalendar(movie: Movie): void {
     const url = `${location.origin}${this.detailUrl || movieDetailUrl(movie.slug)}`;
-    const ics = buildReleaseIcs(movie.title, movie.releaseDate, url);
+    const ics = buildReleaseIcs(movie.title ?? '', movie.releaseDate, url);
     if (!ics) {
       return;
     }
@@ -816,42 +969,47 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
 
   /** Hides the sticky bar while the showtimes section is on screen. Re-attaches if the section element is recreated. */
   private _observeShowtimes(attempt = 0): void {
-    setTimeout(() => {
-      const el = document.getElementById('showtimes');
-      if (!el) {
-        // The detail DOM is rendered after this callback in a zoneless app, so the section may not exist yet: retry briefly.
-        if (attempt < 20) {
-          this._observeShowtimes(attempt + 1);
+    setTimeout(
+      () => {
+        const el = document.getElementById('showtimes');
+        if (!el) {
+          // The detail DOM is rendered after this callback in a zoneless app, so the section may not exist yet: retry briefly.
+          if (attempt < 20) {
+            this._observeShowtimes(attempt + 1);
+          }
+          return;
         }
-        return;
-      }
-      if (el === this._observedEl || typeof IntersectionObserver === 'undefined') {
-        return;
-      }
-      this._showtimesObserver?.disconnect();
-      this._observedEl = el;
-      this._showtimesObserver = new IntersectionObserver(entries => {
-        this.showBookBar = !entries[entries.length - 1].isIntersecting;
-        this._cdr.markForCheck();
-        this._publishBookBarHeight();
-      });
-      this._showtimesObserver.observe(el);
-    }, attempt === 0 ? 0 : 50);
+        if (el === this._observedEl || typeof IntersectionObserver === 'undefined') {
+          return;
+        }
+        this._showtimesObserver?.disconnect();
+        this._observedEl = el;
+        this._showtimesObserver = new IntersectionObserver((entries) => {
+          this.showBookBar = !entries[entries.length - 1].isIntersecting;
+          this._cdr.markForCheck();
+          this._publishBookBarHeight();
+        });
+        this._showtimesObserver.observe(el);
+      },
+      attempt === 0 ? 0 : 50,
+    );
   }
 
   /** Publishes the sticky bar's real height as `--cx-order-bar-h` (the variable the booking page's order bar already uses) so the
    *  chatbot FAB and back-to-top lift above it instead of sitting on its right end. Removed when the bar is hidden or absent. */
   private _publishBookBarHeight(): void {
     // Two frames: the bar is added/removed by the change detection that markForCheck() just scheduled.
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      const bar = document.querySelector<HTMLElement>('.book-bar');
-      const h = bar ? bar.offsetHeight : 0;
-      if (h > 0) {
-        document.documentElement.style.setProperty('--cx-order-bar-h', `${h}px`);
-      } else {
-        document.documentElement.style.removeProperty('--cx-order-bar-h');
-      }
-    }));
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const bar = document.querySelector<HTMLElement>('.book-bar');
+        const h = bar ? bar.offsetHeight : 0;
+        if (h > 0) {
+          document.documentElement.style.setProperty('--cx-order-bar-h', `${h}px`);
+        } else {
+          document.documentElement.style.removeProperty('--cx-order-bar-h');
+        }
+      }),
+    );
   }
 
   ngOnDestroy(): void {
@@ -878,18 +1036,20 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
    * the room class plus the dimension ("IMAX 2D", "IMAX 3D", "2D"). Those are two independent axes,
    * so one hall can appear under more than one group across the day.
    */
-  groupByFormat(showTimes: any[] | undefined): { label: string; items: any[] }[] {
-    const map = new Map<string, any[]>();
+  groupByFormat(showTimes: ShowTimeSummary[] | undefined): { label: string; items: ShowTimeSummary[] }[] {
+    const map = new Map<string, ShowTimeSummary[]>();
     for (const st of showTimes ?? []) {
       const label = screeningFormatLabel(st.roomTypeName, st.projectionForm);
-      if (!map.has(label)) { map.set(label, []); }
+      if (!map.has(label)) {
+        map.set(label, []);
+      }
       map.get(label)!.push(st);
     }
     return [...map.entries()]
       .sort((a, b) => a[0].localeCompare(b[0]))
       .map(([label, items]) => ({
         label,
-        items: items.sort((x, y) => new Date(x.startTime).getTime() - new Date(y.startTime).getTime()),
+        items: items.sort((x, y) => this._startMs(x) - this._startMs(y)),
       }));
   }
 }

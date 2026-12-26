@@ -1,4 +1,6 @@
-<div mat-dialog-title class="dialog-title">{{ (editingId ? 'templates.editTitle' : 'templates.newTitle') | translate }}</div>
+<div mat-dialog-title class="dialog-title">
+  {{ (editingId ? 'templates.editTitle' : 'templates.newTitle') | translate }}
+</div>
 
 <form [formGroup]="form" (ngSubmit)="save()">
   <mat-dialog-content>
@@ -7,15 +9,24 @@
         <div class="dlg-field">
           <label class="dlg-label" for="tpl-code">{{ 'templates.code' | translate }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="tpl-code" formControlName="code" [placeholder]="'templates.codePlaceholder' | translate">
-            <mat-error *ngIf="form.controls['code'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+            <input
+              matInput
+              id="tpl-code"
+              formControlName="code"
+              [placeholder]="'templates.codePlaceholder' | translate"
+            />
+            @if (form.controls['code'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
         <div class="dlg-field">
           <label class="dlg-label" for="tpl-channel">{{ 'templates.channel' | translate }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-select id="tpl-channel" formControlName="channel">
-              <mat-option *ngFor="let c of channelValues" [value]="c.value">{{ c.name | translate }}</mat-option>
+              @for (c of channelValues; track c) {
+                <mat-option [value]="c.value">{{ c.name | translate }}</mat-option>
+              }
             </mat-select>
           </mat-form-field>
         </div>
@@ -25,29 +36,53 @@
         <div class="dlg-field">
           <label class="dlg-label" for="tpl-name">{{ 'templates.name' | translate }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="tpl-name" formControlName="name" [placeholder]="'templates.namePlaceholder' | translate">
-            <mat-error *ngIf="form.controls['name'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+            <input
+              matInput
+              id="tpl-name"
+              formControlName="name"
+              [placeholder]="'templates.namePlaceholder' | translate"
+            />
+            @if (form.controls['name'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
       </div>
 
-      <div class="dlg-row" *ngIf="form.controls['channel'].value === channelEmail">
-        <div class="dlg-field">
-          <label class="dlg-label" for="tpl-subject">{{ 'templates.subject' | translate }}</label>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="tpl-subject" formControlName="subject" [placeholder]="'templates.subjectPlaceholder' | translate">
-            <mat-error *ngIf="form.controls['subject'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
-          </mat-form-field>
+      @if (form.controls['channel'].value === channelEmail) {
+        <div class="dlg-row">
+          <div class="dlg-field">
+            <label class="dlg-label" for="tpl-subject">{{ 'templates.subject' | translate }}</label>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <input
+                matInput
+                id="tpl-subject"
+                formControlName="subject"
+                [placeholder]="'templates.subjectPlaceholder' | translate"
+              />
+              @if (form.controls['subject'].hasError('required')) {
+                <mat-error>{{ 'common.required' | translate }}</mat-error>
+              }
+            </mat-form-field>
+          </div>
         </div>
-      </div>
+      }
 
       <div class="dlg-row">
         <div class="dlg-field">
           <label class="dlg-label" for="tpl-body">{{ 'templates.body' | translate }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <textarea matInput id="tpl-body" formControlName="body" rows="14" style="font-family: monospace;"
-              [placeholder]="'templates.bodyPlaceholder' | translate"></textarea>
-            <mat-error *ngIf="form.controls['body'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+            <textarea
+              matInput
+              id="tpl-body"
+              formControlName="body"
+              rows="14"
+              style="font-family: monospace"
+              [placeholder]="'templates.bodyPlaceholder' | translate"
+            ></textarea>
+            @if (form.controls['body'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
       </div>
@@ -59,11 +94,19 @@
   </mat-dialog-content>
 
   <div mat-dialog-actions class="dialog-actions">
-    <button mat-raised-button type="button" (click)="cancel()">{{ 'common.cancel' | translate }}</button>
+    <button mat-raised-button type="button" (click)="cancel()">
+      {{ 'common.cancel' | translate }}
+    </button>
     <button mat-raised-button color="primary" type="submit">{{ 'common.save' | translate }}</button>
   </div>
 </form>
 
-<button mat-icon-button type="button" class="dialog-close-btn" [attr.aria-label]="'common.close' | translate" (click)="cancel()">
+<button
+  mat-icon-button
+  type="button"
+  class="dialog-close-btn"
+  [attr.aria-label]="'common.close' | translate"
+  (click)="cancel()"
+>
   <mat-icon>close</mat-icon>
 </button>

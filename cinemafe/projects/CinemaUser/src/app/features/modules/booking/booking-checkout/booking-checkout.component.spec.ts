@@ -1,3 +1,14 @@
+import { ChangeDetectorRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
+import { ActivatedRoute, Router } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
+import {
+  BookingHubService,
+  CinemaServiceAgent,
+  IdentityServiceAgent,
+  PaymentServiceAgent,
+} from 'CinemaLib';
 import { of, throwError } from 'rxjs';
 import { BookingCheckoutComponent } from './booking-checkout.component';
 import { BookingCheckoutState } from './booking-checkout.state';
@@ -50,9 +61,22 @@ describe('BookingCheckoutComponent', () => {
     const route = { snapshot: { queryParams } };
     const translate = { instant: (key: string, params?: any) => `${key}${params ? ':' + JSON.stringify(params) : ''}` };
 
-    const c = new BookingCheckoutComponent(
-      route as never, router as never, payment as never, identity as never, hub as never, cdr as never, translate as never, cinema as never, dialog as never,
-    );
+    // The component takes its dependencies with `inject()`, so it is built inside an injection context.
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ActivatedRoute, useValue: route },
+        { provide: Router, useValue: router },
+        { provide: PaymentServiceAgent.HttpService, useValue: payment },
+        { provide: IdentityServiceAgent.HttpService, useValue: identity },
+        { provide: BookingHubService, useValue: hub },
+        { provide: ChangeDetectorRef, useValue: cdr },
+        { provide: TranslateService, useValue: translate },
+        { provide: CinemaServiceAgent.HttpService, useValue: cinema },
+        { provide: MatDialog, useValue: dialog },
+      ],
+    });
+    const c = TestBed.runInInjectionContext(() => new BookingCheckoutComponent());
     c.ngOnInit();
     return c;
   };

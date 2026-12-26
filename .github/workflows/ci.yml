@@ -107,9 +107,8 @@ jobs:
           cache-dependency-path: cinemafe/package-lock.json
       # --legacy-peer-deps: the workspace has a known Angular peer-version skew.
       - run: npm ci --legacy-peer-deps
-      # Fails on errors only. The config keeps the large pre-existing backlog
-      # (prefer-control-flow, a11y labels, prefer-inject) at warning level — see eslint.config.js.
-      # lint:ci is `eslint --max-warnings <baseline>`: errors fail, and so does any growth of the warning backlog.
+      # lint:ci is `eslint . --max-warnings 0`: every rule in eslint.config.js is an `error`
+      # and no warning is tolerated — the pre-existing backlog it used to budget for was cleared.
       - run: npm run lint:ci
       # Informational while the backlog is open (67 advisories at 2026-11, mostly Angular/tooling transitives);
       # remove continue-on-error once `npm audit --audit-level=high` is clean.

@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { Observable, of } from 'rxjs';
@@ -18,11 +18,19 @@ export interface FoodAndDrinkDialogData {
 
 /** Create/edit form for a theater's food & drink item, opened via MatDialog. Resolves `true` on save, `false` on cancel. */
 @Component({
-  selector: 'app-food-and-drink-dialog',
   standalone: false,
+  selector: 'app-food-and-drink-dialog',
   templateUrl: './food-and-drink.dialog.html',
 })
 export class FoodAndDrinkDialog {
+  private _svc = inject(CinemaServiceAgent.HttpService);
+  private _fb = inject(FormBuilder);
+  private _store = inject(Store);
+  private _cdr = inject(ChangeDetectorRef);
+  private _upload = inject(ImageUploadService);
+  private _dialogRef = inject<MatDialogRef<FoodAndDrinkDialog, boolean>>(MatDialogRef);
+  private _data = inject<FoodAndDrinkDialogData>(MAT_DIALOG_DATA);
+
   editingId: string | null;
   /** Fixed when the dialog opens, so the title does not flip to 'edit' after a first save creates the item. */
   readonly isEditMode: boolean;
@@ -47,15 +55,9 @@ export class FoodAndDrinkDialog {
   uploading = false;
   uploadError = '';
 
-  constructor(
-    private _svc: CinemaServiceAgent.HttpService,
-    private _fb: FormBuilder,
-    private _store: Store<any>,
-    private _cdr: ChangeDetectorRef,
-    private _upload: ImageUploadService,
-    private _dialogRef: MatDialogRef<FoodAndDrinkDialog, boolean>,
-    @Inject(MAT_DIALOG_DATA) private _data: FoodAndDrinkDialogData,
-  ) {
+  constructor() {
+    const _data = this._data;
+
     this.editingId = _data.foodAndDrink?.id ?? null;
     this.isEditMode = !!_data.foodAndDrink?.id;
     this.showComboControls = !!_data.presetCombo || !!_data.foodAndDrink?.isCombo;
@@ -66,13 +68,23 @@ export class FoodAndDrinkDialog {
       description: [_data.foodAndDrink?.description ?? ''],
       isAvailable: [_data.foodAndDrink?.isAvailable ?? true],
       isDrink: [_data.foodAndDrink?.isDrink ?? false],
-      isCombo: [{
-        value: _data.presetCombo ? true : (_data.foodAndDrink?.isCombo ?? false),
-        disabled: !!_data.presetCombo || !!_data.foodAndDrink?.trackInventory,
-      }],
+      isCombo: [
+        {
+          value: _data.presetCombo ? true : (_data.foodAndDrink?.isCombo ?? false),
+          disabled: !!_data.presetCombo || !!_data.foodAndDrink?.trackInventory,
+        },
+      ],
       components: this._fb.array([]),
       trackStock: [false],
-      stockQuantity: [{ value: 0, disabled: true }, [Validators.required, Validators.min(0), Validators.max(1000000), Validators.pattern(/^\d+$/)]],
+      stockQuantity: [
+        { value: 0, disabled: true },
+        [
+          Validators.required,
+          Validators.min(0),
+          Validators.max(1000000),
+          Validators.pattern(/^\d+$/),
+        ],
+      ],
     });
     this.isTracked = !!_data.foodAndDrink?.trackInventory;
     if (_data.presetCombo) {
@@ -95,13 +107,13 @@ export class FoodAndDrinkDialog {
     }
     this.form.controls['trackStock'].disable();
     this._svc.getFoodStock(this.editingId).subscribe({
-      next: stock => {
+      next: (stock) => {
         this._applyStock(!!stock.trackInventory, stock.quantityOnHand ?? 0);
         this.form.controls['trackStock'].enable();
         this._syncQuantityControl();
         this._cdr.markForCheck();
       },
-      error: error => {
+      error: (error) => {
         this.stockLoadFailed = true;
         this._store.dispatch(showException({ error }));
         this._cdr.markForCheck();
@@ -136,10 +148,12 @@ export class FoodAndDrinkDialog {
   }
 
   addRow(componentId = '', quantity = 1): void {
-    this.rows.push(this._fb.group({
-      componentId: [componentId, Validators.required],
-      quantity: [quantity, [Validators.required, Validators.min(1), Validators.max(100)]],
-    }));
+    this.rows.push(
+      this._fb.group({
+        componentId: [componentId, Validators.required],
+        quantity: [quantity, [Validators.required, Validators.min(1), Validators.max(100)]],
+      }),
+    );
     this.comboRowsError = false;
   }
 
@@ -162,28 +176,36 @@ export class FoodAndDrinkDialog {
         chosen.add(c.value.componentId);
       }
     });
-    return this.componentOptions.filter(o => !chosen.has(o.id!));
+    return this.componentOptions.filter((o) => !chosen.has(o.id!));
   }
 
   private _loadComponentOptions(): void {
-    this._svc.getFoodAndDrinks(CinemaServiceAgent.PagingSearchDTO.fromJS({
-      pageIndex: 1, pageSize: 200, filters: { theaterId: this._data.theaterId },
-    })).subscribe({
-      next: res => {
-        this.componentOptions = (res.results ?? []).filter(f => !f.isCombo && f.id !== this.editingId);
-        this._cdr.markForCheck();
-      },
-      error: error => this._store.dispatch(showException({ error })),
-    });
+    this._svc
+      .getFoodAndDrinks(
+        CinemaServiceAgent.PagingSearchDTO.fromJS({
+          pageIndex: 1,
+          pageSize: 200,
+          filters: { theaterId: this._data.theaterId },
+        }),
+      )
+      .subscribe({
+        next: (res) => {
+          this.componentOptions = (res.results ?? []).filter(
+            (f) => !f.isCombo && f.id !== this.editingId,
+          );
+          this._cdr.markForCheck();
+        },
+        error: (error) => this._store.dispatch(showException({ error })),
+      });
   }
 
   private _loadRecipe(comboId: string): void {
     this._svc.getComboComponents(comboId).subscribe({
-      next: items => {
-        (items ?? []).forEach(i => this.addRow(i.componentId, i.quantity));
+      next: (items) => {
+        (items ?? []).forEach((i) => this.addRow(i.componentId, i.quantity));
         this._cdr.markForCheck();
       },
-      error: error => this._store.dispatch(showException({ error })),
+      error: (error) => this._store.dispatch(showException({ error })),
     });
   }
 
@@ -195,7 +217,7 @@ export class FoodAndDrinkDialog {
     this.uploading = true;
     this.uploadError = '';
     this._upload.upload(file).subscribe({
-      next: url => {
+      next: (url) => {
         this.form.patchValue({ [controlName]: url });
         this.uploading = false;
         this._cdr.markForCheck();
@@ -218,39 +240,73 @@ export class FoodAndDrinkDialog {
       return;
     }
     const { name, price, imageUrl, description, isAvailable, isDrink } = this.form.value;
-    const v = { name, price, imageUrl, description, isAvailable, isDrink: !this.isCombo && !!isDrink };
+    const v = {
+      name,
+      price,
+      imageUrl,
+      description,
+      isAvailable,
+      isDrink: !this.isCombo && !!isDrink,
+    };
     const wasCombo = !!this._data.foodAndDrink?.isCombo;
     const isCombo = this.isCombo;
 
     this._store.dispatch(showLoading());
     const saved$: Observable<string> = this.editingId
-      ? this._svc.updateFoodAndDrink(CinemaServiceAgent.UpdateFoodAndDrinkRequest.fromJS({ ...v, id: this.editingId, theaterId: this._data.theaterId }))
-        .pipe(map(() => this.editingId as string))
-      : this._svc.createFoodAndDrink(CinemaServiceAgent.CreateFoodAndDrinkRequest.fromJS({ ...v, theaterId: this._data.theaterId }))
-        .pipe(map(created => {
-          // Remember the new id so a retry after a failed composition save updates instead of duplicating.
-          this.editingId = created.id ?? null;
-          return created.id as string;
-        }));
+      ? this._svc
+          .updateFoodAndDrink(
+            CinemaServiceAgent.UpdateFoodAndDrinkRequest.fromJS({
+              ...v,
+              id: this.editingId,
+              theaterId: this._data.theaterId,
+            }),
+          )
+          .pipe(map(() => this.editingId as string))
+      : this._svc
+          .createFoodAndDrink(
+            CinemaServiceAgent.CreateFoodAndDrinkRequest.fromJS({
+              ...v,
+              theaterId: this._data.theaterId,
+            }),
+          )
+          .pipe(
+            map((created) => {
+              // Remember the new id so a retry after a failed composition save updates instead of duplicating.
+              this.editingId = created.id ?? null;
+              return created.id as string;
+            }),
+          );
 
-    saved$.pipe(
-      switchMap(id => {
-        if (!isCombo && !wasCombo) {
-          return of(id);
-        }
-        const components = isCombo
-          ? this.rows.controls.map(c => CinemaServiceAgent.ComboComponentItem.fromJS({ componentId: c.value.componentId, quantity: Number(c.value.quantity) }))
-          : [];
-        return this._svc.saveComboComposition(CinemaServiceAgent.SaveComboRequest.fromJS({ comboId: id, isCombo, components })).pipe(map(() => id));
-      }),
-      switchMap(id => this._saveStock(id, isCombo)),
-    ).subscribe({
-      next: () => {
-        this._store.dispatch(showSuccess({}));
-        this._dialogRef.close(true);
-      },
-      error: error => this._store.dispatch(showException({ error })),
-    }).add(() => this._store.dispatch(hideLoading()));
+    saved$
+      .pipe(
+        switchMap((id) => {
+          if (!isCombo && !wasCombo) {
+            return of(id);
+          }
+          const components = isCombo
+            ? this.rows.controls.map((c) =>
+                CinemaServiceAgent.ComboComponentItem.fromJS({
+                  componentId: c.value.componentId,
+                  quantity: Number(c.value.quantity),
+                }),
+              )
+            : [];
+          return this._svc
+            .saveComboComposition(
+              CinemaServiceAgent.SaveComboRequest.fromJS({ comboId: id, isCombo, components }),
+            )
+            .pipe(map(() => id));
+        }),
+        switchMap((id) => this._saveStock(id, isCombo)),
+      )
+      .subscribe({
+        next: () => {
+          this._store.dispatch(showSuccess({}));
+          this._dialogRef.close(true);
+        },
+        error: (error) => this._store.dispatch(showException({ error })),
+      })
+      .add(() => this._store.dispatch(hideLoading()));
   }
 
   /** Sends the stock fields only when they differ from what the server holds; a combo never carries stock. */
@@ -265,10 +321,20 @@ export class FoodAndDrinkDialog {
     if (track === baseline.track && (!track || qty === baseline.qty)) {
       return of(null);
     }
-    return this._svc.setFoodStock(CinemaServiceAgent.SetFoodStockRequest.fromJS({ foodAndDrinkId: id, trackInventory: track, quantity: qty })).pipe(
-      // A retry after a later failure must not resend what the server already holds.
-      tap(stock => { this._stockBaseline = { track: !!stock.trackInventory, qty: stock.quantityOnHand ?? 0 }; }),
-    );
+    return this._svc
+      .setFoodStock(
+        CinemaServiceAgent.SetFoodStockRequest.fromJS({
+          foodAndDrinkId: id,
+          trackInventory: track,
+          quantity: qty,
+        }),
+      )
+      .pipe(
+        // A retry after a later failure must not resend what the server already holds.
+        tap((stock) => {
+          this._stockBaseline = { track: !!stock.trackInventory, qty: stock.quantityOnHand ?? 0 };
+        }),
+      );
   }
 
   cancel(): void {

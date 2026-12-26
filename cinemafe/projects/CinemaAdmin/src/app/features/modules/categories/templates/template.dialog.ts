@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -12,23 +12,24 @@ export interface TemplateDialogData {
 
 /** Create/edit form for a notification template, opened via MatDialog. Resolves `true` on save, `false` on cancel. */
 @Component({
-  selector: 'app-template-dialog',
   standalone: false,
+  selector: 'app-template-dialog',
   templateUrl: './template.dialog.html',
 })
 export class TemplateDialog {
+  private _svc = inject(CinemaServiceAgent.HttpService);
+  private _fb = inject(FormBuilder);
+  private _store = inject(Store);
+  private _dialogRef = inject<MatDialogRef<TemplateDialog, boolean>>(MatDialogRef);
+
   readonly editingId: string | null;
   readonly channelValues = TemplateChannelValues;
   readonly channelEmail = CinemaServiceAgent.TemplateChannel.Email;
   form: FormGroup;
 
-  constructor(
-    private _svc: CinemaServiceAgent.HttpService,
-    private _fb: FormBuilder,
-    private _store: Store<any>,
-    private _dialogRef: MatDialogRef<TemplateDialog, boolean>,
-    @Inject(MAT_DIALOG_DATA) data: TemplateDialogData,
-  ) {
+  constructor() {
+    const data = inject<TemplateDialogData>(MAT_DIALOG_DATA);
+
     const t = data.template;
     this.editingId = t?.id ?? null;
     this.form = this._fb.group({
@@ -61,17 +62,21 @@ export class TemplateDialog {
     }
     const v = this.form.getRawValue();
     const obs = this.editingId
-      ? this._svc.updateTemplate(CinemaServiceAgent.UpdateTemplateRequest.fromJS({ ...v, id: this.editingId }))
+      ? this._svc.updateTemplate(
+          CinemaServiceAgent.UpdateTemplateRequest.fromJS({ ...v, id: this.editingId }),
+        )
       : this._svc.createTemplate(CinemaServiceAgent.CreateTemplateRequest.fromJS(v));
 
     this._store.dispatch(showLoading());
-    obs.subscribe({
-      next: () => {
-        this._store.dispatch(showSuccess({}));
-        this._dialogRef.close(true);
-      },
-      error: error => this._store.dispatch(showException({ error })),
-    }).add(() => this._store.dispatch(hideLoading()));
+    obs
+      .subscribe({
+        next: () => {
+          this._store.dispatch(showSuccess({}));
+          this._dialogRef.close(true);
+        },
+        error: (error) => this._store.dispatch(showException({ error })),
+      })
+      .add(() => this._store.dispatch(hideLoading()));
   }
 
   cancel(): void {

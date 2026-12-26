@@ -91,8 +91,14 @@ Frontend formatting: `cinemafe/.editorconfig` sets UTF-8, 2-space indent, final 
   - `error`: everything else in the extended rule sets, plus `@typescript-eslint/no-unused-vars`
     (with `argsIgnorePattern`/`varsIgnorePattern: '^_'`, `caughtErrors: 'none'`, `ignoreRestSiblings: true`
     to allow `const { secret, ...rest } = obj`).
-  - The file's own comment: "Promote a rule to `error` once its backlog is cleared."
-- CI (`.github/workflows/ci.yml`) runs `npm run lint:ci` (`eslint . --max-warnings 1380`): it fails on `error`-level violations and on
-  any growth of the warn-level backlog above (lower the cap when the count drops).
+  - Every rule is now an `error`: the backlog those warn-level rules once held (1,378 warnings at its peak) was cleared in full,
+    so nothing in the workspace is allowed to warn.
+- One scoped exception, written out in `eslint.config.js`: `@angular-eslint/prefer-standalone` is `off` for
+  `projects/CinemaAdmin/src/app/features/modules/**`. Those pages are declared by `OverviewModule`,
+  `OperationsModule` and `CatalogAdminModule` so that `SharedModule` is named once and every page inherits it;
+  standalone has no equivalent, since a standalone component reads only its own `imports`. The rule stays on
+  for the app shells, CinemaUser, CinemaStaff and CinemaLib, which are standalone and must remain so.
+- CI (`.github/workflows/ci.yml`) runs `npm run lint:ci` (`eslint . --max-warnings 0`): any violation at all fails the build.
+  A rule that turns noisy is a conversation about the rule — reintroducing a `--max-warnings` budget is how the backlog came back last time.
 
 See the Frontend formatting paragraph above for `cinemafe/.editorconfig` and `cinemafe/.prettierrc`.

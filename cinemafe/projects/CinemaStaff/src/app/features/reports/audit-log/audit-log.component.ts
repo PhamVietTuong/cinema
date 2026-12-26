@@ -26,6 +26,11 @@ import { TheaterContextService } from '../../../core/theater-context.service';
   styleUrl: './audit-log.component.scss',
 })
 export class AuditLogComponent implements OnInit {
+  private _report = inject(CinemaServiceAgent.HttpService);
+  private _fb = inject(FormBuilder);
+  private _store = inject(Store);
+  private _cd = inject(ChangeDetectorRef);
+
   readonly pageSize = 20;
 
   readonly filterFields = AUDIT_LOG_FILTER_FIELDS;
@@ -40,12 +45,7 @@ export class AuditLogComponent implements OnInit {
   private readonly _filterChange$ = new Subject<void>();
   private readonly _destroyRef = inject(DestroyRef);
 
-  constructor(
-    private _report: CinemaServiceAgent.HttpService,
-    private _fb: FormBuilder,
-    private _store: Store<any>,
-    private _cd: ChangeDetectorRef,
-  ) {
+  constructor() {
     this.searchForm = this._fb.group({ action: [''], from: [''], to: [''] });
 
     // Reload when an Admin switches the topbar theater.
@@ -57,10 +57,12 @@ export class AuditLogComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this._filterChange$.pipe(debounceTime(300), takeUntilDestroyed(this._destroyRef)).subscribe(() => {
-      this.pageIndex = 0;
-      this.load();
-    });
+    this._filterChange$
+      .pipe(debounceTime(300), takeUntilDestroyed(this._destroyRef))
+      .subscribe(() => {
+        this.pageIndex = 0;
+        this.load();
+      });
   }
 
   onFilterChange(): void {
@@ -87,19 +89,27 @@ export class AuditLogComponent implements OnInit {
     }
     this.loading = true;
     this._store.dispatch(showLoading());
-    this._report.getAuditLog(CinemaServiceAgent.PagingSearchDTO.fromJS({
-      pageIndex: this.pageIndex + 1, pageSize: this.pageSize, filters,
-    })).pipe(takeUntilDestroyed(this._destroyRef)).subscribe({
-      next: r => {
-        this.rows = r.results ?? [];
-        this.total = r.totalCount ?? 0;
+    this._report
+      .getAuditLog(
+        CinemaServiceAgent.PagingSearchDTO.fromJS({
+          pageIndex: this.pageIndex + 1,
+          pageSize: this.pageSize,
+          filters,
+        }),
+      )
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe({
+        next: (r) => {
+          this.rows = r.results ?? [];
+          this.total = r.totalCount ?? 0;
+          this._cd.markForCheck();
+        },
+        error: (error) => this._store.dispatch(showException({ error })),
+      })
+      .add(() => {
+        this.loading = false;
+        this._store.dispatch(hideLoading());
         this._cd.markForCheck();
-      },
-      error: error => this._store.dispatch(showException({ error })),
-    }).add(() => {
-      this.loading = false;
-      this._store.dispatch(hideLoading());
-      this._cd.markForCheck();
-    });
+      });
   }
 }

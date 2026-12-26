@@ -93,7 +93,7 @@ Mọi giá trị trong hai bảng đầu được đọc từ code hoặc cấu 
 |---|---|---|---|---|
 | NFR-18 | Chất lượng | Line coverage của package `Cinema.Business` không được thấp hơn ngưỡng | 73% (chỉ được nâng lên, không bao giờ hạ) | `.github/workflows/ci.yml` (job backend, bước coverage ratchet, `ci.yml:67`); `.github/scripts/check-coverage.py` |
 | NFR-19 | Chất lượng | Cảnh báo analyzer của backend không được tăng vượt baseline | Baseline 632 cảnh báo, tăng tối đa 5% | `.github/workflows/ci.yml` (job backend, bước analyzer ratchet, `ci.yml:42`); `.github/scripts/analyzer-baseline.txt:1` |
-| NFR-20 | Chất lượng | Cảnh báo lint của frontend không được tăng vượt trần | Tối đa 1380 cảnh báo, bất kỳ lỗi nào cũng làm fail | `cinemafe/package.json:11` |
+| NFR-20 | Chất lượng | Frontend lint sạch | Không cảnh báo và không lỗi (`--max-warnings 0`) | `cinemafe/package.json:11` |
 
 ### 5.3 Chưa đo
 

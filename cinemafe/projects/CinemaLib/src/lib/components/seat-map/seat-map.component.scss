@@ -1,14 +1,23 @@
 @use '../../theme/mixins' as m;
-:host { display: block; }
+:host {
+  display: block;
+}
 
 // Seat edge length is configurable per app/breakpoint via --cl-seat-size (default 34px keeps
 // CinemaStaff unchanged); CinemaUser lowers it on phones.
 $seat-size: var(--cl-seat-size, 34px);
 $seat-gap: 7px;
 
-.screen-wrap { display: flex; flex-direction: column; align-items: center; margin-bottom: var(--cx-space-6, 24px); }
+.screen-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: var(--cx-space-6, 24px);
+}
 .screen-arc {
-  width: 70%; max-width: 480px; height: 30px;
+  width: 70%;
+  max-width: 480px;
+  height: 30px;
   border-top: 2px solid var(--ml-action);
   border-radius: 50% 50% 0 0;
   background: linear-gradient(180deg, var(--ml-action-soft), transparent);
@@ -16,141 +25,287 @@ $seat-gap: 7px;
 .screen-label {
   margin-top: var(--cx-space-2, 8px);
   font-family: var(--ml-font-data);
-  font-size: 0.68rem; letter-spacing: 0.3em;
-  color: var(--ml-muted); text-transform: uppercase;
+  font-size: 0.68rem;
+  letter-spacing: 0.3em;
+  color: var(--ml-muted);
+  text-transform: uppercase;
 }
 
-.seat-grid-wrap { position: relative; }
+.seat-grid-wrap {
+  position: relative;
+}
 
 .seat-grid-hint {
-  position: absolute; top: var(--cx-space-5, 20px); left: 50%; transform: translateX(-50%);
+  position: absolute;
+  top: var(--cx-space-5, 20px);
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 1;
   padding: var(--cx-space-2, 8px) var(--cx-space-4, 16px);
   border-radius: var(--ml-r-sm);
-  background: var(--ml-warn-soft); border: 1px solid var(--ml-warn); color: var(--ml-warn-ink);
-  font-size: var(--cx-text-xs); font-weight: var(--cx-weight-medium);
+  background: var(--ml-warn-soft);
+  border: 1px solid var(--ml-warn);
+  color: var(--ml-warn-ink);
+  font-size: var(--cx-text-xs);
+  font-weight: var(--cx-weight-medium);
   white-space: nowrap;
 }
 
 .seat-grid {
   // align-items: flex-start, not center — rows can have different widths (a merged double-wide seat, or a
   // row shortened by removing a seat), and centering each row individually would misalign the row letters.
-  display: flex; flex-direction: column; align-items: flex-start; gap: $seat-gap;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: $seat-gap;
   padding: var(--cx-space-5, 20px) var(--cx-space-4, 16px) var(--cx-space-6, 24px);
   margin: 0 auto var(--cx-space-5, 20px);
-  width: fit-content; max-width: 100%;
+  width: fit-content;
+  max-width: 100%;
   overflow-x: auto;
   /* Not selectable yet (e.g. no ticket type chosen): seat labels stay fully legible, the hint banner
      above explains why, and pointer-events keeps clicks from doing anything. */
-  &.not-ready { pointer-events: none; }
-
+  &.not-ready {
+    pointer-events: none;
+  }
 }
 
 /* Phone and small tablet: tell the user the room is wider than the screen, and give every seat a 44px touch area. */
-.seat-scroll-hint { margin: 0 0 var(--cx-space-2, 8px); text-align: center; font-size: var(--cx-text-xs); color: var(--ml-muted); }
+.seat-scroll-hint {
+  margin: 0 0 var(--cx-space-2, 8px);
+  text-align: center;
+  font-size: var(--cx-text-xs);
+  color: var(--ml-muted);
+}
 @include m.tablet-small {
-  .seat { position: relative; }
+  .seat {
+    position: relative;
+  }
   // 38px seat + 3px beyond the border on each side = 44px; it stays inside the 7px gap, so neighbouring touch areas never overlap.
   // inset is measured from the padding box, so it takes the 1px border plus 3px.
-  .seat::before { content: ''; position: absolute; inset: -4px; }
+  .seat::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
   /* Scroll shadows: a soft edge shows only on a side that still has seats hidden. The edge covers use the
      page surface token, so the strip is invisible when nothing scrolls. */
   .seat-grid {
     background:
-      linear-gradient(to right, var(--ml-paper, #fff) 30%, transparent) left center / 24px 100% no-repeat local,
-      linear-gradient(to left, var(--ml-paper, #fff) 30%, transparent) right center / 24px 100% no-repeat local,
-      radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.22), transparent) left center / 10px 100% no-repeat scroll,
-      radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.22), transparent) right center / 10px 100% no-repeat scroll;
+      linear-gradient(to right, var(--ml-paper, #fff) 30%, transparent) left center / 24px 100%
+        no-repeat local,
+      linear-gradient(to left, var(--ml-paper, #fff) 30%, transparent) right center / 24px 100%
+        no-repeat local,
+      radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.22), transparent) left center / 10px
+        100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.22), transparent) right center /
+        10px 100% no-repeat scroll;
   }
 }
-.seat-row { display: flex; align-items: center; gap: $seat-gap; }
+.seat-row {
+  display: flex;
+  align-items: center;
+  gap: $seat-gap;
+}
 .row-label {
-  width: $seat-size; flex: none; display: flex; align-items: center; justify-content: center;
-  font-family: var(--ml-font-data); font-size: 0.72rem;
-  font-weight: var(--cx-weight-medium); color: var(--ml-faint);
+  width: $seat-size;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--ml-font-data);
+  font-size: 0.72rem;
+  font-weight: var(--cx-weight-medium);
+  color: var(--ml-faint);
 }
 
 .seat {
-  width: $seat-size; height: $seat-size; flex: none;
+  // A real <button>, so every seat is reachable and operable from the keyboard; these reset the
+  // UA's own button chrome so the rules below are the only thing that paints a seat.
+  appearance: none;
+  padding: 0;
+  font: inherit;
+  width: $seat-size;
+  height: $seat-size;
+  flex: none;
   border-radius: var(--ml-r-sm) var(--ml-r-sm) 3px 3px;
-  display: flex; align-items: center; justify-content: center;
-  font-family: var(--ml-font-data); font-size: 0.55rem; font-weight: var(--cx-weight-medium);
-  color: var(--ml-muted); cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--ml-font-data);
+  font-size: 0.55rem;
+  font-weight: var(--cx-weight-medium);
+  color: var(--ml-muted);
+  cursor: pointer;
   border: 1px solid transparent;
   background: var(--ml-seat-empty);
-  transition: transform var(--cx-dur-fast) var(--cx-ease),
-              background var(--cx-dur-fast) var(--cx-ease),
-              border-color var(--cx-dur-fast) var(--cx-ease);
+  transition:
+    transform var(--cx-dur-fast) var(--cx-ease),
+    background var(--cx-dur-fast) var(--cx-ease),
+    border-color var(--cx-dur-fast) var(--cx-ease);
 
-  &:hover:not(.occupied):not(.locked):not(.unavailable-category) { transform: scale(1.14); }
+  &:hover:not(.occupied):not(.locked):not(.unavailable-category) {
+    transform: scale(1.14);
+  }
 
   &.available:hover {
-    border-color: var(--ml-action); background: var(--ml-action-soft); color: var(--ml-action-strong);
+    border-color: var(--ml-action);
+    background: var(--ml-action-soft);
+    color: var(--ml-action-strong);
   }
   &.selected {
-    background: var(--ml-action); border-color: var(--ml-action); color: var(--ml-on-action);
-    font-weight: var(--cx-weight-semibold); box-shadow: 0 0 0 3px var(--ml-action-soft);
+    background: var(--ml-action);
+    border-color: var(--ml-action);
+    color: var(--ml-on-action);
+    font-weight: var(--cx-weight-semibold);
+    box-shadow: 0 0 0 3px var(--ml-action-soft);
   }
   &.occupied {
-    background: var(--ml-seat-taken); border-color: transparent; color: var(--ml-faint); cursor: not-allowed;
+    background: var(--ml-seat-taken);
+    border-color: transparent;
+    color: var(--ml-faint);
+    cursor: not-allowed;
   }
   /* Held by another user (SignalR) or server-side Reserved: distinct from both "sold" and "mine". */
   &.locked {
-    background: var(--ml-warn-soft); border-color: var(--ml-warn); color: var(--ml-warn-ink); cursor: not-allowed;
+    background: var(--ml-warn-soft);
+    border-color: var(--ml-warn);
+    color: var(--ml-warn-ink);
+    cursor: not-allowed;
   }
   /* A seat kind none of the chosen ticket types may use. */
-  &.unavailable-category { opacity: 0.35; cursor: not-allowed; text-decoration: line-through; }
+  &.unavailable-category {
+    opacity: 0.35;
+    cursor: not-allowed;
+    text-decoration: line-through;
+  }
   /* Allowed, but every matching ticket already has its seat: neutral dim. */
-  &.not-selectable { opacity: 0.45; cursor: not-allowed; }
+  &.not-selectable {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
 
   &.double.available {
-    background: var(--ml-success-soft); border-color: var(--ml-second); color: var(--ml-second);
-    &:hover { background: color-mix(in srgb, var(--ml-second) 22%, transparent); border-color: var(--ml-second); }
+    background: var(--ml-success-soft);
+    border-color: var(--ml-second);
+    color: var(--ml-second);
+    &:hover {
+      background: color-mix(in srgb, var(--ml-second) 22%, transparent);
+      border-color: var(--ml-second);
+    }
   }
   &.double.selected {
-    background: var(--ml-second); border-color: var(--ml-action); color: var(--ml-paper);
+    background: var(--ml-second);
+    border-color: var(--ml-action);
+    color: var(--ml-paper);
     box-shadow: 0 0 0 3px var(--ml-action-soft);
   }
 
   /* A couple seat drawn as one box spanning two seat slots plus the gap between them. */
   &.double-wide {
     width: calc(#{$seat-size} * 2 + #{$seat-gap});
-    &:hover:not(.occupied):not(.locked):not(.unavailable-category) { transform: scale(1.06); }
+    &:hover:not(.occupied):not(.locked):not(.unavailable-category) {
+      transform: scale(1.06);
+    }
   }
 }
 
 /* Non-bookable gap cell (aisle/walkway): same footprint as a seat, but empty and inert. */
 .seat-aisle {
-  width: $seat-size; height: $seat-size; flex: none;
-  background: transparent; border: none;
+  width: $seat-size;
+  height: $seat-size;
+  flex: none;
+  background: transparent;
+  border: none;
   pointer-events: none;
 }
 
 .legend {
-  display: flex; gap: var(--cx-space-5, 20px); flex-wrap: wrap; justify-content: center;
-  padding: var(--cx-space-4, 16px); border-top: 1px dashed var(--ml-rule);
+  display: flex;
+  gap: var(--cx-space-5, 20px);
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: var(--cx-space-4, 16px);
+  border-top: 1px dashed var(--ml-rule);
 }
-.legend-item { display: flex; align-items: center; gap: var(--cx-space-2, 8px); font-size: var(--cx-text-xs); color: var(--ml-muted); }
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--cx-space-2, 8px);
+  font-size: var(--cx-text-xs);
+  color: var(--ml-muted);
+}
 .legend-dot {
-  width: 16px; height: 16px; border-radius: 4px 4px 2px 2px; flex: none;
-  &.available { background: var(--ml-seat-empty); }
-  &.selected { background: var(--ml-action); }
-  &.occupied { background: var(--ml-seat-taken); }
-  &.locked { background: var(--ml-warn-soft); border: 1px solid var(--ml-warn); }
-  &.double.available { background: var(--ml-success-soft); border: 1px solid var(--ml-second); }
-  &.unavailable-category { background: var(--ml-seat-empty); opacity: 0.35; }
-  &.double-wide { width: 28px; }
+  width: 16px;
+  height: 16px;
+  border-radius: 4px 4px 2px 2px;
+  flex: none;
+  &.available {
+    background: var(--ml-seat-empty);
+  }
+  &.selected {
+    background: var(--ml-action);
+  }
+  &.occupied {
+    background: var(--ml-seat-taken);
+  }
+  &.locked {
+    background: var(--ml-warn-soft);
+    border: 1px solid var(--ml-warn);
+  }
+  &.double.available {
+    background: var(--ml-success-soft);
+    border: 1px solid var(--ml-second);
+  }
+  &.unavailable-category {
+    background: var(--ml-seat-empty);
+    opacity: 0.35;
+  }
+  &.double-wide {
+    width: 28px;
+  }
 }
 
 /* Motion: rows cascade in, a picked seat pops, the screen glow breathes. */
 @include m.motion-ok {
-  .seat-row { animation: sm-row-in 0.4s var(--cx-ease, ease) both; animation-delay: calc(var(--row, 0) * 45ms); }
-  .seat.selected { animation: sm-pop 0.32s var(--cx-ease, ease); }
-  .screen-arc { animation: sm-screen-glow 3.2s ease-in-out infinite; }
+  .seat-row {
+    animation: sm-row-in 0.4s var(--cx-ease, ease) both;
+    animation-delay: calc(var(--row, 0) * 45ms);
+  }
+  .seat.selected {
+    animation: sm-pop 0.32s var(--cx-ease, ease);
+  }
+  .screen-arc {
+    animation: sm-screen-glow 3.2s ease-in-out infinite;
+  }
 }
-@keyframes sm-row-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes sm-pop { 0% { transform: scale(0.7); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@keyframes sm-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sm-pop {
+  0% {
+    transform: scale(0.7);
+  }
+  60% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
 @keyframes sm-screen-glow {
-  0%, 100% { filter: drop-shadow(0 -2px 4px transparent); }
-  50% { filter: drop-shadow(0 -6px 14px var(--ml-action-ring, var(--ml-action-soft))); }
+  0%,
+  100% {
+    filter: drop-shadow(0 -2px 4px transparent);
+  }
+  50% {
+    filter: drop-shadow(0 -6px 14px var(--ml-action-ring, var(--ml-action-soft)));
+  }
 }

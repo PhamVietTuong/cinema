@@ -1,4 +1,6 @@
+import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
+import { BookingHubService } from './booking-hub.service';
 import { SeatLockSessionService } from './seat-lock-session.service';
 
 const makeHub = () => ({
@@ -20,7 +22,10 @@ describe('SeatLockSessionService', () => {
 
   beforeEach(() => {
     hub = makeHub();
-    session = new SeatLockSessionService(hub as never);
+    TestBed.configureTestingModule({
+      providers: [SeatLockSessionService, { provide: BookingHubService, useValue: hub }],
+    });
+    session = TestBed.inject(SeatLockSessionService);
   });
 
   it('starts the hub for the showtime and room and swallows a failed handshake', async () => {

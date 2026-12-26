@@ -13,11 +13,11 @@ Numbers were measured on 2026-12-15 at the working tree of branch `feature/docs-
 | Measure | Value | Command or source |
 |---|---|---|
 | Frontend ESLint errors | 0 | `cd cinemafe && npx eslint . -f json` |
-| Frontend ESLint warnings | 1378 over about 43,000 lines of app code (about 32 per 1000); the CI ceiling is 1380 (`lint:ci`, `cinemafe/package.json`) | same |
+| Frontend ESLint warnings | 0 over about 43,000 lines of app code; the CI ceiling is 0 (`lint:ci`, `cinemafe/package.json`) | same |
 | Backend analyzer warnings | 632 over about 42,700 lines of C# (about 15 per 1000); CI fails above 5% growth (`.github/scripts/analyzer-baseline.txt`) | `ci.yml`, analyzer ratchet step |
-| Lint errors per 1000 lines | 0 (warnings are style rules kept as a ratchet: `prefer-control-flow`, a11y labels, `prefer-inject`) | ESLint and analyzer reports |
+| Lint errors per 1000 lines | 0, and 0 warnings: every ESLint rule is an `error` | ESLint and analyzer reports |
 
-Warnings are not errors, but the backlog is real and is listed as debt D-01 in [tech-debt.md](tech-debt.md).
+The frontend backlog that used to sit behind this line is gone; the backend analyzer warnings remain, as debt D-01 in [tech-debt.md](tech-debt.md).
 
 ## 2. Duplication (jscpd 4)
 

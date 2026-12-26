@@ -1,5 +1,19 @@
+import { ChangeDetectorRef, DestroyRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Location } from '@angular/common';
+import { DomSanitizer } from '@angular/platform-browser';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Actions } from '@ngrx/effects';
+import { Store } from '@ngrx/store';
+import { TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, NEVER, of, throwError } from 'rxjs';
-import { selectIsAuthenticated, CinemaServiceAgent } from 'CinemaLib';
+import {
+  selectIsAuthenticated,
+  CinemaServiceAgent,
+  DialogService,
+  MovieDetail,
+  ToastService,
+} from 'CinemaLib';
 import { MovieDetailComponent } from './movie-detail.component';
 
 const showTime = (over: Partial<any>): any => ({
@@ -16,6 +30,42 @@ const showTime = (over: Partial<any>): any => ({
   ...over,
 });
 
+/**
+ * The component takes its dependencies with `inject()`, so it is built inside an injection context
+ * holding the fakes.
+ */
+const makeComponent = (deps: {
+  store: unknown;
+  route: unknown;
+  router: unknown;
+  location: unknown;
+  destroyRef: unknown;
+  cdr: unknown;
+  translate: unknown;
+  toast: unknown;
+  actions$: unknown;
+  cinemaSvc: unknown;
+}): MovieDetailComponent => {
+  TestBed.resetTestingModule();
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: Store, useValue: deps.store },
+      { provide: ActivatedRoute, useValue: deps.route },
+      { provide: Router, useValue: deps.router },
+      { provide: Location, useValue: deps.location },
+      { provide: DestroyRef, useValue: deps.destroyRef },
+      { provide: ChangeDetectorRef, useValue: deps.cdr },
+      { provide: TranslateService, useValue: deps.translate },
+      { provide: ToastService, useValue: deps.toast },
+      { provide: Actions, useValue: deps.actions$ },
+      { provide: CinemaServiceAgent.HttpService, useValue: deps.cinemaSvc },
+      { provide: DialogService, useValue: {} },
+      { provide: DomSanitizer, useValue: {} },
+    ],
+  });
+  return TestBed.runInInjectionContext(() => new MovieDetailComponent());
+};
+
 describe('MovieDetailComponent', () => {
   beforeEach(() => {
     selectedMovie = null;
@@ -28,7 +78,7 @@ describe('MovieDetailComponent', () => {
   let store: { select: (selector: unknown) => unknown; dispatch: ReturnType<typeof vi.fn> };
   let toast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn>; info: ReturnType<typeof vi.fn> };
   let isAuthenticated = true;
-  let selectedMovie: unknown = null;
+  let selectedMovie: MovieDetail | null = null;
   let location: { replaceState: ReturnType<typeof vi.fn> };
   let routeParam = 'movie-1';
   // The ?showTimeId= query param and the stream the component follows (tests push new values into it).
@@ -55,10 +105,7 @@ describe('MovieDetailComponent', () => {
     toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
     const actions$ = NEVER;
     cinemaSvc = { getPeopleByNames: vi.fn(() => of([])), getNowShowingMovies: vi.fn(() => of({ results: [] })), getComingSoonMovies: vi.fn(() => of({ results: [] })) };
-    return new MovieDetailComponent(
-      store as never, route as never, router as never, location as never, destroyRef as never, cdr as never, translate as never, toast as never,
-      actions$ as never, cinemaSvc as never, {} as never, {} as never,
-    );
+    return makeComponent({ store, route, router, location, destroyRef, cdr, translate, toast, actions$, cinemaSvc });
   };
 
   describe('buildDateTabs', () => {
@@ -404,11 +451,18 @@ describe('MovieDetailComponent', () => {
     it('maps a matched name (case-insensitively) to its photo URL, leaving unmatched names falsy', () => {
       selectedMovie = { id: 'movie-1', slug: 'movie-1', director: 'Christopher Nolan', cast: 'A, B', showTimes: [] };
       cinemaSvc = { getPeopleByNames: vi.fn(() => of([{ name: 'A', photoUrl: 'photo-a.jpg' }])) };
-      const c = new MovieDetailComponent(
-        store as never, { snapshot: { paramMap: { get: () => 'movie-1' } }, queryParamMap: of(paramsOf(null)) } as never, router as never, location as never,
-        { onDestroy: () => () => {} } as never, { markForCheck: vi.fn() } as never, { instant: (k: string) => k } as never, toast as never,
-        NEVER as never, cinemaSvc as never, {} as never, {} as never,
-      );
+      const c = makeComponent({
+        store,
+        route: { snapshot: { paramMap: { get: () => 'movie-1' } }, queryParamMap: of(paramsOf(null)) },
+        router,
+        location,
+        destroyRef: { onDestroy: () => () => {} },
+        cdr: { markForCheck: vi.fn() },
+        translate: { instant: (k: string) => k },
+        toast,
+        actions$: NEVER,
+        cinemaSvc,
+      });
 
       c.ngOnInit();
 
@@ -439,11 +493,18 @@ describe('MovieDetailComponent', () => {
     it('leaves the photo map empty and does not throw when the lookup request fails', () => {
       selectedMovie = { id: 'movie-1', slug: 'movie-1', director: 'Christopher Nolan', showTimes: [] };
       cinemaSvc = { getPeopleByNames: vi.fn(() => throwError(() => new Error('network error'))) };
-      const c = new MovieDetailComponent(
-        store as never, { snapshot: { paramMap: { get: () => 'movie-1' } }, queryParamMap: of(paramsOf(null)) } as never, router as never, location as never,
-        { onDestroy: () => () => {} } as never, { markForCheck: vi.fn() } as never, { instant: (k: string) => k } as never, toast as never,
-        NEVER as never, cinemaSvc as never, {} as never, {} as never,
-      );
+      const c = makeComponent({
+        store,
+        route: { snapshot: { paramMap: { get: () => 'movie-1' } }, queryParamMap: of(paramsOf(null)) },
+        router,
+        location,
+        destroyRef: { onDestroy: () => () => {} },
+        cdr: { markForCheck: vi.fn() },
+        translate: { instant: (k: string) => k },
+        toast,
+        actions$: NEVER,
+        cinemaSvc,
+      });
 
       expect(() => c.ngOnInit()).not.toThrow();
       expect(c.photoFor('Christopher Nolan')).toBeFalsy();
@@ -456,7 +517,7 @@ describe('MovieDetailComponent', () => {
         id: 'movie-1', slug: 'movie-1', director: 'Christopher Nolan', cast: 'A, B', showTimes: [],
         credits: [
           { personId: 'p2', personName: 'Emily Blunt', personPhotoUrl: 'eb.jpg', creditType: CinemaServiceAgent.CreditType.Actor, characterName: 'Kitty Oppenheimer', displayOrder: 1 },
-          { personId: 'p1', personName: 'Christopher Nolan', personPhotoUrl: 'cn.jpg', creditType: CinemaServiceAgent.CreditType.Director, characterName: null, displayOrder: 0 },
+          { personId: 'p1', personName: 'Christopher Nolan', personPhotoUrl: 'cn.jpg', creditType: CinemaServiceAgent.CreditType.Director, characterName: undefined, displayOrder: 0 },
         ],
       };
       const c = build();
@@ -464,9 +525,9 @@ describe('MovieDetailComponent', () => {
       c.ngOnInit();
 
       expect(cinemaSvc.getPeopleByNames).not.toHaveBeenCalled();
-      expect(c.hasCredits(selectedMovie)).toBe(true);
-      expect(c.creditDirectors(selectedMovie).map((x: any) => x.personName)).toEqual(['Christopher Nolan']);
-      expect(c.creditActors(selectedMovie).map((x: any) => x.personName)).toEqual(['Emily Blunt']);
+      expect(c.hasCredits(selectedMovie!)).toBe(true);
+      expect(c.creditDirectors(selectedMovie!).map((x: any) => x.personName)).toEqual(['Christopher Nolan']);
+      expect(c.creditActors(selectedMovie!).map((x: any) => x.personName)).toEqual(['Emily Blunt']);
     });
 
     it('sorts directors and actors by displayOrder', () => {
@@ -479,7 +540,7 @@ describe('MovieDetailComponent', () => {
       };
       const c = build();
 
-      expect(c.creditActors(selectedMovie).map((x: any) => x.personName)).toEqual(['First Actor', 'Second Actor']);
+      expect(c.creditActors(selectedMovie!).map((x: any) => x.personName)).toEqual(['First Actor', 'Second Actor']);
     });
 
     it('falls back to string-splitting + getPeopleByNames when credits is an empty array', () => {

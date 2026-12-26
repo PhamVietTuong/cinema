@@ -13,11 +13,11 @@ Các con số được đo ngày 2026-12-15 trên working tree của nhánh `fea
 | Chỉ số | Giá trị | Lệnh hoặc nguồn |
 |---|---|---|
 | Lỗi ESLint frontend | 0 | `cd cinemafe && npx eslint . -f json` |
-| Cảnh báo ESLint frontend | 1378 trên khoảng 43.000 dòng code ứng dụng (khoảng 32 trên 1000 dòng); trần của CI là 1380 (`lint:ci`, `cinemafe/package.json`) | như trên |
+| Cảnh báo ESLint frontend | 0 trên khoảng 43.000 dòng code ứng dụng; trần của CI là 0 (`lint:ci`, `cinemafe/package.json`) | như trên |
 | Cảnh báo analyzer backend | 632 trên khoảng 42.700 dòng C# (khoảng 15 trên 1000 dòng); CI fail khi tăng quá 5% (`.github/scripts/analyzer-baseline.txt`) | `ci.yml`, bước analyzer ratchet |
-| Lỗi lint trên 1000 dòng | 0 (các cảnh báo là quy tắc style được giữ bằng ratchet: `prefer-control-flow`, nhãn a11y, `prefer-inject`) | báo cáo ESLint và analyzer |
+| Lỗi lint trên 1000 dòng | 0, và 0 cảnh báo: mọi luật ESLint đều ở mức `error` | báo cáo ESLint và analyzer |
 
-Cảnh báo không phải lỗi, nhưng phần tồn đọng là có thật và được liệt kê là nợ D-01 trong [tech-debt.md](tech-debt.md).
+Phần tồn đọng frontend từng đứng sau dòng này đã hết; cảnh báo analyzer backend vẫn còn, là nợ D-01 trong [tech-debt.md](tech-debt.md).
 
 ## 2. Trùng lặp code (jscpd 4)
 

@@ -1,3 +1,5 @@
+import { TestBed } from '@angular/core/testing';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { PointsRedeemDialog } from './points-redeem.dialog';
 
 describe('PointsRedeemDialog hold-to-repeat', () => {
@@ -6,7 +8,15 @@ describe('PointsRedeemDialog hold-to-repeat', () => {
 
   const build = (max: number, value: number) => {
     close = vi.fn();
-    return new PointsRedeemDialog({ close } as never, { balance: max, max, value, pointValue: 1000 });
+    // The dialog takes its dependencies with `inject()`, so it is built inside an injection context.
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: MatDialogRef, useValue: { close } },
+        { provide: MAT_DIALOG_DATA, useValue: { balance: max, max, value, pointValue: 1000 } },
+      ],
+    });
+    return TestBed.runInInjectionContext(() => new PointsRedeemDialog());
   };
 
   beforeEach(() => vi.useFakeTimers());

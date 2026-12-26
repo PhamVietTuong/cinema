@@ -1,7 +1,9 @@
 <div class="rooms-tab">
   <div class="rooms-toolbar">
     <p class="ad-sub">{{ 'theaters.rooms.subtitle' | translate }}</p>
-    <button mat-raised-button color="primary" (click)="openCreate()"><mat-icon>add</mat-icon> {{ 'theaters.rooms.add' | translate }}</button>
+    <button mat-raised-button color="primary" (click)="openCreate()">
+      <mat-icon>add</mat-icon> {{ 'theaters.rooms.add' | translate }}
+    </button>
   </div>
 
   <mat-card class="ad-filter-card">
@@ -9,7 +11,7 @@
       <form [formGroup]="searchForm" class="ad-filter-grid">
         <mat-form-field appearance="outline">
           <mat-label>{{ 'common.filter' | translate }}</mat-label>
-          <input matInput formControlName="name" (input)="onFilterChange()">
+          <input matInput formControlName="name" (input)="onFilterChange()" />
         </mat-form-field>
       </form>
     </mat-card-content>
@@ -31,30 +33,67 @@
         [limit]="pageSize"
         [loadingIndicator]="loadingIndicator"
         [messages]="{ emptyMessage: 'theaters.rooms.empty' | translate, selectedMessage: '' }"
-        (page)="onChangePage($event)">
-
-        <ngx-datatable-column [name]="'theaters.rooms.nameLabel' | translate" prop="name" [sortable]="false">
-          <ng-template let-row="row" ngx-datatable-cell-template><strong>{{ row.name }}</strong></ng-template>
+        (page)="onChangePage($event)"
+      >
+        <ngx-datatable-column
+          [name]="'theaters.rooms.nameLabel' | translate"
+          prop="name"
+          [sortable]="false"
+        >
+          <ng-template let-row="row" ngx-datatable-cell-template
+            ><strong>{{ row.name }}</strong></ng-template
+          >
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'theaters.rooms.roomTypeLabel' | translate" prop="roomTypeId" [sortable]="false">
-          <ng-template let-row="row" ngx-datatable-cell-template>{{ roomTypeName(row.roomTypeId) }}</ng-template>
+        <ngx-datatable-column
+          [name]="'theaters.rooms.roomTypeLabel' | translate"
+          prop="roomTypeId"
+          [sortable]="false"
+        >
+          <ng-template let-row="row" ngx-datatable-cell-template>{{
+            roomTypeName(row.roomTypeId)
+          }}</ng-template>
         </ngx-datatable-column>
 
         <ngx-datatable-column [name]="'theaters.rooms.capacity' | translate" [sortable]="false">
-          <ng-template let-row="row" ngx-datatable-cell-template>{{ row.totalRows }} × {{ row.totalColumns }} = {{ row.seatCount ?? 0 }} ghế</ng-template>
+          <ng-template let-row="row" ngx-datatable-cell-template
+            >{{ row.totalRows }} × {{ row.totalColumns }} =
+            {{ row.seatCount ?? 0 }} ghế</ng-template
+          >
         </ngx-datatable-column>
 
         <ngx-datatable-column [name]="'common.status' | translate" prop="status" [sortable]="false">
-          <ng-template let-row="row" ngx-datatable-cell-template>{{ statusLabel(row.status) | translate }}</ng-template>
+          <ng-template let-row="row" ngx-datatable-cell-template>{{
+            statusLabel(row.status) | translate
+          }}</ng-template>
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'common.actions' | translate" [sortable]="false" [width]="190" [canAutoResize]="false">
+        <ngx-datatable-column
+          [name]="'common.actions' | translate"
+          [sortable]="false"
+          [width]="190"
+          [canAutoResize]="false"
+        >
           <ng-template let-row="row" ngx-datatable-cell-template>
             <div class="ad-td-actions ad-td-actions--mat">
-              <button mat-icon-button type="button" (click)="openSeatMap(row)" [matTooltip]="'theaters.rooms.seatMapTitle' | translate"><mat-icon>event_seat</mat-icon></button>
-              <button mat-icon-button (click)="edit(row)" [matTooltip]="'common.edit' | translate"><mat-icon>edit</mat-icon></button>
-              <button mat-icon-button (click)="delete(row.id)" [matTooltip]="'common.delete' | translate"><mat-icon>delete</mat-icon></button>
+              <button
+                mat-icon-button
+                type="button"
+                (click)="openSeatMap(row)"
+                [matTooltip]="'theaters.rooms.seatMapTitle' | translate"
+              >
+                <mat-icon>event_seat</mat-icon>
+              </button>
+              <button mat-icon-button (click)="edit(row)" [matTooltip]="'common.edit' | translate">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                (click)="delete(row.id)"
+                [matTooltip]="'common.delete' | translate"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
             </div>
           </ng-template>
         </ngx-datatable-column>
@@ -62,36 +101,72 @@
         <ngx-datatable-footer>
           <ng-template ngx-datatable-footer-template>
             <div class="page-count">{{ 'common.totalEntries' | translate }} {{ total }}</div>
-            <ngx-datatable-pager *ngIf="total > pageSize"></ngx-datatable-pager>
+            @if (total > pageSize) {
+              <ngx-datatable-pager></ngx-datatable-pager>
+            }
           </ng-template>
         </ngx-datatable-footer>
       </ngx-datatable>
     </div>
 
     <div class="ad-mobile-only">
-      <mat-card class="ad-mobile-card" *ngFor="let row of pageRows" appearance="outlined">
-        <mat-card-content>
-          <div class="ad-mobile-card-title"><strong>{{ row.name }}</strong></div>
-          <div class="ad-mobile-card-row"><span>{{ 'theaters.rooms.roomTypeLabel' | translate }}</span><span>{{ roomTypeName(row.roomTypeId) }}</span></div>
-          <div class="ad-mobile-card-row"><span>{{ 'theaters.rooms.capacity' | translate }}</span><span>{{ row.totalRows }} × {{ row.totalColumns }} = {{ row.seatCount ?? 0 }} ghế</span></div>
-          <div class="ad-mobile-card-row"><span>{{ 'common.status' | translate }}</span><span>{{ statusLabel(row.status) | translate }}</span></div>
-          <div class="ad-mobile-card-actions">
-            <button mat-icon-button type="button" (click)="openSeatMap(row)" [matTooltip]="'theaters.rooms.seatMapTitle' | translate"><mat-icon>event_seat</mat-icon></button>
-            <button mat-icon-button (click)="edit(row)" [matTooltip]="'common.edit' | translate"><mat-icon>edit</mat-icon></button>
-            <button mat-icon-button (click)="delete(row.id)" [matTooltip]="'common.delete' | translate"><mat-icon>delete</mat-icon></button>
-          </div>
-        </mat-card-content>
-      </mat-card>
-      <cl-empty-state *ngIf="!pageRows.length" icon="meeting_room" messageKey="theaters.rooms.empty"></cl-empty-state>
+      @for (row of pageRows; track row) {
+        <mat-card class="ad-mobile-card" appearance="outlined">
+          <mat-card-content>
+            <div class="ad-mobile-card-title">
+              <strong>{{ row.name }}</strong>
+            </div>
+            <div class="ad-mobile-card-row">
+              <span>{{ 'theaters.rooms.roomTypeLabel' | translate }}</span
+              ><span>{{ roomTypeName(row.roomTypeId) }}</span>
+            </div>
+            <div class="ad-mobile-card-row">
+              <span>{{ 'theaters.rooms.capacity' | translate }}</span
+              ><span
+                >{{ row.totalRows }} × {{ row.totalColumns }} = {{ row.seatCount ?? 0 }} ghế</span
+              >
+            </div>
+            <div class="ad-mobile-card-row">
+              <span>{{ 'common.status' | translate }}</span
+              ><span>{{ statusLabel(row.status) | translate }}</span>
+            </div>
+            <div class="ad-mobile-card-actions">
+              <button
+                mat-icon-button
+                type="button"
+                (click)="openSeatMap(row)"
+                [matTooltip]="'theaters.rooms.seatMapTitle' | translate"
+              >
+                <mat-icon>event_seat</mat-icon>
+              </button>
+              <button mat-icon-button (click)="edit(row)" [matTooltip]="'common.edit' | translate">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                (click)="delete(row.id)"
+                [matTooltip]="'common.delete' | translate"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
+      @if (!pageRows.length) {
+        <cl-empty-state icon="meeting_room" messageKey="theaters.rooms.empty"></cl-empty-state>
+      }
 
-      <mat-paginator
-        *ngIf="total > 0"
-        [length]="total"
-        [pageSize]="pageSize"
-        [pageIndex]="pageOffset"
-        [hidePageSize]="true"
-        (page)="onChangePage({ pageSize: $event.pageSize, offset: $event.pageIndex })">
-      </mat-paginator>
+      @if (total > 0) {
+        <mat-paginator
+          [length]="total"
+          [pageSize]="pageSize"
+          [pageIndex]="pageOffset"
+          [hidePageSize]="true"
+          (page)="onChangePage({ pageSize: $event.pageSize, offset: $event.pageIndex })"
+        >
+        </mat-paginator>
+      }
     </div>
   </mat-card>
 </div>

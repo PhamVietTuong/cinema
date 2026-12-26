@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SharedModule, QrCodeComponent, PaymentServiceAgent, uniqueSeatLabels } from 'CinemaLib';
 import { TranslateService } from '@ngx-translate/core';
@@ -16,6 +16,12 @@ const VNPAY_SUCCESS_CODE = '00';
   styleUrl: './payment-return.component.scss',
 })
 export class PaymentReturnComponent implements OnInit, OnDestroy {
+  private _route = inject(ActivatedRoute);
+  private _router = inject(Router);
+  private _payment = inject(PaymentServiceAgent.HttpService);
+  private _cdr = inject(ChangeDetectorRef);
+  private _translate = inject(TranslateService);
+
   /** How long, and how often, we re-check the invoice before giving up. */
   private static readonly POLL_INTERVAL_MS = 2000;
   private static readonly MAX_ATTEMPTS = 15; // ~30s total
@@ -30,15 +36,7 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
   bookingCode = '';
 
   private _attempts = 0;
-  private _timer: any = null;
-
-  constructor(
-    private _route: ActivatedRoute,
-    private _router: Router,
-    private _payment: PaymentServiceAgent.HttpService,
-    private _cdr: ChangeDetectorRef,
-    private _translate: TranslateService,
-  ) {}
+  private _timer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
     this.invoiceId = this._route.snapshot.queryParamMap.get('invoiceId') ?? '';
@@ -63,13 +61,17 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
     // refuses — only the dev Sandbox approves, precisely so local dev needs no live callback.
     // Without this nothing ever settles a Sandbox payment, so a booking sat Pending until the
     // reaper cancelled it and no one could complete a purchase outside production.
-    this._payment.confirmPayment(PaymentServiceAgent.ConfirmPaymentRequest.fromJS({
-      invoiceId: this.invoiceId,
-      paymentReference: this._route.snapshot.queryParamMap.get('reference') ?? '',
-    })).subscribe({
-      next: () => this._poll(),
-      error: () => this._poll(),   // real providers reject; the gateway callback settles those
-    });
+    this._payment
+      .confirmPayment(
+        PaymentServiceAgent.ConfirmPaymentRequest.fromJS({
+          invoiceId: this.invoiceId,
+          paymentReference: this._route.snapshot.queryParamMap.get('reference') ?? '',
+        }),
+      )
+      .subscribe({
+        next: () => this._poll(),
+        error: () => this._poll(), // real providers reject; the gateway callback settles those
+      });
   }
 
   ngOnDestroy(): void {
@@ -81,13 +83,16 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
   private _poll(): void {
     this._attempts++;
     this._payment.getInvoice(this.invoiceId).subscribe({
-      next: inv => {
+      next: (inv) => {
         this.invoice = inv;
         if (inv?.status === this.InvoiceStatus.Paid) {
           this._onPaid(inv);
           return;
         }
-        if (inv?.status === this.InvoiceStatus.Cancelled || inv?.status === this.InvoiceStatus.Failed) {
+        if (
+          inv?.status === this.InvoiceStatus.Cancelled ||
+          inv?.status === this.InvoiceStatus.Failed
+        ) {
           // The booking expired or the payment failed: it will never turn Paid, so stop polling instead of
           // showing "payment pending" for 30 seconds and then a misleading "we haven't confirmed yet".
           this.state = 'cancelled';
@@ -96,7 +101,9 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
         }
         this._scheduleNext();
       },
-      error: () => { this._scheduleNext(); },
+      error: () => {
+        this._scheduleNext();
+      },
     });
   }
 
@@ -107,7 +114,9 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
       this._cdr.markForCheck();
       return;
     }
-    this._timer = setTimeout(() => { this._poll(); }, PaymentReturnComponent.POLL_INTERVAL_MS);
+    this._timer = setTimeout(() => {
+      this._poll();
+    }, PaymentReturnComponent.POLL_INTERVAL_MS);
   }
 
   private _onPaid(inv: PaymentServiceAgent.InvoiceDTO): void {
@@ -117,7 +126,7 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
   }
 
   get seatLabels(): string[] {
-    return uniqueSeatLabels((this.invoice?.tickets ?? []).map(t => t.seatLabel ?? ''));
+    return uniqueSeatLabels((this.invoice?.tickets ?? []).map((t) => t.seatLabel ?? ''));
   }
 
   /** Movie / theater / room / showtime are the same on every ticket of one invoice, so read the first. */
@@ -126,11 +135,17 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
   }
 
   get ticketTypes(): string {
-    return [...new Set((this.invoice?.tickets ?? []).map(t => t.patronCategoryName).filter((n): n is string => !!n))].join(', ');
+    return [
+      ...new Set(
+        (this.invoice?.tickets ?? [])
+          .map((t) => t.patronCategoryName)
+          .filter((n): n is string => !!n),
+      ),
+    ].join(', ');
   }
 
   get foodSummary(): string {
-    return (this.invoice?.foods ?? []).map(f => `${f.quantity} × ${f.foodName}`).join(' · ');
+    return (this.invoice?.foods ?? []).map((f) => `${f.quantity} × ${f.foodName}`).join(' · ');
   }
 
   goProfile(): void {

@@ -19,7 +19,7 @@ Cần chủ dự án cung cấp: nhịp sprint, các buổi review và ai là ng
 CI (`.github/workflows/ci.yml`) chạy build backend + test + analyzer ratchet, lint ratchet frontend + test + build,
 build Docker image, gitleaks (chặn merge), và (chỉ mang tính thông tin) kiểm tra phụ thuộc. Xem `deployment.md` để biết các mức baseline.
 Ratchet chỉ được giảm: khi một PR làm giảm số cảnh báo ESLint hoặc analyzer, hãy hạ baseline trong cùng PR đó
-(`cinemafe/package.json` `lint:ci`, `.github/scripts/analyzer-baseline.txt`).
+(`.github/scripts/analyzer-baseline.txt`). Frontend không còn ratchet nào — `lint:ci` không cho phép bất kỳ cảnh báo nào.
 
 ## Branch protection đề xuất cho `master` (là thiết lập của GitHub, repo không tự áp dụng)
 

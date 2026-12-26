@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -14,26 +14,27 @@ export interface NewsDialogData {
 
 /** Create/edit form for a news article, opened via MatDialog. Resolves `true` on save, `false` on cancel. */
 @Component({
-  selector: 'app-news-dialog',
   standalone: false,
+  selector: 'app-news-dialog',
   templateUrl: './news.dialog.html',
 })
 export class NewsDialog {
+  private _svc = inject(CinemaServiceAgent.HttpService);
+  private _fb = inject(FormBuilder);
+  private _store = inject(Store);
+  private _upload = inject(ImageUploadService);
+  private _cdr = inject(ChangeDetectorRef);
+  private _dialogRef = inject<MatDialogRef<NewsDialog, boolean>>(MatDialogRef);
+
   readonly editingId: string | null;
   form: FormGroup;
 
   uploading = false;
   uploadError = '';
 
-  constructor(
-    private _svc: CinemaServiceAgent.HttpService,
-    private _fb: FormBuilder,
-    private _store: Store<any>,
-    private _upload: ImageUploadService,
-    private _cdr: ChangeDetectorRef,
-    private _dialogRef: MatDialogRef<NewsDialog, boolean>,
-    @Inject(MAT_DIALOG_DATA) data: NewsDialogData,
-  ) {
+  constructor() {
+    const data = inject<NewsDialogData>(MAT_DIALOG_DATA);
+
     this.editingId = data.news?.id ?? null;
     this.form = this._fb.group({
       title: [data.news?.title ?? '', Validators.required],
@@ -53,7 +54,7 @@ export class NewsDialog {
     this.uploading = true;
     this.uploadError = '';
     this._upload.upload(file).subscribe({
-      next: url => {
+      next: (url) => {
         this.form.patchValue({ [controlName]: url });
         this.uploading = false;
         this._cdr.markForCheck();
@@ -73,17 +74,21 @@ export class NewsDialog {
     }
     const v = this.form.value;
     const obs = this.editingId
-      ? this._svc.updateNews(CinemaServiceAgent.UpdateNewsRequest.fromJS({ ...v, id: this.editingId }))
+      ? this._svc.updateNews(
+          CinemaServiceAgent.UpdateNewsRequest.fromJS({ ...v, id: this.editingId }),
+        )
       : this._svc.createNews(CinemaServiceAgent.CreateNewsRequest.fromJS(v));
 
     this._store.dispatch(showLoading());
-    obs.subscribe({
-      next: () => {
-        this._store.dispatch(showSuccess({}));
-        this._dialogRef.close(true);
-      },
-      error: error => this._store.dispatch(showException({ error })),
-    }).add(() => this._store.dispatch(hideLoading()));
+    obs
+      .subscribe({
+        next: () => {
+          this._store.dispatch(showSuccess({}));
+          this._dialogRef.close(true);
+        },
+        error: (error) => this._store.dispatch(showException({ error })),
+      })
+      .add(() => this._store.dispatch(hideLoading()));
   }
 
   cancel(): void {

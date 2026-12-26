@@ -1,3 +1,6 @@
+import { ChangeDetectorRef, DestroyRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import { DiscountCodeDialog } from './discount-code.dialog';
 
@@ -10,7 +13,17 @@ describe('DiscountCodeDialog', () => {
     close = vi.fn();
     check = vi.fn().mockImplementation((c: string) =>
       of(c === 'GOOD' ? { valid: true, message: 'GOOD saves 20,000đ', discountAmount: 20000 } : { valid: false, message: 'Invalid', discountAmount: 0 }));
-    return new DiscountCodeDialog({ close } as never, { code, check: check as never }, destroyRef as never);
+    // The dialog takes its dependencies with `inject()`, so it is built inside an injection context.
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: MatDialogRef, useValue: { close } },
+        { provide: MAT_DIALOG_DATA, useValue: { code, check: check as never } },
+        { provide: DestroyRef, useValue: destroyRef },
+        { provide: ChangeDetectorRef, useValue: { markForCheck: () => undefined } },
+      ],
+    });
+    return TestBed.runInInjectionContext(() => new DiscountCodeDialog());
   };
 
   beforeEach(() => vi.useFakeTimers());

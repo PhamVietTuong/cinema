@@ -22,17 +22,13 @@ import { environment } from '../environments/environment';
 import { routes } from './app.routes';
 import { App } from './app';
 import { CinemaRouteReuseStrategy } from './route-reuse';
-import { SearchBoxComponent } from './shared/search-box/search-box.component';
-import { BackToTopComponent } from './shared/back-to-top/back-to-top.component';
 
 @NgModule({
-  declarations: [App],
   imports: [
+    App,
     BrowserModule,
     RouterModule.forRoot(routes, { scrollPositionRestoration: 'enabled', enableViewTransitions: true }),
     CinemaLibModule,
-    SearchBoxComponent,
-    BackToTopComponent,
     StoreModule.forRoot({ auth: authReducer, movies: moviesReducer }),
     EffectsModule.forRoot([AuthEffects, MoviesEffects]),
   ],

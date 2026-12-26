@@ -4,32 +4,62 @@
     <h1 class="page-title">{{ 'membership.pageTitle' | translate }}</h1>
     <p class="page-sub">{{ 'membership.pageSubtitle' | translate }}</p>
   </div>
-  <img class="mem-banner-img" src="assets/gold-member.png" alt="Gold Member Card">
+  <img class="mem-banner-img" src="assets/gold-member.png" alt="Gold Member Card" />
 </div>
 
 <div class="member-page">
-  <div *ngIf="loading" class="spinner-wrap"><mat-spinner diameter="40"></mat-spinner></div>
+  @if (loading) {
+    <div class="spinner-wrap"><mat-spinner diameter="40"></mat-spinner></div>
+  }
 
   @if (!loading && !tiers.length) {
-    <cl-empty-state illustrated icon="workspace_premium" messageKey="membership.emptyText" hintKey="ux.empty.membershipHint"
-                    ctaKey="ux.empty.browseMovies" ctaLink="/movies"></cl-empty-state>
+    <cl-empty-state
+      illustrated
+      icon="workspace_premium"
+      messageKey="membership.emptyText"
+      hintKey="ux.empty.membershipHint"
+      ctaKey="ux.empty.browseMovies"
+      ctaLink="/movies"
+    ></cl-empty-state>
   }
 
   @if (points !== null && tiers.length) {
     <section class="mem-progress" aria-live="polite">
       <div class="mem-progress-head">
-        <span class="mem-progress-points"><mat-icon>stars</mat-icon> {{ points | number }} {{ 'membership.pointsUnit' | translate }}</span>
+        <span class="mem-progress-points"
+          ><mat-icon>stars</mat-icon> {{ points | number }}
+          {{ 'membership.pointsUnit' | translate }}</span
+        >
         @if (currentTier) {
-          <span class="mem-progress-tier">{{ 'membership.currentTier' | translate:{ tier: currentTier.name } }}</span>
+          <span class="mem-progress-tier">{{
+            'membership.currentTier' | translate: { tier: currentTier.name }
+          }}</span>
         }
       </div>
       @if (nextTier) {
-        <div class="mem-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="progressPercent">
+        <div
+          class="mem-progress-bar"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="progressPercent"
+        >
           <span class="mem-progress-fill" [style.width.%]="progressPercent"></span>
         </div>
-        <p class="mem-progress-text">{{ 'membership.pointsToNext' | translate:{ n: (pointsToNext | number), tier: nextTier.name } }}</p>
+        <p class="mem-progress-text">
+          {{
+            'membership.pointsToNext'
+              | translate: { n: (pointsToNext | number), tier: nextTier.name }
+          }}
+        </p>
       } @else {
-        <div class="mem-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+        <div
+          class="mem-progress-bar"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="100"
+        >
           <span class="mem-progress-fill" style="width: 100%"></span>
         </div>
         <p class="mem-progress-text">{{ 'membership.topTier' | translate }}</p>
@@ -38,21 +68,37 @@
   }
 
   <div class="tier-grid">
-    <div class="tier-card" *ngFor="let t of tiers; let i = index" [class.featured]="isFeatured(i)">
-      <div class="tier-badge" *ngIf="isFeatured(i)">{{ 'membership.popular' | translate }}</div>
-      <div class="tier-crown"><mat-icon>workspace_premium</mat-icon></div>
-      <h3 class="tier-name">{{ t.name }}</h3>
-      <p class="tier-points">{{ t.minPoints | number }}@if (t.maxPoints) { – {{ t.maxPoints | number }} } {{ 'membership.pointsUnit' | translate }}</p>
-      <ul class="tier-perks">
-        <li *ngFor="let perk of perks"><mat-icon>check</mat-icon> {{ perk | translate }}</li>
-      </ul>
-      <a mat-raised-button class="join-btn" *ngIf="isFeatured(i)" routerLink="/auth/register">
-        {{ 'membership.registerNow' | translate }}
-      </a>
-      <a mat-stroked-button class="join-btn" *ngIf="!isFeatured(i)" routerLink="/auth/register">
-        {{ 'membership.registerNow' | translate }}
-      </a>
-    </div>
+    @for (t of tiers; track t; let i = $index) {
+      <div class="tier-card" [class.featured]="isFeatured(i)">
+        @if (isFeatured(i)) {
+          <div class="tier-badge">{{ 'membership.popular' | translate }}</div>
+        }
+        <div class="tier-crown"><mat-icon>workspace_premium</mat-icon></div>
+        <h3 class="tier-name">{{ t.name }}</h3>
+        <p class="tier-points">
+          {{ t.minPoints | number }}
+          @if (t.maxPoints) {
+            – {{ t.maxPoints | number }}
+          }
+          {{ 'membership.pointsUnit' | translate }}
+        </p>
+        <ul class="tier-perks">
+          @for (perk of perks; track perk) {
+            <li><mat-icon>check</mat-icon> {{ perk | translate }}</li>
+          }
+        </ul>
+        @if (isFeatured(i)) {
+          <a mat-raised-button class="join-btn" routerLink="/auth/register">
+            {{ 'membership.registerNow' | translate }}
+          </a>
+        }
+        @if (!isFeatured(i)) {
+          <a mat-stroked-button class="join-btn" routerLink="/auth/register">
+            {{ 'membership.registerNow' | translate }}
+          </a>
+        }
+      </div>
+    }
   </div>
 
   @if (tiers.length) {
@@ -73,14 +119,25 @@
             <tr>
               <th scope="row">{{ 'membership.compareRange' | translate }}</th>
               @for (t of tiers; track t.id) {
-                <td [class.is-current]="currentTier?.id === t.id">{{ t.minPoints | number }}@if (t.maxPoints) { – {{ t.maxPoints | number }} }</td>
+                <td [class.is-current]="currentTier?.id === t.id">
+                  {{ t.minPoints | number }}
+                  @if (t.maxPoints) {
+                    – {{ t.maxPoints | number }}
+                  }
+                </td>
               }
             </tr>
             @for (perk of perks; track perk) {
               <tr>
                 <th scope="row">{{ perk | translate }}</th>
                 @for (t of tiers; track t.id) {
-                  <td [class.is-current]="currentTier?.id === t.id"><mat-icon class="mem-yes" [attr.aria-label]="'membership.compareIncluded' | translate">check_circle</mat-icon></td>
+                  <td [class.is-current]="currentTier?.id === t.id">
+                    <mat-icon
+                      class="mem-yes"
+                      [attr.aria-label]="'membership.compareIncluded' | translate"
+                      >check_circle</mat-icon
+                    >
+                  </td>
                 }
               </tr>
             }
@@ -92,7 +149,13 @@
         @for (t of tiers; track t.id) {
           <article class="mem-mcard" [class.is-current]="currentTier?.id === t.id">
             <h3>{{ t.name }}</h3>
-            <p class="mem-mcard-range">{{ 'membership.compareRange' | translate }}: {{ t.minPoints | number }}@if (t.maxPoints) { – {{ t.maxPoints | number }} } {{ 'membership.pointsUnit' | translate }}</p>
+            <p class="mem-mcard-range">
+              {{ 'membership.compareRange' | translate }}: {{ t.minPoints | number }}
+              @if (t.maxPoints) {
+                – {{ t.maxPoints | number }}
+              }
+              {{ 'membership.pointsUnit' | translate }}
+            </p>
             <ul>
               @for (perk of perks; track perk) {
                 <li><mat-icon>check_circle</mat-icon> {{ perk | translate }}</li>

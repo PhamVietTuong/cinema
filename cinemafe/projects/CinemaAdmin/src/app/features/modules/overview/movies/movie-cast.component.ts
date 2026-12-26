@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, CanDeactivateFn, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { TranslateService } from '@ngx-translate/core';
@@ -26,17 +26,26 @@ interface CastGroup {
 }
 
 /** Route guard: prompts before leaving with unsaved edits. */
-export const movieCastCanDeactivate: CanDeactivateFn<MovieCastComponent> = component => component.confirmLeave();
+export const movieCastCanDeactivate: CanDeactivateFn<MovieCastComponent> = (component) =>
+  component.confirmLeave();
 
 /** Dedicated page for a movie's Cast & Crew: grouped rows edited in place, plus a library of
  * existing people to add from. Saves through updateMovie (credits are part of that request). */
 @Component({
-  selector: 'app-movie-cast',
   standalone: false,
+  selector: 'app-movie-cast',
   templateUrl: './movie-cast.component.html',
   styleUrl: './movie-cast.component.scss',
 })
 export class MovieCastComponent implements OnInit, OnDestroy {
+  private _route = inject(ActivatedRoute);
+  private _router = inject(Router);
+  private _svc = inject(CinemaServiceAgent.HttpService);
+  private _store = inject(Store);
+  private _upload = inject(ImageUploadService);
+  private _cdr = inject(ChangeDetectorRef);
+  private _i18n = inject(TranslateService);
+
   readonly CreditType = CinemaServiceAgent.CreditType;
   readonly groups: CastGroup[] = [
     { type: CinemaServiceAgent.CreditType.Director, labelKey: 'movies.cast.groupDirector' },
@@ -70,34 +79,26 @@ export class MovieCastComponent implements OnInit, OnDestroy {
   newUploadError = false;
   private _newUploadToken = 0;
 
-  constructor(
-    private _route: ActivatedRoute,
-    private _router: Router,
-    private _svc: CinemaServiceAgent.HttpService,
-    private _store: Store<any>,
-    private _upload: ImageUploadService,
-    private _cdr: ChangeDetectorRef,
-    private _i18n: TranslateService,
-  ) {}
-
   ngOnInit(): void {
     this._loadMovie();
-    this._querySub = this._query$.pipe(
-      debounceTime(300),
-      distinctUntilChanged(),
-      startWith(this._query),
-      tap(q => {
-        this._query = q;
-        this.libraryLoading = true;
+    this._querySub = this._query$
+      .pipe(
+        debounceTime(300),
+        distinctUntilChanged(),
+        startWith(this._query),
+        tap((q) => {
+          this._query = q;
+          this.libraryLoading = true;
+          this._cdr.markForCheck();
+        }),
+        switchMap(() => this._fetchLibrary()),
+      )
+      .subscribe((r) => {
+        this.library = r?.results ?? [];
+        this.libraryTotal = r?.totalCount ?? this.library.length;
+        this.libraryLoading = false;
         this._cdr.markForCheck();
-      }),
-      switchMap(() => this._fetchLibrary()),
-    ).subscribe(r => {
-      this.library = r?.results ?? [];
-      this.libraryTotal = r?.totalCount ?? this.library.length;
-      this.libraryLoading = false;
-      this._cdr.markForCheck();
-    });
+      });
   }
 
   private _loadMovie(): void {
@@ -108,15 +109,17 @@ export class MovieCastComponent implements OnInit, OnDestroy {
       return;
     }
     this._svc.getMovie(id).subscribe({
-      next: movie => {
+      next: (movie) => {
         this.movie = movie;
-        this.rows = (movie.credits ?? []).map(c => this._newRow({
-          personId: c.personId ?? null,
-          name: c.personName ?? '',
-          photoUrl: c.personPhotoUrl ?? '',
-          creditType: c.creditType ?? CinemaServiceAgent.CreditType.Actor,
-          characterName: c.characterName ?? '',
-        }));
+        this.rows = (movie.credits ?? []).map((c) =>
+          this._newRow({
+            personId: c.personId ?? null,
+            name: c.personName ?? '',
+            photoUrl: c.personPhotoUrl ?? '',
+            creditType: c.creditType ?? CinemaServiceAgent.CreditType.Actor,
+            characterName: c.characterName ?? '',
+          }),
+        );
         this._baseline = this._snapshot();
         this.loading = false;
         this._cdr.markForCheck();
@@ -135,21 +138,31 @@ export class MovieCastComponent implements OnInit, OnDestroy {
 
   // ── State helpers ──────────────────────────────────────────────────────────
 
-  private _newRow(init: Pick<CastRow, 'personId' | 'name' | 'photoUrl' | 'creditType' | 'characterName'>): CastRow {
+  private _newRow(
+    init: Pick<CastRow, 'personId' | 'name' | 'photoUrl' | 'creditType' | 'characterName'>,
+  ): CastRow {
     return { ...init, key: this._nextKey++, expanded: false, uploading: false, uploadError: false };
   }
 
   private _snapshot(): string {
-    return JSON.stringify(this._orderedRows().map(r => [r.personId, r.name.trim(), r.photoUrl.trim(), r.creditType, r.creditType === CinemaServiceAgent.CreditType.Actor ? r.characterName.trim() : '']));
+    return JSON.stringify(
+      this._orderedRows().map((r) => [
+        r.personId,
+        r.name.trim(),
+        r.photoUrl.trim(),
+        r.creditType,
+        r.creditType === CinemaServiceAgent.CreditType.Actor ? r.characterName.trim() : '',
+      ]),
+    );
   }
 
   /** Rows in saved order: groups first (Director, then Actor), array order inside each group. */
   private _orderedRows(): CastRow[] {
-    return this.groups.flatMap(g => this.rowsOf(g.type));
+    return this.groups.flatMap((g) => this.rowsOf(g.type));
   }
 
   rowsOf(type: CinemaServiceAgent.CreditType): CastRow[] {
-    return this.rows.filter(r => r.creditType === type);
+    return this.rows.filter((r) => r.creditType === type);
   }
 
   get dirty(): boolean {
@@ -157,23 +170,42 @@ export class MovieCastComponent implements OnInit, OnDestroy {
   }
 
   get valid(): boolean {
-    return this.rows.every(r => r.name.trim().length > 0 && r.name.length <= 200 && r.photoUrl.length <= 500 && r.characterName.length <= 200);
+    return this.rows.every(
+      (r) =>
+        r.name.trim().length > 0 &&
+        r.name.length <= 200 &&
+        r.photoUrl.length <= 500 &&
+        r.characterName.length <= 200,
+    );
   }
 
   get canSave(): boolean {
-    return !!this.movie && !this.saving && this.dirty && this.valid && !this.newUploading && !this.rows.some(r => r.uploading);
+    return (
+      !!this.movie &&
+      !this.saving &&
+      this.dirty &&
+      this.valid &&
+      !this.newUploading &&
+      !this.rows.some((r) => r.uploading)
+    );
   }
 
   isDirtyRow(row: CastRow): boolean {
     const base = JSON.parse(this._baseline) as unknown[][];
-    const mine = JSON.stringify([row.personId, row.name.trim(), row.photoUrl.trim(), row.creditType, row.creditType === CinemaServiceAgent.CreditType.Actor ? row.characterName.trim() : '']);
-    return row.personId === null || !base.some(b => JSON.stringify(b) === mine);
+    const mine = JSON.stringify([
+      row.personId,
+      row.name.trim(),
+      row.photoUrl.trim(),
+      row.creditType,
+      row.creditType === CinemaServiceAgent.CreditType.Actor ? row.characterName.trim() : '',
+    ]);
+    return row.personId === null || !base.some((b) => JSON.stringify(b) === mine);
   }
 
   /** Added/removed rows versus the baseline (multiset diff); order-only changes count as 1. */
   get changeCount(): number {
-    const base = (JSON.parse(this._baseline) as unknown[][]).map(b => JSON.stringify(b));
-    const now = (JSON.parse(this._snapshot()) as unknown[][]).map(b => JSON.stringify(b));
+    const base = (JSON.parse(this._baseline) as unknown[][]).map((b) => JSON.stringify(b));
+    const now = (JSON.parse(this._snapshot()) as unknown[][]).map((b) => JSON.stringify(b));
     const remaining = [...base];
     let added = 0;
     for (const n of now) {
@@ -190,7 +222,7 @@ export class MovieCastComponent implements OnInit, OnDestroy {
 
   /** Already credited (in any role) — shown as "added" in the library. */
   isInMovie(personId?: string): boolean {
-    return !!personId && this.rows.some(r => r.personId === personId);
+    return !!personId && this.rows.some((r) => r.personId === personId);
   }
 
   // ── Row actions ────────────────────────────────────────────────────────────
@@ -217,7 +249,7 @@ export class MovieCastComponent implements OnInit, OnDestroy {
   }
 
   remove(row: CastRow): void {
-    this.rows = this.rows.filter(r => r !== row);
+    this.rows = this.rows.filter((r) => r !== row);
   }
 
   /** Switch role. The backend rejects two rows with the same (person, role), so a clash is refused. */
@@ -225,8 +257,13 @@ export class MovieCastComponent implements OnInit, OnDestroy {
     if (row.creditType === type) {
       return;
     }
-    if (row.personId && this.rows.some(r => r !== row && r.personId === row.personId && r.creditType === type)) {
-      this._store.dispatch(showError({ message: this._i18n.instant('movies.cast.alreadyHasRole') }));
+    if (
+      row.personId &&
+      this.rows.some((r) => r !== row && r.personId === row.personId && r.creditType === type)
+    ) {
+      this._store.dispatch(
+        showError({ message: this._i18n.instant('movies.cast.alreadyHasRole') }),
+      );
       return;
     }
     row.creditType = type;
@@ -255,7 +292,7 @@ export class MovieCastComponent implements OnInit, OnDestroy {
     row.uploading = true;
     row.uploadError = false;
     this._upload.upload(file).subscribe({
-      next: url => {
+      next: (url) => {
         row.uploading = false;
         if (this.rows.includes(row)) {
           row.photoUrl = url;
@@ -284,32 +321,48 @@ export class MovieCastComponent implements OnInit, OnDestroy {
     if (this._query) {
       filters['keyword'] = this._query;
     }
-    return this._svc.getPeople(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: this._libraryPageSize, filters })).pipe(
-      catchError(() => {
-        this.libraryLoading = false;
-        this._cdr.markForCheck();
-        return EMPTY;
-      }),
-    );
+    return this._svc
+      .getPeople(
+        CinemaServiceAgent.PagingSearchDTO.fromJS({
+          pageIndex: 1,
+          pageSize: this._libraryPageSize,
+          filters,
+        }),
+      )
+      .pipe(
+        catchError(() => {
+          this.libraryLoading = false;
+          this._cdr.markForCheck();
+          return EMPTY;
+        }),
+      );
   }
 
-  addFromLibrary(person: CinemaServiceAgent.PersonDTO, type = CinemaServiceAgent.CreditType.Actor): void {
+  addFromLibrary(
+    person: CinemaServiceAgent.PersonDTO,
+    type = CinemaServiceAgent.CreditType.Actor,
+  ): void {
     if (!person.id) {
       return;
     }
-    if (this.rows.some(r => r.personId === person.id && r.creditType === type)) {
-      this._store.dispatch(showError({ message: this._i18n.instant('movies.cast.alreadyHasRole') }));
+    if (this.rows.some((r) => r.personId === person.id && r.creditType === type)) {
+      this._store.dispatch(
+        showError({ message: this._i18n.instant('movies.cast.alreadyHasRole') }),
+      );
       return;
     }
     // Reuse the name/photo another row already carries so unsaved edits stay consistent.
-    const sibling = this.rows.find(r => r.personId === person.id);
-    this.rows = [...this.rows, this._newRow({
-      personId: person.id,
-      name: sibling?.name ?? person.name ?? '',
-      photoUrl: sibling?.photoUrl ?? person.photoUrl ?? '',
-      creditType: type,
-      characterName: '',
-    })];
+    const sibling = this.rows.find((r) => r.personId === person.id);
+    this.rows = [
+      ...this.rows,
+      this._newRow({
+        personId: person.id,
+        name: sibling?.name ?? person.name ?? '',
+        photoUrl: sibling?.photoUrl ?? person.photoUrl ?? '',
+        creditType: type,
+        characterName: '',
+      }),
+    ];
   }
 
   // ── New person ─────────────────────────────────────────────────────────────
@@ -339,7 +392,7 @@ export class MovieCastComponent implements OnInit, OnDestroy {
     this.newUploading = true;
     this.newUploadError = false;
     this._upload.upload(file).subscribe({
-      next: url => {
+      next: (url) => {
         if (token === this._newUploadToken) {
           this.newPhotoUrl = url;
           this.newUploading = false;
@@ -362,13 +415,24 @@ export class MovieCastComponent implements OnInit, OnDestroy {
       return;
     }
     const lower = name.toLowerCase();
-    if (this.rows.some(r => r.creditType === this.newType && r.name.trim().toLowerCase() === lower)) {
-      this._store.dispatch(showError({ message: this._i18n.instant('movies.cast.alreadyHasRole') }));
+    if (
+      this.rows.some((r) => r.creditType === this.newType && r.name.trim().toLowerCase() === lower)
+    ) {
+      this._store.dispatch(
+        showError({ message: this._i18n.instant('movies.cast.alreadyHasRole') }),
+      );
       return;
     }
-    this.rows = [...this.rows, this._newRow({
-      personId: null, name, photoUrl: this.newPhotoUrl.trim(), creditType: this.newType, characterName: '',
-    })];
+    this.rows = [
+      ...this.rows,
+      this._newRow({
+        personId: null,
+        name,
+        photoUrl: this.newPhotoUrl.trim(),
+        creditType: this.newType,
+        characterName: '',
+      }),
+    ];
     this.cancelCreate();
   }
 
@@ -384,7 +448,10 @@ export class MovieCastComponent implements OnInit, OnDestroy {
       personName: r.name.trim(),
       personPhotoUrl: r.photoUrl.trim() || undefined,
       creditType: r.creditType,
-      characterName: r.creditType === CinemaServiceAgent.CreditType.Actor ? (r.characterName.trim() || undefined) : undefined,
+      characterName:
+        r.creditType === CinemaServiceAgent.CreditType.Actor
+          ? r.characterName.trim() || undefined
+          : undefined,
       displayOrder: i,
     }));
     const request = CinemaServiceAgent.UpdateMovieRequest.fromJS({
@@ -407,17 +474,20 @@ export class MovieCastComponent implements OnInit, OnDestroy {
     });
     this.saving = true;
     this._store.dispatch(showLoading());
-    this._svc.updateMovie(request).subscribe({
-      next: () => {
-        this._store.dispatch(showSuccess({}));
-        this._reload();
-      },
-      error: error => this._store.dispatch(showException({ error })),
-    }).add(() => {
-      this.saving = false;
-      this._store.dispatch(hideLoading());
-      this._cdr.markForCheck();
-    });
+    this._svc
+      .updateMovie(request)
+      .subscribe({
+        next: () => {
+          this._store.dispatch(showSuccess({}));
+          this._reload();
+        },
+        error: (error) => this._store.dispatch(showException({ error })),
+      })
+      .add(() => {
+        this.saving = false;
+        this._store.dispatch(hideLoading());
+        this._cdr.markForCheck();
+      });
   }
 
   /** Re-fetch so new people get their real ids (and names/photos reflect what the server kept). */
@@ -428,8 +498,23 @@ export class MovieCastComponent implements OnInit, OnDestroy {
   }
 
   discard(): void {
-    this.rows = (JSON.parse(this._baseline) as [string | null, string, string, CinemaServiceAgent.CreditType, string][])
-      .map(b => this._newRow({ personId: b[0], name: b[1], photoUrl: b[2], creditType: b[3], characterName: b[4] }));
+    this.rows = (
+      JSON.parse(this._baseline) as [
+        string | null,
+        string,
+        string,
+        CinemaServiceAgent.CreditType,
+        string,
+      ][]
+    ).map((b) =>
+      this._newRow({
+        personId: b[0],
+        name: b[1],
+        photoUrl: b[2],
+        creditType: b[3],
+        characterName: b[4],
+      }),
+    );
   }
 
   back(): void {
@@ -451,7 +536,13 @@ export class MovieCastComponent implements OnInit, OnDestroy {
   // ── Presentation ───────────────────────────────────────────────────────────
 
   initials(name: string): string {
-    return name.split(/\s+/).filter(Boolean).slice(-2).map(s => s[0]).join('').toUpperCase();
+    return name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(-2)
+      .map((s) => s[0])
+      .join('')
+      .toUpperCase();
   }
 
   hue(name: string): number {

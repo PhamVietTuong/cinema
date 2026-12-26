@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Inject, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -15,12 +15,14 @@ export interface ShowTimeDialogData {
 
 /** Create/edit form for a showtime, opened via MatDialog. Resolves `true` if saved or deleted, `false` on cancel. */
 @Component({
-  selector: 'app-show-time-dialog',
   standalone: false,
+  selector: 'app-show-time-dialog',
   templateUrl: './show-time.dialog.html',
   styleUrl: './show-time.dialog.scss',
 })
 export class ShowTimeDialog {
+  data = inject<ShowTimeDialogData>(MAT_DIALOG_DATA);
+
   private readonly _lookup = inject(LookupCacheService);
   private _svc: CinemaServiceAgent.HttpService;
   private _translate: TranslateService;
@@ -42,7 +44,9 @@ export class ShowTimeDialog {
   private _endDayOffset = 0;
 
   /** Today as yyyy-MM-dd — the earliest date a new showtime may be scheduled on. */
-  get todayYmd(): string { return this._ymd(new Date()); }
+  get todayYmd(): string {
+    return this._ymd(new Date());
+  }
 
   /**
    * Blocks scheduling a new showtime in the past. Editing stays unrestricted: an admin may be
@@ -50,21 +54,23 @@ export class ShowTimeDialog {
    * (ShowTimeManager only passes mustBeFuture on create).
    */
   private _notPastOnCreate = (control: AbstractControl): ValidationErrors | null => {
-    if (this.editingId || !control.value) { return null; }
+    if (this.editingId || !control.value) {
+      return null;
+    }
     return control.value < this.todayYmd ? { pastDate: true } : null;
   };
 
   form: FormGroup;
 
-  constructor(
-    svc: CinemaServiceAgent.HttpService,
-    fb: FormBuilder,
-    cdr: ChangeDetectorRef,
-    translate: TranslateService,
-    dialogService: DialogService,
-    dialogRef: MatDialogRef<ShowTimeDialog, boolean>,
-    @Inject(MAT_DIALOG_DATA) public data: ShowTimeDialogData,
-  ) {
+  constructor() {
+    const svc = inject(CinemaServiceAgent.HttpService);
+    const fb = inject(FormBuilder);
+    const cdr = inject(ChangeDetectorRef);
+    const translate = inject(TranslateService);
+    const dialogService = inject(DialogService);
+    const dialogRef = inject<MatDialogRef<ShowTimeDialog, boolean>>(MatDialogRef);
+    const data = this.data;
+
     this._svc = svc;
     this._cdr = cdr;
     this._translate = translate;
@@ -102,8 +108,14 @@ export class ShowTimeDialog {
       date: [dateValue, [Validators.required, this._notPastOnCreate]],
       start: [startValue, Validators.required],
       end: [endValue, Validators.required],
-      projectionForm: [st?.projectionForm ?? CinemaServiceAgent.ProjectionForm.TwoD, Validators.required],
-      showTimeType: [st?.showTimeType ?? CinemaServiceAgent.ShowTimeType.Normal, Validators.required],
+      projectionForm: [
+        st?.projectionForm ?? CinemaServiceAgent.ProjectionForm.TwoD,
+        Validators.required,
+      ],
+      showTimeType: [
+        st?.showTimeType ?? CinemaServiceAgent.ShowTimeType.Normal,
+        Validators.required,
+      ],
       theaterId: ['', Validators.required],
       roomId: [st?.roomId ?? '', Validators.required],
       basePrice: [st?.basePrice ?? 75000, [Validators.required, Validators.min(0)]],
@@ -120,7 +132,7 @@ export class ShowTimeDialog {
 
   /** Editing: only the room id is known, so resolve its theater, then load that theater's rooms. */
   private _loadTheaterOfRoom(roomId: string): void {
-    this._svc.getRoom(roomId).subscribe(room => {
+    this._svc.getRoom(roomId).subscribe((room) => {
       const theaterId = room.theaterId ?? '';
       if (!theaterId) {
         return;
@@ -132,7 +144,7 @@ export class ShowTimeDialog {
   }
 
   private _loadRooms(theaterId: string): void {
-    this._lookup.rooms(theaterId).subscribe(r => {
+    this._lookup.rooms(theaterId).subscribe((r) => {
       if (this.form.value.theaterId === theaterId) {
         this._rooms = r.results ?? [];
         this._cdr.markForCheck();
@@ -143,7 +155,7 @@ export class ShowTimeDialog {
   /** Rooms of the picked theater. Empty until one is picked, so the two selects cascade. */
   get roomsForTheater(): CinemaServiceAgent.RoomDTO[] {
     const theaterId = this.form.value.theaterId;
-    return theaterId ? this._rooms.filter(r => r.theaterId === theaterId) : [];
+    return theaterId ? this._rooms.filter((r) => r.theaterId === theaterId) : [];
   }
 
   /** A room belongs to exactly one theater, so switching theater invalidates the picked room. */
@@ -167,17 +179,21 @@ export class ShowTimeDialog {
     }
   }
 
-  moviePoster(id?: string): string | undefined { return this.data.movies.find(m => m.id === id)?.posterUrl; }
+  moviePoster(id?: string): string | undefined {
+    return this.data.movies.find((m) => m.id === id)?.posterUrl;
+  }
 
   /** Runtime (minutes) of the currently-picked movie, or 0 if none/unset — used for the template hint. */
   get selectedMovieDuration(): number {
-    return this.data.movies.find(m => m.id === this.form.value.movieId)?.duration ?? 0;
+    return this.data.movies.find((m) => m.id === this.form.value.movieId)?.duration ?? 0;
   }
 
   /** True once the end time is understood to land on the day after start — e.g. a manually-typed
    * end earlier than start (an overnight screening), or an auto-filled end that crossed midnight.
    * Shown next to the End field so the admin can see and trust it before saving. */
-  get endIsNextDay(): boolean { return this._endDayOffset > 0; }
+  get endIsNextDay(): boolean {
+    return this._endDayOffset > 0;
+  }
 
   /** Auto-fills the end time from start + the picked movie's runtime, as long as the admin hasn't
    * typed a custom end themselves; otherwise keeps a manually-typed end's day-offset in sync with
@@ -190,7 +206,9 @@ export class ShowTimeDialog {
     }
     const start = this.form.value.start as string;
     const duration = this.selectedMovieDuration;
-    if (!start || duration <= 0) { return; }
+    if (!start || duration <= 0) {
+      return;
+    }
 
     const endMinutesRaw = this._hmToMinutes(start) + duration;
     this._endDayOffset = Math.floor(endMinutesRaw / 1440);
@@ -212,19 +230,23 @@ export class ShowTimeDialog {
   private _recomputeManualEndDayOffset(): void {
     const start = this.form.value.start as string;
     const end = this.form.value.end as string;
-    this._endDayOffset = (start && end && this._hmToMinutes(end) < this._hmToMinutes(start)) ? 1 : 0;
+    this._endDayOffset = start && end && this._hmToMinutes(end) < this._hmToMinutes(start) ? 1 : 0;
     this._cdr.markForCheck();
   }
 
   save(): void {
-    if (!this.form.valid) { this.form.markAllAsTouched(); return; }
+    if (!this.form.valid) {
+      this.form.markAllAsTouched();
+      return;
+    }
     const v = this.form.value;
     // `T00:00:00` forces local-midnight parsing — a bare date-only string parses as UTC midnight,
     // which _ymd (a local getFullYear/Month/Date read) would then read back as the wrong calendar
     // date west of UTC, silently collapsing the rollover back onto the start date.
-    const endDate = this._endDayOffset > 0
-      ? this._ymd(this._addDays(new Date(`${v.date}T00:00:00`), this._endDayOffset))
-      : v.date;
+    const endDate =
+      this._endDayOffset > 0
+        ? this._ymd(this._addDays(new Date(`${v.date}T00:00:00`), this._endDayOffset))
+        : v.date;
     const payload = {
       movieId: v.movieId,
       // Append 'Z' so the picked wall-clock time is preserved end-to-end: the generated
@@ -240,19 +262,25 @@ export class ShowTimeDialog {
       isActive: v.isActive,
     };
     const obs = this.editingId
-      ? this._svc.updateShowTime(CinemaServiceAgent.UpdateShowTimeRequest.fromJS({ ...payload, id: this.editingId }))
+      ? this._svc.updateShowTime(
+          CinemaServiceAgent.UpdateShowTimeRequest.fromJS({ ...payload, id: this.editingId }),
+        )
       : this._svc.createShowTime(CinemaServiceAgent.CreateShowTimeRequest.fromJS(payload));
     this.formError = null;
     obs.subscribe({
       next: () => this._dialogRef.close(true),
-      error: e => this._showError(e, 'showTimes.saveFailed'),
+      error: (e) => this._showError(e, 'showTimes.saveFailed'),
     });
   }
 
   deleteCurrent(): void {
-    if (!this.editingId) { return; }
-    this._dialogService.openConfirmDialog({ message: 'showTimes.confirmDelete' })
-      .afterClosed().subscribe(confirmed => {
+    if (!this.editingId) {
+      return;
+    }
+    this._dialogService
+      .openConfirmDialog({ message: 'showTimes.confirmDelete' })
+      .afterClosed()
+      .subscribe((confirmed) => {
         if (confirmed) {
           this._deleteConfirmed();
         }
@@ -261,11 +289,13 @@ export class ShowTimeDialog {
 
   private _deleteConfirmed(): void {
     const id = this.editingId;
-    if (!id) { return; }
+    if (!id) {
+      return;
+    }
     this.formError = null;
     this._svc.deleteShowTime(id).subscribe({
       next: () => this._dialogRef.close(true),
-      error: e => this._showError(e, 'showTimes.deleteFailed'),
+      error: (e) => this._showError(e, 'showTimes.deleteFailed'),
     });
   }
 
@@ -279,12 +309,27 @@ export class ShowTimeDialog {
     this._cdr.markForCheck();
   }
 
-  private _pad(n: number): string { return `${n}`.padStart(2, '0'); }
-  private _hm(d: Date): string { return toTimeKey(d); }
-  private _ymd(d: Date): string { return toDateKey(d); }
-  private _addDays(d: Date, n: number): Date { const r = new Date(d); r.setDate(r.getDate() + n); return r; }
-  private _hmToMinutes(hm: string): number { const [h, m] = hm.split(':').map(Number); return h * 60 + m; }
-  private _minutesToHm(minutes: number): string { return `${this._pad(Math.floor(minutes / 60))}:${this._pad(minutes % 60)}`; }
+  private _pad(n: number): string {
+    return `${n}`.padStart(2, '0');
+  }
+  private _hm(d: Date): string {
+    return toTimeKey(d);
+  }
+  private _ymd(d: Date): string {
+    return toDateKey(d);
+  }
+  private _addDays(d: Date, n: number): Date {
+    const r = new Date(d);
+    r.setDate(r.getDate() + n);
+    return r;
+  }
+  private _hmToMinutes(hm: string): number {
+    const [h, m] = hm.split(':').map(Number);
+    return h * 60 + m;
+  }
+  private _minutesToHm(minutes: number): string {
+    return `${this._pad(Math.floor(minutes / 60))}:${this._pad(minutes % 60)}`;
+  }
   /** Whole-day difference between two Dates' calendar dates (ignoring time-of-day), e.g. 1 for a
    * showtime whose end lands on the day after its start. */
   private _daysBetween(start: Date, end: Date): number {

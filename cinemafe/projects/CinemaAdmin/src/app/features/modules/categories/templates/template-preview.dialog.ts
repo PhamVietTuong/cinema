@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { CinemaServiceAgent } from 'CinemaLib';
@@ -10,18 +10,28 @@ export interface TemplatePreviewDialogData {
 
 /** Read-only preview of an email template rendered with sample booking data. */
 @Component({
+  standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-template-preview-dialog',
-  standalone: false,
   template: `
-    <div mat-dialog-title class="dialog-title">{{ 'templates.preview' | translate }}: {{ name }}</div>
+    <div mat-dialog-title class="dialog-title">
+      {{ 'templates.preview' | translate }}: {{ name }}
+    </div>
     <mat-dialog-content>
       <!-- Sandboxed with no permissions: the body is admin-authored HTML. -->
-      <iframe *ngIf="previewHtml" sandbox="" [srcdoc]="previewHtml" title="preview"
-        style="width: 100%; height: 640px; border: 1px solid #e0d6c6; border-radius: 8px; background: #fff;"></iframe>
+      @if (previewHtml) {
+        <iframe
+          sandbox=""
+          [srcdoc]="previewHtml"
+          title="preview"
+          style="width: 100%; height: 640px; border: 1px solid #e0d6c6; border-radius: 8px; background: #fff;"
+        ></iframe>
+      }
     </mat-dialog-content>
     <div mat-dialog-actions class="dialog-actions">
-      <button mat-raised-button type="button" (click)="close()">{{ 'common.close' | translate }}</button>
+      <button mat-raised-button type="button" (click)="close()">
+        {{ 'common.close' | translate }}
+      </button>
     </div>
     <button mat-icon-button type="button" class="dialog-close-btn" (click)="close()">
       <mat-icon>close</mat-icon>
@@ -29,15 +39,17 @@ export interface TemplatePreviewDialogData {
   `,
 })
 export class TemplatePreviewDialog implements OnInit {
+  private _dialogRef = inject<MatDialogRef<TemplatePreviewDialog>>(MatDialogRef);
+  private _sanitizer = inject(DomSanitizer);
+  private _cd = inject(ChangeDetectorRef);
+  private _data = inject<TemplatePreviewDialogData>(MAT_DIALOG_DATA);
+
   readonly name: string;
   previewHtml: SafeHtml | null = null;
 
-  constructor(
-    private _dialogRef: MatDialogRef<TemplatePreviewDialog>,
-    private _sanitizer: DomSanitizer,
-    private _cd: ChangeDetectorRef,
-    @Inject(MAT_DIALOG_DATA) private _data: TemplatePreviewDialogData,
-  ) {
+  constructor() {
+    const _data = this._data;
+
     this.name = _data.template.name ?? '';
   }
 

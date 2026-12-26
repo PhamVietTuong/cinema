@@ -9,15 +9,17 @@ export const routes: Routes = [
     children: [
       {
         path: 'login',
-        loadComponent: () => import('./features/auth/login/login.component').then(m => m.LoginComponent)
-      }
-    ]
+        loadComponent: () =>
+          import('./features/auth/login/login.component').then((m) => m.LoginComponent),
+      },
+    ],
   },
   // Where adminGuard sends non-admins. Must stay outside the authGuard tree below,
   // whose root redirects to /dashboard — routing there instead would loop forever.
   {
     path: 'forbidden',
-    loadComponent: () => import('./features/forbidden/forbidden.component').then(m => m.ForbiddenComponent)
+    loadComponent: () =>
+      import('./features/forbidden/forbidden.component').then((m) => m.ForbiddenComponent),
   },
   {
     path: '',
@@ -28,7 +30,8 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', canActivate: [homeRedirectGuard], children: [] },
       {
         path: 'profile',
-        loadComponent: () => import('./features/profile/profile.component').then(m => m.ProfileComponent)
+        loadComponent: () =>
+          import('./features/profile/profile.component').then((m) => m.ProfileComponent),
       },
 
       // ── Overview: dashboard, reports, movies, theaters, showtimes, users ────────
@@ -38,7 +41,8 @@ export const routes: Routes = [
       {
         path: '',
         canActivate: [adminGuard],
-        loadChildren: () => import('./features/modules/overview/overview.module').then(m => m.OverviewModule)
+        loadChildren: () =>
+          import('./features/modules/overview/overview.module').then((m) => m.OverviewModule),
       },
 
       // ── Catalog (lookup) management ──────────────────────────────────────────
@@ -50,16 +54,20 @@ export const routes: Routes = [
       {
         path: '',
         canActivate: [adminGuard],
-        loadChildren: () => import('./features/modules/categories/catalog-admin.module').then(m => m.CatalogAdminModule)
+        loadChildren: () =>
+          import('./features/modules/categories/catalog-admin.module').then(
+            (m) => m.CatalogAdminModule,
+          ),
       },
       // ── Operations ─────────────────────────────────────────────────────────────
       {
         path: '',
         canActivate: [adminGuard],
-        loadChildren: () => import('./features/modules/operations/operations.module').then(m => m.OperationsModule)
-      }
-    ]
+        loadChildren: () =>
+          import('./features/modules/operations/operations.module').then((m) => m.OperationsModule),
+      },
+    ],
   },
   // Fallback: send unknown URLs straight to login
-  { path: '**', redirectTo: 'auth/login' }
+  { path: '**', redirectTo: 'auth/login' },
 ];

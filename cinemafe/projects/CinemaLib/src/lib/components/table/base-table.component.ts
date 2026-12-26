@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Directive, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Directive, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormBuilder, FormGroup } from '@angular/forms';
 import { Observable, Subject } from 'rxjs';
@@ -8,19 +8,14 @@ import { BaseReactiveComponent } from './base-reactive.component';
 import { saveSearchState } from '../../store/actions/search.actions';
 import { selectSearchState } from '../../store/selectors/search.selector';
 import { showException } from '../../store/actions/notification.actions';
+import { TableSearchCriteria } from '../../store/reducers/search.reducer';
+
+export type { TableSearchCriteria };
 
 /** Shape of the paged result returned by a list endpoint. */
 export interface TablePage<T> {
   results?: T[] | undefined;
   totalCount?: number | undefined;
-}
-
-/** Per-route criteria snapshot persisted so a list restores its page/filters/sort on return. */
-export interface TableSearchCriteria {
-  pageSize: number;
-  pageIndex: number;
-  filters: Record<string, unknown>;
-  sort: { field: string; ascending: boolean } | null;
 }
 
 /**
@@ -38,7 +33,7 @@ export interface TableSearchCriteria {
  * never a field the subclass declares.
  */
 @Directive()
-export abstract class BaseTableComponent<TRow = any> extends BaseReactiveComponent implements OnInit {
+export abstract class BaseTableComponent<TRow = unknown> extends BaseReactiveComponent implements OnInit {
   pageRows: TRow[] = [];
   total = 0;
   pageSize = 10;
@@ -54,12 +49,12 @@ export abstract class BaseTableComponent<TRow = any> extends BaseReactiveCompone
 
   private readonly _filterChange$ = new Subject<void>();
 
-  constructor(
-    protected _cd: ChangeDetectorRef,
-    protected _formBuilder: FormBuilder,
-    protected _router: Router,
-    protected _store: Store<any>,
-  ) {
+  protected _cd = inject(ChangeDetectorRef);
+  protected _formBuilder = inject(FormBuilder);
+  protected _router = inject(Router);
+  protected _store = inject(Store);
+
+  constructor() {
     super();
     this._createSearchForm();
   }

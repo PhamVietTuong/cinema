@@ -5,7 +5,9 @@
       <p class="ad-sub">{{ 'ageRestrictions.subtitle' | translate }}</p>
     </div>
     <div class="ad-toolbar">
-      <button mat-raised-button color="primary" (click)="openCreate()"><mat-icon>add</mat-icon> {{ 'common.add' | translate }}</button>
+      <button mat-raised-button color="primary" (click)="openCreate()">
+        <mat-icon>add</mat-icon> {{ 'common.add' | translate }}
+      </button>
     </div>
   </div>
 
@@ -16,15 +18,15 @@
       <form [formGroup]="searchForm" class="ad-filter-grid">
         <mat-form-field appearance="outline">
           <mat-label>{{ 'common.code' | translate }}</mat-label>
-          <input matInput formControlName="code" (input)="onFilterChange()">
+          <input matInput formControlName="code" (input)="onFilterChange()" />
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>{{ 'common.description' | translate }}</mat-label>
-          <input matInput formControlName="description" (input)="onFilterChange()">
+          <input matInput formControlName="description" (input)="onFilterChange()" />
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>{{ 'ageRestrictions.minAge' | translate }}</mat-label>
-          <input matInput formControlName="minAge" (input)="onFilterChange()">
+          <input matInput formControlName="minAge" (input)="onFilterChange()" />
         </mat-form-field>
       </form>
     </mat-card-content>
@@ -47,25 +49,50 @@
         [limit]="pageSize"
         [loadingIndicator]="loadingIndicator"
         [messages]="{ emptyMessage: 'ageRestrictions.empty' | translate, selectedMessage: '' }"
-        (page)="onChangePage($event)">
-
+        (page)="onChangePage($event)"
+      >
         <ngx-datatable-column [name]="'common.code' | translate" prop="code" [sortable]="false">
-          <ng-template let-row="row" ngx-datatable-cell-template><strong>{{ row.code }}</strong></ng-template>
+          <ng-template let-row="row" ngx-datatable-cell-template
+            ><strong>{{ row.code }}</strong></ng-template
+          >
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'common.description' | translate" prop="description" [sortable]="false">
-          <ng-template let-row="row" ngx-datatable-cell-template>{{ row.description || '—' }}</ng-template>
+        <ngx-datatable-column
+          [name]="'common.description' | translate"
+          prop="description"
+          [sortable]="false"
+        >
+          <ng-template let-row="row" ngx-datatable-cell-template>{{
+            row.description || '—'
+          }}</ng-template>
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'ageRestrictions.minAge' | translate" prop="minAge" [sortable]="false">
+        <ngx-datatable-column
+          [name]="'ageRestrictions.minAge' | translate"
+          prop="minAge"
+          [sortable]="false"
+        >
           <ng-template let-row="row" ngx-datatable-cell-template>{{ row.minAge }}+</ng-template>
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'common.actions' | translate" [sortable]="false" [width]="150" [canAutoResize]="false">
+        <ngx-datatable-column
+          [name]="'common.actions' | translate"
+          [sortable]="false"
+          [width]="150"
+          [canAutoResize]="false"
+        >
           <ng-template let-row="row" ngx-datatable-cell-template>
             <div class="ad-td-actions ad-td-actions--mat">
-              <button mat-icon-button (click)="edit(row)" [matTooltip]="'common.edit' | translate"><mat-icon>edit</mat-icon></button>
-              <button mat-icon-button (click)="delete(row.id)" [matTooltip]="'common.delete' | translate"><mat-icon>delete</mat-icon></button>
+              <button mat-icon-button (click)="edit(row)" [matTooltip]="'common.edit' | translate">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                (click)="delete(row.id)"
+                [matTooltip]="'common.delete' | translate"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
             </div>
           </ng-template>
         </ngx-datatable-column>
@@ -73,7 +100,9 @@
         <ngx-datatable-footer>
           <ng-template ngx-datatable-footer-template>
             <div class="page-count">{{ 'common.totalEntries' | translate }} {{ total }}</div>
-            <ngx-datatable-pager *ngIf="total > pageSize"></ngx-datatable-pager>
+            @if (total > pageSize) {
+              <ngx-datatable-pager></ngx-datatable-pager>
+            }
           </ng-template>
         </ngx-datatable-footer>
       </ngx-datatable>
@@ -81,27 +110,49 @@
 
     <!-- Phones: a table doesn't fit legibly, so each row becomes its own Material card. -->
     <div class="ad-mobile-only">
-      <mat-card class="ad-mobile-card" *ngFor="let row of pageRows" appearance="outlined">
-        <mat-card-content>
-          <div class="ad-mobile-card-title"><strong>{{ row.code }}</strong></div>
-          <div class="ad-mobile-card-row"><span>{{ 'common.description' | translate }}</span><span>{{ row.description || '—' }}</span></div>
-          <div class="ad-mobile-card-row"><span>{{ 'ageRestrictions.minAge' | translate }}</span><span>{{ row.minAge }}+</span></div>
-          <div class="ad-mobile-card-actions">
-            <button mat-icon-button (click)="edit(row)" [matTooltip]="'common.edit' | translate"><mat-icon>edit</mat-icon></button>
-            <button mat-icon-button (click)="delete(row.id)" [matTooltip]="'common.delete' | translate"><mat-icon>delete</mat-icon></button>
-          </div>
-        </mat-card-content>
-      </mat-card>
-      <cl-empty-state *ngIf="!pageRows.length" icon="shield" messageKey="ageRestrictions.empty"></cl-empty-state>
+      @for (row of pageRows; track row) {
+        <mat-card class="ad-mobile-card" appearance="outlined">
+          <mat-card-content>
+            <div class="ad-mobile-card-title">
+              <strong>{{ row.code }}</strong>
+            </div>
+            <div class="ad-mobile-card-row">
+              <span>{{ 'common.description' | translate }}</span
+              ><span>{{ row.description || '—' }}</span>
+            </div>
+            <div class="ad-mobile-card-row">
+              <span>{{ 'ageRestrictions.minAge' | translate }}</span
+              ><span>{{ row.minAge }}+</span>
+            </div>
+            <div class="ad-mobile-card-actions">
+              <button mat-icon-button (click)="edit(row)" [matTooltip]="'common.edit' | translate">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                (click)="delete(row.id)"
+                [matTooltip]="'common.delete' | translate"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
+      @if (!pageRows.length) {
+        <cl-empty-state icon="shield" messageKey="ageRestrictions.empty"></cl-empty-state>
+      }
 
-      <mat-paginator
-        *ngIf="total > 0"
-        [length]="total"
-        [pageSize]="pageSize"
-        [pageIndex]="pageOffset"
-        [hidePageSize]="true"
-        (page)="onChangePage({ pageSize: $event.pageSize, offset: $event.pageIndex })">
-      </mat-paginator>
+      @if (total > 0) {
+        <mat-paginator
+          [length]="total"
+          [pageSize]="pageSize"
+          [pageIndex]="pageOffset"
+          [hidePageSize]="true"
+          (page)="onChangePage({ pageSize: $event.pageSize, offset: $event.pageIndex })"
+        >
+        </mat-paginator>
+      }
     </div>
   </mat-card>
 </div>

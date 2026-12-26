@@ -1,6 +1,8 @@
 <div class="tab-toolbar">
   <p class="ad-sub">{{ 'theaters.roomTypes.subtitle' | translate }}</p>
-  <button mat-raised-button color="primary" (click)="openCreate()"><mat-icon>add</mat-icon> {{ 'theaters.roomTypes.add' | translate }}</button>
+  <button mat-raised-button color="primary" (click)="openCreate()">
+    <mat-icon>add</mat-icon> {{ 'theaters.roomTypes.add' | translate }}
+  </button>
 </div>
 
 <mat-card class="ad-card--pad-0">
@@ -20,34 +22,83 @@
       [limit]="pageSize"
       [loadingIndicator]="loadingIndicator"
       [messages]="{ emptyMessage: 'theaters.roomTypes.empty' | translate, selectedMessage: '' }"
-      (page)="onChangePage($event)">
-
-      <ngx-datatable-column [name]="'theaters.roomTypes.nameLabel' | translate" prop="name" [sortable]="false">
-        <ng-template let-row="row" ngx-datatable-cell-template><strong>{{ row.name }}</strong></ng-template>
+      (page)="onChangePage($event)"
+    >
+      <ngx-datatable-column
+        [name]="'theaters.roomTypes.nameLabel' | translate"
+        prop="name"
+        [sortable]="false"
+      >
+        <ng-template let-row="row" ngx-datatable-cell-template
+          ><strong>{{ row.name }}</strong></ng-template
+        >
       </ngx-datatable-column>
 
-      <ngx-datatable-column [name]="'theaters.roomTypes.descLabel' | translate" prop="description" [sortable]="false">
-        <ng-template let-row="row" ngx-datatable-cell-template>{{ row.description || '—' }}</ng-template>
+      <ngx-datatable-column
+        [name]="'theaters.roomTypes.descLabel' | translate"
+        prop="description"
+        [sortable]="false"
+      >
+        <ng-template let-row="row" ngx-datatable-cell-template>{{
+          row.description || '—'
+        }}</ng-template>
       </ngx-datatable-column>
 
-      <ngx-datatable-column [name]="'theaters.roomTypes.supportsThreeD' | translate" prop="supportsThreeD" [sortable]="false">
-        <ng-template let-row="row" ngx-datatable-cell-template>{{ row.supportsThreeD ? ('common.yes' | translate) : ('common.no' | translate) }}</ng-template>
+      <ngx-datatable-column
+        [name]="'theaters.roomTypes.supportsThreeD' | translate"
+        prop="supportsThreeD"
+        [sortable]="false"
+      >
+        <ng-template let-row="row" ngx-datatable-cell-template>{{
+          row.supportsThreeD ? ('common.yes' | translate) : ('common.no' | translate)
+        }}</ng-template>
       </ngx-datatable-column>
 
-      <ngx-datatable-column [name]="'theaters.roomTypes.threeDSurcharge' | translate" prop="threeDSurcharge" [sortable]="false">
-        <ng-template let-row="row" ngx-datatable-cell-template>{{ row.supportsThreeD ? (row.threeDSurcharge | number) : '—' }}</ng-template>
+      <ngx-datatable-column
+        [name]="'theaters.roomTypes.threeDSurcharge' | translate"
+        prop="threeDSurcharge"
+        [sortable]="false"
+      >
+        <ng-template let-row="row" ngx-datatable-cell-template>{{
+          row.supportsThreeD ? (row.threeDSurcharge | number) : '—'
+        }}</ng-template>
       </ngx-datatable-column>
 
-      <ngx-datatable-column [name]="'theaters.roomTypes.turnoverBufferMinutes' | translate" prop="turnoverBufferMinutes" [sortable]="false">
-        <ng-template let-row="row" ngx-datatable-cell-template>{{ row.turnoverBufferMinutes || '—' }}</ng-template>
+      <ngx-datatable-column
+        [name]="'theaters.roomTypes.turnoverBufferMinutes' | translate"
+        prop="turnoverBufferMinutes"
+        [sortable]="false"
+      >
+        <ng-template let-row="row" ngx-datatable-cell-template>{{
+          row.turnoverBufferMinutes || '—'
+        }}</ng-template>
       </ngx-datatable-column>
 
-      <ngx-datatable-column [name]="'common.actions' | translate" [sortable]="false" [width]="190" [canAutoResize]="false">
+      <ngx-datatable-column
+        [name]="'common.actions' | translate"
+        [sortable]="false"
+        [width]="190"
+        [canAutoResize]="false"
+      >
         <ng-template let-row="row" ngx-datatable-cell-template>
           <div class="ad-td-actions ad-td-actions--mat">
-            <button mat-icon-button (click)="openPrices(row)" [matTooltip]="'theaters.roomTypes.discountsTooltip' | translate"><mat-icon>percent</mat-icon></button>
-            <button mat-icon-button (click)="edit(row)" [matTooltip]="'common.edit' | translate"><mat-icon>edit</mat-icon></button>
-            <button mat-icon-button (click)="delete(row.id)" [matTooltip]="'common.delete' | translate"><mat-icon>delete</mat-icon></button>
+            <button
+              mat-icon-button
+              (click)="openPrices(row)"
+              [matTooltip]="'theaters.roomTypes.discountsTooltip' | translate"
+            >
+              <mat-icon>percent</mat-icon>
+            </button>
+            <button mat-icon-button (click)="edit(row)" [matTooltip]="'common.edit' | translate">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              (click)="delete(row.id)"
+              [matTooltip]="'common.delete' | translate"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
           </div>
         </ng-template>
       </ngx-datatable-column>
@@ -55,7 +106,9 @@
       <ngx-datatable-footer>
         <ng-template ngx-datatable-footer-template>
           <div class="page-count">{{ 'common.totalEntries' | translate }} {{ total }}</div>
-          <ngx-datatable-pager *ngIf="total > pageSize"></ngx-datatable-pager>
+          @if (total > pageSize) {
+            <ngx-datatable-pager></ngx-datatable-pager>
+          }
         </ng-template>
       </ngx-datatable-footer>
     </ngx-datatable>
@@ -63,29 +116,65 @@
 
   <!-- Phones: a table doesn't fit legibly, so each row becomes its own Material card. -->
   <div class="ad-mobile-only">
-    <mat-card class="ad-mobile-card" *ngFor="let row of pageRows" appearance="outlined">
-      <mat-card-content>
-        <div class="ad-mobile-card-title"><strong>{{ row.name }}</strong></div>
-        <div class="ad-mobile-card-row"><span>{{ 'theaters.roomTypes.descLabel' | translate }}</span><span>{{ row.description || '—' }}</span></div>
-        <div class="ad-mobile-card-row"><span>{{ 'theaters.roomTypes.supportsThreeD' | translate }}</span><span>{{ row.supportsThreeD ? ('common.yes' | translate) : ('common.no' | translate) }}</span></div>
-        <div class="ad-mobile-card-row"><span>{{ 'theaters.roomTypes.threeDSurcharge' | translate }}</span><span>{{ row.supportsThreeD ? (row.threeDSurcharge | number) : '—' }}</span></div>
-        <div class="ad-mobile-card-row"><span>{{ 'theaters.roomTypes.turnoverBufferMinutes' | translate }}</span><span>{{ row.turnoverBufferMinutes || '—' }}</span></div>
-        <div class="ad-mobile-card-actions">
-          <button mat-icon-button (click)="openPrices(row)" [matTooltip]="'theaters.roomTypes.discountsTooltip' | translate"><mat-icon>percent</mat-icon></button>
-          <button mat-icon-button (click)="edit(row)" [matTooltip]="'common.edit' | translate"><mat-icon>edit</mat-icon></button>
-          <button mat-icon-button (click)="delete(row.id)" [matTooltip]="'common.delete' | translate"><mat-icon>delete</mat-icon></button>
-        </div>
-      </mat-card-content>
-    </mat-card>
-    <cl-empty-state *ngIf="!pageRows.length" icon="view_in_ar" messageKey="theaters.roomTypes.empty"></cl-empty-state>
+    @for (row of pageRows; track row) {
+      <mat-card class="ad-mobile-card" appearance="outlined">
+        <mat-card-content>
+          <div class="ad-mobile-card-title">
+            <strong>{{ row.name }}</strong>
+          </div>
+          <div class="ad-mobile-card-row">
+            <span>{{ 'theaters.roomTypes.descLabel' | translate }}</span
+            ><span>{{ row.description || '—' }}</span>
+          </div>
+          <div class="ad-mobile-card-row">
+            <span>{{ 'theaters.roomTypes.supportsThreeD' | translate }}</span
+            ><span>{{
+              row.supportsThreeD ? ('common.yes' | translate) : ('common.no' | translate)
+            }}</span>
+          </div>
+          <div class="ad-mobile-card-row">
+            <span>{{ 'theaters.roomTypes.threeDSurcharge' | translate }}</span
+            ><span>{{ row.supportsThreeD ? (row.threeDSurcharge | number) : '—' }}</span>
+          </div>
+          <div class="ad-mobile-card-row">
+            <span>{{ 'theaters.roomTypes.turnoverBufferMinutes' | translate }}</span
+            ><span>{{ row.turnoverBufferMinutes || '—' }}</span>
+          </div>
+          <div class="ad-mobile-card-actions">
+            <button
+              mat-icon-button
+              (click)="openPrices(row)"
+              [matTooltip]="'theaters.roomTypes.discountsTooltip' | translate"
+            >
+              <mat-icon>percent</mat-icon>
+            </button>
+            <button mat-icon-button (click)="edit(row)" [matTooltip]="'common.edit' | translate">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              (click)="delete(row.id)"
+              [matTooltip]="'common.delete' | translate"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    }
+    @if (!pageRows.length) {
+      <cl-empty-state icon="view_in_ar" messageKey="theaters.roomTypes.empty"></cl-empty-state>
+    }
 
-    <mat-paginator
-      *ngIf="total > 0"
-      [length]="total"
-      [pageSize]="pageSize"
-      [pageIndex]="pageOffset"
-      [hidePageSize]="true"
-      (page)="onChangePage({ pageSize: $event.pageSize, offset: $event.pageIndex })">
-    </mat-paginator>
+    @if (total > 0) {
+      <mat-paginator
+        [length]="total"
+        [pageSize]="pageSize"
+        [pageIndex]="pageOffset"
+        [hidePageSize]="true"
+        (page)="onChangePage({ pageSize: $event.pageSize, offset: $event.pageIndex })"
+      >
+      </mat-paginator>
+    }
   </div>
 </mat-card>

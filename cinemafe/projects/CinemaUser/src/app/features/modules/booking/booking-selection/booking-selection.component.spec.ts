@@ -1,7 +1,47 @@
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { takePendingCheckout } from '../booking-checkout/booking-checkout.state';
+import { ChangeDetectorRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { Store } from '@ngrx/store';
+import { TranslateService } from '@ngx-translate/core';
+import {
+  BookingHubService,
+  CinemaServiceAgent,
+  PaymentServiceAgent,
+  SeatLockSessionService,
+} from 'CinemaLib';
 import { BookingSelectionComponent } from './booking-selection.component';
-import { PaymentServiceAgent } from 'CinemaLib';
+
+/**
+ * The component takes its dependencies with `inject()` and provides its own SeatLockSessionService,
+ * so it is built inside an injection context holding the fakes (the session is the real one, driven
+ * by the fake hub, exactly as before).
+ */
+const makeComponent = (deps: {
+  router: unknown;
+  store: unknown;
+  payment: unknown;
+  cinema: unknown;
+  hub: unknown;
+  cdr: unknown;
+  translate: unknown;
+}): BookingSelectionComponent => {
+  TestBed.resetTestingModule();
+  TestBed.configureTestingModule({
+    providers: [
+      SeatLockSessionService,
+      { provide: Router, useValue: deps.router },
+      { provide: Store, useValue: deps.store },
+      { provide: PaymentServiceAgent.HttpService, useValue: deps.payment },
+      { provide: CinemaServiceAgent.HttpService, useValue: deps.cinema },
+      { provide: BookingHubService, useValue: deps.hub },
+      { provide: ChangeDetectorRef, useValue: deps.cdr },
+      { provide: TranslateService, useValue: deps.translate },
+    ],
+  });
+  return TestBed.runInInjectionContext(() => new BookingSelectionComponent());
+};
 
 type Seat = PaymentServiceAgent.SeatDTO & { isSelected?: boolean };
 type PriceRow = PaymentServiceAgent.ShowTimePriceDTO;
@@ -79,9 +119,7 @@ describe('BookingSelectionComponent', () => {
     const cdr = { markForCheck: vi.fn() };
     const translate = { instant: (key: string, params?: any) => `${key}${params ? ':' + JSON.stringify(params) : ''}` };
 
-    const c = new BookingSelectionComponent(
-      router as never, store as never, payment as never, cinema as never, hub as never, cdr as never, translate as never,
-    );
+    const c = makeComponent({ router, store, payment, cinema, hub, cdr, translate });
     c.showTimeId = 'st-1';
     c.roomId = 'room-1';
     // Real Angular order: ngOnChanges (first binding) runs before ngOnInit.
@@ -755,7 +793,7 @@ describe('BookingSelectionComponent', () => {
       const store = { select: () => of(true) };
       const cdr = { markForCheck: vi.fn() };
       const translate = { instant: (key: string) => key };
-      const c = new BookingSelectionComponent(router as never, store as never, payment as never, cinema as never, hub as never, cdr as never, translate as never);
+      const c = makeComponent({ router, store, payment, cinema, hub, cdr, translate });
       c.showTimeId = 'st-1';
       c.roomId = 'room-1';
       c.ngOnChanges(); // kicks off the slow initial load for st-1/room-1; seats still []

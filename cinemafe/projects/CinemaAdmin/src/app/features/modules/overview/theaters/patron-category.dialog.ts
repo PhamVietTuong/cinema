@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -17,12 +17,19 @@ export interface PatronCategoryDialogData {
  * Rows are never grouped or merged by Name — editing or deleting one row never affects any other
  * row, even one sharing the same Name. Resolves `true` on save, `false` on cancel. */
 @Component({
-  selector: 'app-patron-category-dialog',
   standalone: false,
+  selector: 'app-patron-category-dialog',
   templateUrl: './patron-category.dialog.html',
   styleUrls: ['./theater-catalog-tab.scss'],
 })
 export class PatronCategoryDialog {
+  private _svc = inject(CinemaServiceAgent.HttpService);
+  private _fb = inject(FormBuilder);
+  private _store = inject(Store);
+  private _cdr = inject(ChangeDetectorRef);
+  private _dialogRef = inject<MatDialogRef<PatronCategoryDialog, boolean>>(MatDialogRef);
+  private _data = inject<PatronCategoryDialogData>(MAT_DIALOG_DATA);
+
   readonly isEditing: boolean;
   readonly seatTypes: CinemaServiceAgent.SeatTypeDTO[];
   form: FormGroup;
@@ -30,14 +37,7 @@ export class PatronCategoryDialog {
    * plain `form.value` read when the control changes outside a template-bound event. */
   requiresIdCheck = false;
 
-  constructor(
-    private _svc: CinemaServiceAgent.HttpService,
-    private _fb: FormBuilder,
-    private _store: Store<any>,
-    private _cdr: ChangeDetectorRef,
-    private _dialogRef: MatDialogRef<PatronCategoryDialog, boolean>,
-    @Inject(MAT_DIALOG_DATA) private _data: PatronCategoryDialogData,
-  ) {
+  constructor() {
     this.isEditing = !!this._data.category;
     this.seatTypes = this._data.seatTypes;
     const category = this._data.category;
@@ -53,7 +53,7 @@ export class PatronCategoryDialog {
     });
 
     this.requiresIdCheck = this.form.value.requiresIdCheck;
-    this.form.get('requiresIdCheck')!.valueChanges.subscribe(value => {
+    this.form.get('requiresIdCheck')!.valueChanges.subscribe((value) => {
       this.requiresIdCheck = value;
       this._cdr.markForCheck();
     });
@@ -69,21 +69,41 @@ export class PatronCategoryDialog {
     const category = this._data.category;
 
     const obs = category
-      ? this._svc.updatePatronCategory(CinemaServiceAgent.UpdatePatronCategoryRequest.fromJS({
-          id: category.id, name: v.name, description: v.description, isActive: v.isActive, seatTypeId: v.seatTypeId, price: v.price, requiresIdCheck: v.requiresIdCheck, idCheckMessage: v.idCheckMessage,
-        }))
-      : this._svc.createPatronCategory(CinemaServiceAgent.CreatePatronCategoryRequest.fromJS({
-          theaterId: this._data.theaterId, name: v.name, description: v.description, isActive: v.isActive, seatTypeId: v.seatTypeId, price: v.price, requiresIdCheck: v.requiresIdCheck, idCheckMessage: v.idCheckMessage,
-        }));
+      ? this._svc.updatePatronCategory(
+          CinemaServiceAgent.UpdatePatronCategoryRequest.fromJS({
+            id: category.id,
+            name: v.name,
+            description: v.description,
+            isActive: v.isActive,
+            seatTypeId: v.seatTypeId,
+            price: v.price,
+            requiresIdCheck: v.requiresIdCheck,
+            idCheckMessage: v.idCheckMessage,
+          }),
+        )
+      : this._svc.createPatronCategory(
+          CinemaServiceAgent.CreatePatronCategoryRequest.fromJS({
+            theaterId: this._data.theaterId,
+            name: v.name,
+            description: v.description,
+            isActive: v.isActive,
+            seatTypeId: v.seatTypeId,
+            price: v.price,
+            requiresIdCheck: v.requiresIdCheck,
+            idCheckMessage: v.idCheckMessage,
+          }),
+        );
 
     this._store.dispatch(showLoading());
-    obs.subscribe({
-      next: () => {
-        this._store.dispatch(showSuccess({}));
-        this._dialogRef.close(true);
-      },
-      error: error => this._store.dispatch(showException({ error })),
-    }).add(() => this._store.dispatch(hideLoading()));
+    obs
+      .subscribe({
+        next: () => {
+          this._store.dispatch(showSuccess({}));
+          this._dialogRef.close(true);
+        },
+        error: (error) => this._store.dispatch(showException({ error })),
+      })
+      .add(() => this._store.dispatch(hideLoading()));
   }
 
   cancel(): void {

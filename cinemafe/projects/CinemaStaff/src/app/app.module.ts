@@ -23,8 +23,8 @@ import { routes } from './app.routes';
 import { App } from './app';
 
 @NgModule({
-  declarations: [App],
   imports: [
+    App,
     BrowserModule,
     RouterModule.forRoot(routes),
     CinemaLibModule,

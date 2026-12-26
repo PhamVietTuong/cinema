@@ -1,6 +1,8 @@
 <div class="tab-toolbar">
   <p class="ad-sub">{{ 'theaters.patronCategories.subtitle' | translate }}</p>
-  <button mat-raised-button color="primary" (click)="openCreate()"><mat-icon>add</mat-icon> {{ 'theaters.patronCategories.add' | translate }}</button>
+  <button mat-raised-button color="primary" (click)="openCreate()">
+    <mat-icon>add</mat-icon> {{ 'theaters.patronCategories.add' | translate }}
+  </button>
 </div>
 
 <mat-card class="ad-card--pad-0">
@@ -18,39 +20,85 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let row of rows">
-          <td><strong>{{ row.name }}</strong></td>
-          <td>{{ row.seatTypeName }}</td>
-          <td>{{ row.price | vnd }}</td>
-          <td>{{ row.isActive ? ('common.yes' | translate) : ('common.no' | translate) }}</td>
-          <td>{{ row.description || '—' }}</td>
-          <td>
-            <div class="ad-td-actions ad-td-actions--mat">
-              <button mat-icon-button (click)="edit(row)" [matTooltip]="'common.edit' | translate"><mat-icon>edit</mat-icon></button>
-              <button mat-icon-button (click)="delete(row)" [matTooltip]="'common.delete' | translate"><mat-icon>delete</mat-icon></button>
-            </div>
-          </td>
-        </tr>
+        @for (row of rows; track row) {
+          <tr>
+            <td>
+              <strong>{{ row.name }}</strong>
+            </td>
+            <td>{{ row.seatTypeName }}</td>
+            <td>{{ row.price | vnd }}</td>
+            <td>{{ row.isActive ? ('common.yes' | translate) : ('common.no' | translate) }}</td>
+            <td>{{ row.description || '—' }}</td>
+            <td>
+              <div class="ad-td-actions ad-td-actions--mat">
+                <button
+                  mat-icon-button
+                  (click)="edit(row)"
+                  [matTooltip]="'common.edit' | translate"
+                >
+                  <mat-icon>edit</mat-icon>
+                </button>
+                <button
+                  mat-icon-button
+                  (click)="delete(row)"
+                  [matTooltip]="'common.delete' | translate"
+                >
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
+            </td>
+          </tr>
+        }
       </tbody>
     </table>
-    <cl-empty-state *ngIf="!rows.length && !loading" icon="groups" messageKey="theaters.patronCategories.empty"></cl-empty-state>
+    @if (!rows.length && !loading) {
+      <cl-empty-state icon="groups" messageKey="theaters.patronCategories.empty"></cl-empty-state>
+    }
   </div>
 
   <!-- Phones: a table doesn't fit legibly, so each row becomes its own Material card. -->
   <div class="ad-mobile-only">
-    <mat-card class="ad-mobile-card" *ngFor="let row of rows" appearance="outlined">
-      <mat-card-content>
-        <div class="ad-mobile-card-title"><strong>{{ row.name }}</strong></div>
-        <div class="ad-mobile-card-row"><span>{{ 'theaters.patronCategories.seatKindLabel' | translate }}</span><span>{{ row.seatTypeName }}</span></div>
-        <div class="ad-mobile-card-row"><span>{{ 'theaters.patronCategories.priceLabel' | translate }}</span><span>{{ row.price | vnd }}</span></div>
-        <div class="ad-mobile-card-row"><span>{{ 'theaters.patronCategories.activeLabel' | translate }}</span><span>{{ row.isActive ? ('common.yes' | translate) : ('common.no' | translate) }}</span></div>
-        <div class="ad-mobile-card-row"><span>{{ 'common.description' | translate }}</span><span>{{ row.description || '—' }}</span></div>
-        <div class="ad-mobile-card-actions">
-          <button mat-icon-button (click)="edit(row)" [matTooltip]="'common.edit' | translate"><mat-icon>edit</mat-icon></button>
-          <button mat-icon-button (click)="delete(row)" [matTooltip]="'common.delete' | translate"><mat-icon>delete</mat-icon></button>
-        </div>
-      </mat-card-content>
-    </mat-card>
-    <cl-empty-state *ngIf="!rows.length && !loading" icon="groups" messageKey="theaters.patronCategories.empty"></cl-empty-state>
+    @for (row of rows; track row) {
+      <mat-card class="ad-mobile-card" appearance="outlined">
+        <mat-card-content>
+          <div class="ad-mobile-card-title">
+            <strong>{{ row.name }}</strong>
+          </div>
+          <div class="ad-mobile-card-row">
+            <span>{{ 'theaters.patronCategories.seatKindLabel' | translate }}</span
+            ><span>{{ row.seatTypeName }}</span>
+          </div>
+          <div class="ad-mobile-card-row">
+            <span>{{ 'theaters.patronCategories.priceLabel' | translate }}</span
+            ><span>{{ row.price | vnd }}</span>
+          </div>
+          <div class="ad-mobile-card-row">
+            <span>{{ 'theaters.patronCategories.activeLabel' | translate }}</span
+            ><span>{{
+              row.isActive ? ('common.yes' | translate) : ('common.no' | translate)
+            }}</span>
+          </div>
+          <div class="ad-mobile-card-row">
+            <span>{{ 'common.description' | translate }}</span
+            ><span>{{ row.description || '—' }}</span>
+          </div>
+          <div class="ad-mobile-card-actions">
+            <button mat-icon-button (click)="edit(row)" [matTooltip]="'common.edit' | translate">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              (click)="delete(row)"
+              [matTooltip]="'common.delete' | translate"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    }
+    @if (!rows.length && !loading) {
+      <cl-empty-state icon="groups" messageKey="theaters.patronCategories.empty"></cl-empty-state>
+    }
   </div>
 </mat-card>

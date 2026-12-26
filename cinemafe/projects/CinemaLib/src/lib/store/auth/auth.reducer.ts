@@ -9,7 +9,7 @@ export const authReducer = createReducer(
   on(AuthActions.twoFactorRequired, state => ({ ...state, loading: false, awaitingTwoFactor: true })),
   on(AuthActions.loginSuccess, AuthActions.registerSuccess, (state, { response }) => ({
     // A tokenless response (registration with an unverified email) must not sign the user in.
-    ...state, loading: false, token: response.token || null, user: response.token ? response.user : null, error: null, awaitingTwoFactor: false
+    ...state, loading: false, token: response.token || null, user: response.token ? (response.user ?? null) : null, error: null, awaitingTwoFactor: false
   })),
   on(AuthActions.loginFailure, AuthActions.registerFailure, (state, { error }) => ({
     ...state, loading: false, error, awaitingTwoFactor: false

@@ -1,6 +1,13 @@
-import { ChangeDetectionStrategy, Component, ElementRef, forwardRef, Input, ViewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  forwardRef,
+  Input,
+  ViewChild,
+} from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 
@@ -18,24 +25,46 @@ interface ToolbarCommand {
 @Component({
   selector: 'app-rich-text-editor',
   standalone: true,
-  imports: [CommonModule, MatIconModule, TranslatePipe],
+  imports: [MatIconModule, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => RichTextEditorComponent), multi: true }],
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => RichTextEditorComponent),
+      multi: true,
+    },
+  ],
   template: `
     <div class="rte" [class.rte--disabled]="disabled">
       <div class="rte__toolbar" role="toolbar">
         @for (c of commands; track c.cmd) {
-          <button type="button" class="rte__btn" [disabled]="disabled"
-                  [attr.aria-label]="c.labelKey | translate" [title]="c.labelKey | translate"
-                  (mousedown)="$event.preventDefault()" (click)="exec(c.cmd)">
+          <button
+            type="button"
+            class="rte__btn"
+            [disabled]="disabled"
+            [attr.aria-label]="c.labelKey | translate"
+            [title]="c.labelKey | translate"
+            (mousedown)="$event.preventDefault()"
+            (click)="exec(c.cmd)"
+          >
             <mat-icon aria-hidden="true">{{ c.icon }}</mat-icon>
           </button>
         }
       </div>
-      <div #editor class="rte__area" contenteditable="true" role="textbox" aria-multiline="true"
-           [attr.id]="inputId" [attr.contenteditable]="disabled ? 'false' : 'true'"
-           [attr.data-placeholder]="placeholder"
-           (input)="onInput()" (blur)="onBlur()" (paste)="onPaste($event)"></div>
+      <div
+        #editor
+        class="rte__area"
+        contenteditable="true"
+        role="textbox"
+        aria-multiline="true"
+        [attr.id]="inputId"
+        [attr.aria-labelledby]="labelledBy"
+        [attr.contenteditable]="disabled ? 'false' : 'true'"
+        [attr.data-placeholder]="placeholder"
+        (input)="onInput()"
+        (blur)="onBlur()"
+        (paste)="onPaste($event)"
+      ></div>
     </div>
   `,
   styleUrl: './rich-text-editor.component.scss',
@@ -44,6 +73,9 @@ export class RichTextEditorComponent implements ControlValueAccessor {
   @ViewChild('editor', { static: true }) private _editor!: ElementRef<HTMLElement>;
 
   @Input() inputId: string | null = null;
+  /** Id of the element that names this editor — the field caption above it, which cannot be a
+   * `<label for>` because the editable area is a `contenteditable` div, not a form control. */
+  @Input() labelledBy: string | null = null;
   @Input() placeholder = '';
   disabled = false;
 

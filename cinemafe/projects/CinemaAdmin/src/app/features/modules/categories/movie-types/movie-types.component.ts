@@ -1,65 +1,69 @@
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
-import { FormBuilder } from '@angular/forms';
-import { Router } from '@angular/router';
-import { Store } from '@ngrx/store';
+import { Component, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
-import {
-  CinemaServiceAgent,
-  BaseTableComponent, TablePage, TableSearchCriteria,
-  DialogService,
-  showLoading, hideLoading, showSuccess, showException,
-  LookupCacheService,
-} from 'CinemaLib';
+import { CinemaServiceAgent, BaseTableComponent, TablePage, TableSearchCriteria, DialogService, showLoading, hideLoading, showSuccess, showException, LookupCacheService } from 'CinemaLib';
 import { MovieTypeDialog } from './movie-type.dialog';
 
 type Dto = CinemaServiceAgent.MovieTypeDTO;
 
 @Component({
-  selector: 'app-movie-types',
   standalone: false,
+  selector: 'app-movie-types',
   templateUrl: './movie-types.component.html',
 })
-export class MovieTypesManagementComponent extends BaseTableComponent {
+export class MovieTypesManagementComponent extends BaseTableComponent<Dto> {
+  private _svc = inject(CinemaServiceAgent.HttpService);
+  private _dialog = inject(MatDialog);
+  private _dialogService = inject(DialogService);
+
   private readonly _lookup = inject(LookupCacheService);
-  constructor(
-    cd: ChangeDetectorRef,
-    fb: FormBuilder,
-    router: Router,
-    store: Store<any>,
-    private _svc: CinemaServiceAgent.HttpService,
-    private _dialog: MatDialog,
-    private _dialogService: DialogService,
-  ) {
-    super(cd, fb, router, store);
-  }
 
   protected override _createSearchForm(): void {
     this.searchForm = this._formBuilder.group({ name: [''] });
   }
 
   protected _search(criteria: TableSearchCriteria): Observable<TablePage<Dto>> {
-    return this._svc.getMovieTypes(CinemaServiceAgent.PagingSearchDTO.fromJS({
-      pageIndex: criteria.pageIndex, pageSize: criteria.pageSize, filters: criteria.filters,
-    }));
+    return this._svc.getMovieTypes(
+      CinemaServiceAgent.PagingSearchDTO.fromJS({
+        pageIndex: criteria.pageIndex,
+        pageSize: criteria.pageSize,
+        filters: criteria.filters,
+      }),
+    );
   }
 
   openCreate(): void {
-    this._dialog.open(MovieTypeDialog, { width: '560px', maxWidth: '100vw', data: { movieType: null } })
-      .afterClosed().subscribe(saved => { if (saved) { this._lookup.invalidate('movieTypes'); this.triggerSearch(); } });
+    this._dialog
+      .open(MovieTypeDialog, { width: '560px', maxWidth: '100vw', data: { movieType: null } })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this._lookup.invalidate('movieTypes');
+          this.triggerSearch();
+        }
+      });
   }
 
   edit(item: Dto): void {
-    this._dialog.open(MovieTypeDialog, { width: '560px', maxWidth: '100vw', data: { movieType: item } })
-      .afterClosed().subscribe(saved => { if (saved) { this._lookup.invalidate('movieTypes'); this.triggerSearch(); } });
+    this._dialog
+      .open(MovieTypeDialog, { width: '560px', maxWidth: '100vw', data: { movieType: item } })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this._lookup.invalidate('movieTypes');
+          this.triggerSearch();
+        }
+      });
   }
 
   delete(id?: string): void {
     if (!id) {
       return;
     }
-    this._dialogService.openConfirmDialog({ message: 'common.confirmDelete' })
-      .afterClosed().subscribe(confirmed => {
+    this._dialogService
+      .openConfirmDialog({ message: 'common.confirmDelete' })
+      .afterClosed()
+      .subscribe((confirmed) => {
         if (confirmed) {
           this._deleteConfirmed(id);
         }
@@ -68,13 +72,16 @@ export class MovieTypesManagementComponent extends BaseTableComponent {
 
   private _deleteConfirmed(id: string): void {
     this._store.dispatch(showLoading());
-    this._svc.deleteMovieType(id).subscribe({
-      next: () => {
-        this._store.dispatch(showSuccess({}));
-        this._lookup.invalidate('movieTypes');
-        this.triggerSearch();
-      },
-      error: error => this._store.dispatch(showException({ error })),
-    }).add(() => this._store.dispatch(hideLoading()));
+    this._svc
+      .deleteMovieType(id)
+      .subscribe({
+        next: () => {
+          this._store.dispatch(showSuccess({}));
+          this._lookup.invalidate('movieTypes');
+          this.triggerSearch();
+        },
+        error: (error) => this._store.dispatch(showException({ error })),
+      })
+      .add(() => this._store.dispatch(hideLoading()));
   }
 }

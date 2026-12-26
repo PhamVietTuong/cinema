@@ -8,19 +8,43 @@
 
   <!-- KPI cards: today vs yesterday where there is a baseline -->
   <div class="kpi-grid">
-    <cl-kpi-card variant="stub" [label]="'dashboard.kpiRevenueToday' | translate" icon="monetization_on" [value]="stats.revenueToday | vnd"
-      [delta]="revenueDelta" [deltaLabel]="'dashboard.vsYesterday' | translate"></cl-kpi-card>
-    <cl-kpi-card variant="stub" [label]="'dashboard.kpiInvoicesToday' | translate" icon="receipt_long" [value]="stats.invoicesToday"
-      [delta]="invoicesDelta" [deltaLabel]="'dashboard.vsYesterday' | translate"></cl-kpi-card>
-    <cl-kpi-card variant="stub" [label]="'dashboard.kpiPending' | translate" icon="hourglass_top" [value]="stats.pending"></cl-kpi-card>
-    <cl-kpi-card variant="stub" [label]="'dashboard.kpiTheaters' | translate" icon="theaters" [value]="stats.theaters"></cl-kpi-card>
+    <cl-kpi-card
+      variant="stub"
+      [label]="'dashboard.kpiRevenueToday' | translate"
+      icon="monetization_on"
+      [value]="stats.revenueToday | vnd"
+      [delta]="revenueDelta"
+      [deltaLabel]="'dashboard.vsYesterday' | translate"
+    ></cl-kpi-card>
+    <cl-kpi-card
+      variant="stub"
+      [label]="'dashboard.kpiInvoicesToday' | translate"
+      icon="receipt_long"
+      [value]="stats.invoicesToday"
+      [delta]="invoicesDelta"
+      [deltaLabel]="'dashboard.vsYesterday' | translate"
+    ></cl-kpi-card>
+    <cl-kpi-card
+      variant="stub"
+      [label]="'dashboard.kpiPending' | translate"
+      icon="hourglass_top"
+      [value]="stats.pending"
+    ></cl-kpi-card>
+    <cl-kpi-card
+      variant="stub"
+      [label]="'dashboard.kpiTheaters' | translate"
+      icon="theaters"
+      [value]="stats.theaters"
+    ></cl-kpi-card>
   </div>
 
   <!-- Two column -->
   <div class="two-col">
     <div class="ad-card">
       <div class="card-head">
-        <h3 class="ad-card-title">{{ 'dashboard.revenueTitle' | translate:{ days: revenueDays } }}</h3>
+        <h3 class="ad-card-title">
+          {{ 'dashboard.revenueTitle' | translate: { days: revenueDays } }}
+        </h3>
         <mat-form-field appearance="outline" class="period-select">
           <mat-select [ngModel]="revenueDays" (ngModelChange)="onPeriodChange($event)">
             <mat-option [value]="7">{{ 'dashboard.periodThisWeek' | translate }}</mat-option>
@@ -30,17 +54,31 @@
       </div>
       @if (revenueTrend.length) {
         <div class="chart">
-          <svg class="line-chart" [attr.viewBox]="'0 0 ' + chartW + ' ' + chartH" role="img" [attr.aria-label]="'dashboard.revenueTitle' | translate:{ days: revenueDays }">
+          <svg
+            class="line-chart"
+            [attr.viewBox]="'0 0 ' + chartW + ' ' + chartH"
+            role="img"
+            [attr.aria-label]="'dashboard.revenueTitle' | translate: { days: revenueDays }"
+          >
             @for (g of [0, 1, 2, 3]; track g) {
-              <line class="grid" x1="0" [attr.x2]="chartW"
-                    [attr.y1]="16 + g * (chartBase - 16) / 3" [attr.y2]="16 + g * (chartBase - 16) / 3"></line>
+              <line
+                class="grid"
+                x1="0"
+                [attr.x2]="chartW"
+                [attr.y1]="16 + (g * (chartBase - 16)) / 3"
+                [attr.y2]="16 + (g * (chartBase - 16)) / 3"
+              ></line>
             }
             <path class="area" [attr.d]="areaPath"></path>
             <path class="line" [attr.d]="linePath"></path>
             @for (p of revenueTrend; track p.x) {
-              <circle class="dot" [attr.cx]="p.x" [attr.cy]="p.y" r="4"><title>{{ p.title }}</title></circle>
+              <circle class="dot" [attr.cx]="p.x" [attr.cy]="p.y" r="4">
+                <title>{{ p.title }}</title>
+              </circle>
               @if (p.label) {
-                <text class="axis" [attr.x]="p.x" [attr.y]="chartH - 8" text-anchor="middle">{{ p.label }}</text>
+                <text class="axis" [attr.x]="p.x" [attr.y]="chartH - 8" text-anchor="middle">
+                  {{ p.label }}
+                </text>
               }
             }
           </svg>
@@ -52,24 +90,36 @@
 
     <div class="ad-card">
       <h3 class="ad-card-title">{{ 'dashboard.topMovies' | translate }}</h3>
-      <ul class="top-list" *ngIf="topMovies.length; else noTop">
-        <li *ngFor="let m of topMovies; let i = index">
-          <span class="rank">{{ i + 1 }}</span>
-          <span class="poster" [style.background-image]="m.posterUrl ? 'url(' + m.posterUrl + ')' : null">
-            <mat-icon *ngIf="!m.posterUrl">movie</mat-icon>
-          </span>
-          <span class="top-meta">
-            <span class="top-title">{{ m.title }}</span>
-            <span class="top-sub">{{ m.language || ('dashboard.nowShowing' | translate) }}</span>
-          </span>
-          <span class="top-rating" *ngIf="m.averageRating">
-            <mat-icon>star</mat-icon> {{ m.averageRating | number:'1.1-1' }}
-          </span>
-        </li>
-      </ul>
-      <ng-template #noTop>
+      @if (topMovies.length) {
+        <ul class="top-list">
+          @for (m of topMovies; track m; let i = $index) {
+            <li>
+              <span class="rank">{{ i + 1 }}</span>
+              <span
+                class="poster"
+                [style.background-image]="m.posterUrl ? 'url(' + m.posterUrl + ')' : null"
+              >
+                @if (!m.posterUrl) {
+                  <mat-icon>movie</mat-icon>
+                }
+              </span>
+              <span class="top-meta">
+                <span class="top-title">{{ m.title }}</span>
+                <span class="top-sub">{{
+                  m.language || ('dashboard.nowShowing' | translate)
+                }}</span>
+              </span>
+              @if (m.averageRating) {
+                <span class="top-rating">
+                  <mat-icon>star</mat-icon> {{ m.averageRating | number: '1.1-1' }}
+                </span>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
         <cl-empty-state icon="movie" messageKey="dashboard.noMovieData"></cl-empty-state>
-      </ng-template>
+      }
     </div>
   </div>
 
@@ -94,34 +144,62 @@
         [limit]="pageSize"
         [loadingIndicator]="loadingIndicator"
         [messages]="{ emptyMessage: 'dashboard.noInvoices' | translate, selectedMessage: '' }"
-        (page)="onChangePage($event)">
-
-        <ngx-datatable-column [name]="'dashboard.colCode' | translate" prop="code" [sortable]="false">
-          <ng-template let-row="row" ngx-datatable-cell-template><strong>{{ row.code || '—' }}</strong></ng-template>
+        (page)="onChangePage($event)"
+      >
+        <ngx-datatable-column
+          [name]="'dashboard.colCode' | translate"
+          prop="code"
+          [sortable]="false"
+        >
+          <ng-template let-row="row" ngx-datatable-cell-template
+            ><strong>{{ row.code || '—' }}</strong></ng-template
+          >
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'dashboard.colCustomer' | translate" prop="userName" [sortable]="false">
-          <ng-template let-row="row" ngx-datatable-cell-template>{{ row.userName || row.userEmail || '—' }}</ng-template>
+        <ngx-datatable-column
+          [name]="'dashboard.colCustomer' | translate"
+          prop="userName"
+          [sortable]="false"
+        >
+          <ng-template let-row="row" ngx-datatable-cell-template>{{
+            row.userName || row.userEmail || '—'
+          }}</ng-template>
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'dashboard.colAmount' | translate" prop="finalAmount" [sortable]="false">
-          <ng-template let-row="row" ngx-datatable-cell-template>{{ row.finalAmount | vnd }}</ng-template>
+        <ngx-datatable-column
+          [name]="'dashboard.colAmount' | translate"
+          prop="finalAmount"
+          [sortable]="false"
+        >
+          <ng-template let-row="row" ngx-datatable-cell-template>{{
+            row.finalAmount | vnd
+          }}</ng-template>
         </ngx-datatable-column>
 
         <ngx-datatable-column [name]="'common.status' | translate" prop="status" [sortable]="false">
           <ng-template let-row="row" ngx-datatable-cell-template>
-            <span class="ad-pill" [ngClass]="statusClass(row.status)">{{ statusLabel(row.status) }}</span>
+            <span class="ad-pill" [ngClass]="statusClass(row.status)">{{
+              statusLabel(row.status)
+            }}</span>
           </ng-template>
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'common.date' | translate" prop="creationTime" [sortable]="false">
-          <ng-template let-row="row" ngx-datatable-cell-template>{{ row.creationTime | date:'short' }}</ng-template>
+        <ngx-datatable-column
+          [name]="'common.date' | translate"
+          prop="creationTime"
+          [sortable]="false"
+        >
+          <ng-template let-row="row" ngx-datatable-cell-template>{{
+            row.creationTime | date: 'short'
+          }}</ng-template>
         </ngx-datatable-column>
 
         <ngx-datatable-footer>
           <ng-template ngx-datatable-footer-template>
             <div class="page-count">{{ 'common.totalEntries' | translate }} {{ total }}</div>
-            <ngx-datatable-pager *ngIf="total > pageSize"></ngx-datatable-pager>
+            @if (total > pageSize) {
+              <ngx-datatable-pager></ngx-datatable-pager>
+            }
           </ng-template>
         </ngx-datatable-footer>
       </ngx-datatable>
@@ -129,28 +207,47 @@
 
     <!-- Phones: a table doesn't fit legibly, so each row becomes its own Material card. -->
     <div class="ad-mobile-only">
-      <mat-card class="ad-mobile-card" *ngFor="let row of pageRows" appearance="outlined">
-        <mat-card-content>
-          <div class="ad-mobile-card-title"><strong>{{ row.code || '—' }}</strong></div>
-          <div class="ad-mobile-card-row"><span>{{ 'dashboard.colCustomer' | translate }}</span><span>{{ row.userName || row.userEmail || '—' }}</span></div>
-          <div class="ad-mobile-card-row"><span>{{ 'dashboard.colAmount' | translate }}</span><span>{{ row.finalAmount | vnd }}</span></div>
-          <div class="ad-mobile-card-row">
-            <span>{{ 'common.status' | translate }}</span>
-            <span class="ad-pill" [ngClass]="statusClass(row.status)">{{ statusLabel(row.status) }}</span>
-          </div>
-          <div class="ad-mobile-card-row"><span>{{ 'common.date' | translate }}</span><span>{{ row.creationTime | date:'short' }}</span></div>
-        </mat-card-content>
-      </mat-card>
-      <cl-empty-state *ngIf="!pageRows.length" icon="receipt_long" messageKey="dashboard.noInvoices"></cl-empty-state>
+      @for (row of pageRows; track row) {
+        <mat-card class="ad-mobile-card" appearance="outlined">
+          <mat-card-content>
+            <div class="ad-mobile-card-title">
+              <strong>{{ row.code || '—' }}</strong>
+            </div>
+            <div class="ad-mobile-card-row">
+              <span>{{ 'dashboard.colCustomer' | translate }}</span
+              ><span>{{ row.userName || row.userEmail || '—' }}</span>
+            </div>
+            <div class="ad-mobile-card-row">
+              <span>{{ 'dashboard.colAmount' | translate }}</span
+              ><span>{{ row.finalAmount | vnd }}</span>
+            </div>
+            <div class="ad-mobile-card-row">
+              <span>{{ 'common.status' | translate }}</span>
+              <span class="ad-pill" [ngClass]="statusClass(row.status)">{{
+                statusLabel(row.status)
+              }}</span>
+            </div>
+            <div class="ad-mobile-card-row">
+              <span>{{ 'common.date' | translate }}</span
+              ><span>{{ row.creationTime | date: 'short' }}</span>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
+      @if (!pageRows.length) {
+        <cl-empty-state icon="receipt_long" messageKey="dashboard.noInvoices"></cl-empty-state>
+      }
 
-      <mat-paginator
-        *ngIf="total > 0"
-        [length]="total"
-        [pageSize]="pageSize"
-        [pageIndex]="pageOffset"
-        [hidePageSize]="true"
-        (page)="onChangePage({ pageSize: $event.pageSize, offset: $event.pageIndex })">
-      </mat-paginator>
+      @if (total > 0) {
+        <mat-paginator
+          [length]="total"
+          [pageSize]="pageSize"
+          [pageIndex]="pageOffset"
+          [hidePageSize]="true"
+          (page)="onChangePage({ pageSize: $event.pageSize, offset: $event.pageIndex })"
+        >
+        </mat-paginator>
+      }
     </div>
   </div>
 </div>

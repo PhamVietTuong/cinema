@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -13,21 +13,22 @@ export interface PromotionCampaignDialogData {
 /** Create/edit form for a promotion campaign (e.g. "C'Student", "Happy Hour"), opened via MatDialog.
  * Resolves `true` on save, `false` on cancel. */
 @Component({
-  selector: 'app-promotion-campaign-dialog',
   standalone: false,
+  selector: 'app-promotion-campaign-dialog',
   templateUrl: './promotion-campaign.dialog.html',
 })
 export class PromotionCampaignDialog {
+  private _svc = inject(CinemaServiceAgent.HttpService);
+  private _fb = inject(FormBuilder);
+  private _store = inject(Store);
+  private _dialogRef = inject<MatDialogRef<PromotionCampaignDialog, boolean>>(MatDialogRef);
+
   readonly editingId: string | null;
   form: FormGroup;
 
-  constructor(
-    private _svc: CinemaServiceAgent.HttpService,
-    private _fb: FormBuilder,
-    private _store: Store<any>,
-    private _dialogRef: MatDialogRef<PromotionCampaignDialog, boolean>,
-    @Inject(MAT_DIALOG_DATA) data: PromotionCampaignDialogData,
-  ) {
+  constructor() {
+    const data = inject<PromotionCampaignDialogData>(MAT_DIALOG_DATA);
+
     this.editingId = data.campaign?.id ?? null;
     this.form = this._fb.group({
       name: [data.campaign?.name ?? '', Validators.required],
@@ -41,17 +42,23 @@ export class PromotionCampaignDialog {
     }
     const v = this.form.value;
     const obs = this.editingId
-      ? this._svc.updatePromotionCampaign(CinemaServiceAgent.UpdatePromotionCampaignRequest.fromJS({ ...v, id: this.editingId }))
-      : this._svc.createPromotionCampaign(CinemaServiceAgent.CreatePromotionCampaignRequest.fromJS(v));
+      ? this._svc.updatePromotionCampaign(
+          CinemaServiceAgent.UpdatePromotionCampaignRequest.fromJS({ ...v, id: this.editingId }),
+        )
+      : this._svc.createPromotionCampaign(
+          CinemaServiceAgent.CreatePromotionCampaignRequest.fromJS(v),
+        );
 
     this._store.dispatch(showLoading());
-    obs.subscribe({
-      next: () => {
-        this._store.dispatch(showSuccess({}));
-        this._dialogRef.close(true);
-      },
-      error: error => this._store.dispatch(showException({ error })),
-    }).add(() => this._store.dispatch(hideLoading()));
+    obs
+      .subscribe({
+        next: () => {
+          this._store.dispatch(showSuccess({}));
+          this._dialogRef.close(true);
+        },
+        error: (error) => this._store.dispatch(showException({ error })),
+      })
+      .add(() => this._store.dispatch(hideLoading()));
   }
 
   cancel(): void {

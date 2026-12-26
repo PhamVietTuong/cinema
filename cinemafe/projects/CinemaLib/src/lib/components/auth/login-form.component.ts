@@ -6,6 +6,7 @@ import { Store } from '@ngrx/store';
 import { SharedModule } from '../../shared.module';
 import { ShellBrand } from '../shell/app-shell.component';
 import { login, loginSuccess } from '../../store/auth/auth.actions';
+import { LoginRequest } from '../../models/auth.models';
 import { selectAuthError, selectAuthLoading } from '../../store/auth/auth.selectors';
 
 /** One chip in the brand panel. */
@@ -74,7 +75,8 @@ export class LoginFormComponent {
 
   onSubmit(): void {
     if (this.form.valid) {
-      this._store.dispatch(login({ request: this.form.value as any }));
+      // `form.valid` above guarantees both fields are filled in, which the form's own partial value type cannot express.
+      this._store.dispatch(login({ request: this.form.value as LoginRequest }));
     }
   }
 }

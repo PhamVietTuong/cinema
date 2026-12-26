@@ -15,12 +15,12 @@ const customer: UserProfile = {
   name: 'Nguyen Van A',
   email: 'a@cinema.vn',
   phone: '0901234567',
-  userTypeId: 2,
+  userTypeId: 'user-type-2',
   userTypeName: 'Customer',
   points: 120,
 };
 
-const admin: UserProfile = { ...customer, id: 'u2', userTypeId: 1, userTypeName: 'Admin' };
+const admin: UserProfile = { ...customer, id: 'u2', userTypeId: 'user-type-1', userTypeName: 'Admin' };
 
 const stateWith = (overrides: Partial<AuthState>): AuthState => ({ ...initialAuthState, ...overrides });
 

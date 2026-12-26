@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { ChangeDetectorRef } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Store } from '@ngrx/store';
@@ -36,22 +36,38 @@ type SeatTool = 'standard' | 'double' | 'aisle' | 'remove';
  * paints a non-bookable gap cell: it unpairs a double, and a double can never pair with an aisle.
  * Resolves `true` if the map was saved. */
 @Component({
-  selector: 'app-seat-map-dialog',
   standalone: false,
+  selector: 'app-seat-map-dialog',
   templateUrl: './seat-map.dialog.html',
   styleUrl: './seat-map.dialog.scss',
 })
 export class SeatMapDialog {
+  private _svc = inject(CinemaServiceAgent.HttpService);
+  private _cdr = inject(ChangeDetectorRef);
+  private _store = inject(Store);
+  private _dialogService = inject(DialogService);
+  private _dialogRef = inject<MatDialogRef<SeatMapDialog, boolean>>(MatDialogRef);
+
   room: CinemaServiceAgent.RoomDTO;
   private _seats: CinemaServiceAgent.RoomSeatDTO[] = [];
   private _seatTypes: CinemaServiceAgent.SeatTypeDTO[] = [];
   private _rowViews: SeatRowView[] | null = null;
   private _seatCount = 0;
 
-  get seats(): CinemaServiceAgent.RoomSeatDTO[] { return this._seats; }
-  set seats(value: CinemaServiceAgent.RoomSeatDTO[]) { this._seats = value; this._rowViews = null; }
-  get seatTypes(): CinemaServiceAgent.SeatTypeDTO[] { return this._seatTypes; }
-  set seatTypes(value: CinemaServiceAgent.SeatTypeDTO[]) { this._seatTypes = value; this._rowViews = null; }
+  get seats(): CinemaServiceAgent.RoomSeatDTO[] {
+    return this._seats;
+  }
+  set seats(value: CinemaServiceAgent.RoomSeatDTO[]) {
+    this._seats = value;
+    this._rowViews = null;
+  }
+  get seatTypes(): CinemaServiceAgent.SeatTypeDTO[] {
+    return this._seatTypes;
+  }
+  set seatTypes(value: CinemaServiceAgent.SeatTypeDTO[]) {
+    this._seatTypes = value;
+    this._rowViews = null;
+  }
   seatsLoading = false;
   saving = false;
   resizing = false;
@@ -63,24 +79,33 @@ export class SeatMapDialog {
   /** True once a save has actually persisted, so the dialog resolves `true` on close. */
   private _saved = false;
 
-  constructor(
-    private _svc: CinemaServiceAgent.HttpService,
-    private _cdr: ChangeDetectorRef,
-    private _store: Store<any>,
-    private _dialogService: DialogService,
-    private _dialogRef: MatDialogRef<SeatMapDialog, boolean>,
-    @Inject(MAT_DIALOG_DATA) data: SeatMapDialogData,
-  ) {
+  constructor() {
+    const data = inject<SeatMapDialogData>(MAT_DIALOG_DATA);
+
     this.room = data.room;
     this.seatsLoading = true;
-    this._svc.getSeatTypes(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 200, filters: { theaterId: data.theaterId } }))
-      .subscribe(r => {
+    this._svc
+      .getSeatTypes(
+        CinemaServiceAgent.PagingSearchDTO.fromJS({
+          pageIndex: 1,
+          pageSize: 200,
+          filters: { theaterId: data.theaterId },
+        }),
+      )
+      .subscribe((r) => {
         this.seatTypes = (r.results ?? []).sort((a, b) => (a.kind ?? 0) - (b.kind ?? 0));
         this._cdr.markForCheck();
       });
     this._svc.getRoomSeatMap(this.room.id!).subscribe({
-      next: r => { this.seats = r ?? []; this.seatsLoading = false; this._cdr.markForCheck(); },
-      error: () => { this.seatsLoading = false; this._cdr.markForCheck(); },
+      next: (r) => {
+        this.seats = r ?? [];
+        this.seatsLoading = false;
+        this._cdr.markForCheck();
+      },
+      error: () => {
+        this.seatsLoading = false;
+        this._cdr.markForCheck();
+      },
     });
   }
 
@@ -93,8 +118,10 @@ export class SeatMapDialog {
   }
 
   colorForKind(isDouble: boolean): string {
-    const kind = isDouble ? CinemaServiceAgent.SeatKind.Double : CinemaServiceAgent.SeatKind.Standard;
-    return this.seatTypes.find(t => t.kind === kind)?.color ?? '#8fa3bf';
+    const kind = isDouble
+      ? CinemaServiceAgent.SeatKind.Double
+      : CinemaServiceAgent.SeatKind.Standard;
+    return this.seatTypes.find((t) => t.kind === kind)?.color ?? '#8fa3bf';
   }
 
   nameFor(seat: CinemaServiceAgent.RoomSeatDTO): string {
@@ -150,7 +177,7 @@ export class SeatMapDialog {
     this._seatCount = count;
     this._rowViews = [...byRow.entries()].map(([name, rowSeats]) => ({
       name,
-      cells: seatCellsByRow(rowSeats, name).map(cell => ({
+      cells: seatCellsByRow(rowSeats, name).map((cell) => ({
         key: cell.key,
         seat: cell.seats[0],
         isAisle: cell.isAisle,
@@ -171,27 +198,47 @@ export class SeatMapDialog {
   /** The theater's actual SeatType name for a kind (e.g. renamed to "Ghế VIP"), not a hardcoded
    * "Standard"/"Double" label — the seat-type menu must reflect what the admin configured. */
   seatTypeName(isDouble: boolean): string {
-    const kind = isDouble ? CinemaServiceAgent.SeatKind.Double : CinemaServiceAgent.SeatKind.Standard;
-    return this.seatTypes.find(t => t.kind === kind)?.name ?? '';
+    const kind = isDouble
+      ? CinemaServiceAgent.SeatKind.Double
+      : CinemaServiceAgent.SeatKind.Standard;
+    return this.seatTypes.find((t) => t.kind === kind)?.name ?? '';
   }
 
   // ── Grid resize: add/remove rows or columns, preserving existing seats ──────────
-  addRow(): void { this.resizeGrid(1, 0); }
-  removeRow(): void { this.resizeGrid(-1, 0); }
-  addColumn(): void { this.resizeGrid(0, 1); }
-  removeColumn(): void { this.resizeGrid(0, -1); }
+  addRow(): void {
+    this.resizeGrid(1, 0);
+  }
+  removeRow(): void {
+    this.resizeGrid(-1, 0);
+  }
+  addColumn(): void {
+    this.resizeGrid(0, 1);
+  }
+  removeColumn(): void {
+    this.resizeGrid(0, -1);
+  }
 
   private resizeGrid(rowDelta: number, colDelta: number): void {
-    if (this.resizing) { return; }
+    if (this.resizing) {
+      return;
+    }
     const totalRows = (this.room.totalRows ?? 0) + rowDelta;
     const totalColumns = (this.room.totalColumns ?? 0) + colDelta;
-    if (totalRows < 1 || totalColumns < 1) { return; }
+    if (totalRows < 1 || totalColumns < 1) {
+      return;
+    }
 
     this.resizing = true;
-    this._svc.resizeRoomSeatGrid(CinemaServiceAgent.ResizeSeatGridRequest.fromJS(
-      { roomId: this.room.id, totalRows, totalColumns }))
+    this._svc
+      .resizeRoomSeatGrid(
+        CinemaServiceAgent.ResizeSeatGridRequest.fromJS({
+          roomId: this.room.id,
+          totalRows,
+          totalColumns,
+        }),
+      )
       .subscribe({
-        next: seats => {
+        next: (seats) => {
           this.seats = seats ?? [];
           this.room.totalRows = totalRows;
           this.room.totalColumns = totalColumns;
@@ -199,7 +246,10 @@ export class SeatMapDialog {
           this._saved = true;
           this._cdr.markForCheck();
         },
-        error: () => { this.resizing = false; this._cdr.markForCheck(); },
+        error: () => {
+          this.resizing = false;
+          this._cdr.markForCheck();
+        },
       });
   }
 
@@ -221,7 +271,12 @@ export class SeatMapDialog {
     this.pairError = false;
     if (seat.seatGroupId) {
       const gid = seat.seatGroupId;
-      this.seats.filter(s => s.seatGroupId === gid).forEach(s => { s.seatGroupId = undefined; s.isDouble = false; });
+      this.seats
+        .filter((s) => s.seatGroupId === gid)
+        .forEach((s) => {
+          s.seatGroupId = undefined;
+          s.isDouble = false;
+        });
     }
     seat.isAisle = true;
     this.invalidateView();
@@ -236,7 +291,12 @@ export class SeatMapDialog {
       seat.isAisle = false;
       if (seat.seatGroupId) {
         const gid = seat.seatGroupId;
-        this.seats.filter(s => s.seatGroupId === gid).forEach(s => { s.seatGroupId = undefined; s.isDouble = false; });
+        this.seats
+          .filter((s) => s.seatGroupId === gid)
+          .forEach((s) => {
+            s.seatGroupId = undefined;
+            s.isDouble = false;
+          });
       }
       this.invalidateView();
       return;
@@ -249,8 +309,12 @@ export class SeatMapDialog {
     const index = rowSeats.indexOf(seat);
     const right = rowSeats[index + 1];
     const left = rowSeats[index - 1];
-    const partner = (right && !right.seatGroupId && !right.isAisle) ? right
-      : (left && !left.seatGroupId && !left.isAisle) ? left : undefined;
+    const partner =
+      right && !right.seatGroupId && !right.isAisle
+        ? right
+        : left && !left.seatGroupId && !left.isAisle
+          ? left
+          : undefined;
     if (!partner) {
       this.pairError = true;
       return;
@@ -268,7 +332,7 @@ export class SeatMapDialog {
     this.saving = true;
     const request = CinemaServiceAgent.SaveSeatMapRequest.fromJS({
       roomId: this.room.id,
-      seats: this.seats.map(s => ({
+      seats: this.seats.map((s) => ({
         seatId: s.id,
         seatGroupId: s.seatGroupId,
         isActive: s.isActive,
@@ -285,7 +349,10 @@ export class SeatMapDialog {
         this._cdr.detectChanges();
         this.close();
       },
-      error: () => { this.saving = false; this._cdr.markForCheck(); },
+      error: () => {
+        this.saving = false;
+        this._cdr.markForCheck();
+      },
     });
   }
 
@@ -296,13 +363,18 @@ export class SeatMapDialog {
       return;
     }
     const isPaired = !!seat.seatGroupId;
-    this._dialogService.openConfirmDialog({
-      message: isPaired ? 'theaters.rooms.confirmRemoveDoubleSeat' : 'theaters.rooms.confirmRemoveSeat',
-    }).afterClosed().subscribe(confirmed => {
-      if (confirmed) {
-        this.removeSeat(seat);
-      }
-    });
+    this._dialogService
+      .openConfirmDialog({
+        message: isPaired
+          ? 'theaters.rooms.confirmRemoveDoubleSeat'
+          : 'theaters.rooms.confirmRemoveSeat',
+      })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          this.removeSeat(seat);
+        }
+      });
   }
 
   private removeSeat(seat: CinemaServiceAgent.RoomSeatDTO): void {
@@ -315,11 +387,19 @@ export class SeatMapDialog {
     this._cdr.detectChanges();
     // Preserve unsaved pairing edits made before this removal, by seat id, so "Save" afterward still
     // persists them — the server only knows about the last-saved grouping.
-    const localGroups = new Map(this.seats.map(s => [s.id!, { seatGroupId: s.seatGroupId, isDouble: s.isDouble, isAisle: s.isAisle }]));
+    const localGroups = new Map(
+      this.seats.map((s) => [
+        s.id!,
+        { seatGroupId: s.seatGroupId, isDouble: s.isDouble, isAisle: s.isAisle },
+      ]),
+    );
 
-    this._svc.removeRoomSeat(CinemaServiceAgent.RemoveSeatRequest.fromJS({ roomId: this.room.id, seatId: seat.id }))
+    this._svc
+      .removeRoomSeat(
+        CinemaServiceAgent.RemoveSeatRequest.fromJS({ roomId: this.room.id, seatId: seat.id }),
+      )
       .subscribe({
-        next: seats => {
+        next: (seats) => {
           const merged = seats ?? [];
           for (const s of merged) {
             const edit = localGroups.get(s.id!);
@@ -352,7 +432,7 @@ export class SeatMapDialog {
           // this view, so flush synchronously rather than waiting for the next tick.
           this._cdr.detectChanges();
         },
-        error: error => {
+        error: (error) => {
           this.removing = false;
           this._store.dispatch(showException({ error }));
           this._cdr.detectChanges();
@@ -361,6 +441,8 @@ export class SeatMapDialog {
   }
 
   seatsInRow(row: string): CinemaServiceAgent.RoomSeatDTO[] {
-    return this.seats.filter(s => s.rowName === row).sort((a, b) => (a.colIndex ?? 0) - (b.colIndex ?? 0));
+    return this.seats
+      .filter((s) => s.rowName === row)
+      .sort((a, b) => (a.colIndex ?? 0) - (b.colIndex ?? 0));
   }
 }

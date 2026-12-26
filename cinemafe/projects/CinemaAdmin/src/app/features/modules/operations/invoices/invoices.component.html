@@ -15,14 +15,18 @@
           <mat-label>{{ 'common.status' | translate }}</mat-label>
           <mat-select formControlName="status" (selectionChange)="onFilterChange()">
             <mat-option value="">{{ 'common.all' | translate }}</mat-option>
-            <mat-option *ngFor="let s of statuses" [value]="s.value">{{ s.name | translate }}</mat-option>
+            @for (s of statuses; track s) {
+              <mat-option [value]="s.value">{{ s.name | translate }}</mat-option>
+            }
           </mat-select>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>{{ 'invoices.theater' | translate }}</mat-label>
           <mat-select formControlName="theaterId" (selectionChange)="onFilterChange()">
             <mat-option value="">{{ 'invoices.allTheaters' | translate }}</mat-option>
-            <mat-option *ngFor="let t of theaters" [value]="t.id">{{ t.name }}</mat-option>
+            @for (t of theaters; track t) {
+              <mat-option [value]="t.id">{{ t.name }}</mat-option>
+            }
           </mat-select>
         </mat-form-field>
       </form>
@@ -46,43 +50,116 @@
         [limit]="pageSize"
         [loadingIndicator]="loadingIndicator"
         [messages]="{ emptyMessage: 'invoices.empty' | translate, selectedMessage: '' }"
-        (page)="onChangePage($event)">
-
-        <ngx-datatable-column [name]="'invoices.invoiceCode' | translate" prop="code" [sortable]="false" [flexGrow]="2.2" [width]="196" [minWidth]="196">
-          <ng-template let-row="row" ngx-datatable-cell-template><strong>{{ row.code }}</strong></ng-template>
+        (page)="onChangePage($event)"
+      >
+        <ngx-datatable-column
+          [name]="'invoices.invoiceCode' | translate"
+          prop="code"
+          [sortable]="false"
+          [flexGrow]="2.2"
+          [width]="196"
+          [minWidth]="196"
+        >
+          <ng-template let-row="row" ngx-datatable-cell-template
+            ><strong>{{ row.code }}</strong></ng-template
+          >
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'invoices.customer' | translate" prop="userName" [sortable]="false" [flexGrow]="1.3" [width]="110" [minWidth]="110">
-          <ng-template let-row="row" ngx-datatable-cell-template>{{ row.userName || row.userEmail || '—' }}</ng-template>
+        <ngx-datatable-column
+          [name]="'invoices.customer' | translate"
+          prop="userName"
+          [sortable]="false"
+          [flexGrow]="1.3"
+          [width]="110"
+          [minWidth]="110"
+        >
+          <ng-template let-row="row" ngx-datatable-cell-template>{{
+            row.userName || row.userEmail || '—'
+          }}</ng-template>
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'invoices.theater' | translate" prop="theaterName" [sortable]="false" [flexGrow]="2" [width]="125" [minWidth]="125">
-          <ng-template let-row="row" ngx-datatable-cell-template>{{ row.theaterName || '—' }}</ng-template>
+        <ngx-datatable-column
+          [name]="'invoices.theater' | translate"
+          prop="theaterName"
+          [sortable]="false"
+          [flexGrow]="2"
+          [width]="125"
+          [minWidth]="125"
+        >
+          <ng-template let-row="row" ngx-datatable-cell-template>{{
+            row.theaterName || '—'
+          }}</ng-template>
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'invoices.finalAmount' | translate" prop="finalAmount" [sortable]="false" [flexGrow]="1.4" [width]="137" [minWidth]="137">
+        <ngx-datatable-column
+          [name]="'invoices.finalAmount' | translate"
+          prop="finalAmount"
+          [sortable]="false"
+          [flexGrow]="1.4"
+          [width]="137"
+          [minWidth]="137"
+        >
           <ng-template let-row="row" ngx-datatable-cell-template>
             {{ row.finalAmount | vnd }}
             <!-- The pre-discount total is kept as a struck-through line only when a discount was applied. -->
-            <div class="ad-sub" *ngIf="row.totalAmount !== row.finalAmount"><s>{{ row.totalAmount | vnd }}</s></div>
+            @if (row.totalAmount !== row.finalAmount) {
+              <div class="ad-sub">
+                <s>{{ row.totalAmount | vnd }}</s>
+              </div>
+            }
           </ng-template>
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'common.status' | translate" prop="status" [sortable]="false" [flexGrow]="1.1" [width]="95" [minWidth]="95">
+        <ngx-datatable-column
+          [name]="'common.status' | translate"
+          prop="status"
+          [sortable]="false"
+          [flexGrow]="1.1"
+          [width]="95"
+          [minWidth]="95"
+        >
           <ng-template let-row="row" ngx-datatable-cell-template>
             <cl-status-pill kind="invoice" [value]="row.status" />
           </ng-template>
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'common.createdAt' | translate" prop="creationTime" [sortable]="false" [flexGrow]="1.2" [width]="120" [minWidth]="120">
-          <ng-template let-row="row" ngx-datatable-cell-template>{{ row.creationTime | date:'dd/MM/yy HH:mm' }}</ng-template>
+        <ngx-datatable-column
+          [name]="'common.createdAt' | translate"
+          prop="creationTime"
+          [sortable]="false"
+          [flexGrow]="1.2"
+          [width]="120"
+          [minWidth]="120"
+        >
+          <ng-template let-row="row" ngx-datatable-cell-template>{{
+            row.creationTime | date: 'dd/MM/yy HH:mm'
+          }}</ng-template>
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'common.actions' | translate" [sortable]="false" [flexGrow]="0" [width]="112" [minWidth]="112" [canAutoResize]="false">
+        <ngx-datatable-column
+          [name]="'common.actions' | translate"
+          [sortable]="false"
+          [flexGrow]="0"
+          [width]="112"
+          [minWidth]="112"
+          [canAutoResize]="false"
+        >
           <ng-template let-row="row" ngx-datatable-cell-template>
             <div class="ad-td-actions ad-td-actions--mat">
-              <button mat-icon-button (click)="edit(row)" [matTooltip]="'invoices.changeStatus' | translate"><mat-icon>edit</mat-icon></button>
-              <button mat-icon-button (click)="delete(row.id)" [matTooltip]="'common.delete' | translate"><mat-icon>delete</mat-icon></button>
+              <button
+                mat-icon-button
+                (click)="edit(row)"
+                [matTooltip]="'invoices.changeStatus' | translate"
+              >
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                (click)="delete(row.id)"
+                [matTooltip]="'common.delete' | translate"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
             </div>
           </ng-template>
         </ngx-datatable-column>
@@ -90,7 +167,9 @@
         <ngx-datatable-footer>
           <ng-template ngx-datatable-footer-template>
             <div class="page-count">{{ 'common.totalEntries' | translate }} {{ total }}</div>
-            <ngx-datatable-pager *ngIf="total > pageSize"></ngx-datatable-pager>
+            @if (total > pageSize) {
+              <ngx-datatable-pager></ngx-datatable-pager>
+            }
           </ng-template>
         </ngx-datatable-footer>
       </ngx-datatable>
@@ -98,34 +177,69 @@
 
     <!-- Phones: a table doesn't fit legibly, so each row becomes its own Material card. -->
     <div class="ad-mobile-only">
-      <mat-card class="ad-mobile-card" *ngFor="let row of pageRows" appearance="outlined">
-        <mat-card-content>
-          <div class="ad-mobile-card-title"><strong>{{ row.code }}</strong></div>
-          <div class="ad-mobile-card-row"><span>{{ 'invoices.customer' | translate }}</span><span>{{ row.userName || row.userEmail || '—' }}</span></div>
-          <div class="ad-mobile-card-row"><span>{{ 'invoices.theater' | translate }}</span><span>{{ row.theaterName || '—' }}</span></div>
-          <div class="ad-mobile-card-row"><span>{{ 'invoices.total' | translate }}</span><span>{{ row.totalAmount | vnd }}</span></div>
-          <div class="ad-mobile-card-row"><span>{{ 'invoices.finalAmount' | translate }}</span><span>{{ row.finalAmount | vnd }}</span></div>
-          <div class="ad-mobile-card-row">
-            <span>{{ 'common.status' | translate }}</span>
-            <cl-status-pill kind="invoice" [value]="row.status" />
-          </div>
-          <div class="ad-mobile-card-row"><span>{{ 'common.createdAt' | translate }}</span><span>{{ row.creationTime | date:'dd/MM/yy HH:mm' }}</span></div>
-          <div class="ad-mobile-card-actions">
-            <button mat-icon-button (click)="edit(row)" [matTooltip]="'invoices.changeStatus' | translate"><mat-icon>edit</mat-icon></button>
-            <button mat-icon-button (click)="delete(row.id)" [matTooltip]="'common.delete' | translate"><mat-icon>delete</mat-icon></button>
-          </div>
-        </mat-card-content>
-      </mat-card>
-      <cl-empty-state *ngIf="!pageRows.length" icon="receipt_long" messageKey="invoices.empty"></cl-empty-state>
+      @for (row of pageRows; track row) {
+        <mat-card class="ad-mobile-card" appearance="outlined">
+          <mat-card-content>
+            <div class="ad-mobile-card-title">
+              <strong>{{ row.code }}</strong>
+            </div>
+            <div class="ad-mobile-card-row">
+              <span>{{ 'invoices.customer' | translate }}</span
+              ><span>{{ row.userName || row.userEmail || '—' }}</span>
+            </div>
+            <div class="ad-mobile-card-row">
+              <span>{{ 'invoices.theater' | translate }}</span
+              ><span>{{ row.theaterName || '—' }}</span>
+            </div>
+            <div class="ad-mobile-card-row">
+              <span>{{ 'invoices.total' | translate }}</span
+              ><span>{{ row.totalAmount | vnd }}</span>
+            </div>
+            <div class="ad-mobile-card-row">
+              <span>{{ 'invoices.finalAmount' | translate }}</span
+              ><span>{{ row.finalAmount | vnd }}</span>
+            </div>
+            <div class="ad-mobile-card-row">
+              <span>{{ 'common.status' | translate }}</span>
+              <cl-status-pill kind="invoice" [value]="row.status" />
+            </div>
+            <div class="ad-mobile-card-row">
+              <span>{{ 'common.createdAt' | translate }}</span
+              ><span>{{ row.creationTime | date: 'dd/MM/yy HH:mm' }}</span>
+            </div>
+            <div class="ad-mobile-card-actions">
+              <button
+                mat-icon-button
+                (click)="edit(row)"
+                [matTooltip]="'invoices.changeStatus' | translate"
+              >
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                (click)="delete(row.id)"
+                [matTooltip]="'common.delete' | translate"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
+      @if (!pageRows.length) {
+        <cl-empty-state icon="receipt_long" messageKey="invoices.empty"></cl-empty-state>
+      }
 
-      <mat-paginator
-        *ngIf="total > 0"
-        [length]="total"
-        [pageSize]="pageSize"
-        [pageIndex]="pageOffset"
-        [hidePageSize]="true"
-        (page)="onChangePage({ pageSize: $event.pageSize, offset: $event.pageIndex })">
-      </mat-paginator>
+      @if (total > 0) {
+        <mat-paginator
+          [length]="total"
+          [pageSize]="pageSize"
+          [pageIndex]="pageOffset"
+          [hidePageSize]="true"
+          (page)="onChangePage({ pageSize: $event.pageSize, offset: $event.pageIndex })"
+        >
+        </mat-paginator>
+      }
     </div>
   </mat-card>
 </div>

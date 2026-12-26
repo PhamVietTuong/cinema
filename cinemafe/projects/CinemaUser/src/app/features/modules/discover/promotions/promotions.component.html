@@ -7,150 +7,235 @@
 </div>
 
 <div class="promo-page">
-  <nav class="promo-tabs" role="tablist" *ngIf="!loading && programs.length">
-    <button
-      type="button"
-      role="tab"
-      class="promo-tab"
-      *ngFor="let c of campaignFilters"
-      [class.is-active]="activeCampaign === c.key"
-      [attr.aria-selected]="activeCampaign === c.key"
-      (click)="setCampaign(c.key)">
-      <!-- "All" is a translated i18n key; a campaign name (e.g. "C'Student") is literal admin-entered
-           text, shown as-is rather than looked up as a translation key. -->
-      {{ c.key === 'all' ? (c.label | translate) : c.label }}
-    </button>
-  </nav>
+  @if (!loading && programs.length) {
+    <nav class="promo-tabs" role="tablist">
+      @for (c of campaignFilters; track c) {
+        <button
+          type="button"
+          role="tab"
+          class="promo-tab"
+          [class.is-active]="activeCampaign === c.key"
+          [attr.aria-selected]="activeCampaign === c.key"
+          (click)="setCampaign(c.key)"
+        >
+          <!-- "All" is a translated i18n key; a campaign name (e.g. "C'Student") is literal admin-entered
+          text, shown as-is rather than looked up as a translation key. -->
+          {{ c.key === 'all' ? (c.label | translate) : c.label }}
+        </button>
+      }
+    </nav>
+  }
 
   @if (loading) {
     <div class="cu-skeleton-grid" aria-busy="true">
       @for (s of [0, 1, 2, 3]; track s) {
-        <div class="cu-skeleton-card"><i class="cu-sk cu-sk--poster"></i><i class="cu-sk cu-sk--line"></i><i class="cu-sk cu-sk--line cu-sk--short"></i></div>
+        <div class="cu-skeleton-card">
+          <i class="cu-sk cu-sk--poster"></i><i class="cu-sk cu-sk--line"></i
+          ><i class="cu-sk cu-sk--line cu-sk--short"></i>
+        </div>
       }
     </div>
   }
 
   @if (!loading && !programs.length) {
-    <cl-empty-state illustrated icon="campaign" messageKey="promotions.empty" hintKey="ux.empty.promotionsHint"
-                    ctaKey="ux.empty.browseMovies" ctaLink="/movies"></cl-empty-state>
+    <cl-empty-state
+      illustrated
+      icon="campaign"
+      messageKey="promotions.empty"
+      hintKey="ux.empty.promotionsHint"
+      ctaKey="ux.empty.browseMovies"
+      ctaLink="/movies"
+    ></cl-empty-state>
   }
 
   @if (!loading && programs.length && !visible.length) {
-    <cl-empty-state illustrated icon="filter_alt_off" messageKey="promotions.emptyFiltered"></cl-empty-state>
+    <cl-empty-state
+      illustrated
+      icon="filter_alt_off"
+      messageKey="promotions.emptyFiltered"
+    ></cl-empty-state>
   }
 
   <div class="ticket-list">
-    <article class="ticket cu-rise" appRevealOnScroll *ngFor="let p of visible">
-
-      <div class="ticket-stub" [class.ticket-stub--img]="p.bannerUrl">
-        <span class="notch notch--top" aria-hidden="true"></span>
-        <span class="notch notch--bottom" aria-hidden="true"></span>
-
-        <ng-container *ngIf="p.bannerUrl; else noImage">
-          <img loading="lazy" decoding="async" [src]="p.bannerUrl" alt="" class="stub-img">
-          <span class="stub-chip">
-            <span class="chip-val" *ngIf="stubValue(p) as sv; else chipIcon">{{ sv }}</span>
-            <ng-template #chipIcon><mat-icon class="chip-icon">local_activity</mat-icon></ng-template>
-          </span>
-        </ng-container>
-        <ng-template #noImage>
-          <span class="stub-value" *ngIf="stubValue(p) as sv; else stubIcon">{{ sv }}</span>
-          <ng-template #stubIcon><mat-icon class="stub-icon">local_activity</mat-icon></ng-template>
-          <span class="stub-caption">{{ stubCaption(p) }}</span>
-        </ng-template>
-      </div>
-
-      <div class="ticket-body">
-        <div class="ticket-head">
-          <span class="pill pill--campaign" *ngIf="p.campaignName">{{ p.campaignName }}</span>
-          <h3 class="ticket-title">{{ displayTitle(p) }}</h3>
-          <span class="pill pill--auto" *ngIf="p.autoApply">{{ 'promotions.autoApplied' | translate }}</span>
-          <span class="pill pill--starts" *ngIf="!hasStarted(p)">{{ 'promotions.startsOn' | translate:{ date: (p.startDate | date:'dd/MM') } }}</span>
+    @for (p of visible; track p) {
+      <article class="ticket cu-rise" appRevealOnScroll>
+        <div class="ticket-stub" [class.ticket-stub--img]="p.bannerUrl">
+          <span class="notch notch--top" aria-hidden="true"></span>
+          <span class="notch notch--bottom" aria-hidden="true"></span>
+          @if (p.bannerUrl) {
+            <img loading="lazy" decoding="async" [src]="p.bannerUrl" alt="" class="stub-img" />
+            <span class="stub-chip">
+              @if (stubValue(p); as sv) {
+                <span class="chip-val">{{ sv }}</span>
+              } @else {
+                <mat-icon class="chip-icon">local_activity</mat-icon>
+              }
+            </span>
+          } @else {
+            @if (stubValue(p); as sv) {
+              <span class="stub-value">{{ sv }}</span>
+            } @else {
+              <mat-icon class="stub-icon">local_activity</mat-icon>
+            }
+            <span class="stub-caption">{{ stubCaption(p) }}</span>
+          }
         </div>
-
-        <span class="ticket-mechanic" *ngIf="mechanicLabel(p) as mLabel">{{ mLabel | translate }}</span>
-
-        <p class="ticket-summary" *ngIf="p.summary">{{ p.summary }}</p>
-
-        <dl class="ledger">
-          <div class="ledger-row">
-            <dt>{{ 'promotions.ledger.eligibility' | translate }}</dt>
-            <dd>
-              {{ eligibilityLabel(p) | translate }}
-              <ng-container *ngIf="p.eligibility === 1 && p.minMemberShipName">· {{ p.minMemberShipName }}</ng-container>
-              <ng-container *ngIf="p.eligibility === 3 && p.maxAge">· {{ 'promotions.underAge' | translate:{ age: p.maxAge } }}</ng-container>
-            </dd>
+        <div class="ticket-body">
+          <div class="ticket-head">
+            @if (p.campaignName) {
+              <span class="pill pill--campaign">{{ p.campaignName }}</span>
+            }
+            <h3 class="ticket-title">{{ displayTitle(p) }}</h3>
+            @if (p.autoApply) {
+              <span class="pill pill--auto">{{ 'promotions.autoApplied' | translate }}</span>
+            }
+            @if (!hasStarted(p)) {
+              <span class="pill pill--starts">{{
+                'promotions.startsOn' | translate: { date: (p.startDate | date: 'dd/MM') }
+              }}</span>
+            }
           </div>
-          <div class="ledger-row">
-            <dt>{{ 'promotions.ledger.period' | translate }}</dt>
-            <dd>{{ (p.startDate | date:'dd/MM/yyyy') }} – {{ (p.endDate | date:'dd/MM/yyyy') }}</dd>
-          </div>
-          <div class="ledger-row" *ngIf="scheduleWindow(p) as win">
-            <dt>{{ 'promotions.ledger.timeWindow' | translate }}</dt>
-            <dd>{{ win }}</dd>
-          </div>
-          <div class="ledger-row">
-            <dt>{{ 'promotions.ledger.theaters' | translate }}</dt>
-            <dd>{{ theaterCountLabel(p) | translate:{ n: theaterCount(p) } }}</dd>
-          </div>
-        </dl>
-
-        <div class="ticket-foot">
-          <div class="ticket-code" *ngIf="p.code as code">
-            <span class="code-label">{{ 'promotions.codeLabel' | translate }}</span>
-            <span class="code-val">{{ code }}</span>
-            <button mat-stroked-button type="button" (click)="copyCode(p.id, code)">
-              {{ (isCopied(p.id) ? 'promotions.copied' : 'promotions.copyCode') | translate }}
-            </button>
-          </div>
-
-          <button type="button" class="promo-toggle" [attr.aria-expanded]="isExpanded(p.id)" (click)="toggle(p.id)">
-            {{ (isExpanded(p.id) ? 'promotions.hideDetails' : 'promotions.details') | translate }}
-            <mat-icon>{{ isExpanded(p.id) ? 'expand_less' : 'expand_more' }}</mat-icon>
-          </button>
-
-          <a mat-raised-button class="ticket-cta" routerLink="/movies">
-            {{ 'promotions.bookNow' | translate }} <span aria-hidden="true">→</span>
-          </a>
-        </div>
-
-        <div class="promo-details" *ngIf="isExpanded(p.id)">
-          <div class="promo-prices" *ngIf="p.prices?.length">
-            <h4>{{ 'promotions.pricesTitle' | translate }}</h4>
-            <div class="price-chips">
-              <span class="chip" *ngFor="let row of p.prices">
-                {{ ((row.projectionForm === null || row.projectionForm === undefined) ? ('promotions.allFormats' | translate) : (row.projectionForm === 1 ? '2D' : '3D')) }}
-                {{ (row.seatKind === null || row.seatKind === undefined) ? ('promotions.allSeats' | translate) : (row.seatKind === 1 ? ('booking.seats.kindDouble' | translate) : ('booking.seats.kindStandard' | translate)) }}
-                · {{ row.price | number }}đ
-              </span>
+          @if (mechanicLabel(p); as mLabel) {
+            <span class="ticket-mechanic">{{ mLabel | translate }}</span>
+          }
+          @if (p.summary) {
+            <p class="ticket-summary">{{ p.summary }}</p>
+          }
+          <dl class="ledger">
+            <div class="ledger-row">
+              <dt>{{ 'promotions.ledger.eligibility' | translate }}</dt>
+              <dd>
+                {{ eligibilityLabel(p) | translate }}
+                @if (p.eligibility === 1 && p.minMemberShipName) {
+                  · {{ p.minMemberShipName }}
+                }
+                @if (p.eligibility === 3 && p.maxAge) {
+                  · {{ 'promotions.underAge' | translate: { age: p.maxAge } }}
+                }
+              </dd>
             </div>
+            <div class="ledger-row">
+              <dt>{{ 'promotions.ledger.period' | translate }}</dt>
+              <dd>{{ p.startDate | date: 'dd/MM/yyyy' }} – {{ p.endDate | date: 'dd/MM/yyyy' }}</dd>
+            </div>
+            @if (scheduleWindow(p); as win) {
+              <div class="ledger-row">
+                <dt>{{ 'promotions.ledger.timeWindow' | translate }}</dt>
+                <dd>{{ win }}</dd>
+              </div>
+            }
+            <div class="ledger-row">
+              <dt>{{ 'promotions.ledger.theaters' | translate }}</dt>
+              <dd>{{ theaterCountLabel(p) | translate: { n: theaterCount(p) } }}</dd>
+            </div>
+          </dl>
+          <div class="ticket-foot">
+            @if (p.code; as code) {
+              <div class="ticket-code">
+                <span class="code-label">{{ 'promotions.codeLabel' | translate }}</span>
+                <span class="code-val">{{ code }}</span>
+                <button mat-stroked-button type="button" (click)="copyCode(p.id, code)">
+                  {{ (isCopied(p.id) ? 'promotions.copied' : 'promotions.copyCode') | translate }}
+                </button>
+              </div>
+            }
+            <button
+              type="button"
+              class="promo-toggle"
+              [attr.aria-expanded]="isExpanded(p.id)"
+              (click)="toggle(p.id)"
+            >
+              {{ (isExpanded(p.id) ? 'promotions.hideDetails' : 'promotions.details') | translate }}
+              <mat-icon>{{ isExpanded(p.id) ? 'expand_less' : 'expand_more' }}</mat-icon>
+            </button>
+            <a mat-raised-button class="ticket-cta" routerLink="/movies">
+              {{ 'promotions.bookNow' | translate }} <span aria-hidden="true">→</span>
+            </a>
           </div>
-
-          <div class="promo-schedule" *ngIf="p.schedules?.length">
-            <h4>{{ 'promotions.scheduleTitle' | translate }}</h4>
-            <ul>
-              <li *ngFor="let s of p.schedules">
-                <strong>{{ s.theaterName || ('promotions.allTheaters' | translate) }}</strong>
-                — {{ dayLabelsText(s.daysOfWeekMask) }},
-                {{ s.startTimeOfDay && s.endTimeOfDay ? (s.startTimeOfDay + ' – ' + s.endTimeOfDay) : ('promotions.allDay' | translate) }}
-              </li>
-            </ul>
-          </div>
-
-          <div class="promo-terms">
-            <h4>{{ 'promotions.termsTitle' | translate }}</h4>
-            <ul>
-              <li *ngIf="p.eligibility === 2">{{ 'promotions.terms.idRequired' | translate }}</li>
-              <li *ngIf="p.eligibility === 3">{{ 'promotions.terms.ageProofRequired' | translate }}</li>
-              <li *ngIf="p.eligibility === 1">{{ 'promotions.terms.memberCardRequired' | translate }}</li>
-              <li *ngIf="p.excludeHolidays">{{ 'promotions.terms.noHolidays' | translate }}</li>
-              <li *ngFor="let ch of channelLabels(p)">{{ 'promotions.terms.channels' | translate:{ channel: (ch | translate) } }}</li>
-              <li *ngIf="p.maxTicketsPerTransaction">{{ 'promotions.terms.maxTickets' | translate:{ n: p.maxTicketsPerTransaction } }}</li>
-              <li *ngFor="let line of termsLines(p)">{{ line }}</li>
-            </ul>
-          </div>
+          @if (isExpanded(p.id)) {
+            <div class="promo-details">
+              @if (p.prices?.length) {
+                <div class="promo-prices">
+                  <h4>{{ 'promotions.pricesTitle' | translate }}</h4>
+                  <div class="price-chips">
+                    @for (row of p.prices; track row) {
+                      <span class="chip">
+                        {{
+                          row.projectionForm === null || row.projectionForm === undefined
+                            ? ('promotions.allFormats' | translate)
+                            : row.projectionForm === 1
+                              ? '2D'
+                              : '3D'
+                        }}
+                        {{
+                          row.seatKind === null || row.seatKind === undefined
+                            ? ('promotions.allSeats' | translate)
+                            : row.seatKind === 1
+                              ? ('booking.seats.kindDouble' | translate)
+                              : ('booking.seats.kindStandard' | translate)
+                        }}
+                        · {{ row.price | number }}đ
+                      </span>
+                    }
+                  </div>
+                </div>
+              }
+              @if (p.schedules?.length) {
+                <div class="promo-schedule">
+                  <h4>{{ 'promotions.scheduleTitle' | translate }}</h4>
+                  <ul>
+                    @for (s of p.schedules; track s) {
+                      <li>
+                        <strong>{{
+                          s.theaterName || ('promotions.allTheaters' | translate)
+                        }}</strong>
+                        — {{ dayLabelsText(s.daysOfWeekMask) }},
+                        {{
+                          s.startTimeOfDay && s.endTimeOfDay
+                            ? s.startTimeOfDay + ' – ' + s.endTimeOfDay
+                            : ('promotions.allDay' | translate)
+                        }}
+                      </li>
+                    }
+                  </ul>
+                </div>
+              }
+              <div class="promo-terms">
+                <h4>{{ 'promotions.termsTitle' | translate }}</h4>
+                <ul>
+                  @if (p.eligibility === 2) {
+                    <li>{{ 'promotions.terms.idRequired' | translate }}</li>
+                  }
+                  @if (p.eligibility === 3) {
+                    <li>{{ 'promotions.terms.ageProofRequired' | translate }}</li>
+                  }
+                  @if (p.eligibility === 1) {
+                    <li>{{ 'promotions.terms.memberCardRequired' | translate }}</li>
+                  }
+                  @if (p.excludeHolidays) {
+                    <li>{{ 'promotions.terms.noHolidays' | translate }}</li>
+                  }
+                  @for (ch of channelLabels(p); track ch) {
+                    <li>
+                      {{ 'promotions.terms.channels' | translate: { channel: (ch | translate) } }}
+                    </li>
+                  }
+                  @if (p.maxTicketsPerTransaction) {
+                    <li>
+                      {{
+                        'promotions.terms.maxTickets' | translate: { n: p.maxTicketsPerTransaction }
+                      }}
+                    </li>
+                  }
+                  @for (line of termsLines(p); track line) {
+                    <li>{{ line }}</li>
+                  }
+                </ul>
+              </div>
+            </div>
+          }
         </div>
-      </div>
-    </article>
+      </article>
+    }
   </div>
 </div>

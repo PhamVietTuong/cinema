@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, DestroyRef, Inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Observable, Subject, debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs';
@@ -40,6 +40,11 @@ export interface DiscountCodeDialogResult {
   styleUrls: ['./ticket-dialog.scss', './discount-code.dialog.scss'],
 })
 export class DiscountCodeDialog implements OnInit {
+  private _dialogRef =
+    inject<MatDialogRef<DiscountCodeDialog, DiscountCodeDialogResult>>(MatDialogRef);
+  data = inject<DiscountCodeDialogData>(MAT_DIALOG_DATA);
+  private _cdr = inject(ChangeDetectorRef);
+
   /** How long typing must pause before the code is sent to the server. */
   static readonly CHECK_DELAY_MS = 500;
 
@@ -51,24 +56,25 @@ export class DiscountCodeDialog implements OnInit {
 
   private _typed$ = new Subject<string>();
 
-  constructor(
-    private _dialogRef: MatDialogRef<DiscountCodeDialog, DiscountCodeDialogResult>,
-    @Inject(MAT_DIALOG_DATA) public data: DiscountCodeDialogData,
-    destroyRef: DestroyRef,
-    // Optional so the unit specs can construct the dialog by hand; the app always injects it. Zoneless: the
-    // server verdict arrives outside change detection and must be marked dirty or the dialog never updates.
-    private _cdr?: ChangeDetectorRef,
-  ) {
+  constructor() {
+    const data = this.data;
+    const destroyRef = inject(DestroyRef);
+
     this.code = data.code;
     // switchMap drops the answer for an older code once a newer one is typed, so a slow reply can't
     // overwrite the verdict for what is on screen now.
-    this._typed$.pipe(
-      debounceTime(DiscountCodeDialog.CHECK_DELAY_MS),
-      distinctUntilChanged(),
-      tap(() => { this.checking = true; this._cdr?.markForCheck(); }),
-      switchMap(code => this.data.check(code)),
-      takeUntilDestroyed(destroyRef),
-    ).subscribe(result => this._show(result));
+    this._typed$
+      .pipe(
+        debounceTime(DiscountCodeDialog.CHECK_DELAY_MS),
+        distinctUntilChanged(),
+        tap(() => {
+          this.checking = true;
+          this._cdr?.markForCheck();
+        }),
+        switchMap((code) => this.data.check(code)),
+        takeUntilDestroyed(destroyRef),
+      )
+      .subscribe((result) => this._show(result));
   }
 
   ngOnInit(): void {
@@ -96,12 +102,17 @@ export class DiscountCodeDialog implements OnInit {
       return;
     }
     this.checking = true;
-    this.data.check(code).subscribe(result => this._show(result));
+    this.data.check(code).subscribe((result) => this._show(result));
   }
 
   apply(): void {
     if (this.valid) {
-      this._dialogRef.close({ code: this.code.trim(), valid: true, message: this.message, discountAmount: this.discountAmount });
+      this._dialogRef.close({
+        code: this.code.trim(),
+        valid: true,
+        message: this.message,
+        discountAmount: this.discountAmount,
+      });
     }
   }
 

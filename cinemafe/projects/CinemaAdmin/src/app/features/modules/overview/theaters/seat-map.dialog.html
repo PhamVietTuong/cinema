@@ -4,83 +4,168 @@
 </div>
 
 <mat-dialog-content>
-  <cl-empty-state *ngIf="seatsLoading" icon="hourglass_empty" messageKey="theaters.rooms.loadingSeatMap"></cl-empty-state>
+  @if (seatsLoading) {
+    <cl-empty-state
+      icon="hourglass_empty"
+      messageKey="theaters.rooms.loadingSeatMap"
+    ></cl-empty-state>
+  }
 
-  <ng-container *ngIf="!seatsLoading">
+  @if (!seatsLoading) {
     <!-- Grid size: add / remove rows and columns (existing seats are preserved) -->
     <div class="grid-resize">
-      <span class="ad-sub">{{ 'theaters.rooms.gridSize' | translate:{ rows: room.totalRows, cols: room.totalColumns } }}</span>
+      <span class="ad-sub">{{
+        'theaters.rooms.gridSize' | translate: { rows: room.totalRows, cols: room.totalColumns }
+      }}</span>
       <div class="grid-resize-btns">
-        <button type="button" mat-stroked-button [disabled]="resizing" (click)="addRow()"><mat-icon>add</mat-icon> {{ 'theaters.rooms.row' | translate }}</button>
-        <button type="button" mat-stroked-button [disabled]="resizing || (room.totalRows ?? 0) <= 1" (click)="removeRow()"><mat-icon>remove</mat-icon> {{ 'theaters.rooms.row' | translate }}</button>
-        <button type="button" mat-stroked-button [disabled]="resizing" (click)="addColumn()"><mat-icon>add</mat-icon> {{ 'theaters.rooms.column' | translate }}</button>
-        <button type="button" mat-stroked-button [disabled]="resizing || (room.totalColumns ?? 0) <= 1" (click)="removeColumn()"><mat-icon>remove</mat-icon> {{ 'theaters.rooms.column' | translate }}</button>
+        <button type="button" mat-stroked-button [disabled]="resizing" (click)="addRow()">
+          <mat-icon>add</mat-icon> {{ 'theaters.rooms.row' | translate }}
+        </button>
+        <button
+          type="button"
+          mat-stroked-button
+          [disabled]="resizing || (room.totalRows ?? 0) <= 1"
+          (click)="removeRow()"
+        >
+          <mat-icon>remove</mat-icon> {{ 'theaters.rooms.row' | translate }}
+        </button>
+        <button type="button" mat-stroked-button [disabled]="resizing" (click)="addColumn()">
+          <mat-icon>add</mat-icon> {{ 'theaters.rooms.column' | translate }}
+        </button>
+        <button
+          type="button"
+          mat-stroked-button
+          [disabled]="resizing || (room.totalColumns ?? 0) <= 1"
+          (click)="removeColumn()"
+        >
+          <mat-icon>remove</mat-icon> {{ 'theaters.rooms.column' | translate }}
+        </button>
       </div>
     </div>
-
     <!-- Pick a seat type here, then click seats to apply it; Double auto-pairs with an adjacent seat. -->
     <div class="seatmap-toolbar">
       <p class="ad-sub">{{ 'theaters.rooms.pairHint' | translate }}</p>
       <div class="palette">
-        <span class="palette-chip" [class.is-active]="activeTool === 'standard'" [style.--sc]="colorForKind(false)" (click)="activeTool = 'standard'">
+        <button
+          type="button"
+          class="palette-chip"
+          [class.is-active]="activeTool === 'standard'"
+          [style.--sc]="colorForKind(false)"
+          (click)="activeTool = 'standard'"
+        >
           <span class="palette-dot"></span> {{ seatTypeName(false) }}
-        </span>
-        <span class="palette-chip" [class.is-active]="activeTool === 'double'" [style.--sc]="colorForKind(true)" (click)="activeTool = 'double'">
+        </button>
+        <button
+          type="button"
+          class="palette-chip"
+          [class.is-active]="activeTool === 'double'"
+          [style.--sc]="colorForKind(true)"
+          (click)="activeTool = 'double'"
+        >
           <span class="palette-dot"></span> {{ seatTypeName(true) }}
-        </span>
-        <span class="palette-chip is-aisle" [class.is-active]="activeTool === 'aisle'" (click)="activeTool = 'aisle'">
+        </button>
+        <button
+          type="button"
+          class="palette-chip is-aisle"
+          [class.is-active]="activeTool === 'aisle'"
+          (click)="activeTool = 'aisle'"
+        >
           <mat-icon>space_bar</mat-icon> {{ 'theaters.rooms.aisle' | translate }}
-        </span>
-        <span class="palette-chip is-remove" [class.is-active]="activeTool === 'remove'" (click)="activeTool = 'remove'">
+        </button>
+        <button
+          type="button"
+          class="palette-chip is-remove"
+          [class.is-active]="activeTool === 'remove'"
+          (click)="activeTool = 'remove'"
+        >
           <mat-icon>delete</mat-icon> {{ 'theaters.rooms.removeSeat' | translate }}
-        </span>
+        </button>
       </div>
-      <p class="ad-sub seatmap-error" *ngIf="pairError">{{ 'theaters.rooms.noAdjacentSeat' | translate }}</p>
-      <p class="ad-sub" *ngIf="activeTool === 'remove'">{{ 'theaters.rooms.removeHint' | translate }}</p>
-      <p class="ad-sub" *ngIf="activeTool === 'aisle'">{{ 'theaters.rooms.aisleHint' | translate }}</p>
+      @if (pairError) {
+        <p class="ad-sub seatmap-error">{{ 'theaters.rooms.noAdjacentSeat' | translate }}</p>
+      }
+      @if (activeTool === 'remove') {
+        <p class="ad-sub">{{ 'theaters.rooms.removeHint' | translate }}</p>
+      }
+      @if (activeTool === 'aisle') {
+        <p class="ad-sub">{{ 'theaters.rooms.aisleHint' | translate }}</p>
+      }
     </div>
-
     <div class="screen-wrap">
       <div class="screen-arc"></div>
       <span class="screen-label">{{ 'theaters.rooms.screen' | translate }}</span>
     </div>
-
-    <div class="seat-grid" cinemaDragScroll [class.is-removing]="activeTool === 'remove'" *ngIf="seats.length; else noSeats">
-      @for (row of rowViews; track row.name) {
-        <div class="seat-row">
-          <div class="row-label">{{ row.name }}</div>
-          @for (cell of row.cells; track cell.key) {
-            <div class="seat editable"
-                 [class.double-wide]="cell.isDouble"
-                 [class.busy]="removing || resizing"
-                 [class.aisle]="cell.isAisle"
-                 [style.--sc]="cell.color"
-                 [class.paired]="cell.paired"
-                 (click)="!(removing || resizing) && onSeatClick(cell.seat)"
-                 [title]="cell.isAisle ? ('theaters.rooms.aisle' | translate) : (cell.label + ' · ' + cell.name + (cell.paired ? ' · ' + ('theaters.rooms.coupleSeat' | translate) : ''))">{{ cell.label }}@if (cell.paired) {<mat-icon class="pair-badge">link</mat-icon>}</div>
-          }
-        </div>
-      }
-    </div>
-    <ng-template #noSeats>
+    @if (seats.length) {
+      <div class="seat-grid" cinemaDragScroll [class.is-removing]="activeTool === 'remove'">
+        @for (row of rowViews; track row.name) {
+          <div class="seat-row">
+            <div class="row-label">{{ row.name }}</div>
+            @for (cell of row.cells; track cell.key) {
+              <button
+                type="button"
+                class="seat editable"
+                [class.double-wide]="cell.isDouble"
+                [class.busy]="removing || resizing"
+                [class.aisle]="cell.isAisle"
+                [style.--sc]="cell.color"
+                [class.paired]="cell.paired"
+                (click)="!(removing || resizing) && onSeatClick(cell.seat)"
+                [title]="
+                  cell.isAisle
+                    ? ('theaters.rooms.aisle' | translate)
+                    : cell.label +
+                      ' · ' +
+                      cell.name +
+                      (cell.paired ? ' · ' + ('theaters.rooms.coupleSeat' | translate) : '')
+                "
+              >
+                {{ cell.label }}
+                @if (cell.paired) {
+                  <mat-icon class="pair-badge">link</mat-icon>
+                }
+              </button>
+            }
+          </div>
+        }
+      </div>
+    } @else {
       <cl-empty-state icon="event_seat" messageKey="theaters.rooms.noSeats"></cl-empty-state>
-    </ng-template>
-
-    <div class="legend" *ngIf="seatTypes.length">
-      <span class="legend-item" *ngFor="let t of seatTypes">
-        <span class="legend-dot" [style.background]="t.color"></span> {{ t.name }}
-      </span>
-    </div>
-  </ng-container>
+    }
+    @if (seatTypes.length) {
+      <div class="legend">
+        @for (t of seatTypes; track t) {
+          <span class="legend-item">
+            <span class="legend-dot" [style.background]="t.color"></span> {{ t.name }}
+          </span>
+        }
+      </div>
+    }
+  }
 </mat-dialog-content>
 
 <div mat-dialog-actions class="dialog-actions">
-  <button mat-raised-button type="button" (click)="close()">{{ 'common.close' | translate }}</button>
-  <button mat-raised-button color="primary" type="button" [disabled]="saving || !seats.length" (click)="saveSeatMap()">
-    {{ saving ? ('theaters.rooms.saving' | translate) : ('theaters.rooms.saveSeatMap' | translate) }}
+  <button mat-raised-button type="button" (click)="close()">
+    {{ 'common.close' | translate }}
+  </button>
+  <button
+    mat-raised-button
+    color="primary"
+    type="button"
+    [disabled]="saving || !seats.length"
+    (click)="saveSeatMap()"
+  >
+    {{
+      saving ? ('theaters.rooms.saving' | translate) : ('theaters.rooms.saveSeatMap' | translate)
+    }}
   </button>
 </div>
 
-<button mat-icon-button type="button" class="dialog-close-btn" [attr.aria-label]="'common.close' | translate" (click)="close()">
+<button
+  mat-icon-button
+  type="button"
+  class="dialog-close-btn"
+  [attr.aria-label]="'common.close' | translate"
+  (click)="close()"
+>
   <mat-icon>close</mat-icon>
 </button>

@@ -5,13 +5,17 @@ export function isLegacyMovieId(value: string): boolean {
   return GUID_PATTERN.test(value);
 }
 
-/** Router commands for a movie's detail page, keyed by its (backend-authoritative) slug. */
-export function movieDetailCommands(slug: string): string[] {
-  return ['/movies', slug];
+/**
+ * Router commands for a movie's detail page, keyed by its (backend-authoritative) slug. The slug is
+ * optional on the generated DTO, so a missing one falls back to the movie list rather than routing
+ * to `/movies/undefined`.
+ */
+export function movieDetailCommands(slug: string | undefined): string[] {
+  return slug ? ['/movies', slug] : ['/movies'];
 }
 
 /** Same URL as `movieDetailCommands`, as a path string (for `returnUrl` and `Location.replaceState`). */
-export function movieDetailUrl(slug: string): string {
+export function movieDetailUrl(slug: string | undefined): string {
   return movieDetailCommands(slug).join('/');
 }
 

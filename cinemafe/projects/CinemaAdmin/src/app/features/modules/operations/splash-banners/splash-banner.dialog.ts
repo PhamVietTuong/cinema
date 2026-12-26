@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -25,37 +25,41 @@ function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
 /** Create/edit form for a SplashBanner (CinemaUser popup), opened via MatDialog. Resolves `true`
  * on save, `false` on cancel. */
 @Component({
-  selector: 'app-splash-banner-dialog',
   standalone: false,
+  selector: 'app-splash-banner-dialog',
   templateUrl: './splash-banner.dialog.html',
   styleUrl: './splash-banner.dialog.scss',
 })
 export class SplashBannerDialog {
+  private _svc = inject(CinemaServiceAgent.HttpService);
+  private _fb = inject(FormBuilder);
+  private _store = inject(Store);
+  private _upload = inject(ImageUploadService);
+  private _cdr = inject(ChangeDetectorRef);
+  private _dialogRef = inject<MatDialogRef<SplashBannerDialog, boolean>>(MatDialogRef);
+
   readonly editingId: string | null;
   form: FormGroup;
 
   uploading = false;
   uploadError = '';
 
-  constructor(
-    private _svc: CinemaServiceAgent.HttpService,
-    private _fb: FormBuilder,
-    private _store: Store<any>,
-    private _upload: ImageUploadService,
-    private _cdr: ChangeDetectorRef,
-    private _dialogRef: MatDialogRef<SplashBannerDialog, boolean>,
-    @Inject(MAT_DIALOG_DATA) data: SplashBannerDialogData,
-  ) {
+  constructor() {
+    const data = inject<SplashBannerDialogData>(MAT_DIALOG_DATA);
+
     const item = data.banner;
     this.editingId = item?.id ?? null;
-    this.form = this._fb.group({
-      title: [item?.title ?? '', [Validators.required, Validators.maxLength(200)]],
-      imageUrl: [item?.imageUrl ?? '', Validators.required],
-      linkUrl: [item?.linkUrl ?? '', Validators.pattern(LINK_PATTERN)],
-      startDate: [this._toDateInput(item?.startDate), Validators.required],
-      endDate: [this._toDateInput(item?.endDate), Validators.required],
-      isPublished: [item?.isPublished ?? false],
-    }, { validators: dateRangeValidator });
+    this.form = this._fb.group(
+      {
+        title: [item?.title ?? '', [Validators.required, Validators.maxLength(200)]],
+        imageUrl: [item?.imageUrl ?? '', Validators.required],
+        linkUrl: [item?.linkUrl ?? '', Validators.pattern(LINK_PATTERN)],
+        startDate: [this._toDateInput(item?.startDate), Validators.required],
+        endDate: [this._toDateInput(item?.endDate), Validators.required],
+        isPublished: [item?.isPublished ?? false],
+      },
+      { validators: dateRangeValidator },
+    );
   }
 
   onPickImage(event: Event): void {
@@ -66,7 +70,7 @@ export class SplashBannerDialog {
     this.uploading = true;
     this.uploadError = '';
     this._upload.upload(file).subscribe({
-      next: url => {
+      next: (url) => {
         this.form.patchValue({ imageUrl: url });
         this.uploading = false;
         this._cdr.markForCheck();
@@ -98,17 +102,21 @@ export class SplashBannerDialog {
       isPublished: !!v.isPublished,
     };
     const obs = this.editingId
-      ? this._svc.updateSplashBanner(CinemaServiceAgent.UpdateSplashBannerRequest.fromJS({ ...payload, id: this.editingId }))
+      ? this._svc.updateSplashBanner(
+          CinemaServiceAgent.UpdateSplashBannerRequest.fromJS({ ...payload, id: this.editingId }),
+        )
       : this._svc.createSplashBanner(CinemaServiceAgent.CreateSplashBannerRequest.fromJS(payload));
 
     this._store.dispatch(showLoading());
-    obs.subscribe({
-      next: () => {
-        this._store.dispatch(showSuccess({}));
-        this._dialogRef.close(true);
-      },
-      error: error => this._store.dispatch(showException({ error })),
-    }).add(() => this._store.dispatch(hideLoading()));
+    obs
+      .subscribe({
+        next: () => {
+          this._store.dispatch(showSuccess({}));
+          this._dialogRef.close(true);
+        },
+        error: (error) => this._store.dispatch(showException({ error })),
+      })
+      .add(() => this._store.dispatch(hideLoading()));
   }
 
   cancel(): void {

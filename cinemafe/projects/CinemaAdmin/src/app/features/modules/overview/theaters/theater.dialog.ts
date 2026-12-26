@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -13,26 +13,27 @@ export interface TheaterDialogData {
 
 /** Create/edit form for a theater, opened via MatDialog. Resolves `true` on save, `false` on cancel. */
 @Component({
-  selector: 'app-theater-dialog',
   standalone: false,
+  selector: 'app-theater-dialog',
   templateUrl: './theater.dialog.html',
 })
 export class TheaterDialog {
+  private _svc = inject(CinemaServiceAgent.HttpService);
+  private _fb = inject(FormBuilder);
+  private _store = inject(Store);
+  private _upload = inject(ImageUploadService);
+  private _cdr = inject(ChangeDetectorRef);
+  private _dialogRef = inject<MatDialogRef<TheaterDialog, boolean>>(MatDialogRef);
+
   readonly editingId: string | null;
   form: FormGroup;
 
   uploading = false;
   uploadError = '';
 
-  constructor(
-    private _svc: CinemaServiceAgent.HttpService,
-    private _fb: FormBuilder,
-    private _store: Store<any>,
-    private _upload: ImageUploadService,
-    private _cdr: ChangeDetectorRef,
-    private _dialogRef: MatDialogRef<TheaterDialog, boolean>,
-    @Inject(MAT_DIALOG_DATA) data: TheaterDialogData,
-  ) {
+  constructor() {
+    const data = inject<TheaterDialogData>(MAT_DIALOG_DATA);
+
     this.editingId = data.theater?.id ?? null;
     this.form = this._fb.group({
       name: [data.theater?.name ?? '', Validators.required],
@@ -42,7 +43,10 @@ export class TheaterDialog {
       email: ['', Validators.email],
       latitude: [data.theater?.latitude ?? null, [Validators.min(-90), Validators.max(90)]],
       longitude: [data.theater?.longitude ?? null, [Validators.min(-180), Validators.max(180)]],
-      maxSeatsPerBooking: [data.theater?.maxSeatsPerBooking ?? 10, [Validators.required, Validators.min(1), Validators.max(50), Validators.pattern(/^\d+$/)]],
+      maxSeatsPerBooking: [
+        data.theater?.maxSeatsPerBooking ?? 10,
+        [Validators.required, Validators.min(1), Validators.max(50), Validators.pattern(/^\d+$/)],
+      ],
       imageUrl: [data.theater?.imageUrl ?? ''],
     });
   }
@@ -55,7 +59,7 @@ export class TheaterDialog {
     this.uploading = true;
     this.uploadError = '';
     this._upload.upload(file).subscribe({
-      next: url => {
+      next: (url) => {
         this.form.patchValue({ imageUrl: url });
         this.uploading = false;
         this._cdr.markForCheck();
@@ -75,17 +79,21 @@ export class TheaterDialog {
     }
     const v = this.form.value;
     const obs = this.editingId
-      ? this._svc.updateTheater(CinemaServiceAgent.UpdateTheaterRequest.fromJS({ ...v, id: this.editingId }))
+      ? this._svc.updateTheater(
+          CinemaServiceAgent.UpdateTheaterRequest.fromJS({ ...v, id: this.editingId }),
+        )
       : this._svc.createTheater(CinemaServiceAgent.CreateTheaterRequest.fromJS(v));
 
     this._store.dispatch(showLoading());
-    obs.subscribe({
-      next: () => {
-        this._store.dispatch(showSuccess({}));
-        this._dialogRef.close(true);
-      },
-      error: error => this._store.dispatch(showException({ error })),
-    }).add(() => this._store.dispatch(hideLoading()));
+    obs
+      .subscribe({
+        next: () => {
+          this._store.dispatch(showSuccess({}));
+          this._dialogRef.close(true);
+        },
+        error: (error) => this._store.dispatch(showException({ error })),
+      })
+      .add(() => this._store.dispatch(hideLoading()));
   }
 
   cancel(): void {

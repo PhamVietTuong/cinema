@@ -26,7 +26,7 @@ export class QuickBookingComponent {
   private readonly _destroyRef = inject(DestroyRef);
 
   /** Now-showing movies to pick from. */
-  @Input() movies: CinemaServiceAgent.MovieDTO[] | null = [];
+  @Input() movies: CinemaServiceAgent.IMovieDTO[] | null = [];
 
   movieSlug = '';
   theaterId = '';

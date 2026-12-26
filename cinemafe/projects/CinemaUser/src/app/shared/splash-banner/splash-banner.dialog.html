@@ -1,10 +1,20 @@
-<button mat-icon-button type="button" class="sb-close" (click)="close()" [attr.aria-label]="'splashBanner.close' | translate">
+<button
+  mat-icon-button
+  type="button"
+  class="sb-close"
+  (click)="close()"
+  [attr.aria-label]="'splashBanner.close' | translate"
+>
   <mat-icon>close</mat-icon>
 </button>
-<img
-  class="sb-image"
-  [src]="data.imageUrl"
-  [alt]="'splashBanner.imageAlt' | translate"
-  [class.sb-image--clickable]="!!data.linkUrl"
-  [attr.role]="data.linkUrl ? 'link' : null"
-  (click)="onImageClick()">
+@if (data.linkUrl) {
+  <button type="button" class="sb-image-link" (click)="onImageClick()">
+    <img
+      class="sb-image sb-image--clickable"
+      [src]="data.imageUrl"
+      [alt]="'splashBanner.imageAlt' | translate"
+    />
+  </button>
+} @else {
+  <img class="sb-image" [src]="data.imageUrl" [alt]="'splashBanner.imageAlt' | translate" />
+}

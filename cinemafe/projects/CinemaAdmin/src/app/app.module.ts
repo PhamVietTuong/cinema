@@ -9,11 +9,20 @@ import { EffectsModule } from '@ngrx/effects';
 import { provideStoreDevtools } from '@ngrx/store-devtools';
 import {
   CinemaLibModule,
-  authReducer, moviesReducer, searchReducer, loadingReducer,
-  AuthEffects, MoviesEffects, NotificationEffects,
-  authInterceptor, errorInterceptor,
-  API_BASE_URL, HUB_BASE_URL,
-  CinemaServiceAgent, IdentityServiceAgent, PaymentServiceAgent,
+  authReducer,
+  moviesReducer,
+  searchReducer,
+  loadingReducer,
+  AuthEffects,
+  MoviesEffects,
+  NotificationEffects,
+  authInterceptor,
+  errorInterceptor,
+  API_BASE_URL,
+  HUB_BASE_URL,
+  CinemaServiceAgent,
+  IdentityServiceAgent,
+  PaymentServiceAgent,
   provideCinemaSvgIcons,
   provideCinemaTranslation,
   ThemeService,
@@ -23,12 +32,17 @@ import { routes } from './app.routes';
 import { App } from './app';
 
 @NgModule({
-  declarations: [App],
   imports: [
+    App,
     BrowserModule,
     RouterModule.forRoot(routes),
     CinemaLibModule,
-    StoreModule.forRoot({ auth: authReducer, movies: moviesReducer, searchState: searchReducer, loading: loadingReducer }),
+    StoreModule.forRoot({
+      auth: authReducer,
+      movies: moviesReducer,
+      searchState: searchReducer,
+      loading: loadingReducer,
+    }),
     EffectsModule.forRoot([AuthEffects, MoviesEffects, NotificationEffects]),
   ],
   providers: [

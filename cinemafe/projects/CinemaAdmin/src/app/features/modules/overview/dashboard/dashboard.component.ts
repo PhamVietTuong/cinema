@@ -1,20 +1,25 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { FormBuilder } from '@angular/forms';
-import { Router } from '@angular/router';
-import { Store } from '@ngrx/store';
 import { Observable, forkJoin, takeUntil } from 'rxjs';
 import { CinemaServiceAgent, PaymentServiceAgent, BaseTableComponent, TablePage, TableSearchCriteria } from 'CinemaLib';
 import { TranslateService } from '@ngx-translate/core';
 import { environment } from '../../../../../environments/environment';
 
 /** One day of RevenueByDayDTO from GET /api/Payment/GetRevenueByDay. */
-interface RevenueDay { date?: string; total?: number; }
+interface RevenueDay {
+  date?: string;
+  total?: number;
+}
 
 type Dto = PaymentServiceAgent.InvoiceDTO;
 
 /** One plotted day: x/y in viewBox units, `label` for the axis (empty when thinned out), `title` for the hover/AT text. */
-interface TrendPoint { x: number; y: number; label: string; title: string; }
+interface TrendPoint {
+  x: number;
+  y: number;
+  label: string;
+  title: string;
+}
 
 const CHART_W = 600;
 const CHART_H = 220;
@@ -23,13 +28,18 @@ const PAD_T = 16;
 const PAD_B = 28;
 
 @Component({
+  standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-dashboard',
-  standalone: false,
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
-export class DashboardComponent extends BaseTableComponent {
+export class DashboardComponent extends BaseTableComponent<Dto> {
+  private _cinema = inject(CinemaServiceAgent.HttpService);
+  private _payment = inject(PaymentServiceAgent.HttpService);
+  private _http = inject(HttpClient);
+  private _translate = inject(TranslateService);
+
   override pageSize = 8;
 
   stats = { theaters: 0, invoicesToday: 0, revenueToday: 0, pending: 0 };
@@ -47,23 +57,14 @@ export class DashboardComponent extends BaseTableComponent {
   readonly chartH = CHART_H;
   readonly chartBase = CHART_H - PAD_B;
 
-  constructor(
-    cd: ChangeDetectorRef,
-    fb: FormBuilder,
-    router: Router,
-    store: Store<any>,
-    private _cinema: CinemaServiceAgent.HttpService,
-    private _payment: PaymentServiceAgent.HttpService,
-    private _http: HttpClient,
-    private _translate: TranslateService,
-  ) {
-    super(cd, fb, router, store);
-  }
-
   protected _search(criteria: TableSearchCriteria): Observable<TablePage<Dto>> {
-    return this._payment.getInvoices(PaymentServiceAgent.PagingSearchDTO.fromJS({
-      pageIndex: criteria.pageIndex, pageSize: criteria.pageSize, filters: criteria.filters,
-    }));
+    return this._payment.getInvoices(
+      PaymentServiceAgent.PagingSearchDTO.fromJS({
+        pageIndex: criteria.pageIndex,
+        pageSize: criteria.pageSize,
+        filters: criteria.filters,
+      }),
+    );
   }
 
   override ngOnInit(): void {
@@ -79,35 +80,54 @@ export class DashboardComponent extends BaseTableComponent {
     const yesterday = new Date(midnight.getFullYear(), midnight.getMonth(), midnight.getDate() - 1);
     // One forkJoin: the tiles and the top-movies list land together in a single render.
     forkJoin({
-      theaters: this._cinema.getTheaters(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 1 })),
-      top: this._cinema.getNowShowingMovies(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 5 })),
-      today: this._payment.getInvoices(PaymentServiceAgent.PagingSearchDTO.fromJS({
-        pageIndex: 1,
-        pageSize: 1,
-        filters: { from: this._isoLocal(midnight), to: this._isoLocal(now) },
-      })),
+      theaters: this._cinema.getTheaters(
+        CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 1 }),
+      ),
+      top: this._cinema.getNowShowingMovies(
+        CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 5 }),
+      ),
+      today: this._payment.getInvoices(
+        PaymentServiceAgent.PagingSearchDTO.fromJS({
+          pageIndex: 1,
+          pageSize: 1,
+          filters: { from: this._isoLocal(midnight), to: this._isoLocal(now) },
+        }),
+      ),
       // Yesterday's full day (midnight to midnight), the baseline for the 'vs yesterday' delta.
-      yesterday: this._payment.getInvoices(PaymentServiceAgent.PagingSearchDTO.fromJS({
-        pageIndex: 1,
-        pageSize: 1,
-        filters: { from: this._isoLocal(yesterday), to: this._isoLocal(midnight) },
-      })),
-      pending: this._payment.getInvoices(PaymentServiceAgent.PagingSearchDTO.fromJS({
-        pageIndex: 1,
-        pageSize: 1,
-        // Filters are a string map server-side, so the enum goes over the wire as its name.
-        filters: { status: PaymentServiceAgent.InvoiceStatus[PaymentServiceAgent.InvoiceStatus.Pending] },
-      })),
-    }).pipe(takeUntil(this.ngDestroyed$)).subscribe({
-      next: r => {
-        // Replace, never mutate: the view is OnPush.
-        this.stats = { ...this.stats, theaters: count(r.theaters), invoicesToday: count(r.today), pending: count(r.pending) };
-        this.invoicesDelta = this._pct(count(r.today), count(r.yesterday));
-        this.topMovies = r.top.results ?? [];
-        this._cd.markForCheck();
-      },
-      error: () => this._cd.markForCheck(),
-    });
+      yesterday: this._payment.getInvoices(
+        PaymentServiceAgent.PagingSearchDTO.fromJS({
+          pageIndex: 1,
+          pageSize: 1,
+          filters: { from: this._isoLocal(yesterday), to: this._isoLocal(midnight) },
+        }),
+      ),
+      pending: this._payment.getInvoices(
+        PaymentServiceAgent.PagingSearchDTO.fromJS({
+          pageIndex: 1,
+          pageSize: 1,
+          // Filters are a string map server-side, so the enum goes over the wire as its name.
+          filters: {
+            status: PaymentServiceAgent.InvoiceStatus[PaymentServiceAgent.InvoiceStatus.Pending],
+          },
+        }),
+      ),
+    })
+      .pipe(takeUntil(this.ngDestroyed$))
+      .subscribe({
+        next: (r) => {
+          // Replace, never mutate: the view is OnPush.
+          this.stats = {
+            ...this.stats,
+            theaters: count(r.theaters),
+            invoicesToday: count(r.today),
+            pending: count(r.pending),
+          };
+          this.invoicesDelta = this._pct(count(r.today), count(r.yesterday));
+          this.topMovies = r.top.results ?? [];
+          this._cd.markForCheck();
+        },
+        error: () => this._cd.markForCheck(),
+      });
 
     this.loadRevenue();
   }
@@ -119,10 +139,13 @@ export class DashboardComponent extends BaseTableComponent {
 
   private loadRevenue(): void {
     // Direct call; typed PaymentServiceAgent.getRevenueByDay lands after NSwag regen.
-    this._http.get<RevenueDay[]>(`${environment.apiUrl}/api/Payment/GetRevenueByDay`, { params: { days: this.revenueDays } })
+    this._http
+      .get<RevenueDay[]>(`${environment.apiUrl}/api/Payment/GetRevenueByDay`, {
+        params: { days: this.revenueDays },
+      })
       .pipe(takeUntil(this.ngDestroyed$))
       .subscribe({
-        next: days => {
+        next: (days) => {
           const series = days ?? [];
           this._buildChart(series);
           // The series always ends on today, so today's revenue comes from the server's own
@@ -133,7 +156,12 @@ export class DashboardComponent extends BaseTableComponent {
           this.revenueDelta = this._pct(today, prev);
           this._cd.markForCheck();
         },
-        error: () => { this.revenueTrend = []; this.linePath = ''; this.areaPath = ''; this._cd.markForCheck(); },
+        error: () => {
+          this.revenueTrend = [];
+          this.linePath = '';
+          this.areaPath = '';
+          this._cd.markForCheck();
+        },
       });
   }
 
@@ -146,7 +174,7 @@ export class DashboardComponent extends BaseTableComponent {
 
   /** Percent change from `prev` to `cur`; null when there is nothing to compare against. */
   private _pct(cur: number, prev: number): number | null {
-    return prev > 0 ? (cur - prev) / prev * 100 : null;
+    return prev > 0 ? ((cur - prev) / prev) * 100 : null;
   }
 
   private _buildChart(days: RevenueDay[]): void {
@@ -157,7 +185,7 @@ export class DashboardComponent extends BaseTableComponent {
       return;
     }
     const weekdays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-    const max = Math.max(1, ...days.map(d => d.total ?? 0));
+    const max = Math.max(1, ...days.map((d) => d.total ?? 0));
     const innerW = CHART_W - PAD_X * 2;
     const innerH = CHART_H - PAD_T - PAD_B;
     // On the 30-day view label roughly every 5th day (always the last) so the axis stays readable at 360px.
@@ -167,13 +195,14 @@ export class DashboardComponent extends BaseTableComponent {
       const total = d.total ?? 0;
       const showLabel = (days.length - 1 - i) % step === 0;
       return {
-        x: PAD_X + (days.length === 1 ? innerW / 2 : innerW * i / (days.length - 1)),
+        x: PAD_X + (days.length === 1 ? innerW / 2 : (innerW * i) / (days.length - 1)),
         y: PAD_T + innerH * (1 - total / max),
-        label: dt && showLabel ? (this.revenueDays > 7 ? `${dt.getDate()}` : weekdays[dt.getDay()]) : '',
+        label:
+          dt && showLabel ? (this.revenueDays > 7 ? `${dt.getDate()}` : weekdays[dt.getDay()]) : '',
         title: `${dt ? dt.toLocaleDateString('vi-VN') : ''}: ${total.toLocaleString('vi-VN')}đ`,
       };
     });
-    const pts = this.revenueTrend.map(p => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`);
+    const pts = this.revenueTrend.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`);
     this.linePath = `M${pts.join(' L')}`;
     const last = this.revenueTrend[this.revenueTrend.length - 1];
     const first = this.revenueTrend[0];
@@ -182,21 +211,30 @@ export class DashboardComponent extends BaseTableComponent {
 
   statusLabel(s?: PaymentServiceAgent.InvoiceStatus): string {
     switch (s) {
-      case PaymentServiceAgent.InvoiceStatus.Paid: return this._translate.instant('dashboard.statusPaid');
-      case PaymentServiceAgent.InvoiceStatus.Pending: return this._translate.instant('dashboard.statusPending');
-      case PaymentServiceAgent.InvoiceStatus.Cancelled: return this._translate.instant('dashboard.statusCancelled');
-      case PaymentServiceAgent.InvoiceStatus.Failed: return this._translate.instant('dashboard.statusFailed');
-      default: return '—';
+      case PaymentServiceAgent.InvoiceStatus.Paid:
+        return this._translate.instant('dashboard.statusPaid');
+      case PaymentServiceAgent.InvoiceStatus.Pending:
+        return this._translate.instant('dashboard.statusPending');
+      case PaymentServiceAgent.InvoiceStatus.Cancelled:
+        return this._translate.instant('dashboard.statusCancelled');
+      case PaymentServiceAgent.InvoiceStatus.Failed:
+        return this._translate.instant('dashboard.statusFailed');
+      default:
+        return '—';
     }
   }
 
   statusClass(s?: PaymentServiceAgent.InvoiceStatus): string {
     switch (s) {
-      case PaymentServiceAgent.InvoiceStatus.Paid: return 'ad-pill--success';
-      case PaymentServiceAgent.InvoiceStatus.Pending: return 'ad-pill--warn';
+      case PaymentServiceAgent.InvoiceStatus.Paid:
+        return 'ad-pill--success';
+      case PaymentServiceAgent.InvoiceStatus.Pending:
+        return 'ad-pill--warn';
       case PaymentServiceAgent.InvoiceStatus.Cancelled:
-      case PaymentServiceAgent.InvoiceStatus.Failed: return 'ad-pill--danger';
-      default: return 'ad-pill--neutral';
+      case PaymentServiceAgent.InvoiceStatus.Failed:
+        return 'ad-pill--danger';
+      default:
+        return 'ad-pill--neutral';
     }
   }
 }

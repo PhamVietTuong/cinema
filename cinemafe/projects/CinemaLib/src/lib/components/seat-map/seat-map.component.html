@@ -10,7 +10,7 @@
   @if (!ready) {
     <div class="seat-grid-hint">{{ 'seatMap.selectTicketTypeFirst' | translate }}</div>
   }
-    <div class="seat-grid" #grid [class.not-ready]="!ready">
+  <div class="seat-grid" #grid [class.not-ready]="!ready">
     @for (row of rows; track row.name; let r = $index) {
       <div class="seat-row" [style.--row]="r">
         <div class="row-label">{{ row.name }}</div>
@@ -18,35 +18,53 @@
           @if (cell.isAisle) {
             <div class="seat-aisle" aria-hidden="true"></div>
           } @else {
-            <div class="seat"
-                 role="button"
-                 [attr.aria-label]="cell.label"
-                 [class.unavailable-category]="cell.blocked"
-                 [class.not-selectable]="cell.notSelectable"
-                 [class.available]="cell.state === 'available'"
-                 [class.selected]="cell.state === 'selected'"
-                 [class.occupied]="cell.state === 'occupied'"
-                 [class.locked]="cell.state === 'locked'"
-                 [class.double]="cell.isDoubleSeat"
-                 [class.double-wide]="cell.isDoubleWide"
-                 [title]="cell.titleKey ? (cell.titleKey | translate) : ''"
-                 (click)="onCellClick(cell)">{{ cell.label }}</div>
+            <button
+              type="button"
+              class="seat"
+              [attr.aria-label]="cell.label"
+              [class.unavailable-category]="cell.blocked"
+              [class.not-selectable]="cell.notSelectable"
+              [class.available]="cell.state === 'available'"
+              [class.selected]="cell.state === 'selected'"
+              [class.occupied]="cell.state === 'occupied'"
+              [class.locked]="cell.state === 'locked'"
+              [class.double]="cell.isDoubleSeat"
+              [class.double-wide]="cell.isDoubleWide"
+              [title]="cell.titleKey ? (cell.titleKey | translate) : ''"
+              (click)="onCellClick(cell)"
+            >
+              {{ cell.label }}
+            </button>
           }
         }
       </div>
     }
-    </div>
+  </div>
 </div>
 
 <div class="legend">
-  <span class="legend-item"><span class="legend-dot available"></span> {{ 'seatMap.legendAvailable' | translate }}</span>
-  <span class="legend-item"><span class="legend-dot selected"></span> {{ 'seatMap.legendSelected' | translate }}</span>
-  <span class="legend-item"><span class="legend-dot occupied"></span> {{ 'seatMap.legendOccupied' | translate }}</span>
+  <span class="legend-item"
+    ><span class="legend-dot available"></span> {{ 'seatMap.legendAvailable' | translate }}</span
+  >
+  <span class="legend-item"
+    ><span class="legend-dot selected"></span> {{ 'seatMap.legendSelected' | translate }}</span
+  >
+  <span class="legend-item"
+    ><span class="legend-dot occupied"></span> {{ 'seatMap.legendOccupied' | translate }}</span
+  >
   @if (showLockedLegend) {
-    <span class="legend-item"><span class="legend-dot locked"></span> {{ 'seatMap.legendLocked' | translate }}</span>
+    <span class="legend-item"
+      ><span class="legend-dot locked"></span> {{ 'seatMap.legendLocked' | translate }}</span
+    >
   }
-  <span class="legend-item"><span class="legend-dot double double-wide available"></span> {{ 'seatMap.legendDouble' | translate }}</span>
+  <span class="legend-item"
+    ><span class="legend-dot double double-wide available"></span>
+    {{ 'seatMap.legendDouble' | translate }}</span
+  >
   @if (showCategoryLegend) {
-    <span class="legend-item"><span class="legend-dot unavailable-category"></span> {{ 'seatMap.notAvailableForCategory' | translate }}</span>
+    <span class="legend-item"
+      ><span class="legend-dot unavailable-category"></span>
+      {{ 'seatMap.notAvailableForCategory' | translate }}</span
+    >
   }
 </div>

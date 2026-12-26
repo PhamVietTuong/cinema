@@ -24,7 +24,7 @@ export class MoviesEffects {
         this._cinemaService.getNowShowingMovies(
           CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: page, pageSize })
         ).pipe(
-          map(r => MoviesActions.loadNowShowingSuccess({ movies: (r.results ?? []) as any, total: r.totalCount ?? 0, page })),
+          map(r => MoviesActions.loadNowShowingSuccess({ movies: r.results ?? [], total: r.totalCount ?? 0, page })),
           catchError(err => of(MoviesActions.loadNowShowingFailure({ error: err.message })))
         )
       )
@@ -38,7 +38,7 @@ export class MoviesEffects {
         this._cinemaService.getComingSoonMovies(
           CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: page, pageSize })
         ).pipe(
-          map(r => MoviesActions.loadComingSoonSuccess({ movies: (r.results ?? []) as any, total: r.totalCount ?? 0, page })),
+          map(r => MoviesActions.loadComingSoonSuccess({ movies: r.results ?? [], total: r.totalCount ?? 0, page })),
           catchError(err => of(MoviesActions.loadComingSoonFailure({ error: err.message })))
         )
       )
@@ -58,7 +58,7 @@ export class MoviesEffects {
         ).pipe(
           map(r => MoviesActions.loadMoviesSuccess({
             result: {
-              items: (r.results ?? []) as any,
+              items: r.results ?? [],
               total: r.totalCount ?? 0,
               page,
               pageSize,
@@ -78,7 +78,7 @@ export class MoviesEffects {
       ofType(MoviesActions.loadMovieDetail),
       switchMap(({ id }) =>
         this._cinemaService.getMovie(id).pipe(
-          map(movie => MoviesActions.loadMovieDetailSuccess({ movie: movie as any })),
+          map(movie => MoviesActions.loadMovieDetailSuccess({ movie })),
           catchError(err => of(MoviesActions.loadMovieDetailFailure({ error: err.message })))
         )
       )
@@ -90,7 +90,7 @@ export class MoviesEffects {
       ofType(MoviesActions.loadMovieDetailBySlug),
       switchMap(({ slug }) =>
         this._cinemaService.getMovieBySlug(slug).pipe(
-          map(movie => MoviesActions.loadMovieDetailSuccess({ movie: movie as any })),
+          map(movie => MoviesActions.loadMovieDetailSuccess({ movie })),
           catchError(err => of(MoviesActions.loadMovieDetailFailure({ error: err.message })))
         )
       )

@@ -5,26 +5,44 @@
     <div class="dlg-grid">
       <div class="dlg-row">
         <div class="dlg-field">
-          <label class="dlg-label" for="stp-name">{{ 'theaters.seatTypes.nameLabel' | translate }}</label>
+          <label class="dlg-label" for="stp-name">{{
+            'theaters.seatTypes.nameLabel' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="stp-name" formControlName="name" [placeholder]="'theaters.seatTypes.namePlaceholder' | translate">
-            <mat-error *ngIf="form.controls['name'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+            <input
+              matInput
+              id="stp-name"
+              formControlName="name"
+              [placeholder]="'theaters.seatTypes.namePlaceholder' | translate"
+            />
+            @if (form.controls['name'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
       </div>
 
       <div class="dlg-row">
         <div class="dlg-field">
-          <label class="dlg-label" for="stp-color">{{ 'theaters.seatTypes.colorLabel' | translate }}</label>
-          <input type="color" id="stp-color" formControlName="color">
+          <label class="dlg-label" for="stp-color">{{
+            'theaters.seatTypes.colorLabel' | translate
+          }}</label>
+          <input type="color" id="stp-color" formControlName="color" />
         </div>
       </div>
 
       <div class="dlg-row">
         <div class="dlg-field">
-          <label class="dlg-label" for="stp-description">{{ 'common.description' | translate }}</label>
+          <label class="dlg-label" for="stp-description">{{
+            'common.description' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="stp-description" formControlName="description" [placeholder]="'theaters.seatTypes.descPlaceholder' | translate">
+            <input
+              matInput
+              id="stp-description"
+              formControlName="description"
+              [placeholder]="'theaters.seatTypes.descPlaceholder' | translate"
+            />
           </mat-form-field>
         </div>
       </div>
@@ -32,11 +50,19 @@
   </mat-dialog-content>
 
   <div mat-dialog-actions class="dialog-actions">
-    <button mat-raised-button type="button" (click)="cancel()">{{ 'common.cancel' | translate }}</button>
+    <button mat-raised-button type="button" (click)="cancel()">
+      {{ 'common.cancel' | translate }}
+    </button>
     <button mat-raised-button color="primary" type="submit">{{ 'common.save' | translate }}</button>
   </div>
 </form>
 
-<button mat-icon-button type="button" class="dialog-close-btn" [attr.aria-label]="'common.close' | translate" (click)="cancel()">
+<button
+  mat-icon-button
+  type="button"
+  class="dialog-close-btn"
+  [attr.aria-label]="'common.close' | translate"
+  (click)="cancel()"
+>
   <mat-icon>close</mat-icon>
 </button>

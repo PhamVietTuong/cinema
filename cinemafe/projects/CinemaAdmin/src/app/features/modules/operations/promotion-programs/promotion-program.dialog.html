@@ -1,327 +1,556 @@
-<div mat-dialog-title class="dialog-title">{{ (editingId ? 'promotionPrograms.editTitle' : 'promotionPrograms.newTitle') | translate }}</div>
+<div mat-dialog-title class="dialog-title">
+  {{ (editingId ? 'promotionPrograms.editTitle' : 'promotionPrograms.newTitle') | translate }}
+</div>
 
 <form [formGroup]="form" (ngSubmit)="save()">
   <mat-dialog-content>
-
     <!-- Step indicator -->
     <div class="dlg-steps">
-      <ng-container *ngFor="let key of stepLabelKeys; let i = index; let last = last">
-        <button type="button" class="dlg-step-dot" [class.is-active]="currentStep === i" [class.is-done]="stepDone(i)"
-                [attr.aria-label]="key | translate" [attr.aria-current]="currentStep === i ? 'step' : null"
-                (click)="goToStep(i)">{{ i + 1 }}</button>
-        <div class="dlg-step-line" *ngIf="!last" [class.is-done]="stepDone(i + 1) || currentStep > i"></div>
-      </ng-container>
+      @for (key of stepLabelKeys; track key; let i = $index; let last = $last) {
+        <button
+          type="button"
+          class="dlg-step-dot"
+          [class.is-active]="currentStep === i"
+          [class.is-done]="stepDone(i)"
+          [attr.aria-label]="key | translate"
+          [attr.aria-current]="currentStep === i ? 'step' : null"
+          (click)="goToStep(i)"
+        >
+          {{ i + 1 }}
+        </button>
+        @if (!last) {
+          <div class="dlg-step-line" [class.is-done]="stepDone(i + 1) || currentStep > i"></div>
+        }
+      }
     </div>
-    <p class="dlg-step-label">{{ 'promotionPrograms.stepOf' | translate: { current: currentStep + 1, total: stepLabelKeys.length } }} · {{ stepLabelKeys[currentStep] | translate }}</p>
+    <p class="dlg-step-label">
+      {{
+        'promotionPrograms.stepOf'
+          | translate: { current: currentStep + 1, total: stepLabelKeys.length }
+      }}
+      · {{ stepLabelKeys[currentStep] | translate }}
+    </p>
 
     <div class="dlg-grid">
-
       <!-- Basics -->
-      <ng-container *ngIf="currentStep === 0">
+      @if (currentStep === 0) {
         <div class="dlg-row">
           <div class="dlg-field">
-            <label class="dlg-label" for="pp-title">{{ 'promotionPrograms.titleLabel' | translate }}</label>
+            <label class="dlg-label" for="pp-title">{{
+              'promotionPrograms.titleLabel' | translate
+            }}</label>
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <input matInput id="pp-title" formControlName="title">
-              <mat-error *ngIf="form.controls['title'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+              <input matInput id="pp-title" formControlName="title" />
+              @if (form.controls['title'].hasError('required')) {
+                <mat-error>{{ 'common.required' | translate }}</mat-error>
+              }
             </mat-form-field>
           </div>
         </div>
-
         <div class="dlg-row">
           <div class="dlg-field">
-            <label class="dlg-label" for="pp-summary">{{ 'promotionPrograms.summaryLabel' | translate }}</label>
+            <label class="dlg-label" for="pp-summary">{{
+              'promotionPrograms.summaryLabel' | translate
+            }}</label>
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <input matInput id="pp-summary" formControlName="summary">
+              <input matInput id="pp-summary" formControlName="summary" />
             </mat-form-field>
           </div>
         </div>
-
         <div class="dlg-row dlg-row--2">
           <div class="dlg-field">
-            <label class="dlg-label" for="pp-banner">{{ 'promotionPrograms.bannerLabel' | translate }}</label>
-            <mat-form-field appearance="outline" subscriptSizing="dynamic" *ngIf="!form.value.bannerUrl">
-              <input matInput id="pp-banner" formControlName="bannerUrl" placeholder="https://...">
-            </mat-form-field>
+            <label class="dlg-label" for="pp-banner">{{
+              'promotionPrograms.bannerLabel' | translate
+            }}</label>
+            @if (!form.value.bannerUrl) {
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <input
+                  matInput
+                  id="pp-banner"
+                  formControlName="bannerUrl"
+                  placeholder="https://..."
+                />
+              </mat-form-field>
+            }
             <div class="img-upload-row">
               <label class="ad-btn ad-btn--ghost">
                 <mat-icon>upload</mat-icon> {{ 'promotionPrograms.uploadImage' | translate }}
-                <input type="file" accept="image/*" hidden (change)="onPickImage($event)">
+                <input type="file" accept="image/*" hidden (change)="onPickImage($event)" />
               </label>
-              <span class="img-upload-status" *ngIf="uploading">{{ 'promotionPrograms.uploading' | translate }}</span>
-              <span class="img-upload-status err" *ngIf="uploadError">{{ uploadError | translate }}</span>
+              @if (uploading) {
+                <span class="img-upload-status">{{
+                  'promotionPrograms.uploading' | translate
+                }}</span>
+              }
+              @if (uploadError) {
+                <span class="img-upload-status err">{{ uploadError | translate }}</span>
+              }
             </div>
-            <div class="img-preview pp-banner-preview" *ngIf="form.value.bannerUrl">
-              <img [src]="form.value.bannerUrl" alt="">
-              <button type="button" class="ad-icon-btn pp-banner-remove" (click)="clearBanner()" [attr.aria-label]="'common.remove' | translate">
-                <mat-icon>close</mat-icon>
-              </button>
-            </div>
+            @if (form.value.bannerUrl) {
+              <div class="img-preview pp-banner-preview">
+                <img [src]="form.value.bannerUrl" alt="" />
+                <button
+                  type="button"
+                  class="ad-icon-btn pp-banner-remove"
+                  (click)="clearBanner()"
+                  [attr.aria-label]="'common.remove' | translate"
+                >
+                  <mat-icon>close</mat-icon>
+                </button>
+              </div>
+            }
           </div>
           <div class="dlg-field">
-            <label class="dlg-label" for="pp-order">{{ 'promotionPrograms.displayOrderLabel' | translate }}</label>
+            <label class="dlg-label" for="pp-order">{{
+              'promotionPrograms.displayOrderLabel' | translate
+            }}</label>
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <input matInput id="pp-order" type="number" formControlName="displayOrder">
+              <input matInput id="pp-order" type="number" formControlName="displayOrder" />
             </mat-form-field>
           </div>
         </div>
-
         <div class="dlg-row">
           <div class="dlg-field">
-            <label class="dlg-label" for="pp-campaign">{{ 'promotionPrograms.campaignLabel' | translate }}</label>
+            <label class="dlg-label" for="pp-campaign">{{
+              'promotionPrograms.campaignLabel' | translate
+            }}</label>
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-select id="pp-campaign" formControlName="campaignId">
-                <mat-option [value]="null">{{ 'promotionPrograms.noCampaign' | translate }}</mat-option>
-                <mat-option *ngFor="let c of campaigns" [value]="c.id">{{ c.name }}</mat-option>
+                <mat-option [value]="null">{{
+                  'promotionPrograms.noCampaign' | translate
+                }}</mat-option>
+                @for (c of campaigns; track c) {
+                  <mat-option [value]="c.id">{{ c.name }}</mat-option>
+                }
               </mat-select>
             </mat-form-field>
             <p class="dlg-hint">{{ 'promotionPrograms.campaignHint' | translate }}</p>
           </div>
         </div>
-
         <div class="dlg-switch">
-          <span class="dlg-switch-label" id="pp-published-lbl">{{ 'promotionPrograms.publishedLabel' | translate }}</span>
-          <mat-slide-toggle formControlName="isPublished" aria-labelledby="pp-published-lbl"></mat-slide-toggle>
+          <span class="dlg-switch-label" id="pp-published-lbl">{{
+            'promotionPrograms.publishedLabel' | translate
+          }}</span>
+          <mat-slide-toggle
+            formControlName="isPublished"
+            aria-labelledby="pp-published-lbl"
+          ></mat-slide-toggle>
         </div>
-      </ng-container>
+      }
 
       <!-- Pricing -->
-      <ng-container *ngIf="currentStep === 1">
+      @if (currentStep === 1) {
         <div class="dlg-row">
           <div class="dlg-field">
-            <label class="dlg-label" for="pp-mechanic">{{ 'promotionPrograms.mechanic' | translate }}</label>
+            <label class="dlg-label" for="pp-mechanic">{{
+              'promotionPrograms.mechanic' | translate
+            }}</label>
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-select id="pp-mechanic" formControlName="mechanic">
-                <mat-option *ngFor="let m of mechanics" [value]="m.value">{{ m.name | translate }}</mat-option>
+                @for (m of mechanics; track m) {
+                  <mat-option [value]="m.value">{{ m.name | translate }}</mat-option>
+                }
               </mat-select>
             </mat-form-field>
           </div>
         </div>
-
-        <div class="dlg-row" *ngIf="isPercentOff">
-          <div class="dlg-field">
-            <label class="dlg-label" for="pp-percent">{{ 'promotionPrograms.percentOffLabel' | translate }}</label>
-            <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <input matInput id="pp-percent" type="number" min="0" max="100" formControlName="percentOff">
-              <span matTextSuffix>%</span>
-              <mat-error *ngIf="form.controls['percentOff'].invalid">{{ 'promotionPrograms.percentOffInvalid' | translate }}</mat-error>
-            </mat-form-field>
-          </div>
-        </div>
-
-        <div class="dlg-row" *ngIf="isFixedPrice">
-          <div class="dlg-field dlg-field--full">
-            <label class="dlg-label">{{ 'promotionPrograms.priceRowsLabel' | translate }}</label>
-            <p class="dlg-hint">{{ 'promotionPrograms.priceRowsHint' | translate }}</p>
-            <div formArrayName="prices">
-              <div class="pp-row" *ngFor="let row of priceRows.controls; let i = index" [formGroupName]="i">
-                <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                  <mat-select formControlName="projectionForm" [placeholder]="'promoProgram.anyFormat' | translate">
-                    <mat-option *ngFor="let f of formats" [value]="f.value">{{ f.value === null ? (f.name | translate) : f.name }}</mat-option>
-                  </mat-select>
-                </mat-form-field>
-                <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                  <mat-select formControlName="seatKind" [placeholder]="'promoProgram.anySeatKind' | translate">
-                    <mat-option *ngFor="let k of seatKinds" [value]="k.value">{{ k.name | translate }}</mat-option>
-                  </mat-select>
-                </mat-form-field>
-                <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                  <input matInput type="number" min="0" formControlName="price" [placeholder]="'promotionPrograms.priceLabel' | translate">
-                  <span matTextSuffix>đ</span>
-                </mat-form-field>
-                <button mat-icon-button type="button" (click)="removePriceRow(i)"><mat-icon>close</mat-icon></button>
-              </div>
+        @if (isPercentOff) {
+          <div class="dlg-row">
+            <div class="dlg-field">
+              <label class="dlg-label" for="pp-percent">{{
+                'promotionPrograms.percentOffLabel' | translate
+              }}</label>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <input
+                  matInput
+                  id="pp-percent"
+                  type="number"
+                  min="0"
+                  max="100"
+                  formControlName="percentOff"
+                />
+                <span matTextSuffix>%</span>
+                @if (form.controls['percentOff'].invalid) {
+                  <mat-error>{{ 'promotionPrograms.percentOffInvalid' | translate }}</mat-error>
+                }
+              </mat-form-field>
             </div>
-            <button mat-stroked-button type="button" (click)="addPriceRow()"><mat-icon>add</mat-icon> {{ 'promotionPrograms.addPriceRow' | translate }}</button>
           </div>
-        </div>
-      </ng-container>
+        }
+        @if (isFixedPrice) {
+          <div class="dlg-row">
+            <div class="dlg-field dlg-field--full">
+              <span class="dlg-label">{{ 'promotionPrograms.priceRowsLabel' | translate }}</span>
+              <p class="dlg-hint">{{ 'promotionPrograms.priceRowsHint' | translate }}</p>
+              <div formArrayName="prices">
+                @for (row of priceRows.controls; track row; let i = $index) {
+                  <div class="pp-row" [formGroupName]="i">
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <mat-select
+                        formControlName="projectionForm"
+                        [placeholder]="'promoProgram.anyFormat' | translate"
+                      >
+                        @for (f of formats; track f) {
+                          <mat-option [value]="f.value">{{
+                            f.value === null ? (f.name | translate) : f.name
+                          }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <mat-select
+                        formControlName="seatKind"
+                        [placeholder]="'promoProgram.anySeatKind' | translate"
+                      >
+                        @for (k of seatKinds; track k) {
+                          <mat-option [value]="k.value">{{ k.name | translate }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <input
+                        matInput
+                        type="number"
+                        min="0"
+                        formControlName="price"
+                        [placeholder]="'promotionPrograms.priceLabel' | translate"
+                      />
+                      <span matTextSuffix>đ</span>
+                    </mat-form-field>
+                    <button mat-icon-button type="button" (click)="removePriceRow(i)">
+                      <mat-icon>close</mat-icon>
+                    </button>
+                  </div>
+                }
+              </div>
+              <button mat-stroked-button type="button" (click)="addPriceRow()">
+                <mat-icon>add</mat-icon> {{ 'promotionPrograms.addPriceRow' | translate }}
+              </button>
+            </div>
+          </div>
+        }
+      }
 
       <!-- Audience -->
-      <ng-container *ngIf="currentStep === 2">
+      @if (currentStep === 2) {
         <div class="dlg-row dlg-row--2">
           <div class="dlg-field">
-            <label class="dlg-label" for="pp-eligibility">{{ 'promotionPrograms.eligibility' | translate }}</label>
+            <label class="dlg-label" for="pp-eligibility">{{
+              'promotionPrograms.eligibility' | translate
+            }}</label>
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-select id="pp-eligibility" formControlName="eligibility">
-                <mat-option *ngFor="let e of eligibilities" [value]="e.value">{{ e.name | translate }}</mat-option>
+                @for (e of eligibilities; track e) {
+                  <mat-option [value]="e.value">{{ e.name | translate }}</mat-option>
+                }
               </mat-select>
             </mat-form-field>
           </div>
-          <div class="dlg-field" *ngIf="isMembers">
-            <label class="dlg-label" for="pp-tier">{{ 'promotionPrograms.minTierLabel' | translate }}</label>
-            <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-select id="pp-tier" formControlName="minMemberShipId">
-                <mat-option *ngFor="let m of memberShips" [value]="m.id">{{ m.name }}</mat-option>
-              </mat-select>
-            </mat-form-field>
-          </div>
-          <div class="dlg-field" *ngIf="isAgeLimit">
-            <label class="dlg-label" for="pp-maxage">{{ 'promotionPrograms.maxAgeLabel' | translate }}</label>
-            <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <input matInput id="pp-maxage" type="number" min="1" formControlName="maxAge">
-            </mat-form-field>
-          </div>
+          @if (isMembers) {
+            <div class="dlg-field">
+              <label class="dlg-label" for="pp-tier">{{
+                'promotionPrograms.minTierLabel' | translate
+              }}</label>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-select id="pp-tier" formControlName="minMemberShipId">
+                  @for (m of memberShips; track m) {
+                    <mat-option [value]="m.id">{{ m.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
+          }
+          @if (isAgeLimit) {
+            <div class="dlg-field">
+              <label class="dlg-label" for="pp-maxage">{{
+                'promotionPrograms.maxAgeLabel' | translate
+              }}</label>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <input matInput id="pp-maxage" type="number" min="1" formControlName="maxAge" />
+              </mat-form-field>
+            </div>
+          }
         </div>
-      </ng-container>
+      }
 
       <!-- Schedule -->
-      <ng-container *ngIf="currentStep === 3">
+      @if (currentStep === 3) {
         <div class="dlg-row dlg-row--2">
           <div class="dlg-field">
-            <label class="dlg-label" for="pp-start">{{ 'promotionPrograms.startDateLabel' | translate }}</label>
+            <label class="dlg-label" for="pp-start">{{
+              'promotionPrograms.startDateLabel' | translate
+            }}</label>
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <input matInput id="pp-start" type="date" formControlName="startDate">
-              <mat-error *ngIf="form.controls['startDate'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+              <input matInput id="pp-start" type="date" formControlName="startDate" />
+              @if (form.controls['startDate'].hasError('required')) {
+                <mat-error>{{ 'common.required' | translate }}</mat-error>
+              }
             </mat-form-field>
           </div>
           <div class="dlg-field">
-            <label class="dlg-label" for="pp-end">{{ 'promotionPrograms.endDateLabel' | translate }}</label>
+            <label class="dlg-label" for="pp-end">{{
+              'promotionPrograms.endDateLabel' | translate
+            }}</label>
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <input matInput id="pp-end" type="date" formControlName="endDate">
-              <mat-error *ngIf="form.controls['endDate'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+              <input matInput id="pp-end" type="date" formControlName="endDate" />
+              @if (form.controls['endDate'].hasError('required')) {
+                <mat-error>{{ 'common.required' | translate }}</mat-error>
+              }
             </mat-form-field>
           </div>
         </div>
-
         <div class="dlg-row">
           <div class="dlg-field dlg-field--full">
-            <label class="dlg-label">{{ 'promotionPrograms.schedulesLabel' | translate }}</label>
+            <span class="dlg-label">{{ 'promotionPrograms.schedulesLabel' | translate }}</span>
             <p class="dlg-hint">{{ 'promotionPrograms.schedulesHint' | translate }}</p>
             <div formArrayName="schedules">
-              <div class="pp-schedule-row" *ngFor="let row of scheduleRows.controls; let i = index" [formGroupName]="i">
-                <div class="pp-row">
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                    <mat-select formControlName="theaterId" [placeholder]="'promotionPrograms.allTheaters' | translate">
-                      <mat-option [value]="null">{{ 'promotionPrograms.allTheaters' | translate }}</mat-option>
-                      <mat-option *ngFor="let t of theaters" [value]="t.id">{{ t.name }}</mat-option>
-                    </mat-select>
-                  </mat-form-field>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                    <input matInput type="time" formControlName="startTimeOfDay" [placeholder]="'promotionPrograms.startTimeLabel' | translate">
-                  </mat-form-field>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                    <input matInput type="time" formControlName="endTimeOfDay" [placeholder]="'promotionPrograms.endTimeLabel' | translate">
-                  </mat-form-field>
-                  <button mat-icon-button type="button" (click)="removeScheduleRow(i)"><mat-icon>close</mat-icon></button>
+              @for (row of scheduleRows.controls; track row; let i = $index) {
+                <div class="pp-schedule-row" [formGroupName]="i">
+                  <div class="pp-row">
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <mat-select
+                        formControlName="theaterId"
+                        [placeholder]="'promotionPrograms.allTheaters' | translate"
+                      >
+                        <mat-option [value]="null">{{
+                          'promotionPrograms.allTheaters' | translate
+                        }}</mat-option>
+                        @for (t of theaters; track t) {
+                          <mat-option [value]="t.id">{{ t.name }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <input
+                        matInput
+                        type="time"
+                        formControlName="startTimeOfDay"
+                        [placeholder]="'promotionPrograms.startTimeLabel' | translate"
+                      />
+                    </mat-form-field>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <input
+                        matInput
+                        type="time"
+                        formControlName="endTimeOfDay"
+                        [placeholder]="'promotionPrograms.endTimeLabel' | translate"
+                      />
+                    </mat-form-field>
+                    <button mat-icon-button type="button" (click)="removeScheduleRow(i)">
+                      <mat-icon>close</mat-icon>
+                    </button>
+                  </div>
+                  <div class="pp-chips">
+                    @for (d of weekDays; track d) {
+                      <button
+                        mat-stroked-button
+                        type="button"
+                        class="pp-chip"
+                        [class.pp-chip--active]="isScheduleDaySelected(i, d.value)"
+                        (click)="toggleScheduleDay(i, d.value)"
+                      >
+                        {{ d.shortName | translate }}
+                      </button>
+                    }
+                  </div>
                 </div>
-                <div class="pp-chips">
-                  <button mat-stroked-button type="button" *ngFor="let d of weekDays"
-                          class="pp-chip" [class.pp-chip--active]="isScheduleDaySelected(i, d.value)"
-                          (click)="toggleScheduleDay(i, d.value)">{{ d.shortName | translate }}</button>
-                </div>
-              </div>
+              }
             </div>
-            <button mat-stroked-button type="button" (click)="addScheduleRow()"><mat-icon>add</mat-icon> {{ 'promotionPrograms.addSchedule' | translate }}</button>
+            <button mat-stroked-button type="button" (click)="addScheduleRow()">
+              <mat-icon>add</mat-icon> {{ 'promotionPrograms.addSchedule' | translate }}
+            </button>
           </div>
         </div>
-
         <div class="dlg-switch">
-          <span class="dlg-switch-label" id="pp-holidays-lbl">{{ 'promotionPrograms.excludeHolidaysLabel' | translate }}</span>
-          <mat-slide-toggle formControlName="excludeHolidays" aria-labelledby="pp-holidays-lbl"></mat-slide-toggle>
+          <span class="dlg-switch-label" id="pp-holidays-lbl">{{
+            'promotionPrograms.excludeHolidaysLabel' | translate
+          }}</span>
+          <mat-slide-toggle
+            formControlName="excludeHolidays"
+            aria-labelledby="pp-holidays-lbl"
+          ></mat-slide-toggle>
         </div>
-
         <div class="dlg-row">
           <div class="dlg-field dlg-field--full">
-            <label class="dlg-label">{{ 'promotionPrograms.channelsLabel' | translate }}</label>
+            <span class="dlg-label">{{ 'promotionPrograms.channelsLabel' | translate }}</span>
             <p class="dlg-hint">{{ 'promotionPrograms.channelsHint' | translate }}</p>
             <div class="pp-chips">
-              <button mat-stroked-button type="button" *ngFor="let c of channels"
-                      class="pp-chip" [class.pp-chip--active]="isChannelSelected(c.value)"
-                      (click)="toggleChannel(c.value)">{{ c.name | translate }}</button>
+              @for (c of channels; track c) {
+                <button
+                  mat-stroked-button
+                  type="button"
+                  class="pp-chip"
+                  [class.pp-chip--active]="isChannelSelected(c.value)"
+                  (click)="toggleChannel(c.value)"
+                >
+                  {{ c.name | translate }}
+                </button>
+              }
             </div>
           </div>
         </div>
-
         <div class="dlg-row dlg-row--2">
           <div class="dlg-field">
-            <label class="dlg-label" for="pp-maxtickets">{{ 'promotionPrograms.maxTicketsLabel' | translate }}</label>
+            <label class="dlg-label" for="pp-maxtickets">{{
+              'promotionPrograms.maxTicketsLabel' | translate
+            }}</label>
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <input matInput id="pp-maxtickets" type="number" min="1" formControlName="maxTicketsPerTransaction">
+              <input
+                matInput
+                id="pp-maxtickets"
+                type="number"
+                min="1"
+                formControlName="maxTicketsPerTransaction"
+              />
             </mat-form-field>
           </div>
         </div>
-      </ng-container>
+      }
 
       <!-- Redemption: how a customer gets this program, and what happens once they do -->
-      <ng-container *ngIf="currentStep === 4">
+      @if (currentStep === 4) {
         <div class="dlg-row">
           <div class="dlg-field dlg-field--full">
-            <label class="dlg-label">{{ 'promotionPrograms.triggerModeLabel' | translate }}</label>
-            <mat-button-toggle-group formControlName="triggerMode" name="pp-trigger-mode" aria-label="Trigger mode">
-              <mat-button-toggle value="none">{{ 'promotionPrograms.triggerModeNone' | translate }}</mat-button-toggle>
-              <mat-button-toggle value="auto" [disabled]="!autoApplyAllowed">{{ 'promotionPrograms.triggerModeAuto' | translate }}</mat-button-toggle>
-              <mat-button-toggle value="code">{{ 'promotionPrograms.triggerModeCode' | translate }}</mat-button-toggle>
+            <span class="dlg-label">{{ 'promotionPrograms.triggerModeLabel' | translate }}</span>
+            <mat-button-toggle-group
+              formControlName="triggerMode"
+              name="pp-trigger-mode"
+              aria-label="Trigger mode"
+            >
+              <mat-button-toggle value="none">{{
+                'promotionPrograms.triggerModeNone' | translate
+              }}</mat-button-toggle>
+              <mat-button-toggle value="auto" [disabled]="!autoApplyAllowed">{{
+                'promotionPrograms.triggerModeAuto' | translate
+              }}</mat-button-toggle>
+              <mat-button-toggle value="code">{{
+                'promotionPrograms.triggerModeCode' | translate
+              }}</mat-button-toggle>
             </mat-button-toggle-group>
-            <p class="dlg-hint" *ngIf="triggerMode === 'none'">{{ 'promotionPrograms.triggerModeNoneHint' | translate }}</p>
-            <p class="dlg-hint" *ngIf="triggerMode === 'auto'">{{ 'promotionPrograms.autoApplyHint' | translate }}</p>
-            <p class="dlg-hint" *ngIf="triggerMode === 'code'">{{ 'promotionPrograms.codeHint' | translate }}</p>
-            <p class="dlg-hint" *ngIf="!autoApplyAllowed">{{ 'promotionPrograms.autoApplyDisabledHint' | translate }}</p>
+            @if (triggerMode === 'none') {
+              <p class="dlg-hint">{{ 'promotionPrograms.triggerModeNoneHint' | translate }}</p>
+            }
+            @if (triggerMode === 'auto') {
+              <p class="dlg-hint">{{ 'promotionPrograms.autoApplyHint' | translate }}</p>
+            }
+            @if (triggerMode === 'code') {
+              <p class="dlg-hint">{{ 'promotionPrograms.codeHint' | translate }}</p>
+            }
+            @if (!autoApplyAllowed) {
+              <p class="dlg-hint">{{ 'promotionPrograms.autoApplyDisabledHint' | translate }}</p>
+            }
           </div>
         </div>
-
-        <ng-container *ngIf="triggerMode === 'code'">
+        @if (triggerMode === 'code') {
           <div class="dlg-row dlg-row--2">
             <div class="dlg-field">
-              <label class="dlg-label" for="pp-code">{{ 'promotionPrograms.codeLabel' | translate }}</label>
+              <label class="dlg-label" for="pp-code">{{
+                'promotionPrograms.codeLabel' | translate
+              }}</label>
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                <input matInput id="pp-code" formControlName="code" [placeholder]="'promotionPrograms.codePlaceholder' | translate">
-                <mat-error *ngIf="form.controls['code'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+                <input
+                  matInput
+                  id="pp-code"
+                  formControlName="code"
+                  [placeholder]="'promotionPrograms.codePlaceholder' | translate"
+                />
+                @if (form.controls['code'].hasError('required')) {
+                  <mat-error>{{ 'common.required' | translate }}</mat-error>
+                }
               </mat-form-field>
             </div>
             <div class="dlg-field">
-              <label class="dlg-label" for="pp-maxusage">{{ 'promotionPrograms.maxUsageLabel' | translate }}</label>
+              <label class="dlg-label" for="pp-maxusage">{{
+                'promotionPrograms.maxUsageLabel' | translate
+              }}</label>
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                <input matInput id="pp-maxusage" type="number" min="1" formControlName="maxUsage">
+                <input matInput id="pp-maxusage" type="number" min="1" formControlName="maxUsage" />
               </mat-form-field>
             </div>
           </div>
-
           <div class="dlg-row dlg-row--2">
             <div class="dlg-field">
-              <label class="dlg-label" for="pp-maxdiscount">{{ 'promotionPrograms.maxDiscountAmountLabel' | translate }}</label>
+              <label class="dlg-label" for="pp-maxdiscount">{{
+                'promotionPrograms.maxDiscountAmountLabel' | translate
+              }}</label>
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                <input matInput id="pp-maxdiscount" type="number" min="0" formControlName="maxDiscountAmount">
+                <input
+                  matInput
+                  id="pp-maxdiscount"
+                  type="number"
+                  min="0"
+                  formControlName="maxDiscountAmount"
+                />
                 <span matTextSuffix>đ</span>
               </mat-form-field>
             </div>
             <div class="dlg-field">
-              <label class="dlg-label" for="pp-movie">{{ 'promotionPrograms.movieLabel' | translate }}</label>
+              <label class="dlg-label" for="pp-movie">{{
+                'promotionPrograms.movieLabel' | translate
+              }}</label>
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <mat-select id="pp-movie" formControlName="movieId">
-                  <mat-option [value]="null">{{ 'promotionPrograms.anyMovie' | translate }}</mat-option>
-                  <mat-option *ngFor="let m of movies" [value]="m.id">{{ m.title }}</mat-option>
+                  <mat-option [value]="null">{{
+                    'promotionPrograms.anyMovie' | translate
+                  }}</mat-option>
+                  @for (m of movies; track m) {
+                    <mat-option [value]="m.id">{{ m.title }}</mat-option>
+                  }
                 </mat-select>
               </mat-form-field>
             </div>
           </div>
-        </ng-container>
-
+        }
         <div class="dlg-row">
           <div class="dlg-field dlg-field--full">
-            <label class="dlg-label" for="pp-terms">{{ 'promotionPrograms.termsTextLabel' | translate }}</label>
+            <label class="dlg-label" for="pp-terms">{{
+              'promotionPrograms.termsTextLabel' | translate
+            }}</label>
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <textarea matInput id="pp-terms" rows="3" formControlName="termsText" [placeholder]="'promotionPrograms.termsTextPlaceholder' | translate"></textarea>
+              <textarea
+                matInput
+                id="pp-terms"
+                rows="3"
+                formControlName="termsText"
+                [placeholder]="'promotionPrograms.termsTextPlaceholder' | translate"
+              ></textarea>
             </mat-form-field>
           </div>
         </div>
-      </ng-container>
-
+      }
     </div>
   </mat-dialog-content>
 
   <div mat-dialog-actions class="dialog-actions">
     <div class="dlg-step-actions">
-      <button mat-stroked-button type="button" (click)="back()" [disabled]="isFirstStep">{{ 'promotionPrograms.stepBack' | translate }}</button>
+      <button mat-stroked-button type="button" (click)="back()" [disabled]="isFirstStep">
+        {{ 'promotionPrograms.stepBack' | translate }}
+      </button>
       <div class="dlg-step-actions-right">
-        <button mat-raised-button type="button" (click)="cancel()">{{ 'common.cancel' | translate }}</button>
-        <button *ngIf="!isLastStep" mat-raised-button color="primary" type="button" (click)="next()">{{ 'promotionPrograms.stepNext' | translate }}</button>
-        <button *ngIf="isLastStep" mat-raised-button color="primary" type="submit">{{ 'common.save' | translate }}</button>
+        <button mat-raised-button type="button" (click)="cancel()">
+          {{ 'common.cancel' | translate }}
+        </button>
+        @if (!isLastStep) {
+          <button mat-raised-button color="primary" type="button" (click)="next()">
+            {{ 'promotionPrograms.stepNext' | translate }}
+          </button>
+        }
+        @if (isLastStep) {
+          <button mat-raised-button color="primary" type="submit">
+            {{ 'common.save' | translate }}
+          </button>
+        }
       </div>
     </div>
   </div>
 </form>
 
-<button mat-icon-button type="button" class="dialog-close-btn" [attr.aria-label]="'common.close' | translate" (click)="cancel()">
+<button
+  mat-icon-button
+  type="button"
+  class="dialog-close-btn"
+  [attr.aria-label]="'common.close' | translate"
+  (click)="cancel()"
+>
   <mat-icon>close</mat-icon>
 </button>

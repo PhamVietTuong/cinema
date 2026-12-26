@@ -1,62 +1,40 @@
-﻿/** Default page size for public movie lists (All / Now Showing / Coming Soon) before "load more" appears. */
+﻿import { CinemaServiceAgent } from '../services/cinema-http.service';
+
+/** Default page size for public movie lists (All / Now Showing / Coming Soon) before "load more" appears. */
 export const MOVIE_PAGE_SIZE = 15;
 
-export interface Movie {
-  id: number;
-  title: string;
-  slug: string;
-  description: string;
-  duration: number;
-  releaseDate: string;
-  endDate?: string;
-  posterUrl?: string;
-  trailerUrl?: string;
-  director?: string;
-  cast?: string;
-  language?: string;
-  ageRestrictionCode: string;
-  genres: string[];
-  averageRating: number;
-  ratingCount: number;
-  isActive: boolean;
-  isNowShowing: boolean;
-  isComingSoon: boolean;
-}
+/**
+ * The movie shapes the store carries are exactly what the API returns, so they are the generated
+ * NSwag contracts rather than a second, hand-kept copy that drifted from it (the hand-written ones
+ * typed ids as numbers while the backend uses GUIDs, which is why every consumer reached for `any`).
+ */
+export type Movie = CinemaServiceAgent.IMovieDTO;
+export type MovieCredit = CinemaServiceAgent.IMovieCreditDTO;
+export type ExternalRatings = CinemaServiceAgent.IExternalRatingsDTO;
 
-export interface MovieDetail extends Movie {
-  ageRestrictionDescription: string;
-  ageRestrictionMinAge: number;
-  showTimes: ShowTimeSummary[];
-  recentComments: Comment[];
-  canReview: boolean;
-  /** The signed-in user's own score (1-10) and private review text; absent until they rate. */
-  myRating?: number | null;
-  myReview?: string | null;
-  /** Approved comments on the movie, replies included. */
-  totalComments: number;
+/**
+ * Structural twin of `IMovieDetailDTO`, for the same reason as {@link Comment}: the generated
+ * interface types its collections as the *classes* the HTTP client builds, which no plain object
+ * (a test fixture, a locally built copy) can satisfy. A real `MovieDetailDTO` still fits.
+ */
+export interface MovieDetail
+  extends Omit<
+    CinemaServiceAgent.IMovieDetailDTO,
+    'showTimes' | 'recentComments' | 'credits' | 'externalRatings'
+  > {
+  showTimes?: ShowTimeSummary[];
+  recentComments?: Comment[];
+  credits?: MovieCredit[];
+  externalRatings?: ExternalRatings;
 }
-
-export interface ShowTimeSummary {
-  id: number;
-  startTime: string;
-  endTime: string;
-  projectionForm: number;
-  theaterName: string;
-  roomName: string;
-  roomId: number;
-  availableSeats: number;
-}
-
-export interface Comment {
-  id: number;
-  content: string;
-  userName: string;
-  userAvatar?: string;
-  parentId?: string;
-  creationTime: string;
-  /** True when the signed-in user wrote it, so edit/delete are offered. */
-  isMine: boolean;
-  replies: Comment[];
+export type ShowTimeSummary = CinemaServiceAgent.IShowTimeSummaryDTO;
+/**
+ * Structural twin of `ICommentDTO`: the generated interface types `replies` as the *class*
+ * `CommentDTO`, which a plain object built by the UI (editing a comment, appending a reply) can
+ * never satisfy. Recursing on this interface keeps both shapes assignable.
+ */
+export interface Comment extends Omit<CinemaServiceAgent.ICommentDTO, 'replies'> {
+  replies?: Comment[];
 }
 
 export interface PagedResult<T> {
