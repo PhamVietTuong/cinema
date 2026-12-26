@@ -70,7 +70,7 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
    * detail page once the hold expires, when `_backUrl` wasn't supplied (standalone `/booking/seats`
    * entry). */
   private _movieSlug = '';
-  private _holdExpiredRedirectTimer: any;
+  private _holdExpiredRedirectTimer: ReturnType<typeof setTimeout> | null = null;
 
   // Mirrors PendingBookingReaper's hold window server-side.
   private static readonly HOLD_SECONDS = 15 * 60;
@@ -82,7 +82,7 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
    * up to this point. */
   holdSecondsLeft = BookingCheckoutComponent.HOLD_SECONDS;
   holdExpired = false;
-  private _holdTimer: any;
+  private _holdTimer: ReturnType<typeof setInterval> | null = null;
 
   paymentMethod = 'VNPay';
   loading = false;
@@ -547,7 +547,9 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
       }
       if (this.holdSecondsLeft === 0) {
         this.holdExpired = true;
-        clearInterval(this._holdTimer);
+        if (this._holdTimer) {
+          clearInterval(this._holdTimer);
+        }
         this._redirectAfterHoldExpired();
       }
       this._cdr.markForCheck();
@@ -702,9 +704,13 @@ export class BookingCheckoutComponent implements OnInit, OnDestroy {
     });
   }
 
-  private _err(e: any, fallback: string): string {
-    const x = e?.error;
-    return typeof x === 'string' && x ? x : x?.error || x?.message || fallback;
+  private _err(e: unknown, fallback: string): string {
+    const x = (e as { error?: { error?: string; message?: string } | string } | null | undefined)
+      ?.error;
+    if (typeof x === 'string') {
+      return x || fallback;
+    }
+    return x?.error || x?.message || fallback;
   }
 
   goHome(): void {

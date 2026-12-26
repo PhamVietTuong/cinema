@@ -61,7 +61,7 @@ type Dto = CinemaServiceAgent.HolidayDTO;
     TranslatePipe,
   ],
 })
-export class HolidaysManagementComponent extends BaseTableComponent {
+export class HolidaysManagementComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _dialog = inject(MatDialog);
   private _dialogService = inject(DialogService);

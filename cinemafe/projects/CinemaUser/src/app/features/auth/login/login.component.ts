@@ -24,12 +24,40 @@ import {
   selectAuthLoading,
   selectAuthError,
   selectAwaitingTwoFactor,
+  AuthResponse,
 } from 'CinemaLib';
 import { TranslateService } from '@ngx-translate/core';
 import { environment } from '../../../../environments/environment';
 
+/** The slice of Google Identity Services this screen uses; the script is loaded in index.html. */
+interface GoogleIdentityServices {
+  accounts?: {
+    id?: {
+      initialize(config: { client_id: string; callback: (resp: { credential: string }) => void }): void;
+      renderButton(
+        parent: HTMLElement,
+        options: { theme: string; size: string; width: number },
+      ): void;
+    };
+  };
+}
+
+/** The slice of the Facebook JS SDK this screen uses; it is loaded on demand by `_ensureFbSdk`. */
+interface FacebookSdk {
+  init(config: { appId: string; cookie: boolean; xfbml: boolean; version: string }): void;
+  login(
+    callback: (resp: { authResponse?: { accessToken?: string } }) => void,
+    options: { scope: string },
+  ): void;
+}
+
+interface FacebookWindow extends Window {
+  FB?: FacebookSdk;
+  fbAsyncInit?: () => void;
+}
+
 // Provided by the Google Identity Services script loaded in index.html.
-declare const google: any;
+declare const google: GoogleIdentityServices | undefined;
 
 // Accepts either an email or a phone number (the backend logs in with either).
 function emailOrPhoneValidator(control: AbstractControl): ValidationErrors | null {
@@ -90,7 +118,7 @@ export class LoginComponent implements AfterViewInit {
       return;
     }
     const { emailOrPhone, password, rememberMe } = this.form.value;
-    this._store.dispatch(login({ request: { emailOrPhone, password } as any, rememberMe }));
+    this._store.dispatch(login({ request: { emailOrPhone, password }, rememberMe }));
   }
 
   // Second step: exchange the emailed 6-digit code for a token.
@@ -107,7 +135,7 @@ export class LoginComponent implements AfterViewInit {
         code: this.otpForm.value.code,
       })
       .subscribe({
-        next: (response: any) =>
+        next: (response: AuthResponse) =>
           this._store.dispatch(loginSuccess({ response, rememberMe: this.form.value.rememberMe })),
         error: () => {
           this.verifying = false;
@@ -128,7 +156,9 @@ export class LoginComponent implements AfterViewInit {
   // The GIS script may not be ready yet; retry briefly until `google.accounts.id` exists.
   private _initGoogle(retries = 20): void {
     if (typeof google === 'undefined' || !google.accounts?.id) {
-      if (retries > 0) setTimeout(() => this._initGoogle(retries - 1), 150);
+      if (retries > 0) {
+        setTimeout(() => this._initGoogle(retries - 1), 150);
+      }
       return;
     }
     google.accounts.id.initialize({
@@ -156,13 +186,13 @@ export class LoginComponent implements AfterViewInit {
       return this._fbReady;
     }
     this._fbReady = new Promise<void>((resolve) => {
-      const w = window as any;
+      const w = window as FacebookWindow;
       if (w.FB) {
         resolve();
         return;
       }
       w.fbAsyncInit = () => {
-        w.FB.init({
+        w.FB!.init({
           appId: environment.facebookAppId,
           cookie: true,
           xfbml: false,
@@ -182,8 +212,8 @@ export class LoginComponent implements AfterViewInit {
   loginWithFacebook(): void {
     this.facebookError = null;
     this._ensureFbSdk().then(() => {
-      (window as any).FB.login(
-        (resp: any) => {
+      (window as FacebookWindow).FB!.login(
+        (resp) => {
           const token = resp?.authResponse?.accessToken;
           if (!token) {
             return;
@@ -191,7 +221,7 @@ export class LoginComponent implements AfterViewInit {
           this._http
             .post(`${environment.apiUrl}/api/Identity/FacebookLogin`, { accessToken: token })
             .subscribe({
-              next: (response: any) =>
+              next: (response: AuthResponse) =>
                 this._store.dispatch(
                   loginSuccess({ response, rememberMe: this.form.value.rememberMe }),
                 ),
@@ -211,7 +241,7 @@ export class LoginComponent implements AfterViewInit {
     this._http
       .post(`${environment.apiUrl}/api/Identity/GoogleLogin`, { idToken: resp.credential })
       .subscribe({
-        next: (response: any) =>
+        next: (response: AuthResponse) =>
           this._store.dispatch(loginSuccess({ response, rememberMe: this.form.value.rememberMe })),
         error: () => {
           this.googleError = this._translate.instant('auth.login.googleError');

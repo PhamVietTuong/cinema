@@ -33,7 +33,7 @@ export interface TablePage<T> {
  * never a field the subclass declares.
  */
 @Directive()
-export abstract class BaseTableComponent<TRow = any> extends BaseReactiveComponent implements OnInit {
+export abstract class BaseTableComponent<TRow = unknown> extends BaseReactiveComponent implements OnInit {
   pageRows: TRow[] = [];
   total = 0;
   pageSize = 10;

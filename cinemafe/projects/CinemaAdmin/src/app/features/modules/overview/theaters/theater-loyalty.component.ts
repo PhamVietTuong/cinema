@@ -137,8 +137,12 @@ export class TheaterLoyaltyComponent implements OnChanges {
     return this.samplePoints * rate;
   }
 
-  private _err(e: any, fallback: string): string {
-    const x = e?.error;
-    return typeof x === 'string' && x ? x : x?.error || x?.message || fallback;
+  private _err(e: unknown, fallback: string): string {
+    const x = (e as { error?: { error?: string; message?: string } | string } | null | undefined)
+      ?.error;
+    if (typeof x === 'string') {
+      return x || fallback;
+    }
+    return x?.error || x?.message || fallback;
   }
 }

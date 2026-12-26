@@ -15,6 +15,7 @@ import {
   loadUserFromStorage,
   logout,
   ThemeService,
+  UserProfile,
 } from 'CinemaLib';
 import { CinemaLibModule } from 'CinemaLib';
 import { SplashBannerService } from './shared/splash-banner/splash-banner.service';
@@ -53,7 +54,7 @@ export class App implements OnInit {
   /** The negation of `isAuth$`, derived here rather than in the template: `!(isAuth$ | async)` reads
    * as true before the stream's first emission, which is not what "signed out" means. */
   isGuest$: Observable<boolean>;
-  user$: Observable<any>;
+  user$: Observable<UserProfile | null>;
 
   /** The assistant widget, loaded in an idle slot after startup so it stays out of the initial bundle
    * (an `@defer` block can't split it: this root component lives in an NgModule). */

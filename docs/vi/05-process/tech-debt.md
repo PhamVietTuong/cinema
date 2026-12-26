@@ -10,7 +10,7 @@ Mỗi mục nêu điều gì sai, vì sao nó quan trọng và cách sửa dự 
 
 | ID | Nợ | Rủi ro | Kế hoạch |
 |---|---|---|---|
-| D-01 | 1378 cảnh báo ESLint frontend và 632 cảnh báo analyzer backend, chỉ được kìm lại bằng ratchet | Nhiễu che khuất các vấn đề mới; cảnh báo nhãn a11y là những thiếu sót thật về khả năng tiếp cận | Sửa theo từng quy tắc: bắt đầu với nhãn a11y, rồi `prefer-control-flow` (sửa cơ học), rồi `prefer-inject`. Hạ con số ratchet sau mỗi đợt, không bao giờ nâng lên |
+| D-01 | 632 cảnh báo analyzer backend, chỉ được kìm lại bằng ratchet (1.378 cảnh báo ESLint frontend đã được xử lý hết ngày 27-12-2026; `lint:ci` nay không cho phép cảnh báo nào) | Nhiễu che khuất các vấn đề mới | Sửa theo từng quy tắc, hạ baseline sau mỗi đợt, không bao giờ nâng lên |
 | D-02 | `master` không có branch protection và chỉ 2 trong 131 PR đã merge có review GitHub được ghi nhận | Thay đổi chưa được review có thể vào `master` | Bật branch protection với yêu cầu review; đăng kết quả `/code-review` thành một PR review cho mọi PR mới |
 | D-03 | Các HTML template trùng lặp khoảng 14% số dòng (bố cục danh sách và dialog) | Một bản sửa phải lặp lại ở nhiều template | Tách thành component dùng chung trong `CinemaLib` khi một template được động đến, như `AGENTS.md` đã yêu cầu cho UI dùng bởi hai ứng dụng trở lên |
 | D-04 | Không có test nào kiểm tra chiều phụ thuộc giữa các tầng (ADR-0001) | Một tham chiếu project mới theo chiều ngược lên vẫn compile mà không có test nào fail | Thêm một architecture test trên các tham chiếu `.csproj`, giống test đếm số controller |

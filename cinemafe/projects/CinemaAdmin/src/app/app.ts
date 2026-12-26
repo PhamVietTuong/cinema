@@ -7,6 +7,7 @@ import {
   ShellUserFallback,
   selectCurrentUser,
   selectIsAdmin,
+  UserProfile,
   loadUserFromStorage,
   logout,
 } from 'CinemaLib';
@@ -24,7 +25,7 @@ export class App implements OnInit {
   /** Drives the admin chrome. Gated on being an Admin, not merely signed in, so a staff member
    *  or customer who lands on /forbidden isn't shown a sidebar full of pages they can't open. */
   isAdmin$: Observable<boolean>;
-  user$: Observable<any>;
+  user$: Observable<UserProfile | null>;
 
   readonly menu = ADMIN_MENU;
   readonly brand: ShellBrand = { name: 'CINEMA', strong: 'ADMIN' };

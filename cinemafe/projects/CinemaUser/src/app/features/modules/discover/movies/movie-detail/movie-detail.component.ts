@@ -769,27 +769,27 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   creditDirectors(movie: MovieDetail): CinemaServiceAgent.IMovieCreditDTO[] {
     return (movie?.credits ?? [])
       .filter((c) => c.creditType === CinemaServiceAgent.CreditType.Director)
-      .sort((a: any, b: any) => a.displayOrder - b.displayOrder);
+      .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
   }
 
   creditActors(movie: MovieDetail): CinemaServiceAgent.IMovieCreditDTO[] {
     return (movie?.credits ?? [])
       .filter((c) => c.creditType === CinemaServiceAgent.CreditType.Actor)
-      .sort((a: any, b: any) => a.displayOrder - b.displayOrder);
+      .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
   }
 
   /** Other now-showing / coming-soon movies sharing a genre with the current one, best match first. */
-  similarMovies: any[] = [];
+  similarMovies: Movie[] = [];
   private _similarForId = '';
   private static readonly SIMILAR_LIMIT = 12;
   private static readonly SIMILAR_POOL = 50;
 
   /** Built client-side from the two existing list endpoints (no dedicated API); once per movie. */
-  private _loadSimilar(movie: any): void {
+  private _loadSimilar(movie: MovieDetail): void {
     if (this._similarForId === movie.id) {
       return;
     }
-    this._similarForId = movie.id;
+    this._similarForId = movie.id ?? '';
     this.similarMovies = [];
     const genres: string[] = movie.genres ?? [];
     if (genres.length === 0) {
@@ -807,14 +807,14 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe({
         next: ([now, coming]) => {
-          const seen = new Set<string>([movie.id]);
-          const scored: { m: any; score: number }[] = [];
-          for (const m of [...(now.results ?? []), ...(coming.results ?? [])] as any[]) {
+          const seen = new Set<string | undefined>([movie.id]);
+          const scored: { m: Movie; score: number }[] = [];
+          for (const m of [...(now.results ?? []), ...(coming.results ?? [])]) {
             if (!m.id || seen.has(m.id)) {
               continue;
             }
             seen.add(m.id);
-            const score = (m.genres ?? []).filter((g: string) => genres.includes(g)).length;
+            const score = (m.genres ?? []).filter((g) => genres.includes(g)).length;
             if (score > 0) {
               scored.push({ m, score });
             }
@@ -829,17 +829,17 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   }
 
   /** Card variant: coming-soon-only movies show their release date instead of the rating. */
-  similarVariant(m: any): 'showing' | 'coming' {
+  similarVariant(m: Movie): 'showing' | 'coming' {
     return m.isComingSoon && !m.isNowShowing ? 'coming' : 'showing';
   }
 
   /** Batch-resolves photos for this movie's director(s) + cast in a single request, once per
    * distinct name set — later movie$ re-emissions (rating/comment reloads) don't re-fetch. Skipped
    * entirely when the movie has explicit MovieCredit rows, since those already carry their photo. */
-  private _loadPhotos(movie: any): void {
+  private _loadPhotos(movie: MovieDetail): void {
     if (this.hasCredits(movie)) {
       this._photoByName = new Map<string, string>();
-      this._photoLookupKey = 'credits:' + movie.id;
+      this._photoLookupKey = 'credits:' + (movie.id ?? '');
       return;
     }
 

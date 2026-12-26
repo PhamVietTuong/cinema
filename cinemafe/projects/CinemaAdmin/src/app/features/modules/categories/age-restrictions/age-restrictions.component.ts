@@ -60,7 +60,7 @@ type Dto = CinemaServiceAgent.AgeRestrictionDTO;
     TranslatePipe,
   ],
 })
-export class AgeRestrictionsManagementComponent extends BaseTableComponent {
+export class AgeRestrictionsManagementComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _dialog = inject(MatDialog);
   private _dialogService = inject(DialogService);

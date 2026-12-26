@@ -61,7 +61,7 @@ type Dto = CinemaServiceAgent.CommentModerationDTO;
     TranslatePipe,
   ],
 })
-export class CommentsModerationComponent extends BaseTableComponent {
+export class CommentsModerationComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _dialogService = inject(DialogService);
   private _toast = inject(ToastService);
@@ -131,8 +131,12 @@ export class CommentsModerationComponent extends BaseTableComponent {
       .add(() => this._store.dispatch(hideLoading()));
   }
 
-  private _err(e: any, fallback: string): string {
-    const x = e?.error;
-    return typeof x === 'string' && x ? x : x?.error || x?.message || fallback;
+  private _err(e: unknown, fallback: string): string {
+    const x = (e as { error?: { error?: string; message?: string } | string } | null | undefined)
+      ?.error;
+    if (typeof x === 'string') {
+      return x || fallback;
+    }
+    return x?.error || x?.message || fallback;
   }
 }

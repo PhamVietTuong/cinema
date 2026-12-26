@@ -64,7 +64,7 @@ type Dto = CinemaServiceAgent.TemplateDTO;
     TranslatePipe,
   ],
 })
-export class TemplatesManagementComponent extends BaseTableComponent {
+export class TemplatesManagementComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _dialog = inject(MatDialog);
   private _dialogService = inject(DialogService);

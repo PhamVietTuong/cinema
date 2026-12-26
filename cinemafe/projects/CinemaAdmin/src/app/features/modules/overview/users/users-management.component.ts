@@ -75,7 +75,7 @@ interface UserRow {
     TranslatePipe,
   ],
 })
-export class UsersManagementComponent extends BaseTableComponent {
+export class UsersManagementComponent extends BaseTableComponent<UserRow> {
   private _identity = inject(IdentityServiceAgent.HttpService);
   private _dialog = inject(MatDialog);
   private _dialogService = inject(DialogService);

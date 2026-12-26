@@ -66,7 +66,7 @@ type Dto = CinemaServiceAgent.PromotionProgramDTO;
     TranslatePipe,
   ],
 })
-export class PromotionProgramsManagementComponent extends BaseTableComponent {
+export class PromotionProgramsManagementComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _dialog = inject(MatDialog);
   private _dialogService = inject(DialogService);

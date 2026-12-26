@@ -64,7 +64,7 @@ type Dto = CinemaServiceAgent.SplashBannerDTO;
     TranslatePipe,
   ],
 })
-export class SplashBannersManagementComponent extends BaseTableComponent {
+export class SplashBannersManagementComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _dialog = inject(MatDialog);
   private _dialogService = inject(DialogService);

@@ -40,9 +40,7 @@ module.exports = tseslint.config(
         'error',
         { type: 'attribute', prefix: ['app', 'cl', 'staff', 'cinema'], style: 'camelCase' },
       ],
-      // The codebase leans on `any` at the NSwag/store boundary; flagging every use would bury
-      // real findings. Left on as a warning so new ones are visible without failing the build.
-      '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-unused-vars': [
         'error',
         {
@@ -53,12 +51,8 @@ module.exports = tseslint.config(
           ignoreRestSiblings: true,
         },
       ],
-      // 60 pre-existing hits — constructor DI → inject() is a mechanical migration of its own,
-      // not something to fail the build on today. See the severity note at the bottom of this file.
-      '@angular-eslint/prefer-inject': 'warn',
-      // Both app shells are `standalone: false` by design (declared in their AppModule).
-      // Migrating them is a structural change, not a lint fix.
-      '@angular-eslint/prefer-standalone': 'warn',
+      '@angular-eslint/prefer-inject': 'error',
+      '@angular-eslint/prefer-standalone': 'error',
     },
   },
   {
@@ -68,30 +62,23 @@ module.exports = tseslint.config(
       ...angular.configs.templateAccessibility,
     ],
     rules: {
-      // See the severity note below: these are the high-volume pre-existing rules.
-      '@angular-eslint/template/prefer-control-flow': 'warn',
-      '@angular-eslint/template/label-has-associated-control': 'warn',
-      '@angular-eslint/template/click-events-have-key-events': 'warn',
-      '@angular-eslint/template/interactive-supports-focus': 'warn',
-      // 7 hits. The suggested rewrite is NOT equivalent: `!(x | async)` is true before the first
-      // emission, `(x | async) === false` is not. Every hit is a store selector (which emits
-      // synchronously, so the rewrite would be safe there), but that is a behavioural change to
-      // verify per template, not a lint autofix.
-      '@angular-eslint/template/no-negated-async': 'warn',
+      '@angular-eslint/template/prefer-control-flow': 'error',
+      '@angular-eslint/template/label-has-associated-control': 'error',
+      '@angular-eslint/template/click-events-have-key-events': 'error',
+      '@angular-eslint/template/interactive-supports-focus': 'error',
+      // Note for anyone tempted by the rule's own suggestion: `(x | async) === false` is NOT an
+      // equivalent rewrite of `!(x | async)`, which is true before the stream's first emission.
+      // Derive the negation next to the observable it negates instead.
+      '@angular-eslint/template/no-negated-async': 'error',
     },
   },
 );
 
 // ── Severity policy ─────────────────────────────────────────────────────────
-// Linting was introduced against an existing codebase with 614 violations. Failing the build on
-// all of them would leave CI permanently red, and demoting everything to a warning would make the
-// lint step a no-op. So:
+// Linting was introduced against an existing codebase with 614 violations, and the rules whose
+// backlog was a refactor of its own were left at 'warn' behind a `--max-warnings` ratchet. That
+// backlog (1,378 warnings at its peak) was cleared in full, so every rule is an 'error' and
+// `npm run lint:ci` allows no warnings at all: anything this file reports is genuinely new.
 //
-//   error — correctness and bug-class rules (unused vars, negated async, contextual lifecycle,
-//           unused expressions, selector prefixes, ...). These were driven to zero, so CI is
-//           meaningful: any new error is genuinely new.
-//   warn  — rules whose backlog is a refactor of its own and that cannot regress silently:
-//           prefer-control-flow (365: *ngIf/*ngFor → @if/@for), label-has-associated-control
-//           (138, a11y), prefer-inject (60), no-explicit-any (82).
-//
-// Promote a rule to 'error' once its backlog is cleared.
+// Keep it that way. A rule that becomes noisy is a conversation about the rule, not a reason to
+// demote it quietly — and a `--max-warnings` budget is how the backlog came back last time.

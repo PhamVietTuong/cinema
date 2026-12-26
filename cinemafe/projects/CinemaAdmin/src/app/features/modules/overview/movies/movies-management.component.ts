@@ -63,7 +63,7 @@ type Dto = CinemaServiceAgent.MovieDTO;
     TranslatePipe,
   ],
 })
-export class MoviesManagementComponent extends BaseTableComponent {
+export class MoviesManagementComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _dialog = inject(MatDialog);
   private _dialogService = inject(DialogService);

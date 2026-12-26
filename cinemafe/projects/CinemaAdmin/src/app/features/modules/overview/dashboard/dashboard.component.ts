@@ -83,7 +83,7 @@ const PAD_B = 28;
     VndPipe,
   ],
 })
-export class DashboardComponent extends BaseTableComponent {
+export class DashboardComponent extends BaseTableComponent<Dto> {
   private _cinema = inject(CinemaServiceAgent.HttpService);
   private _payment = inject(PaymentServiceAgent.HttpService);
   private _http = inject(HttpClient);

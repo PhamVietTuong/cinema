@@ -137,7 +137,7 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
   isAuthenticated = false;
   /** Shows the "sign in to hold seats" invitation after a guest clicked a seat. */
   loginPrompt = false;
-  private _holdTimer: any;
+  private _holdTimer: ReturnType<typeof setInterval> | null = null;
 
   /** The resolved price list for this showtime+room: one row per (patron category, seat kind)
    * combination actually bookable here (all pricing factors already applied server-side). Each row

@@ -36,7 +36,7 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
   bookingCode = '';
 
   private _attempts = 0;
-  private _timer: any = null;
+  private _timer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
     this.invoiceId = this._route.snapshot.queryParamMap.get('invoiceId') ?? '';

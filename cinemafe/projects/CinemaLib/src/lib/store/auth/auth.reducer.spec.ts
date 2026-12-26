@@ -9,12 +9,12 @@ const user: UserProfile = {
   name: 'Nguyen Van A',
   email: 'a@cinema.vn',
   phone: '0901234567',
-  userTypeId: 2,
+  userTypeId: 'user-type-2',
   userTypeName: 'Customer',
   points: 0,
 };
 
-const response: AuthResponse = { token: 'tok', expiresAt: '2026-12-31T00:00:00Z', user };
+const response: AuthResponse = { token: 'tok', expiresAt: new Date('2026-12-31T00:00:00Z'), user };
 
 describe('authReducer', () => {
   beforeEach(() => {

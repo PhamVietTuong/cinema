@@ -44,7 +44,7 @@ type Dto = CinemaServiceAgent.SeatTypeDTO;
     TranslatePipe,
   ],
 })
-export class TheaterSeatTypesComponent extends BaseTableComponent {
+export class TheaterSeatTypesComponent extends BaseTableComponent<Dto> {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _dialog = inject(MatDialog);
 

@@ -1,32 +1,15 @@
-﻿export interface LoginRequest {
-  emailOrPhone: string;
-  password: string;
-}
+﻿import { IdentityServiceAgent } from '../services/identity-http.service';
 
-export interface RegisterRequest {
-  name: string;
-  email: string;
-  phone: string;
-  password: string;
-  confirmPassword: string;
-}
+/**
+ * The auth shapes the store carries are exactly what the identity API returns, so they are the
+ * generated NSwag contracts rather than a second, hand-kept copy that had drifted from it
+ * (`userTypeId` typed as a number where the backend returns a GUID, `requiresTwoFactor` missing).
+ */
+export type LoginRequest = IdentityServiceAgent.ILoginRequest;
+export type RegisterRequest = IdentityServiceAgent.IRegisterRequest;
+export type UserProfile = IdentityServiceAgent.IUserDTO;
 
-export interface AuthResponse {
-  token: string;
-  expiresAt: string;
-  user: UserProfile;
-}
-
-export interface UserProfile {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  avatar?: string;
-  userTypeId: number;
-  userTypeName: string;
-  points: number;
-  memberShipName?: string;
-  /** Theater a TheaterStaff user is pinned to. */
-  theaterId?: string;
+/** Structural twin of `IAuthResponse`: that one types `user` as the *class* `UserDTO`. */
+export interface AuthResponse extends Omit<IdentityServiceAgent.IAuthResponse, 'user'> {
+  user?: UserProfile;
 }

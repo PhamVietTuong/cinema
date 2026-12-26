@@ -87,7 +87,7 @@ export class ReportsComponent implements OnInit {
         takeUntilDestroyed(this._destroyRef),
       )
       .subscribe((r) => {
-        this.total = (r.revenue as any)?.revenue ?? 0;
+        this.total = r.revenue?.revenue ?? 0;
         this.byDay = r.byDay ?? [];
         this.byMovie = r.byMovie ?? [];
         this.byTheater = r.byTheater ?? [];

@@ -10,6 +10,7 @@ import {
   selectAuthError,
   VN_PHONE_PATTERN,
   passwordsMatch,
+  RegisterRequest,
 } from 'CinemaLib';
 
 @Component({
@@ -50,7 +51,7 @@ export class RegisterComponent {
     if (this.form.valid) {
       // Send the whole form, confirmPassword included: RegisterRequest declares it
       // [Required] + [Compare(Password)], so stripping it here fails validation with a 400.
-      this._store.dispatch(register({ request: this.form.value as any }));
+      this._store.dispatch(register({ request: this.form.value as RegisterRequest }));
     } else {
       this.form.markAllAsTouched();
     }

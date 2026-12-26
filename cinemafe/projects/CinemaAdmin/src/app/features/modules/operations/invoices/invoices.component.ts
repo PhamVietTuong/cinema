@@ -67,7 +67,7 @@ type Dto = CinemaServiceAgent.InvoiceAdminDTO;
     VndPipe,
   ],
 })
-export class InvoicesManagementComponent extends BaseTableComponent implements OnInit {
+export class InvoicesManagementComponent extends BaseTableComponent<Dto> implements OnInit {
   private _svc = inject(CinemaServiceAgent.HttpService);
   private _dialog = inject(MatDialog);
   private _dialogService = inject(DialogService);

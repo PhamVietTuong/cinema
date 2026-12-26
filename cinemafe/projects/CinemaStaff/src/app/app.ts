@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { Store } from '@ngrx/store';
 import { CinemaLibModule } from 'CinemaLib';
-import { STAFF_APP_ROLES, ShellBrand, ShellUserFallback, selectCurrentUser, loadUserFromStorage, logout } from 'CinemaLib';
+import { STAFF_APP_ROLES, ShellBrand, ShellUserFallback, UserProfile, selectCurrentUser, loadUserFromStorage, logout } from 'CinemaLib';
 import { STAFF_MENU } from './staff-menu';
 import { TheaterContextService } from './core/theater-context.service';
 
@@ -17,7 +17,7 @@ export class App implements OnInit {
   private readonly _store = inject(Store);
   readonly theaterContext = inject(TheaterContextService);
 
-  user$: Observable<any> = this._store.select(selectCurrentUser);
+  user$: Observable<UserProfile | null> = this._store.select(selectCurrentUser);
   /** Drives the staff chrome. Gated on holding a staff role, not merely being signed in, so a customer
    *  who lands on /forbidden isn't shown a sidebar full of pages they can't open. */
   isStaff$: Observable<boolean> = this.user$.pipe(map(user => STAFF_APP_ROLES.includes(user?.userTypeName ?? '')));

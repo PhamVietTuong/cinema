@@ -18,8 +18,8 @@ Owner input needed: sprint cadence, review ceremonies and who approves merges (n
 
 CI (`.github/workflows/ci.yml`) runs backend build + tests + analyzer ratchet, frontend lint ratchet + tests + builds,
 Docker image build, blocking gitleaks, and (informational) dependency audits. See `deployment.md` for baselines.
-Ratchets only go down: when a PR reduces the ESLint or analyzer warning count, lower the baseline in the same PR
-(`cinemafe/package.json` `lint:ci`, `.github/scripts/analyzer-baseline.txt`).
+Ratchets only go down: when a PR reduces the analyzer warning count, lower the baseline in the same PR
+(`.github/scripts/analyzer-baseline.txt`). The frontend has no ratchet left — `lint:ci` allows no warnings at all.
 
 ## Recommended branch protection for `master` (a GitHub setting, not applied by the repo)
 

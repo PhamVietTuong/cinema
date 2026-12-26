@@ -44,6 +44,20 @@ type Eligibility = CinemaServiceAgent.PromotionEligibility;
  * three-way choice instead of a toggle the user could leave in a confusing combination. */
 type TriggerMode = 'none' | 'auto' | 'code';
 
+/** Raw value of one row of the `prices` FormArray (a FormArray's `value` is untyped). */
+interface PriceRowValue {
+  projectionForm?: number | null;
+  seatKind?: number | null;
+  price: number;
+}
+
+/** Raw value of one row of the `schedules` FormArray. */
+interface ScheduleRowValue {
+  theaterId?: string | null;
+  startTimeOfDay?: string | null;
+  endTimeOfDay?: string | null;
+}
+
 export interface PromotionProgramDialogData {
   program: Dto | null;
 }
@@ -473,15 +487,16 @@ export class PromotionProgramDialog implements OnInit {
   }
 
   private _payload() {
+
     const v = this.form.value;
     const prices = this.isFixedPrice
-      ? this.priceRows.value.map((p: any) => ({
+      ? this.priceRows.value.map((p: PriceRowValue) => ({
           projectionForm: p.projectionForm ?? null,
           seatKind: p.seatKind ?? null,
           price: p.price,
         }))
       : [];
-    const schedules = this.scheduleRows.value.map((s: any, i: number) => ({
+    const schedules = this.scheduleRows.value.map((s: ScheduleRowValue, i: number) => ({
       theaterId: s.theaterId || null,
       daysOfWeekMask: daysListToMask([...this.scheduleDaySelections[i]]),
       startTimeOfDay: s.startTimeOfDay || null,

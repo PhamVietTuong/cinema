@@ -93,7 +93,7 @@ Every value in the first two tables is read from code or configuration and cites
 |---|---|---|---|---|
 | NFR-18 | Quality | Line coverage of the `Cinema.Business` package may not drop below the gate | 73% (raise it, never lower it) | `.github/workflows/ci.yml` (backend job, coverage ratchet step, `ci.yml:67`); `.github/scripts/check-coverage.py` |
 | NFR-19 | Quality | Backend analyzer warnings may not grow past the baseline | Baseline 632 warnings, at most 5% growth | `.github/workflows/ci.yml` (backend job, analyzer ratchet step, `ci.yml:42`); `.github/scripts/analyzer-baseline.txt:1` |
-| NFR-20 | Quality | Frontend lint warnings may not grow past the cap | At most 1380 warnings, any error fails | `cinemafe/package.json:11` |
+| NFR-20 | Quality | The frontend lints clean | Zero warnings and zero errors (`--max-warnings 0`) | `cinemafe/package.json:11` |
 
 ### 5.3 Not measured
 

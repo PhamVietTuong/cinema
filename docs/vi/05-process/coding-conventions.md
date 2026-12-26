@@ -91,8 +91,9 @@ dotnet_diagnostic.CA1707.severity = none
   - `error`: mọi thứ còn lại trong các bộ luật được mở rộng, cộng `@typescript-eslint/no-unused-vars`
     (với `argsIgnorePattern`/`varsIgnorePattern: '^_'`, `caughtErrors: 'none'`, `ignoreRestSiblings: true`
     để cho phép `const { secret, ...rest } = obj`).
-  - Chú thích của chính file: "Promote a rule to `error` once its backlog is cleared."
-- CI (`.github/workflows/ci.yml`) chạy `npm run lint:ci` (`eslint . --max-warnings 1380`): nó fail với các vi phạm mức `error` và với
-  bất kỳ sự tăng nào của tồn đọng mức warn ở trên (hạ giới hạn khi số lượng giảm).
+  - Mọi luật giờ đều ở mức `error`: toàn bộ tồn đọng mà các luật mức warn từng giữ (cao nhất là 1.378 cảnh báo) đã được xử lý hết,
+    nên không chỗ nào trong workspace được phép phát cảnh báo.
+- CI (`.github/workflows/ci.yml`) chạy `npm run lint:ci` (`eslint . --max-warnings 0`): bất kỳ vi phạm nào cũng làm fail build.
+  Một luật trở nên ồn ào là chuyện để bàn về chính luật đó — đưa lại ngưỡng `--max-warnings` chính là cách tồn đọng quay về lần trước.
 
 Xem đoạn Định dạng frontend ở trên cho `cinemafe/.editorconfig` và `cinemafe/.prettierrc`.

@@ -23,7 +23,7 @@ gồm năm job sau (không có job `e2e`: nó đã bị gỡ ngày 2026-12-02, n
 
 | Cổng | Mốc cơ sở (2026-11-12) | Mức tăng cho phép | Vị trí |
 |---|---|---|---|
-| Cảnh báo ESLint | 1,380 | không: `--max-warnings 1380` fail khi có bất kỳ cảnh báo mới | `lint:ci` trong `cinemafe/package.json`; hạ con số này mỗi khi số lượng giảm. Lỗi (error) luôn làm fail. Các luật hàng đầu: 719 prefer-control-flow, 437 prefer-inject, 159 no-explicit-any, 60 prefer-standalone. |
+| Cảnh báo ESLint | 0 (27-12-2026; trước đây 1,380) | không: `--max-warnings 0` fail khi có bất kỳ cảnh báo hay lỗi nào | `lint:ci` trong `cinemafe/package.json`. Mọi luật đều ở mức `error`; toàn bộ tồn đọng mà cái trần này từng giữ (prefer-control-flow, prefer-inject, no-explicit-any, prefer-standalone, a11y) đã được xử lý hết. |
 | Cảnh báo analyzer .NET | 632 (mã compiler + analyzer CA/CS/IDE/SYSLIB, đã khử trùng lặp) | mốc cơ sở + 5% (giới hạn 663) | `.github/scripts/analyzer-baseline.txt`, được kiểm tra bởi `.github/scripts/check-warnings.py`, script này cũng fail khi không parse được cảnh báo nào và in thông báo khi số lượng thấp hơn mốc cơ sở (hãy hạ file này). Các luật hàng đầu: CS8618 467, CA1725 37, CA1716 23, CA1305 21 (một phần). CA1707 (593 tên xUnit dạng `Method_Scenario_Expected`) bị tắt cho các project `*Tests` trong `cinemabe/.editorconfig`. |
 | Line coverage của `Cinema.Business` | 73% (đo được 75.6% ngày 2026-12-06) | không | `check-coverage.py` |
 
