@@ -5,7 +5,9 @@
       <p class="ad-sub">{{ 'splashBanners.subtitle' | translate }}</p>
     </div>
     <div class="ad-toolbar">
-      <button mat-raised-button color="primary" (click)="openCreate()"><mat-icon>add</mat-icon> {{ 'common.add' | translate }}</button>
+      <button mat-raised-button color="primary" (click)="openCreate()">
+        <mat-icon>add</mat-icon> {{ 'common.add' | translate }}
+      </button>
     </div>
   </div>
 
@@ -16,7 +18,7 @@
       <form [formGroup]="searchForm" class="ad-filter-grid">
         <mat-form-field appearance="outline">
           <mat-label>{{ 'common.keyword' | translate }}</mat-label>
-          <input matInput formControlName="keyword" (input)="onFilterChange()">
+          <input matInput formControlName="keyword" (input)="onFilterChange()" />
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>{{ 'common.status' | translate }}</mat-label>
@@ -47,35 +49,82 @@
         [limit]="pageSize"
         [loadingIndicator]="loadingIndicator"
         [messages]="{ emptyMessage: 'splashBanners.empty' | translate, selectedMessage: '' }"
-        (page)="onChangePage($event)">
-
-        <ngx-datatable-column [name]="'splashBanners.imageColumn' | translate" prop="imageUrl" [sortable]="false" [width]="110" [canAutoResize]="false">
+        (page)="onChangePage($event)"
+      >
+        <ngx-datatable-column
+          [name]="'splashBanners.imageColumn' | translate"
+          prop="imageUrl"
+          [sortable]="false"
+          [width]="110"
+          [canAutoResize]="false"
+        >
           <ng-template let-row="row" ngx-datatable-cell-template>
-            <img [src]="row.imageUrl" alt="" style="width:80px;height:45px;object-fit:cover;border-radius:4px;">
+            <img
+              [src]="row.imageUrl"
+              alt=""
+              style="width: 80px; height: 45px; object-fit: cover; border-radius: 4px"
+            />
           </ng-template>
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'splashBanners.titleColumn' | translate" prop="title" [sortable]="false">
-          <ng-template let-row="row" ngx-datatable-cell-template><strong>{{ row.title }}</strong></ng-template>
+        <ngx-datatable-column
+          [name]="'splashBanners.titleColumn' | translate"
+          prop="title"
+          [sortable]="false"
+        >
+          <ng-template let-row="row" ngx-datatable-cell-template
+            ><strong>{{ row.title }}</strong></ng-template
+          >
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'common.date' | translate" prop="startDate" [sortable]="false">
-          <ng-template let-row="row" ngx-datatable-cell-template>{{ row.startDate | date:'dd/MM/yy' }} – {{ row.endDate | date:'dd/MM/yy' }}</ng-template>
+        <ngx-datatable-column
+          [name]="'common.date' | translate"
+          prop="startDate"
+          [sortable]="false"
+        >
+          <ng-template let-row="row" ngx-datatable-cell-template
+            >{{ row.startDate | date: 'dd/MM/yy' }} –
+            {{ row.endDate | date: 'dd/MM/yy' }}</ng-template
+          >
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'common.status' | translate" prop="isPublished" [sortable]="false">
+        <ngx-datatable-column
+          [name]="'common.status' | translate"
+          prop="isPublished"
+          [sortable]="false"
+        >
           <ng-template let-row="row" ngx-datatable-cell-template>
-            <span class="ad-pill" [class.ad-pill--success]="row.isPublished" [class.ad-pill--neutral]="!row.isPublished">
-              {{ (row.isPublished ? 'splashBanners.published' : 'splashBanners.unpublished') | translate }}
+            <span
+              class="ad-pill"
+              [class.ad-pill--success]="row.isPublished"
+              [class.ad-pill--neutral]="!row.isPublished"
+            >
+              {{
+                (row.isPublished ? 'splashBanners.published' : 'splashBanners.unpublished')
+                  | translate
+              }}
             </span>
           </ng-template>
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'common.actions' | translate" [sortable]="false" [width]="150" [canAutoResize]="false">
+        <ngx-datatable-column
+          [name]="'common.actions' | translate"
+          [sortable]="false"
+          [width]="150"
+          [canAutoResize]="false"
+        >
           <ng-template let-row="row" ngx-datatable-cell-template>
             <div class="ad-td-actions ad-td-actions--mat">
-              <button mat-icon-button (click)="edit(row)" [matTooltip]="'common.edit' | translate"><mat-icon>edit</mat-icon></button>
-              <button mat-icon-button (click)="delete(row.id)" [matTooltip]="'common.delete' | translate"><mat-icon>delete</mat-icon></button>
+              <button mat-icon-button (click)="edit(row)" [matTooltip]="'common.edit' | translate">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                (click)="delete(row.id)"
+                [matTooltip]="'common.delete' | translate"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
             </div>
           </ng-template>
         </ngx-datatable-column>
@@ -83,7 +132,9 @@
         <ngx-datatable-footer>
           <ng-template ngx-datatable-footer-template>
             <div class="page-count">{{ 'common.totalEntries' | translate }} {{ total }}</div>
-            <ngx-datatable-pager *ngIf="total > pageSize"></ngx-datatable-pager>
+            @if (total > pageSize) {
+              <ngx-datatable-pager></ngx-datatable-pager>
+            }
           </ng-template>
         </ngx-datatable-footer>
       </ngx-datatable>
@@ -91,35 +142,60 @@
 
     <!-- Phones: a table doesn't fit legibly, so each row becomes its own Material card. -->
     <div class="ad-mobile-only">
-      <mat-card class="ad-mobile-card" *ngFor="let row of pageRows" appearance="outlined">
-        <mat-card-content>
-          <div class="ad-mobile-card-title"><strong>{{ row.title }}</strong></div>
-          <div class="ad-mobile-card-row">
-            <span>{{ 'common.date' | translate }}</span>
-            <span>{{ row.startDate | date:'dd/MM/yy' }} – {{ row.endDate | date:'dd/MM/yy' }}</span>
-          </div>
-          <div class="ad-mobile-card-row">
-            <span>{{ 'common.status' | translate }}</span>
-            <span class="ad-pill" [class.ad-pill--success]="row.isPublished" [class.ad-pill--neutral]="!row.isPublished">
-              {{ (row.isPublished ? 'splashBanners.published' : 'splashBanners.unpublished') | translate }}
-            </span>
-          </div>
-          <div class="ad-mobile-card-actions">
-            <button mat-icon-button (click)="edit(row)" [matTooltip]="'common.edit' | translate"><mat-icon>edit</mat-icon></button>
-            <button mat-icon-button (click)="delete(row.id)" [matTooltip]="'common.delete' | translate"><mat-icon>delete</mat-icon></button>
-          </div>
-        </mat-card-content>
-      </mat-card>
-      <cl-empty-state *ngIf="!pageRows.length" icon="wallpaper" messageKey="splashBanners.empty"></cl-empty-state>
+      @for (row of pageRows; track row) {
+        <mat-card class="ad-mobile-card" appearance="outlined">
+          <mat-card-content>
+            <div class="ad-mobile-card-title">
+              <strong>{{ row.title }}</strong>
+            </div>
+            <div class="ad-mobile-card-row">
+              <span>{{ 'common.date' | translate }}</span>
+              <span
+                >{{ row.startDate | date: 'dd/MM/yy' }} – {{ row.endDate | date: 'dd/MM/yy' }}</span
+              >
+            </div>
+            <div class="ad-mobile-card-row">
+              <span>{{ 'common.status' | translate }}</span>
+              <span
+                class="ad-pill"
+                [class.ad-pill--success]="row.isPublished"
+                [class.ad-pill--neutral]="!row.isPublished"
+              >
+                {{
+                  (row.isPublished ? 'splashBanners.published' : 'splashBanners.unpublished')
+                    | translate
+                }}
+              </span>
+            </div>
+            <div class="ad-mobile-card-actions">
+              <button mat-icon-button (click)="edit(row)" [matTooltip]="'common.edit' | translate">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                (click)="delete(row.id)"
+                [matTooltip]="'common.delete' | translate"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
+      @if (!pageRows.length) {
+        <cl-empty-state icon="wallpaper" messageKey="splashBanners.empty"></cl-empty-state>
+      }
 
-      <mat-paginator
-        *ngIf="total > 0"
-        [length]="total"
-        [pageSize]="pageSize"
-        [pageIndex]="pageOffset"
-        [hidePageSize]="true"
-        (page)="onChangePage({ pageSize: $event.pageSize, offset: $event.pageIndex })">
-      </mat-paginator>
+      @if (total > 0) {
+        <mat-paginator
+          [length]="total"
+          [pageSize]="pageSize"
+          [pageIndex]="pageOffset"
+          [hidePageSize]="true"
+          (page)="onChangePage({ pageSize: $event.pageSize, offset: $event.pageIndex })"
+        >
+        </mat-paginator>
+      }
     </div>
   </mat-card>
 </div>

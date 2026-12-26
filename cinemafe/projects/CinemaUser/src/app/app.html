@@ -3,50 +3,74 @@
     <a routerLink="/" class="logo-link">
       <span class="logo-row"><svg-icon key="logo"></svg-icon><span>Midnight Premium</span></span>
       <span class="marquee-rule marquee-rule--sm">
-        <i class="bulb"></i><i class="bulb"></i><i class="bulb"></i><i class="bulb"></i><i class="bulb"></i><i class="bulb"></i>
+        <i class="bulb"></i><i class="bulb"></i><i class="bulb"></i><i class="bulb"></i
+        ><i class="bulb"></i><i class="bulb"></i>
       </span>
     </a>
     <ul class="nav-links">
-      <li><a routerLink="/movies" routerLinkActive="active-link">{{ 'nav.movies' | translate }}</a></li>
-      <li><a routerLink="/theaters" routerLinkActive="active-link">{{ 'nav.theaters' | translate }}</a></li>
-      <li><a routerLink="/promotions" routerLinkActive="active-link">{{ 'nav.promotions' | translate }}</a></li>
-      <li><a routerLink="/membership" routerLinkActive="active-link">{{ 'nav.membership' | translate }}</a></li>
+      <li>
+        <a routerLink="/movies" routerLinkActive="active-link">{{ 'nav.movies' | translate }}</a>
+      </li>
+      <li>
+        <a routerLink="/theaters" routerLinkActive="active-link">{{
+          'nav.theaters' | translate
+        }}</a>
+      </li>
+      <li>
+        <a routerLink="/promotions" routerLinkActive="active-link">{{
+          'nav.promotions' | translate
+        }}</a>
+      </li>
+      <li>
+        <a routerLink="/membership" routerLinkActive="active-link">{{
+          'nav.membership' | translate
+        }}</a>
+      </li>
     </ul>
     <div class="nav-actions">
       <app-search-box variant="bar"></app-search-box>
       <div class="nav-cluster">
-        <button mat-icon-button type="button" class="nav-theme-btn" (click)="toggleTheme()"
-                [attr.aria-label]="(theme.isDark() ? 'nav.lightMode' : 'nav.darkMode') | translate"
-                [title]="(theme.isDark() ? 'nav.lightMode' : 'nav.darkMode') | translate">
+        <button
+          mat-icon-button
+          type="button"
+          class="nav-theme-btn"
+          (click)="toggleTheme()"
+          [attr.aria-label]="(theme.isDark() ? 'nav.lightMode' : 'nav.darkMode') | translate"
+          [title]="(theme.isDark() ? 'nav.lightMode' : 'nav.darkMode') | translate"
+        >
           <mat-icon>{{ theme.isDark() ? 'wb_sunny' : 'brightness_3' }}</mat-icon>
         </button>
         <span class="nav-cluster-div"></span>
         <cl-language-switcher></cl-language-switcher>
-        <ng-container *ngIf="isAuth$ | async">
+        @if (isAuth$ | async) {
           <span class="nav-cluster-div"></span>
           <button mat-button class="nav-user-btn" [matMenuTriggerFor]="userMenu">
             <span class="user-avatar">{{ (user$ | async)?.name?.charAt(0)?.toUpperCase() }}</span>
             <span class="user-name">{{ (user$ | async)?.name }}</span>
             <mat-icon class="small-icon">expand_more</mat-icon>
           </button>
-        </ng-container>
+        }
       </div>
-      <ng-container *ngIf="!(isAuth$ | async)">
+      @if (!(isAuth$ | async)) {
         <a routerLink="/auth/login" class="nav-link-text">{{ 'nav.login' | translate }}</a>
-        <a mat-raised-button routerLink="/auth/register" class="btn-nav-primary">{{ 'nav.register' | translate }}</a>
-      </ng-container>
+        <a mat-raised-button routerLink="/auth/register" class="btn-nav-primary">{{
+          'nav.register' | translate
+        }}</a>
+      }
     </div>
 
     <mat-menu #userMenu="matMenu" class="user-account-menu">
-      <ng-container *ngIf="user$ | async as user">
+      @if (user$ | async; as user) {
         <div class="menu-header">
           <span class="user-avatar">{{ user.name?.charAt(0)?.toUpperCase() }}</span>
           <span class="menu-who">
             <b>{{ user.name }}</b>
             <span>{{ user.email }}</span>
-            <span class="tier-badge" *ngIf="user.memberShipName">
-              <mat-icon>military_tech</mat-icon> {{ user.memberShipName }}
-            </span>
+            @if (user.memberShipName) {
+              <span class="tier-badge">
+                <mat-icon>military_tech</mat-icon> {{ user.memberShipName }}
+              </span>
+            }
           </span>
         </div>
         <div class="menu-quick-row">
@@ -64,42 +88,60 @@
         <button mat-menu-item class="menu-item-quiet" (click)="doLogout()">
           <mat-icon class="menu-icon">logout</mat-icon> {{ 'nav.logout' | translate }}
         </button>
-      </ng-container>
+      }
     </mat-menu>
 
     <!-- Mobile hamburger -->
-    <button mat-icon-button class="nav-burger" type="button" (click)="toggleMenu()" aria-label="Menu">
+    <button
+      mat-icon-button
+      class="nav-burger"
+      type="button"
+      (click)="toggleMenu()"
+      aria-label="Menu"
+    >
       <mat-icon>{{ menuOpen ? 'close' : 'menu' }}</mat-icon>
     </button>
   </div>
-
 </nav>
 
 <mat-sidenav-container class="app-shell">
   <!-- Mobile menu drawer -->
-  <mat-sidenav class="mobile-menu" position="end" mode="over" [opened]="menuOpen" (openedChange)="onSidenavOpenedChange($event)">
+  <mat-sidenav
+    class="mobile-menu"
+    position="end"
+    mode="over"
+    [opened]="menuOpen"
+    (openedChange)="onSidenavOpenedChange($event)"
+  >
     <app-search-box variant="drawer" (navigated)="closeMenu()"></app-search-box>
-    <a routerLink="/movies" routerLinkActive="active-link" (click)="closeMenu()">{{ 'nav.movies' | translate }}</a>
-    <a routerLink="/theaters" routerLinkActive="active-link" (click)="closeMenu()">{{ 'nav.theaters' | translate }}</a>
-    <a routerLink="/promotions" routerLinkActive="active-link" (click)="closeMenu()">{{ 'nav.promotions' | translate }}</a>
-    <a routerLink="/membership" routerLinkActive="active-link" (click)="closeMenu()">{{ 'nav.membership' | translate }}</a>
+    <a routerLink="/movies" routerLinkActive="active-link" (click)="closeMenu()">{{
+      'nav.movies' | translate
+    }}</a>
+    <a routerLink="/theaters" routerLinkActive="active-link" (click)="closeMenu()">{{
+      'nav.theaters' | translate
+    }}</a>
+    <a routerLink="/promotions" routerLinkActive="active-link" (click)="closeMenu()">{{
+      'nav.promotions' | translate
+    }}</a>
+    <a routerLink="/membership" routerLinkActive="active-link" (click)="closeMenu()">{{
+      'nav.membership' | translate
+    }}</a>
     <div class="mobile-menu-divider"></div>
     <button type="button" (click)="toggleTheme()">
       <mat-icon>{{ theme.isDark() ? 'wb_sunny' : 'brightness_3' }}</mat-icon>
       {{ (theme.isDark() ? 'nav.lightMode' : 'nav.darkMode') | translate }}
     </button>
     <!-- The desktop switcher lives in .nav-actions, which is display:none on mobile, so without
-         this the language could not be changed at all on a phone. -->
+    this the language could not be changed at all on a phone. -->
     <cl-language-switcher class="mobile-menu-lang"></cl-language-switcher>
     <div class="mobile-menu-divider"></div>
-    <ng-container *ngIf="isAuth$ | async; else guestMobile">
+    @if (isAuth$ | async) {
       <a routerLink="/profile" (click)="closeMenu()">{{ 'nav.account' | translate }}</a>
       <button type="button" (click)="doLogout()">{{ 'nav.logout' | translate }}</button>
-    </ng-container>
-    <ng-template #guestMobile>
+    } @else {
       <a routerLink="/auth/login" (click)="closeMenu()">{{ 'nav.login' | translate }}</a>
       <a routerLink="/auth/register" (click)="closeMenu()">{{ 'nav.register' | translate }}</a>
-    </ng-template>
+    }
   </mat-sidenav>
 
   <mat-sidenav-content>

@@ -4,27 +4,35 @@
 </div>
 
 <mat-dialog-content class="cl-trailer-content">
-  <div class="cl-trailer-frame" *ngIf="embedUrl; else unavailable">
-    <iframe
-      [src]="embedUrl"
-      [title]="data.title"
-      allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-      allowfullscreen
-      referrerpolicy="strict-origin-when-cross-origin"
-      frameborder="0">
-    </iframe>
-  </div>
-  <ng-template #unavailable>
+  @if (embedUrl) {
+    <div class="cl-trailer-frame">
+      <iframe
+        [src]="embedUrl"
+        [title]="data.title"
+        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+        allowfullscreen
+        referrerpolicy="strict-origin-when-cross-origin"
+        frameborder="0"
+      >
+      </iframe>
+    </div>
+  } @else {
     <div class="cl-trailer-fallback">
       <mat-icon>movie</mat-icon>
       <p>{{ 'trailerDialog.unavailable' | translate }}</p>
     </div>
-  </ng-template>
+  }
   <a class="cl-trailer-external" [href]="data.trailerUrl" target="_blank" rel="noopener">
     <mat-icon>open_in_new</mat-icon> {{ 'trailerDialog.openExternal' | translate }}
   </a>
 </mat-dialog-content>
 
-<button mat-icon-button type="button" class="cl-trailer-close" [attr.aria-label]="'trailerDialog.close' | translate" (click)="close()">
+<button
+  mat-icon-button
+  type="button"
+  class="cl-trailer-close"
+  [attr.aria-label]="'trailerDialog.close' | translate"
+  (click)="close()"
+>
   <mat-icon>close</mat-icon>
 </button>

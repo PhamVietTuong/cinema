@@ -1,4 +1,6 @@
-<div mat-dialog-title class="dialog-title">{{ (editingId ? 'theaters.form.editTitle' : 'theaters.form.createTitle') | translate }}</div>
+<div mat-dialog-title class="dialog-title">
+  {{ (editingId ? 'theaters.form.editTitle' : 'theaters.form.createTitle') | translate }}
+</div>
 
 <form [formGroup]="form" (ngSubmit)="save()">
   <mat-dialog-content>
@@ -7,68 +9,136 @@
         <div class="dlg-field">
           <label class="dlg-label" for="th-name">{{ 'theaters.form.nameLabel' | translate }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="th-name" formControlName="name" [placeholder]="'theaters.form.namePlaceholder' | translate">
-            <mat-error *ngIf="form.controls['name'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+            <input
+              matInput
+              id="th-name"
+              formControlName="name"
+              [placeholder]="'theaters.form.namePlaceholder' | translate"
+            />
+            @if (form.controls['name'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
         <div class="dlg-field">
           <label class="dlg-label" for="th-city">{{ 'theaters.form.cityLabel' | translate }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="th-city" formControlName="city" [placeholder]="'theaters.form.cityPlaceholder' | translate">
-            <mat-error *ngIf="form.controls['city'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+            <input
+              matInput
+              id="th-city"
+              formControlName="city"
+              [placeholder]="'theaters.form.cityPlaceholder' | translate"
+            />
+            @if (form.controls['city'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
       </div>
 
       <div class="dlg-row">
         <div class="dlg-field">
-          <label class="dlg-label" for="th-address">{{ 'theaters.form.addressLabel' | translate }}</label>
+          <label class="dlg-label" for="th-address">{{
+            'theaters.form.addressLabel' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="th-address" formControlName="address" [placeholder]="'theaters.form.addressPlaceholder' | translate">
-            <mat-error *ngIf="form.controls['address'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+            <input
+              matInput
+              id="th-address"
+              formControlName="address"
+              [placeholder]="'theaters.form.addressPlaceholder' | translate"
+            />
+            @if (form.controls['address'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
       </div>
 
       <div class="dlg-row dlg-row--2">
         <div class="dlg-field">
-          <label class="dlg-label" for="th-phone">{{ 'theaters.form.phoneLabel' | translate }}</label>
+          <label class="dlg-label" for="th-phone">{{
+            'theaters.form.phoneLabel' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="th-phone" formControlName="phone" placeholder="0123456789">
-            <mat-error *ngIf="form.controls['phone'].hasError('pattern')">{{ 'theaters.form.phoneInvalid' | translate }}</mat-error>
+            <input matInput id="th-phone" formControlName="phone" placeholder="0123456789" />
+            @if (form.controls['phone'].hasError('pattern')) {
+              <mat-error>{{ 'theaters.form.phoneInvalid' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
         <div class="dlg-field">
-          <label class="dlg-label" for="th-email">{{ 'theaters.form.emailLabel' | translate }}</label>
+          <label class="dlg-label" for="th-email">{{
+            'theaters.form.emailLabel' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="th-email" formControlName="email" placeholder="rap@cinema.vn">
-            <mat-error *ngIf="form.controls['email'].hasError('email')">{{ 'theaters.form.emailInvalid' | translate }}</mat-error>
+            <input matInput id="th-email" formControlName="email" placeholder="rap@cinema.vn" />
+            @if (form.controls['email'].hasError('email')) {
+              <mat-error>{{ 'theaters.form.emailInvalid' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
       </div>
 
       <div class="dlg-row dlg-row--2">
         <div class="dlg-field">
-          <label class="dlg-label" for="th-latitude">{{ 'theaters.detail.latitudeLabel' | translate }}</label>
+          <label class="dlg-label" for="th-latitude">{{
+            'theaters.detail.latitudeLabel' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="th-latitude" type="number" step="0.0001" min="-90" max="90" formControlName="latitude" placeholder="10.7743">
-            <mat-error *ngIf="form.controls['latitude'].invalid">{{ 'theaters.detail.latitudeInvalid' | translate }}</mat-error>
+            <input
+              matInput
+              id="th-latitude"
+              type="number"
+              step="0.0001"
+              min="-90"
+              max="90"
+              formControlName="latitude"
+              placeholder="10.7743"
+            />
+            @if (form.controls['latitude'].invalid) {
+              <mat-error>{{ 'theaters.detail.latitudeInvalid' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
         <div class="dlg-field">
-          <label class="dlg-label" for="th-longitude">{{ 'theaters.detail.longitudeLabel' | translate }}</label>
+          <label class="dlg-label" for="th-longitude">{{
+            'theaters.detail.longitudeLabel' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="th-longitude" type="number" step="0.0001" min="-180" max="180" formControlName="longitude" placeholder="106.7038">
-            <mat-error *ngIf="form.controls['longitude'].invalid">{{ 'theaters.detail.longitudeInvalid' | translate }}</mat-error>
+            <input
+              matInput
+              id="th-longitude"
+              type="number"
+              step="0.0001"
+              min="-180"
+              max="180"
+              formControlName="longitude"
+              placeholder="106.7038"
+            />
+            @if (form.controls['longitude'].invalid) {
+              <mat-error>{{ 'theaters.detail.longitudeInvalid' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
       </div>
 
       <div class="dlg-row">
         <div class="dlg-field">
-          <label class="dlg-label" for="th-maxSeats">{{ 'theaters.form.maxSeatsLabel' | translate }}</label>
+          <label class="dlg-label" for="th-maxSeats">{{
+            'theaters.form.maxSeatsLabel' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="th-maxSeats" type="number" step="1" min="1" max="50" formControlName="maxSeatsPerBooking" placeholder="10">
+            <input
+              matInput
+              id="th-maxSeats"
+              type="number"
+              step="1"
+              min="1"
+              max="50"
+              formControlName="maxSeatsPerBooking"
+              placeholder="10"
+            />
             <mat-hint>{{ 'theaters.form.maxSeatsHint' | translate }}</mat-hint>
             @if (form.controls['maxSeatsPerBooking'].invalid) {
               <mat-error>{{ 'theaters.form.maxSeatsInvalid' | translate }}</mat-error>
@@ -79,32 +149,53 @@
 
       <div class="dlg-row">
         <div class="dlg-field">
-          <label class="dlg-label" for="th-imageUrl">{{ 'theaters.form.imageLabel' | translate }}</label>
+          <label class="dlg-label" for="th-imageUrl">{{
+            'theaters.form.imageLabel' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="th-imageUrl" formControlName="imageUrl" [placeholder]="'theaters.form.imagePlaceholder' | translate">
+            <input
+              matInput
+              id="th-imageUrl"
+              formControlName="imageUrl"
+              [placeholder]="'theaters.form.imagePlaceholder' | translate"
+            />
           </mat-form-field>
           <div class="img-upload-row">
             <label class="ad-btn ad-btn--ghost">
               <mat-icon>upload</mat-icon> {{ 'theaters.form.uploadImage' | translate }}
-              <input type="file" accept="image/*" hidden (change)="onPickImage($event)">
+              <input type="file" accept="image/*" hidden (change)="onPickImage($event)" />
             </label>
-            <span class="img-upload-status" *ngIf="uploading">{{ 'theaters.form.uploading' | translate }}</span>
-            <span class="img-upload-status err" *ngIf="uploadError">{{ uploadError }}</span>
+            @if (uploading) {
+              <span class="img-upload-status">{{ 'theaters.form.uploading' | translate }}</span>
+            }
+            @if (uploadError) {
+              <span class="img-upload-status err">{{ uploadError }}</span>
+            }
           </div>
-          <div class="img-preview" *ngIf="form.value.imageUrl">
-            <img [src]="form.value.imageUrl" alt="">
-          </div>
+          @if (form.value.imageUrl) {
+            <div class="img-preview">
+              <img [src]="form.value.imageUrl" alt="" />
+            </div>
+          }
         </div>
       </div>
     </div>
   </mat-dialog-content>
 
   <div mat-dialog-actions class="dialog-actions">
-    <button mat-raised-button type="button" (click)="cancel()">{{ 'common.cancel' | translate }}</button>
+    <button mat-raised-button type="button" (click)="cancel()">
+      {{ 'common.cancel' | translate }}
+    </button>
     <button mat-raised-button color="primary" type="submit">{{ 'common.save' | translate }}</button>
   </div>
 </form>
 
-<button mat-icon-button type="button" class="dialog-close-btn" [attr.aria-label]="'common.close' | translate" (click)="cancel()">
+<button
+  mat-icon-button
+  type="button"
+  class="dialog-close-btn"
+  [attr.aria-label]="'common.close' | translate"
+  (click)="cancel()"
+>
   <mat-icon>close</mat-icon>
 </button>

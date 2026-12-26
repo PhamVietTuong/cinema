@@ -2,8 +2,12 @@
   <!-- Left: identity card -->
   <aside class="pl-id">
     <div class="pl-id-avatar">
-      <img *ngIf="user?.avatar" [src]="user!.avatar" alt="">
-      <span *ngIf="!user?.avatar">{{ initials(user?.name) }}</span>
+      @if (user?.avatar) {
+        <img [src]="user!.avatar" alt="" />
+      }
+      @if (!user?.avatar) {
+        <span>{{ initials(user?.name) }}</span>
+      }
     </div>
     <div class="pl-id-name">{{ user?.name || '—' }}</div>
     <div class="pl-id-email">{{ user?.email }}</div>
@@ -12,7 +16,9 @@
     <div class="pl-id-meta">
       <div class="pl-id-meta-row">
         <span>{{ 'profile.rank' | translate }}</span>
-        <span class="pl-pill pl-pill--gold">{{ user?.memberShipName || user?.userTypeName || 'Thành viên' }}</span>
+        <span class="pl-pill pl-pill--gold">{{
+          user?.memberShipName || user?.userTypeName || 'Thành viên'
+        }}</span>
       </div>
       <div class="pl-id-meta-row">
         <span>{{ 'profile.points' | translate }}</span>
@@ -21,13 +27,28 @@
     </div>
 
     <nav class="pl-nav">
-      <button type="button" [class.is-active]="tab === 'overview'" [attr.aria-current]="tab === 'overview' ? 'page' : null" (click)="tab = 'overview'">
+      <button
+        type="button"
+        [class.is-active]="tab === 'overview'"
+        [attr.aria-current]="tab === 'overview' ? 'page' : null"
+        (click)="tab = 'overview'"
+      >
         <mat-icon>dashboard</mat-icon> {{ 'profile.tabOverview' | translate }}
       </button>
-      <button type="button" [class.is-active]="tab === 'bookings'" [attr.aria-current]="tab === 'bookings' ? 'page' : null" (click)="tab = 'bookings'">
+      <button
+        type="button"
+        [class.is-active]="tab === 'bookings'"
+        [attr.aria-current]="tab === 'bookings' ? 'page' : null"
+        (click)="tab = 'bookings'"
+      >
         <mat-icon>confirmation_number</mat-icon> {{ 'profile.tabBookings' | translate }}
       </button>
-      <button type="button" [class.is-active]="tab === 'settings'" [attr.aria-current]="tab === 'settings' ? 'page' : null" (click)="tab = 'settings'">
+      <button
+        type="button"
+        [class.is-active]="tab === 'settings'"
+        [attr.aria-current]="tab === 'settings' ? 'page' : null"
+        (click)="tab = 'settings'"
+      >
         <mat-icon>settings</mat-icon> {{ 'profile.tabSettings' | translate }}
       </button>
     </nav>
@@ -36,230 +57,478 @@
   <!-- Right: content -->
   <section class="pl-content">
     <!-- Overview / dashboard -->
-    <ng-container *ngIf="tab === 'overview'">
+    @if (tab === 'overview') {
       <div class="pl-head">
         <div>
           <h1 class="pl-h1">{{ user?.name || '—' }}</h1>
-          <p class="pl-sub">{{ 'profile.memberPrefix' | translate }} {{ user?.memberShipName || user?.userTypeName || 'Midnight Premium' }}</p>
+          <p class="pl-sub">
+            {{ 'profile.memberPrefix' | translate }}
+            {{ user?.memberShipName || user?.userTypeName || 'Midnight Premium' }}
+          </p>
         </div>
         <div class="pl-points">
           <span class="pl-points-label">{{ 'profile.rewardPoints' | translate }}</span>
           <span class="pl-points-val">{{ user?.points ?? 0 | number }}</span>
         </div>
       </div>
-
       <div class="pl-stats">
-        <div class="pl-stat"><span class="pl-stat-icon"><mat-icon>confirmation_number</mat-icon></span><span class="pl-stat-val">{{ ticketCount }}</span><span class="pl-stat-label">{{ 'profile.ticketsBooked' | translate }}</span></div>
-        <div class="pl-stat"><span class="pl-stat-icon"><mat-icon>receipt</mat-icon></span><span class="pl-stat-val">{{ bookingCount }}</span><span class="pl-stat-label">{{ 'profile.orders' | translate }}</span></div>
-        <div class="pl-stat"><span class="pl-stat-icon"><mat-icon>star</mat-icon></span><span class="pl-stat-val">{{ user?.points ?? 0 | number }}</span><span class="pl-stat-label">{{ 'profile.rewardPointsLabel' | translate }}</span></div>
+        <div class="pl-stat">
+          <span class="pl-stat-icon"><mat-icon>confirmation_number</mat-icon></span
+          ><span class="pl-stat-val">{{ ticketCount }}</span
+          ><span class="pl-stat-label">{{ 'profile.ticketsBooked' | translate }}</span>
+        </div>
+        <div class="pl-stat">
+          <span class="pl-stat-icon"><mat-icon>receipt</mat-icon></span
+          ><span class="pl-stat-val">{{ bookingCount }}</span
+          ><span class="pl-stat-label">{{ 'profile.orders' | translate }}</span>
+        </div>
+        <div class="pl-stat">
+          <span class="pl-stat-icon"><mat-icon>star</mat-icon></span
+          ><span class="pl-stat-val">{{ user?.points ?? 0 | number }}</span
+          ><span class="pl-stat-label">{{ 'profile.rewardPointsLabel' | translate }}</span>
+        </div>
       </div>
-
       <div class="pl-perks">
-        <h3 class="pl-perks-title"><mat-icon>workspace_premium</mat-icon> {{ 'profile.memberPerks' | translate }}</h3>
+        <h3 class="pl-perks-title">
+          <mat-icon>workspace_premium</mat-icon> {{ 'profile.memberPerks' | translate }}
+        </h3>
         <ul>
-          <li *ngFor="let p of perks"><mat-icon>{{ p.icon }}</mat-icon> {{ p.text | translate }}</li>
+          @for (p of perks; track p) {
+            <li>
+              <mat-icon>{{ p.icon }}</mat-icon> {{ p.text | translate }}
+            </li>
+          }
         </ul>
       </div>
-
       <h3 class="pl-card-title">{{ 'profile.recentBookings' | translate }}</h3>
-      <div class="pl-card pl-card--flush" *ngIf="recentBookings.length; else noOv">
-        <div class="pl-table-wrap">
-          <table class="pl-table">
-            <thead>
-              <tr>
-                <th>{{ 'profile.colMovie' | translate }}</th>
-                <th>{{ 'profile.colDate' | translate }}</th>
-                <th>{{ 'profile.colSeats' | translate }}</th>
-                <th>{{ 'profile.colStatus' | translate }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let r of recentBookings">
-                <td class="pl-td-movie">{{ r.movie }}</td>
-                <td>{{ r.date | date:'dd/MM/yyyy HH:mm' }}</td>
-                <td>{{ r.seats }}</td>
-                <td><span class="pl-pill" [class]="statusClass(r.status)">{{ statusLabel(r.status) }}</span></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <ng-template #noOv>
-        <cl-empty-state illustrated icon="confirmation_number" messageKey="ux.empty.ticketsTitle" hintKey="ux.empty.ticketsHint"
-                         ctaKey="ux.empty.ticketsCta" ctaLink="/movies"></cl-empty-state>
-      </ng-template>
-    </ng-container>
-
-    <!-- Booking history (table) -->
-    <ng-container *ngIf="tab === 'bookings'">
-      <div class="pl-head"><h1 class="pl-h1">{{ 'profile.bookingHistory' | translate }}</h1></div>
-
-      <div *ngIf="invoicesLoading" class="pl-empty"><mat-spinner diameter="34"></mat-spinner></div>
-
-      <ng-container *ngIf="!invoicesLoading">
-        <div class="pl-stats pl-stats--4">
-          <div class="pl-stat"><span class="pl-stat-val">{{ ticketCount }}</span><span class="pl-stat-label">{{ 'profile.totalTicketsBought' | translate }}</span></div>
-          <div class="pl-stat"><span class="pl-stat-val">{{ upcomingCount }}</span><span class="pl-stat-label">{{ 'profile.upcoming' | translate }}</span></div>
-          <div class="pl-stat"><span class="pl-stat-val pl-mono">{{ totalSpent | vnd }}</span><span class="pl-stat-label">{{ 'profile.totalSpent' | translate }}</span></div>
-          <div class="pl-stat"><span class="pl-stat-val pl-stat-val--gold">{{ user?.points ?? 0 | number }}</span><span class="pl-stat-label">{{ 'profile.pointsAccrued' | translate }}</span></div>
-        </div>
-      </ng-container>
-
-      <div *ngIf="historyLoading && !historyInvoices.length" class="pl-empty"><mat-spinner diameter="34"></mat-spinner></div>
-
-      <ng-container *ngIf="!(historyLoading && !historyInvoices.length)">
-        <div class="pl-card pl-card--flush" [class.is-loading]="historyLoading" *ngIf="historyTotal; else noBk">
+      @if (recentBookings.length) {
+        <div class="pl-card pl-card--flush">
           <div class="pl-table-wrap">
             <table class="pl-table">
               <thead>
                 <tr>
-                  <th>{{ 'profile.colMovieName' | translate }}</th>
-                  <th>{{ 'profile.colShowtime' | translate }}</th>
+                  <th>{{ 'profile.colMovie' | translate }}</th>
+                  <th>{{ 'profile.colDate' | translate }}</th>
                   <th>{{ 'profile.colSeats' | translate }}</th>
-                  <th>{{ 'profile.colFood' | translate }}</th>
-                  <th>{{ 'profile.colTotal' | translate }}</th>
                   <th>{{ 'profile.colStatus' | translate }}</th>
-                  <th></th>
                 </tr>
               </thead>
               <tbody>
-                <ng-container *ngFor="let r of bookingRows">
-                <tr [class.pl-row--expandable]="isPaid(r.status)" [attr.aria-expanded]="isPaid(r.status) ? (expandedId === r.id) : null" (click)="isPaid(r.status) && toggleInvoice(r.id)">
-                  <td class="pl-td-movie">{{ r.movie }}</td>
-                  <td>{{ r.date | date:'dd/MM/yy HH:mm' }}</td>
-                  <td>{{ r.seats }}</td>
-                  <td>{{ r.foods }}</td>
-                  <td>{{ r.total | vnd }}</td>
-                  <td><span class="pl-pill" [class]="statusClass(r.status)">{{ statusLabel(r.status) }}</span></td>
-                  <td class="pl-td-actions">
-                    <mat-icon *ngIf="isPaid(r.status)">{{ expandedId === r.id ? 'expand_less' : 'expand_more' }}</mat-icon>
-                  </td>
-                </tr>
-                <tr class="pl-eticket-row" *ngIf="expandedId === r.id">
-                  <td [attr.colspan]="7">
-                    <div class="pl-etickets">
-                      <div class="pl-eticket" *ngFor="let t of ticketsOf(r.id)">
-                        <div class="pl-eticket-info">
-                          <div class="pl-eticket-movie">{{ t.movieTitle }}</div>
-                          <div class="pl-eticket-meta">{{ t.theaterName }} · {{ t.roomName }} · {{ t.showTime | date:'dd/MM HH:mm' }}</div>
-                          <div class="pl-eticket-seat">{{ 'profile.seat' | translate }} <span class="pl-pill pl-pill--gold">{{ t.seatLabel }}</span> · {{ t.seatType }}</div>
-                          <span class="pl-pill pl-pill--warn" *ngIf="t.isUsed">{{ 'profile.checkedIn' | translate }}</span>
-                        </div>
-                        <div class="pl-eticket-qr">
-                          <cl-qr-code *ngIf="t.qrCode" [value]="t.qrCode" [size]="120" [alt]="'profile.qrAlt' | translate" />
-                          <mat-icon *ngIf="!t.qrCode">qr_code_2</mat-icon>
-                        </div>
-                      </div>
-                      <div class="pl-eticket-foods" *ngIf="foodsOf(r.id).length">
-                        <div class="pl-eticket-movie">{{ 'profile.foodTitle' | translate }}</div>
-                        <div class="pl-eticket-meta" *ngFor="let f of foodsOf(r.id)">{{ f.quantity }} × {{ f.foodName }} · {{ f.totalPrice | vnd }}</div>
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-                </ng-container>
+                @for (r of recentBookings; track r) {
+                  <tr>
+                    <td class="pl-td-movie">{{ r.movie }}</td>
+                    <td>{{ r.date | date: 'dd/MM/yyyy HH:mm' }}</td>
+                    <td>{{ r.seats }}</td>
+                    <td>
+                      <span class="pl-pill" [class]="statusClass(r.status)">{{
+                        statusLabel(r.status)
+                      }}</span>
+                    </td>
+                  </tr>
+                }
               </tbody>
             </table>
           </div>
-          <nav class="pl-pager" [attr.aria-label]="'profile.pagerLabel' | translate">
-            <span class="pl-pager-info">{{ 'profile.pagerRange' | translate:{ from: historyRangeFrom, to: historyRangeTo, total: historyTotal } }}</span>
-            <div class="pl-pager-nav">
-              <button type="button" class="pl-pager-btn" [disabled]="historyPage <= 1 || historyLoading" [attr.aria-label]="'common.previous' | translate" (click)="goToHistoryPage(historyPage - 1)"><mat-icon>chevron_left</mat-icon></button>
-              <ng-container *ngFor="let p of historyPageItems">
-                <button *ngIf="p !== null" type="button" class="pl-pager-btn" [class.is-active]="p === historyPage" [attr.aria-current]="p === historyPage ? 'page' : null" [disabled]="historyLoading" (click)="goToHistoryPage(p)">{{ p }}</button>
-                <span *ngIf="p === null" class="pl-pager-gap" aria-hidden="true">…</span>
-              </ng-container>
-              <button type="button" class="pl-pager-btn" [disabled]="historyPage >= historyTotalPages || historyLoading" [attr.aria-label]="'common.next' | translate" (click)="goToHistoryPage(historyPage + 1)"><mat-icon>chevron_right</mat-icon></button>
-            </div>
-          </nav>
         </div>
-        <ng-template #noBk><cl-empty-state illustrated icon="confirmation_number" messageKey="ux.empty.ticketsTitle" hintKey="ux.empty.ticketsHint"
-                         ctaKey="ux.empty.ticketsCta" ctaLink="/movies"></cl-empty-state></ng-template>
-      </ng-container>
-    </ng-container>
+      } @else {
+        <cl-empty-state
+          illustrated
+          icon="confirmation_number"
+          messageKey="ux.empty.ticketsTitle"
+          hintKey="ux.empty.ticketsHint"
+          ctaKey="ux.empty.ticketsCta"
+          ctaLink="/movies"
+        ></cl-empty-state>
+      }
+    }
+
+    <!-- Booking history (table) -->
+    @if (tab === 'bookings') {
+      <div class="pl-head">
+        <h1 class="pl-h1">{{ 'profile.bookingHistory' | translate }}</h1>
+      </div>
+      @if (invoicesLoading) {
+        <div class="pl-empty"><mat-spinner diameter="34"></mat-spinner></div>
+      }
+      @if (!invoicesLoading) {
+        <div class="pl-stats pl-stats--4">
+          <div class="pl-stat">
+            <span class="pl-stat-val">{{ ticketCount }}</span
+            ><span class="pl-stat-label">{{ 'profile.totalTicketsBought' | translate }}</span>
+          </div>
+          <div class="pl-stat">
+            <span class="pl-stat-val">{{ upcomingCount }}</span
+            ><span class="pl-stat-label">{{ 'profile.upcoming' | translate }}</span>
+          </div>
+          <div class="pl-stat">
+            <span class="pl-stat-val pl-mono">{{ totalSpent | vnd }}</span
+            ><span class="pl-stat-label">{{ 'profile.totalSpent' | translate }}</span>
+          </div>
+          <div class="pl-stat">
+            <span class="pl-stat-val pl-stat-val--gold">{{ user?.points ?? 0 | number }}</span
+            ><span class="pl-stat-label">{{ 'profile.pointsAccrued' | translate }}</span>
+          </div>
+        </div>
+      }
+      @if (historyLoading && !historyInvoices.length) {
+        <div class="pl-empty"><mat-spinner diameter="34"></mat-spinner></div>
+      }
+      @if (!(historyLoading && !historyInvoices.length)) {
+        @if (historyTotal) {
+          <div class="pl-card pl-card--flush" [class.is-loading]="historyLoading">
+            <div class="pl-table-wrap">
+              <table class="pl-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'profile.colMovieName' | translate }}</th>
+                    <th>{{ 'profile.colShowtime' | translate }}</th>
+                    <th>{{ 'profile.colSeats' | translate }}</th>
+                    <th>{{ 'profile.colFood' | translate }}</th>
+                    <th>{{ 'profile.colTotal' | translate }}</th>
+                    <th>{{ 'profile.colStatus' | translate }}</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of bookingRows; track r) {
+                    <tr
+                      [class.pl-row--expandable]="isPaid(r.status)"
+                      [attr.aria-expanded]="isPaid(r.status) ? expandedId === r.id : null"
+                      (click)="isPaid(r.status) && toggleInvoice(r.id)"
+                    >
+                      <td class="pl-td-movie">{{ r.movie }}</td>
+                      <td>{{ r.date | date: 'dd/MM/yy HH:mm' }}</td>
+                      <td>{{ r.seats }}</td>
+                      <td>{{ r.foods }}</td>
+                      <td>{{ r.total | vnd }}</td>
+                      <td>
+                        <span class="pl-pill" [class]="statusClass(r.status)">{{
+                          statusLabel(r.status)
+                        }}</span>
+                      </td>
+                      <td class="pl-td-actions">
+                        @if (isPaid(r.status)) {
+                          <mat-icon>{{
+                            expandedId === r.id ? 'expand_less' : 'expand_more'
+                          }}</mat-icon>
+                        }
+                      </td>
+                    </tr>
+                    @if (expandedId === r.id) {
+                      <tr class="pl-eticket-row">
+                        <td [attr.colspan]="7">
+                          <div class="pl-etickets">
+                            @for (t of ticketsOf(r.id); track t) {
+                              <div class="pl-eticket">
+                                <div class="pl-eticket-info">
+                                  <div class="pl-eticket-movie">{{ t.movieTitle }}</div>
+                                  <div class="pl-eticket-meta">
+                                    {{ t.theaterName }} · {{ t.roomName }} ·
+                                    {{ t.showTime | date: 'dd/MM HH:mm' }}
+                                  </div>
+                                  <div class="pl-eticket-seat">
+                                    {{ 'profile.seat' | translate }}
+                                    <span class="pl-pill pl-pill--gold">{{ t.seatLabel }}</span> ·
+                                    {{ t.seatType }}
+                                  </div>
+                                  @if (t.isUsed) {
+                                    <span class="pl-pill pl-pill--warn">{{
+                                      'profile.checkedIn' | translate
+                                    }}</span>
+                                  }
+                                </div>
+                                <div class="pl-eticket-qr">
+                                  @if (t.qrCode) {
+                                    <cl-qr-code
+                                      [value]="t.qrCode"
+                                      [size]="120"
+                                      [alt]="'profile.qrAlt' | translate"
+                                    />
+                                  }
+                                  @if (!t.qrCode) {
+                                    <mat-icon>qr_code_2</mat-icon>
+                                  }
+                                </div>
+                              </div>
+                            }
+                            @if (foodsOf(r.id).length) {
+                              <div class="pl-eticket-foods">
+                                <div class="pl-eticket-movie">
+                                  {{ 'profile.foodTitle' | translate }}
+                                </div>
+                                @for (f of foodsOf(r.id); track f) {
+                                  <div class="pl-eticket-meta">
+                                    {{ f.quantity }} × {{ f.foodName }} · {{ f.totalPrice | vnd }}
+                                  </div>
+                                }
+                              </div>
+                            }
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            </div>
+            <nav class="pl-pager" [attr.aria-label]="'profile.pagerLabel' | translate">
+              <span class="pl-pager-info">{{
+                'profile.pagerRange'
+                  | translate: { from: historyRangeFrom, to: historyRangeTo, total: historyTotal }
+              }}</span>
+              <div class="pl-pager-nav">
+                <button
+                  type="button"
+                  class="pl-pager-btn"
+                  [disabled]="historyPage <= 1 || historyLoading"
+                  [attr.aria-label]="'common.previous' | translate"
+                  (click)="goToHistoryPage(historyPage - 1)"
+                >
+                  <mat-icon>chevron_left</mat-icon>
+                </button>
+                @for (p of historyPageItems; track p) {
+                  @if (p !== null) {
+                    <button
+                      type="button"
+                      class="pl-pager-btn"
+                      [class.is-active]="p === historyPage"
+                      [attr.aria-current]="p === historyPage ? 'page' : null"
+                      [disabled]="historyLoading"
+                      (click)="goToHistoryPage(p)"
+                    >
+                      {{ p }}
+                    </button>
+                  }
+                  @if (p === null) {
+                    <span class="pl-pager-gap" aria-hidden="true">…</span>
+                  }
+                }
+                <button
+                  type="button"
+                  class="pl-pager-btn"
+                  [disabled]="historyPage >= historyTotalPages || historyLoading"
+                  [attr.aria-label]="'common.next' | translate"
+                  (click)="goToHistoryPage(historyPage + 1)"
+                >
+                  <mat-icon>chevron_right</mat-icon>
+                </button>
+              </div>
+            </nav>
+          </div>
+        } @else {
+          <cl-empty-state
+            illustrated
+            icon="confirmation_number"
+            messageKey="ux.empty.ticketsTitle"
+            hintKey="ux.empty.ticketsHint"
+            ctaKey="ux.empty.ticketsCta"
+            ctaLink="/movies"
+          ></cl-empty-state>
+        }
+      }
+    }
 
     <!-- Settings -->
-    <ng-container *ngIf="tab === 'settings'">
-      <div class="pl-head"><h1 class="pl-h1">{{ 'profile.accountSettings' | translate }}</h1></div>
-
+    @if (tab === 'settings') {
+      <div class="pl-head">
+        <h1 class="pl-h1">{{ 'profile.accountSettings' | translate }}</h1>
+      </div>
       <div class="pl-card">
-        <h3 class="pl-card-title"><mat-icon>person</mat-icon> {{ 'profile.personalInfo' | translate }}</h3>
+        <h3 class="pl-card-title">
+          <mat-icon>person</mat-icon> {{ 'profile.personalInfo' | translate }}
+        </h3>
         <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="pl-form">
           <div class="pl-row-2">
             <div class="pl-field">
               <label class="pl-label" for="pl-name">{{ 'profile.fullName' | translate }}</label>
-              <input id="pl-name" class="pl-input" type="text" formControlName="name" [placeholder]="'profile.fullNamePlaceholder' | translate">
+              <input
+                id="pl-name"
+                class="pl-input"
+                type="text"
+                formControlName="name"
+                [placeholder]="'profile.fullNamePlaceholder' | translate"
+              />
             </div>
             <div class="pl-field">
               <label class="pl-label" for="pl-email">{{ 'profile.email' | translate }}</label>
-              <input id="pl-email" class="pl-input" type="text" [value]="user?.email || ''" disabled>
+              <input
+                id="pl-email"
+                class="pl-input"
+                type="text"
+                [value]="user?.email || ''"
+                disabled
+              />
             </div>
           </div>
           <div class="pl-row-2">
             <div class="pl-field">
               <label class="pl-label" for="pl-phone">{{ 'profile.phone' | translate }}</label>
-              <input id="pl-phone" class="pl-input" type="text" formControlName="phone" placeholder="0901234567">
-              <span class="pl-field-err" *ngIf="profileForm.get('phone')?.touched && profileForm.get('phone')?.hasError('pattern')">{{ 'profile.phoneInvalid' | translate }}</span>
+              <input
+                id="pl-phone"
+                class="pl-input"
+                type="text"
+                formControlName="phone"
+                placeholder="0901234567"
+              />
+              @if (
+                profileForm.get('phone')?.touched && profileForm.get('phone')?.hasError('pattern')
+              ) {
+                <span class="pl-field-err">{{ 'profile.phoneInvalid' | translate }}</span>
+              }
             </div>
             <div class="pl-field">
               <label class="pl-label" for="pl-avatar">{{ 'profile.avatar' | translate }}</label>
-              <input id="pl-avatar" class="pl-input" type="text" formControlName="avatar" [placeholder]="'profile.avatarPlaceholder' | translate">
+              <input
+                id="pl-avatar"
+                class="pl-input"
+                type="text"
+                formControlName="avatar"
+                [placeholder]="'profile.avatarPlaceholder' | translate"
+              />
               <span class="pl-avatar-upload">
                 <button type="button" class="pl-btn pl-btn--ghost" (click)="fileInput.click()">
                   <mat-icon>upload</mat-icon> {{ 'profile.uploadImage' | translate }}
                 </button>
-                <input #fileInput type="file" accept="image/*" hidden (change)="onPickAvatar($event)">
-                <img loading="lazy" decoding="async" class="pl-avatar-preview" *ngIf="profileForm.value.avatar" [src]="profileForm.value.avatar" alt="">
-                <span class="pl-msg" *ngIf="avatarUploading">{{ 'profile.uploading' | translate }}</span>
-                <span class="pl-msg is-err" *ngIf="avatarErr">{{ avatarErr }}</span>
+                <input
+                  #fileInput
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  (change)="onPickAvatar($event)"
+                />
+                @if (profileForm.value.avatar) {
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    class="pl-avatar-preview"
+                    [src]="profileForm.value.avatar"
+                    alt=""
+                  />
+                }
+                @if (avatarUploading) {
+                  <span class="pl-msg">{{ 'profile.uploading' | translate }}</span>
+                }
+                @if (avatarErr) {
+                  <span class="pl-msg is-err">{{ avatarErr }}</span>
+                }
               </span>
             </div>
           </div>
-          <p class="pl-msg is-ok" *ngIf="profileMsg">{{ profileMsg }}</p>
-          <p class="pl-msg is-err" *ngIf="profileErr">{{ profileErr }}</p>
-          <button type="submit" class="pl-btn pl-btn--primary" [disabled]="profileForm.invalid">{{ 'profile.saveChanges' | translate }}</button>
+          @if (profileMsg) {
+            <p class="pl-msg is-ok">{{ profileMsg }}</p>
+          }
+          @if (profileErr) {
+            <p class="pl-msg is-err">{{ profileErr }}</p>
+          }
+          <button type="submit" class="pl-btn pl-btn--primary" [disabled]="profileForm.invalid">
+            {{ 'profile.saveChanges' | translate }}
+          </button>
         </form>
       </div>
-
       <div class="pl-card">
-        <h3 class="pl-card-title"><mat-icon>lock</mat-icon> {{ 'profile.passwordSecurity' | translate }}</h3>
+        <h3 class="pl-card-title">
+          <mat-icon>lock</mat-icon> {{ 'profile.passwordSecurity' | translate }}
+        </h3>
         <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" class="pl-form">
           <div class="pl-row-3">
             <div class="pl-field">
-              <label class="pl-label" for="pl-cur-pw">{{ 'profile.currentPassword' | translate }}</label>
-              <input id="pl-cur-pw" class="pl-input" type="password" formControlName="currentPassword" autocomplete="current-password">
+              <label class="pl-label" for="pl-cur-pw">{{
+                'profile.currentPassword' | translate
+              }}</label>
+              <input
+                id="pl-cur-pw"
+                class="pl-input"
+                type="password"
+                formControlName="currentPassword"
+                autocomplete="current-password"
+              />
             </div>
             <div class="pl-field">
-              <label class="pl-label" for="pl-new-pw">{{ 'profile.newPassword' | translate }}</label>
-              <input id="pl-new-pw" class="pl-input" type="password" formControlName="newPassword" autocomplete="new-password">
+              <label class="pl-label" for="pl-new-pw">{{
+                'profile.newPassword' | translate
+              }}</label>
+              <input
+                id="pl-new-pw"
+                class="pl-input"
+                type="password"
+                formControlName="newPassword"
+                autocomplete="new-password"
+              />
             </div>
             <div class="pl-field">
               <label class="pl-label" for="pl-confirm-pw">{{ 'common.confirm' | translate }}</label>
-              <input id="pl-confirm-pw" class="pl-input" type="password" formControlName="confirmNewPassword" autocomplete="new-password">
+              <input
+                id="pl-confirm-pw"
+                class="pl-input"
+                type="password"
+                formControlName="confirmNewPassword"
+                autocomplete="new-password"
+              />
             </div>
           </div>
-          <p class="pl-msg is-ok" *ngIf="passwordMsg">{{ passwordMsg }}</p>
-          <p class="pl-msg is-err" *ngIf="passwordErr">{{ passwordErr }}</p>
-          <button type="submit" class="pl-btn pl-btn--primary" [disabled]="passwordForm.invalid">{{ 'profile.updatePassword' | translate }}</button>
+          @if (passwordMsg) {
+            <p class="pl-msg is-ok">{{ passwordMsg }}</p>
+          }
+          @if (passwordErr) {
+            <p class="pl-msg is-err">{{ passwordErr }}</p>
+          }
+          <button type="submit" class="pl-btn pl-btn--primary" [disabled]="passwordForm.invalid">
+            {{ 'profile.updatePassword' | translate }}
+          </button>
         </form>
       </div>
-
       <div class="pl-card">
-        <h3 class="pl-card-title"><mat-icon>notifications</mat-icon> {{ 'profile.notificationSettings' | translate }}</h3>
-        <div class="pl-toggle-row"><span id="pl-notif-booking">{{ 'profile.notifBooking' | translate }}</span>
-          <label class="pl-switch"><input type="checkbox" aria-labelledby="pl-notif-booking" [(ngModel)]="notif.booking" [ngModelOptions]="{standalone: true}"><span class="pl-switch-track"></span></label></div>
-        <div class="pl-toggle-row"><span id="pl-notif-promos">{{ 'profile.notifPromos' | translate }}</span>
-          <label class="pl-switch"><input type="checkbox" aria-labelledby="pl-notif-promos" [(ngModel)]="notif.promos" [ngModelOptions]="{standalone: true}"><span class="pl-switch-track"></span></label></div>
-        <div class="pl-toggle-row"><span id="pl-notif-reminders">{{ 'profile.notifReminders' | translate }}</span>
-          <label class="pl-switch"><input type="checkbox" aria-labelledby="pl-notif-reminders" [(ngModel)]="notif.reminders" [ngModelOptions]="{standalone: true}"><span class="pl-switch-track"></span></label></div>
-        <button type="button" class="pl-btn pl-btn--primary" [disabled]="notifSaving" (click)="saveNotifications()">{{ 'profile.saveChanges' | translate }}</button>
+        <h3 class="pl-card-title">
+          <mat-icon>notifications</mat-icon> {{ 'profile.notificationSettings' | translate }}
+        </h3>
+        <div class="pl-toggle-row">
+          <span id="pl-notif-booking">{{ 'profile.notifBooking' | translate }}</span>
+          <label class="pl-switch"
+            ><input
+              type="checkbox"
+              aria-labelledby="pl-notif-booking"
+              [(ngModel)]="notif.booking"
+              [ngModelOptions]="{ standalone: true }" /><span class="pl-switch-track"></span
+          ></label>
+        </div>
+        <div class="pl-toggle-row">
+          <span id="pl-notif-promos">{{ 'profile.notifPromos' | translate }}</span>
+          <label class="pl-switch"
+            ><input
+              type="checkbox"
+              aria-labelledby="pl-notif-promos"
+              [(ngModel)]="notif.promos"
+              [ngModelOptions]="{ standalone: true }" /><span class="pl-switch-track"></span
+          ></label>
+        </div>
+        <div class="pl-toggle-row">
+          <span id="pl-notif-reminders">{{ 'profile.notifReminders' | translate }}</span>
+          <label class="pl-switch"
+            ><input
+              type="checkbox"
+              aria-labelledby="pl-notif-reminders"
+              [(ngModel)]="notif.reminders"
+              [ngModelOptions]="{ standalone: true }" /><span class="pl-switch-track"></span
+          ></label>
+        </div>
+        <button
+          type="button"
+          class="pl-btn pl-btn--primary"
+          [disabled]="notifSaving"
+          (click)="saveNotifications()"
+        >
+          {{ 'profile.saveChanges' | translate }}
+        </button>
       </div>
-
       <div class="pl-card pl-card--danger">
-        <h3 class="pl-card-title pl-card-title--danger"><mat-icon>warning</mat-icon> {{ 'profile.deleteAccount' | translate }}</h3>
+        <h3 class="pl-card-title pl-card-title--danger">
+          <mat-icon>warning</mat-icon> {{ 'profile.deleteAccount' | translate }}
+        </h3>
         <p class="pl-card-desc">{{ 'profile.deleteAccountDesc' | translate }}</p>
-        <button type="button" class="pl-btn pl-btn--danger">{{ 'profile.deletePermanently' | translate }}</button>
+        <button type="button" class="pl-btn pl-btn--danger">
+          {{ 'profile.deletePermanently' | translate }}
+        </button>
       </div>
-    </ng-container>
+    }
   </section>
 </div>

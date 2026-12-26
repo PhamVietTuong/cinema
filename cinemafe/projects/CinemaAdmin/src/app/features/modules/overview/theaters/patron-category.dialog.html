@@ -1,66 +1,127 @@
-<div mat-dialog-title class="dialog-title">{{ (isEditing ? 'theaters.patronCategories.editTitle' : 'theaters.patronCategories.newTitle') | translate }}</div>
+<div mat-dialog-title class="dialog-title">
+  {{
+    (isEditing ? 'theaters.patronCategories.editTitle' : 'theaters.patronCategories.newTitle')
+      | translate
+  }}
+</div>
 
 <form [formGroup]="form" (ngSubmit)="save()">
   <mat-dialog-content>
     <div class="dlg-grid">
       <div class="dlg-row">
         <div class="dlg-field">
-          <label class="dlg-label" for="pc-name">{{ 'theaters.patronCategories.nameLabel' | translate }}</label>
+          <label class="dlg-label" for="pc-name">{{
+            'theaters.patronCategories.nameLabel' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="pc-name" formControlName="name" [placeholder]="'theaters.patronCategories.namePlaceholder' | translate">
-            <mat-error *ngIf="form.controls['name'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+            <input
+              matInput
+              id="pc-name"
+              formControlName="name"
+              [placeholder]="'theaters.patronCategories.namePlaceholder' | translate"
+            />
+            @if (form.controls['name'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
       </div>
 
       <div class="dlg-switch">
-        <span class="dlg-switch-label" id="pc-isActive-lbl">{{ 'theaters.patronCategories.activeLabel' | translate }}</span>
-        <mat-slide-toggle formControlName="isActive" aria-labelledby="pc-isActive-lbl"></mat-slide-toggle>
+        <span class="dlg-switch-label" id="pc-isActive-lbl">{{
+          'theaters.patronCategories.activeLabel' | translate
+        }}</span>
+        <mat-slide-toggle
+          formControlName="isActive"
+          aria-labelledby="pc-isActive-lbl"
+        ></mat-slide-toggle>
       </div>
 
       <div class="dlg-switch">
-        <span class="dlg-switch-label" id="pc-requiresIdCheck-lbl">{{ 'theaters.patronCategories.requiresIdCheckLabel' | translate }}</span>
-        <mat-slide-toggle formControlName="requiresIdCheck" aria-labelledby="pc-requiresIdCheck-lbl"></mat-slide-toggle>
+        <span class="dlg-switch-label" id="pc-requiresIdCheck-lbl">{{
+          'theaters.patronCategories.requiresIdCheckLabel' | translate
+        }}</span>
+        <mat-slide-toggle
+          formControlName="requiresIdCheck"
+          aria-labelledby="pc-requiresIdCheck-lbl"
+        ></mat-slide-toggle>
       </div>
       <p class="dlg-hint">{{ 'theaters.patronCategories.requiresIdCheckHint' | translate }}</p>
 
-      <div class="dlg-row" *ngIf="requiresIdCheck">
-        <div class="dlg-field">
-          <label class="dlg-label" for="pc-idCheckMessage">{{ 'theaters.patronCategories.idCheckMessageLabel' | translate }}</label>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <textarea matInput id="pc-idCheckMessage" rows="3" formControlName="idCheckMessage" maxlength="1000"
-                      [placeholder]="'theaters.patronCategories.idCheckMessagePlaceholder' | translate"></textarea>
-          </mat-form-field>
-          <p class="dlg-hint">{{ 'theaters.patronCategories.idCheckMessageHint' | translate }}</p>
+      @if (requiresIdCheck) {
+        <div class="dlg-row">
+          <div class="dlg-field">
+            <label class="dlg-label" for="pc-idCheckMessage">{{
+              'theaters.patronCategories.idCheckMessageLabel' | translate
+            }}</label>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <textarea
+                matInput
+                id="pc-idCheckMessage"
+                rows="3"
+                formControlName="idCheckMessage"
+                maxlength="1000"
+                [placeholder]="'theaters.patronCategories.idCheckMessagePlaceholder' | translate"
+              ></textarea>
+            </mat-form-field>
+            <p class="dlg-hint">{{ 'theaters.patronCategories.idCheckMessageHint' | translate }}</p>
+          </div>
         </div>
-      </div>
+      }
 
       <div class="dlg-row">
         <div class="dlg-field">
-          <label class="dlg-label" for="pc-description">{{ 'common.description' | translate }}</label>
+          <label class="dlg-label" for="pc-description">{{
+            'common.description' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="pc-description" formControlName="description" [placeholder]="'theaters.patronCategories.descPlaceholder' | translate">
+            <input
+              matInput
+              id="pc-description"
+              formControlName="description"
+              [placeholder]="'theaters.patronCategories.descPlaceholder' | translate"
+            />
           </mat-form-field>
         </div>
       </div>
 
       <div class="dlg-row dlg-row--2">
         <div class="dlg-field">
-          <label class="dlg-label" for="pc-seatType">{{ 'theaters.patronCategories.seatKindLabel' | translate }}</label>
+          <label class="dlg-label" for="pc-seatType">{{
+            'theaters.patronCategories.seatKindLabel' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-select id="pc-seatType" formControlName="seatTypeId">
-              <mat-option *ngFor="let st of seatTypes" [value]="st.id">{{ st.name }}</mat-option>
+              @for (st of seatTypes; track st) {
+                <mat-option [value]="st.id">{{ st.name }}</mat-option>
+              }
             </mat-select>
-            <mat-error *ngIf="form.controls['seatTypeId'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+            @if (form.controls['seatTypeId'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
         <div class="dlg-field">
-          <label class="dlg-label" for="pc-price">{{ 'theaters.patronCategories.priceLabel' | translate }}</label>
+          <label class="dlg-label" for="pc-price">{{
+            'theaters.patronCategories.priceLabel' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="pc-price" type="number" step="1000" min="0" formControlName="price" [placeholder]="'theaters.patronCategories.pricePlaceholder' | translate">
+            <input
+              matInput
+              id="pc-price"
+              type="number"
+              step="1000"
+              min="0"
+              formControlName="price"
+              [placeholder]="'theaters.patronCategories.pricePlaceholder' | translate"
+            />
             <span matTextSuffix>đ</span>
-            <mat-error *ngIf="form.controls['price'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
-            <mat-error *ngIf="form.controls['price'].hasError('min')">{{ 'common.required' | translate }}</mat-error>
+            @if (form.controls['price'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
+            @if (form.controls['price'].hasError('min')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
       </div>
@@ -68,11 +129,19 @@
   </mat-dialog-content>
 
   <div mat-dialog-actions class="dialog-actions">
-    <button mat-raised-button type="button" (click)="cancel()">{{ 'common.cancel' | translate }}</button>
+    <button mat-raised-button type="button" (click)="cancel()">
+      {{ 'common.cancel' | translate }}
+    </button>
     <button mat-raised-button color="primary" type="submit">{{ 'common.save' | translate }}</button>
   </div>
 </form>
 
-<button mat-icon-button type="button" class="dialog-close-btn" [attr.aria-label]="'common.close' | translate" (click)="cancel()">
+<button
+  mat-icon-button
+  type="button"
+  class="dialog-close-btn"
+  [attr.aria-label]="'common.close' | translate"
+  (click)="cancel()"
+>
   <mat-icon>close</mat-icon>
 </button>

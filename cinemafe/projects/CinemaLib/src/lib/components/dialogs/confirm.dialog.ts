@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -20,7 +20,7 @@ export interface ConfirmDialogData {
 @Component({
   selector: 'cl-confirm-dialog',
   standalone: true,
-  imports: [CommonModule, MatDialogModule, MatButtonModule, MatIconModule, TranslatePipe],
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, TranslatePipe],
   templateUrl: './confirm.dialog.html',
 })
 export class ConfirmDialog {

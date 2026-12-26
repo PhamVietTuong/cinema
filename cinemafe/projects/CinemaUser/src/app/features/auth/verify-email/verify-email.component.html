@@ -1,19 +1,22 @@
 <div class="auth-page">
   <div class="auth-ticket">
-
     <div class="auth-stub">
       <div class="auth-stub-brand">
         <svg-icon key="logo"></svg-icon>
         <span>Midnight Premium</span>
       </div>
       <div>
-        <h2 class="auth-stub-headline">{{ 'auth.verify.heroTitle1' | translate }}<br>{{ 'auth.verify.heroTitle2' | translate }}</h2>
+        <h2 class="auth-stub-headline">
+          {{ 'auth.verify.heroTitle1' | translate }}<br />{{ 'auth.verify.heroTitle2' | translate }}
+        </h2>
         <p class="auth-stub-sub">{{ 'auth.verify.heroSub' | translate }}</p>
       </div>
       <div class="auth-stub-foot">
         <span class="verify-admit">{{ 'auth.verify.admit' | translate }}</span>
         <span class="marquee-rule">
-          <i class="bulb" *ngFor="let f of [1,2,3,4,5,6,7,8,9]"></i>
+          @for (f of [1, 2, 3, 4, 5, 6, 7, 8, 9]; track f) {
+            <i class="bulb"></i>
+          }
         </span>
       </div>
     </div>
@@ -23,53 +26,89 @@
         <h3 class="auth-head-title">{{ 'auth.verify.title' | translate }}</h3>
 
         <!-- Confirming a verification link -->
-        <ng-container *ngIf="hasLink">
+        @if (hasLink) {
           <p class="auth-head-sub">{{ 'auth.verify.confirming' | translate }}</p>
-
-          <div class="auth-alert auth-alert--success" *ngIf="status === 'confirmed'" role="status">
-            <svg-icon key="check-circle" fontSize="18px"></svg-icon> {{ 'auth.verify.confirmed' | translate }}
-          </div>
-          <div class="auth-alert auth-alert--error" *ngIf="status === 'error'" role="alert">
-            <svg-icon key="alert-circle" fontSize="18px"></svg-icon> {{ 'auth.verify.error' | translate }}
-          </div>
-          <mat-spinner diameter="22" *ngIf="loading"></mat-spinner>
-          <a *ngIf="status === 'confirmed'" routerLink="/auth/login" mat-raised-button class="btn-primary-cta auth-submit">
-            {{ 'auth.verify.goLogin' | translate }} <svg-icon key="arrow-right" fontSize="18px"></svg-icon>
-          </a>
-        </ng-container>
+          @if (status === 'confirmed') {
+            <div class="auth-alert auth-alert--success" role="status">
+              <svg-icon key="check-circle" fontSize="18px"></svg-icon>
+              {{ 'auth.verify.confirmed' | translate }}
+            </div>
+          }
+          @if (status === 'error') {
+            <div class="auth-alert auth-alert--error" role="alert">
+              <svg-icon key="alert-circle" fontSize="18px"></svg-icon>
+              {{ 'auth.verify.error' | translate }}
+            </div>
+          }
+          @if (loading) {
+            <mat-spinner diameter="22"></mat-spinner>
+          }
+          @if (status === 'confirmed') {
+            <a routerLink="/auth/login" mat-raised-button class="btn-primary-cta auth-submit">
+              {{ 'auth.verify.goLogin' | translate }}
+              <svg-icon key="arrow-right" fontSize="18px"></svg-icon>
+            </a>
+          }
+        }
 
         <!-- Resend form -->
-        <ng-container *ngIf="!hasLink">
+        @if (!hasLink) {
           <p class="auth-head-sub">{{ 'auth.verify.resendSubtitle' | translate }}</p>
-
-          <div class="auth-alert auth-alert--success" *ngIf="status === 'resent'" role="status">
-            <svg-icon key="mail-check" fontSize="18px"></svg-icon> {{ 'auth.verify.resent' | translate }}
-          </div>
-
-          <form *ngIf="status !== 'resent'" [formGroup]="resendForm" (ngSubmit)="resend()">
-            <mat-form-field appearance="outline">
-              <mat-label>{{ 'auth.fields.email' | translate }}</mat-label>
-              <svg-icon key="mail" matPrefix fontSize="20px"></svg-icon>
-              <input matInput type="email" formControlName="email" placeholder="email@example.com">
-              <mat-error *ngIf="resendForm.get('email')?.invalid">
-                {{ 'auth.errors.emailValid' | translate }}
-              </mat-error>
-            </mat-form-field>
-
-            <button type="submit" mat-raised-button class="btn-primary-cta auth-submit" [disabled]="loading">
-              <mat-spinner diameter="18" *ngIf="loading"></mat-spinner>
-              <ng-container *ngIf="!loading">{{ 'auth.verify.resendSubmit' | translate }} <svg-icon key="arrow-right" fontSize="18px"></svg-icon></ng-container>
-            </button>
-          </form>
-
+          @if (status === 'resent') {
+            <div class="auth-alert auth-alert--success" role="status">
+              <svg-icon key="mail-check" fontSize="18px"></svg-icon>
+              {{ 'auth.verify.resent' | translate }}
+            </div>
+          }
+          @if (status !== 'resent') {
+            <form [formGroup]="resendForm" (ngSubmit)="resend()">
+              <mat-form-field appearance="outline">
+                <mat-label>{{ 'auth.fields.email' | translate }}</mat-label>
+                <svg-icon key="mail" matPrefix fontSize="20px"></svg-icon>
+                <input
+                  matInput
+                  type="email"
+                  formControlName="email"
+                  placeholder="email@example.com"
+                />
+                @if (resendForm.get('email')?.invalid) {
+                  <mat-error>
+                    {{ 'auth.errors.emailValid' | translate }}
+                  </mat-error>
+                }
+              </mat-form-field>
+              <button
+                type="submit"
+                mat-raised-button
+                class="btn-primary-cta auth-submit"
+                [disabled]="loading"
+              >
+                @if (loading) {
+                  <mat-spinner diameter="18"></mat-spinner>
+                }
+                @if (!loading) {
+                  {{ 'auth.verify.resendSubmit' | translate }}
+                  <svg-icon key="arrow-right" fontSize="18px"></svg-icon>
+                }
+              </button>
+            </form>
+          }
           <p class="verify-hint">{{ 'auth.verify.spamHint' | translate }}</p>
           <div class="verify-mail-row">
-            <a mat-stroked-button href="https://mail.google.com" target="_blank" rel="noopener noreferrer">{{ 'auth.verify.openGmail' | translate }}</a>
+            <a
+              mat-stroked-button
+              href="https://mail.google.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              >{{ 'auth.verify.openGmail' | translate }}</a
+            >
           </div>
-        </ng-container>
+        }
 
         <div class="auth-foot">
-          <p><a routerLink="/auth/login">{{ 'auth.backToLogin' | translate }}</a></p>
+          <p>
+            <a routerLink="/auth/login">{{ 'auth.backToLogin' | translate }}</a>
+          </p>
         </div>
       </div>
     </div>

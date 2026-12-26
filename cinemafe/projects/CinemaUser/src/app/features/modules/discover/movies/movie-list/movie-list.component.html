@@ -1,21 +1,34 @@
 <div class="page-header">
   <div class="page-header-inner">
-    <span class="marquee-rule"><i class="bulb"></i><i class="bulb"></i><i class="bulb"></i><i class="bulb"></i><i class="bulb"></i></span>
+    <span class="marquee-rule"
+      ><i class="bulb"></i><i class="bulb"></i><i class="bulb"></i><i class="bulb"></i
+      ><i class="bulb"></i
+    ></span>
     <h1 class="page-title">{{ title | translate }}</h1>
     <p class="page-sub">{{ 'movies.list.subtitle' | translate }}</p>
 
     @if (!isShowtimes) {
       <label class="v2-search">
         <mat-icon aria-hidden="true">search</mat-icon>
-        <input type="search" [formControl]="searchCtrl" [placeholder]="'movies.list.searchPlaceholder' | translate"
-               [attr.aria-label]="'movies.list.searchLabel' | translate">
+        <input
+          type="search"
+          [formControl]="searchCtrl"
+          [placeholder]="'movies.list.searchPlaceholder' | translate"
+          [attr.aria-label]="'movies.list.searchLabel' | translate"
+        />
       </label>
     } @else {
       <div class="v2-dates" role="group" [attr.aria-label]="'movies.list.datesLabel' | translate">
         @for (d of dateStrip; track d.value) {
-          <button type="button" class="v2-date" [class.on]="filterForm.controls.date.value === d.value"
-                  [attr.aria-pressed]="filterForm.controls.date.value === d.value" (click)="pickDate(d.value)">
-            <b>{{ d.label }}</b><span>{{ d.sub }}</span>
+          <button
+            type="button"
+            class="v2-date"
+            [class.on]="filterForm.controls.date.value === d.value"
+            [attr.aria-pressed]="filterForm.controls.date.value === d.value"
+            (click)="pickDate(d.value)"
+          >
+            <b>{{ d.label }}</b
+            ><span>{{ d.sub }}</span>
           </button>
         }
       </div>
@@ -23,80 +36,146 @@
 
     <div class="v2-tabs" role="tablist" [attr.aria-label]="'movies.tabs.label' | translate">
       @for (t of tabs; track t.mode) {
-        <button type="button" role="tab" class="v2-tab" [class.on]="mode === t.mode" [attr.aria-selected]="mode === t.mode"
-                [attr.tabindex]="mode === t.mode ? 0 : -1" (click)="setMode(t.mode)" (keydown)="onTabKey($event)">
+        <button
+          type="button"
+          role="tab"
+          class="v2-tab"
+          [class.on]="mode === t.mode"
+          [attr.aria-selected]="mode === t.mode"
+          [attr.tabindex]="mode === t.mode ? 0 : -1"
+          (click)="setMode(t.mode)"
+          (keydown)="onTabKey($event)"
+        >
           {{ t.label | translate }}
-          @if (counts[t.mode] !== undefined) { <span class="tc">{{ counts[t.mode] }}</span> }
+          @if (counts[t.mode] !== undefined) {
+            <span class="tc">{{ counts[t.mode] }}</span>
+          }
         </button>
       }
     </div>
 
-    <cl-filter-pills class="v2-pills" [form]="filterForm" [fields]="filterFields" [icons]="pillIcons"
-                     [resultCount]="isLoading ? null : total" [showClear]="hasActiveFilters"
-                     (filtersChange)="onFilterChange()" (clear)="clearFilters()" />
+    <cl-filter-pills
+      class="v2-pills"
+      [form]="filterForm"
+      [fields]="filterFields"
+      [icons]="pillIcons"
+      [resultCount]="isLoading ? null : total"
+      [showClear]="hasActiveFilters"
+      (filtersChange)="onFilterChange()"
+      (clear)="clearFilters()"
+    />
   </div>
 </div>
 
 <div class="movies-page" role="tabpanel">
   <div class="v2-resbar" aria-live="polite">
     @if (!isLoading || loadedCount > 0) {
-      <span class="res-count">{{ (isShowtimes ? 'movies.list.resultsShowtimes' : 'movies.list.resultsMovies') | translate: { shown: loadedCount, total: total } }}</span>
+      <span class="res-count">{{
+        (isShowtimes ? 'movies.list.resultsShowtimes' : 'movies.list.resultsMovies')
+          | translate: { shown: loadedCount, total: total }
+      }}</span>
     }
     @if (activeCount > 0) {
-      <span class="cond">&middot; {{ 'movies.list.conditions' | translate: { count: activeCount } }}</span>
+      <span class="cond"
+        >&middot; {{ 'movies.list.conditions' | translate: { count: activeCount } }}</span
+      >
     }
   </div>
 
   @if (isLoading && loadedCount === 0) {
     <div class="cu-skeleton-grid" aria-busy="true">
       @for (s of [0, 1, 2, 3, 4, 5, 6, 7]; track s) {
-        <div class="cu-skeleton-card"><i class="cu-sk cu-sk--poster"></i><i class="cu-sk cu-sk--line"></i><i class="cu-sk cu-sk--line cu-sk--short"></i></div>
+        <div class="cu-skeleton-card">
+          <i class="cu-sk cu-sk--poster"></i><i class="cu-sk cu-sk--line"></i
+          ><i class="cu-sk cu-sk--line cu-sk--short"></i>
+        </div>
       }
     </div>
   }
 
   <!-- Movies -->
-  <div class="movie-grid" *ngIf="!isShowtimes">
-    <app-movie-card *ngFor="let movie of displayed" [movie]="movie" [variant]="mode === 'coming' ? 'coming' : 'showing'" [actions]="true"></app-movie-card>
-  </div>
+  @if (!isShowtimes) {
+    <div class="movie-grid">
+      @for (movie of displayed; track movie) {
+        <app-movie-card
+          [movie]="movie"
+          [variant]="mode === 'coming' ? 'coming' : 'showing'"
+          [actions]="true"
+        ></app-movie-card>
+      }
+    </div>
+  }
 
   @if (!isShowtimes && displayed.length === 0 && !isLoading) {
-    <cl-empty-state illustrated icon="movie" messageKey="ux.empty.moviesTitle"
-                     [hintKey]="hasActiveFilters ? 'ux.empty.moviesHint' : 'movies.list.empty'"
-                     [ctaKey]="hasActiveFilters ? 'ux.empty.moviesClear' : ''" (cta)="clearFilters()"></cl-empty-state>
+    <cl-empty-state
+      illustrated
+      icon="movie"
+      messageKey="ux.empty.moviesTitle"
+      [hintKey]="hasActiveFilters ? 'ux.empty.moviesHint' : 'movies.list.empty'"
+      [ctaKey]="hasActiveFilters ? 'ux.empty.moviesClear' : ''"
+      (cta)="clearFilters()"
+    ></cl-empty-state>
   }
 
   <!-- Cross-movie showtime search -->
-  <div class="st-list" *ngIf="isShowtimes">
-    <a class="st-row" *ngFor="let st of showtimes" [routerLink]="movieLink(st)" [queryParams]="{ showTimeId: st.showTimeId }">
-      <img class="st-poster" [src]="st.posterUrl || 'assets/no-poster.jpg'" [alt]="st.movieTitle">
-      <div class="st-time">
-        <span class="st-hhmm">{{ st.startTime | date:'HH:mm' }}</span>
-        <span class="st-date">{{ st.startTime | date:'dd/MM/yyyy' }}</span>
-      </div>
-      <div class="st-info">
-        <span class="st-movie">{{ st.movieTitle }}</span>
-        <span class="st-meta">{{ st.theaterName }} · {{ st.roomName }} · {{ formatOf(st) }}<ng-container *ngIf="st.language"> · {{ st.language }}</ng-container></span>
-      </div>
-      <span class="st-price">{{ st.basePrice | vnd }}</span>
-    </a>
-  </div>
-
-  @if (isShowtimes && showtimes.length === 0 && !showtimesLoading) {
-    <cl-empty-state illustrated icon="schedule" messageKey="ux.empty.showtimesTitle"
-                     [hintText]="showtimesError" [hintKey]="showtimesError ? '' : 'ux.empty.showtimesHint'"></cl-empty-state>
+  @if (isShowtimes) {
+    <div class="st-list">
+      @for (st of showtimes; track st) {
+        <a
+          class="st-row"
+          [routerLink]="movieLink(st)"
+          [queryParams]="{ showTimeId: st.showTimeId }"
+        >
+          <img
+            class="st-poster"
+            [src]="st.posterUrl || 'assets/no-poster.jpg'"
+            [alt]="st.movieTitle"
+          />
+          <div class="st-time">
+            <span class="st-hhmm">{{ st.startTime | date: 'HH:mm' }}</span>
+            <span class="st-date">{{ st.startTime | date: 'dd/MM/yyyy' }}</span>
+          </div>
+          <div class="st-info">
+            <span class="st-movie">{{ st.movieTitle }}</span>
+            <span class="st-meta"
+              >{{ st.theaterName }} · {{ st.roomName }} · {{ formatOf(st) }}
+              @if (st.language) {
+                · {{ st.language }}
+              }
+            </span>
+          </div>
+          <span class="st-price">{{ st.basePrice | vnd }}</span>
+        </a>
+      }
+    </div>
   }
 
-  <div class="pager-loadmore" *ngIf="canLoadMore">
-    <div class="lm-track"><div class="lm-fill" [style.width.%]="loadProgressPct"></div></div>
-    <span class="lm-count">{{ 'movies.list.shownCount' | translate: { shown: loadedCount, total: total } }}</span>
-    <button type="button" class="lm-btn" (click)="loadMore()" [disabled]="isLoading">
-      <mat-spinner diameter="16" *ngIf="isLoading"></mat-spinner>
-      <ng-container *ngIf="!isLoading">
-        {{ 'movies.list.loadMore' | translate }} <mat-icon>expand_more</mat-icon>
-      </ng-container>
-    </button>
-  </div>
+  @if (isShowtimes && showtimes.length === 0 && !showtimesLoading) {
+    <cl-empty-state
+      illustrated
+      icon="schedule"
+      messageKey="ux.empty.showtimesTitle"
+      [hintText]="showtimesError"
+      [hintKey]="showtimesError ? '' : 'ux.empty.showtimesHint'"
+    ></cl-empty-state>
+  }
+
+  @if (canLoadMore) {
+    <div class="pager-loadmore">
+      <div class="lm-track"><div class="lm-fill" [style.width.%]="loadProgressPct"></div></div>
+      <span class="lm-count">{{
+        'movies.list.shownCount' | translate: { shown: loadedCount, total: total }
+      }}</span>
+      <button type="button" class="lm-btn" (click)="loadMore()" [disabled]="isLoading">
+        @if (isLoading) {
+          <mat-spinner diameter="16"></mat-spinner>
+        }
+        @if (!isLoading) {
+          {{ 'movies.list.loadMore' | translate }} <mat-icon>expand_more</mat-icon>
+        }
+      </button>
+    </div>
+  }
 </div>
 
 <app-site-footer></app-site-footer>

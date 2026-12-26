@@ -25,13 +25,14 @@ export interface TemplatePreviewDialogData {
     </div>
     <mat-dialog-content>
       <!-- Sandboxed with no permissions: the body is admin-authored HTML. -->
-      <iframe
-        *ngIf="previewHtml"
-        sandbox=""
-        [srcdoc]="previewHtml"
-        title="preview"
-        style="width: 100%; height: 640px; border: 1px solid #e0d6c6; border-radius: 8px; background: #fff;"
-      ></iframe>
+      @if (previewHtml) {
+        <iframe
+          sandbox=""
+          [srcdoc]="previewHtml"
+          title="preview"
+          style="width: 100%; height: 640px; border: 1px solid #e0d6c6; border-radius: 8px; background: #fff;"
+        ></iframe>
+      }
     </mat-dialog-content>
     <div mat-dialog-actions class="dialog-actions">
       <button mat-raised-button type="button" (click)="close()">

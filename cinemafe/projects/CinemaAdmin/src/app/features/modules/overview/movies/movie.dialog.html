@@ -1,4 +1,6 @@
-<div mat-dialog-title class="dialog-title">{{ (editingId ? 'movies.form.editTitle' : 'movies.form.newTitle') | translate }}</div>
+<div mat-dialog-title class="dialog-title">
+  {{ (editingId ? 'movies.form.editTitle' : 'movies.form.newTitle') | translate }}
+</div>
 
 <form [formGroup]="form" (ngSubmit)="save()">
   <mat-dialog-content>
@@ -7,17 +9,33 @@
         <div class="dlg-field">
           <label class="dlg-label" for="mv-title">{{ 'movies.form.title' | translate }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="mv-title" formControlName="title" [placeholder]="'movies.form.titlePlaceholder' | translate">
-            <mat-error *ngIf="form.controls['title'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+            <input
+              matInput
+              id="mv-title"
+              formControlName="title"
+              [placeholder]="'movies.form.titlePlaceholder' | translate"
+            />
+            @if (form.controls['title'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
       </div>
 
       <div class="dlg-row">
         <div class="dlg-field">
-          <label class="dlg-label" id="mv-description-label">{{ 'movies.form.description' | translate }}</label>
-          <app-rich-text-editor inputId="mv-description" formControlName="description" [placeholder]="'movies.form.descriptionPlaceholder' | translate"></app-rich-text-editor>
-          @if (form.controls['description'].touched && form.controls['description'].hasError('required')) {
+          <label class="dlg-label" id="mv-description-label">{{
+            'movies.form.description' | translate
+          }}</label>
+          <app-rich-text-editor
+            inputId="mv-description"
+            formControlName="description"
+            [placeholder]="'movies.form.descriptionPlaceholder' | translate"
+          ></app-rich-text-editor>
+          @if (
+            form.controls['description'].touched &&
+            form.controls['description'].hasError('required')
+          ) {
             <div class="rte-error" role="alert">{{ 'common.required' | translate }}</div>
           }
         </div>
@@ -25,39 +43,72 @@
 
       <div class="dlg-row dlg-row--3">
         <div class="dlg-field">
-          <label class="dlg-label" for="mv-duration">{{ 'movies.form.duration' | translate }}</label>
+          <label class="dlg-label" for="mv-duration">{{
+            'movies.form.duration' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="mv-duration" type="number" min="1" max="600" formControlName="duration">
-            <mat-error *ngIf="form.controls['duration'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
-            <mat-error *ngIf="form.controls['duration'].hasError('min') || form.controls['duration'].hasError('max')">{{ 'movies.form.durationRange' | translate }}</mat-error>
+            <input
+              matInput
+              id="mv-duration"
+              type="number"
+              min="1"
+              max="600"
+              formControlName="duration"
+            />
+            @if (form.controls['duration'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
+            @if (
+              form.controls['duration'].hasError('min') || form.controls['duration'].hasError('max')
+            ) {
+              <mat-error>{{ 'movies.form.durationRange' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
         <div class="dlg-field">
-          <label class="dlg-label" for="mv-releaseDate">{{ 'movies.form.releaseDate' | translate }}</label>
+          <label class="dlg-label" for="mv-releaseDate">{{
+            'movies.form.releaseDate' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="mv-releaseDate" type="date" formControlName="releaseDate">
-            <mat-error *ngIf="form.controls['releaseDate'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+            <input matInput id="mv-releaseDate" type="date" formControlName="releaseDate" />
+            @if (form.controls['releaseDate'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
         <div class="dlg-field">
           <label class="dlg-label" for="mv-endDate">{{ 'movies.form.endDate' | translate }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="mv-endDate" type="date" formControlName="endDate">
+            <input matInput id="mv-endDate" type="date" formControlName="endDate" />
           </mat-form-field>
         </div>
       </div>
 
       <div class="dlg-row dlg-row--2">
         <div class="dlg-field">
-          <label class="dlg-label" for="mv-director">{{ 'movies.form.director' | translate }}</label>
+          <label class="dlg-label" for="mv-director">{{
+            'movies.form.director' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="mv-director" formControlName="director" [placeholder]="'movies.form.directorPlaceholder' | translate">
+            <input
+              matInput
+              id="mv-director"
+              formControlName="director"
+              [placeholder]="'movies.form.directorPlaceholder' | translate"
+            />
           </mat-form-field>
         </div>
         <div class="dlg-field">
-          <label class="dlg-label" for="mv-language">{{ 'movies.form.language' | translate }}</label>
+          <label class="dlg-label" for="mv-language">{{
+            'movies.form.language' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="mv-language" formControlName="language" [placeholder]="'movies.form.languagePlaceholder' | translate">
+            <input
+              matInput
+              id="mv-language"
+              formControlName="language"
+              [placeholder]="'movies.form.languagePlaceholder' | translate"
+            />
           </mat-form-field>
         </div>
       </div>
@@ -66,35 +117,64 @@
         <div class="dlg-field">
           <label class="dlg-label" for="mv-cast">{{ 'movies.form.cast' | translate }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="mv-cast" formControlName="cast" [placeholder]="'movies.form.castPlaceholder' | translate">
+            <input
+              matInput
+              id="mv-cast"
+              formControlName="cast"
+              [placeholder]="'movies.form.castPlaceholder' | translate"
+            />
           </mat-form-field>
         </div>
       </div>
 
       <div class="dlg-row dlg-row--2">
         <div class="dlg-field">
-          <label class="dlg-label" for="mv-subtitle">{{ 'movies.form.subtitle' | translate }}</label>
+          <label class="dlg-label" for="mv-subtitle">{{
+            'movies.form.subtitle' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="mv-subtitle" formControlName="subtitle" [placeholder]="'movies.form.subtitlePlaceholder' | translate">
+            <input
+              matInput
+              id="mv-subtitle"
+              formControlName="subtitle"
+              [placeholder]="'movies.form.subtitlePlaceholder' | translate"
+            />
           </mat-form-field>
         </div>
         <div class="dlg-field">
-          <label class="dlg-label" id="mv-ageRestrictionId-lbl">{{ 'movies.form.ageRestriction' | translate }}</label>
+          <label class="dlg-label" id="mv-ageRestrictionId-lbl">{{
+            'movies.form.ageRestriction' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-select formControlName="ageRestrictionId" panelClass="dlg-select-panel" aria-labelledby="mv-ageRestrictionId-lbl">
+            <mat-select
+              formControlName="ageRestrictionId"
+              panelClass="dlg-select-panel"
+              aria-labelledby="mv-ageRestrictionId-lbl"
+            >
               <mat-option value="">{{ 'movies.form.selectOption' | translate }}</mat-option>
-              <mat-option *ngFor="let a of ageRestrictions" [value]="a.id">{{ a.code }} — {{ a.description }}</mat-option>
+              @for (a of ageRestrictions; track a) {
+                <mat-option [value]="a.id">{{ a.code }} — {{ a.description }}</mat-option>
+              }
             </mat-select>
-            <mat-error *ngIf="form.controls['ageRestrictionId'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+            @if (form.controls['ageRestrictionId'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
       </div>
 
       <div class="dlg-row">
         <div class="dlg-field">
-          <label class="dlg-label" for="mv-trailerUrl">{{ 'movies.form.trailer' | translate }}</label>
+          <label class="dlg-label" for="mv-trailerUrl">{{
+            'movies.form.trailer' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="mv-trailerUrl" formControlName="trailerUrl" placeholder="https://...">
+            <input
+              matInput
+              id="mv-trailerUrl"
+              formControlName="trailerUrl"
+              placeholder="https://..."
+            />
           </mat-form-field>
         </div>
       </div>
@@ -103,12 +183,18 @@
         <div class="dlg-field">
           <label class="dlg-label" for="mv-imdbId">{{ 'movies.form.imdbId' | translate }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="mv-imdbId" formControlName="imdbId" placeholder="tt1234567">
-            <mat-error *ngIf="form.controls['imdbId'].hasError('pattern')">{{ 'movies.form.imdbIdInvalid' | translate }}</mat-error>
+            <input matInput id="mv-imdbId" formControlName="imdbId" placeholder="tt1234567" />
+            @if (form.controls['imdbId'].hasError('pattern')) {
+              <mat-error>{{ 'movies.form.imdbIdInvalid' | translate }}</mat-error>
+            }
           </mat-form-field>
           <div class="imdb-find-row">
-            <button type="button" class="ad-btn ad-btn--ghost" (click)="findImdbId()"
-                    [disabled]="searchingImdb || !form.value.title?.trim()">
+            <button
+              type="button"
+              class="ad-btn ad-btn--ghost"
+              (click)="findImdbId()"
+              [disabled]="searchingImdb || !form.value.title?.trim()"
+            >
               <mat-icon>search</mat-icon> {{ 'movies.form.imdbFind' | translate }}
             </button>
             @if (searchingImdb) {
@@ -124,9 +210,11 @@
                 <li>
                   <button type="button" class="imdb-match" (click)="pickImdbMatch(m)">
                     @if (m.posterUrl) {
-                      <img [src]="m.posterUrl" alt="" loading="lazy">
+                      <img [src]="m.posterUrl" alt="" loading="lazy" />
                     }
-                    <span class="imdb-match__text"><strong>{{ m.title }}</strong> ({{ m.year }})</span>
+                    <span class="imdb-match__text"
+                      ><strong>{{ m.title }}</strong> ({{ m.year }})</span
+                    >
                     <code>{{ m.imdbId }}</code>
                   </button>
                 </li>
@@ -140,34 +228,65 @@
         <div class="dlg-field">
           <label class="dlg-label" for="mv-posterUrl">{{ 'movies.form.poster' | translate }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="mv-posterUrl" formControlName="posterUrl" [placeholder]="'movies.form.posterPlaceholder' | translate">
+            <input
+              matInput
+              id="mv-posterUrl"
+              formControlName="posterUrl"
+              [placeholder]="'movies.form.posterPlaceholder' | translate"
+            />
           </mat-form-field>
           <div class="img-upload-row">
             <label class="ad-btn ad-btn--ghost">
               <mat-icon>upload</mat-icon> {{ 'movies.form.uploadImage' | translate }}
-              <input type="file" accept="image/*" hidden (change)="onPickImage($event)">
+              <input type="file" accept="image/*" hidden (change)="onPickImage($event)" />
             </label>
-            <span class="img-upload-status" *ngIf="uploading">{{ 'movies.form.uploading' | translate }}</span>
-            <span class="img-upload-status err" *ngIf="uploadError">{{ uploadError }}</span>
+            @if (uploading) {
+              <span class="img-upload-status">{{ 'movies.form.uploading' | translate }}</span>
+            }
+            @if (uploadError) {
+              <span class="img-upload-status err">{{ uploadError }}</span>
+            }
           </div>
-          <div class="img-preview" *ngIf="form.value.posterUrl">
-            <img [src]="form.value.posterUrl" alt="">
-          </div>
+          @if (form.value.posterUrl) {
+            <div class="img-preview">
+              <img [src]="form.value.posterUrl" alt="" />
+            </div>
+          }
         </div>
       </div>
 
       <div class="dlg-row">
         <div class="dlg-field">
-          <label class="dlg-label" id="mv-movieTypeIds-lbl">{{ 'movies.form.genres' | translate }}</label>
+          <label class="dlg-label" id="mv-movieTypeIds-lbl">{{
+            'movies.form.genres' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-select formControlName="movieTypeIds" multiple panelClass="dlg-select-panel" aria-labelledby="mv-movieTypeIds-lbl">
+            <mat-select
+              formControlName="movieTypeIds"
+              multiple
+              panelClass="dlg-select-panel"
+              aria-labelledby="mv-movieTypeIds-lbl"
+            >
               <mat-select-trigger>
-                <span class="dlg-chip" *ngFor="let id of form.value.movieTypeIds">
-                  {{ movieTypeName(id) }}
-                  <button type="button" class="dlg-chip-x" (click)="removeMovieType(id, $event)" (keydown.enter)="removeMovieType(id, $event)" (keydown.space)="removeMovieType(id, $event)" [attr.aria-label]="'common.remove' | translate">&times;</button>
-                </span>
+                @for (id of form.value.movieTypeIds; track id) {
+                  <span class="dlg-chip">
+                    {{ movieTypeName(id) }}
+                    <button
+                      type="button"
+                      class="dlg-chip-x"
+                      (click)="removeMovieType(id, $event)"
+                      (keydown.enter)="removeMovieType(id, $event)"
+                      (keydown.space)="removeMovieType(id, $event)"
+                      [attr.aria-label]="'common.remove' | translate"
+                    >
+                      &times;
+                    </button>
+                  </span>
+                }
               </mat-select-trigger>
-              <mat-option *ngFor="let t of movieTypes" [value]="t.id">{{ t.name }}</mat-option>
+              @for (t of movieTypes; track t) {
+                <mat-option [value]="t.id">{{ t.name }}</mat-option>
+              }
             </mat-select>
             <mat-hint>{{ 'movies.form.genresHint' | translate }}</mat-hint>
           </mat-form-field>
@@ -179,7 +298,11 @@
           <div class="dlg-field dlg-field--full">
             <label class="dlg-label">{{ 'movies.form.creditsTitle' | translate }}</label>
             <p class="dlg-hint">{{ 'movies.cast.dialogHint' | translate }}</p>
-            <a class="ad-btn ad-btn--ghost" [routerLink]="['/movies', editingId, 'cast']" (click)="onManageCast($event)">
+            <a
+              class="ad-btn ad-btn--ghost"
+              [routerLink]="['/movies', editingId, 'cast']"
+              (click)="onManageCast($event)"
+            >
               <mat-icon>groups</mat-icon> {{ 'movies.cast.manageLink' | translate }}
             </a>
           </div>
@@ -189,11 +312,19 @@
   </mat-dialog-content>
 
   <div mat-dialog-actions class="dialog-actions">
-    <button mat-raised-button type="button" (click)="cancel()">{{ 'common.cancel' | translate }}</button>
+    <button mat-raised-button type="button" (click)="cancel()">
+      {{ 'common.cancel' | translate }}
+    </button>
     <button mat-raised-button color="primary" type="submit">{{ 'common.save' | translate }}</button>
   </div>
 </form>
 
-<button mat-icon-button type="button" class="dialog-close-btn" [attr.aria-label]="'common.close' | translate" (click)="cancel()">
+<button
+  mat-icon-button
+  type="button"
+  class="dialog-close-btn"
+  [attr.aria-label]="'common.close' | translate"
+  (click)="cancel()"
+>
   <mat-icon>close</mat-icon>
 </button>

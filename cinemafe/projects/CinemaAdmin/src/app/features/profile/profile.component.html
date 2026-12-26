@@ -12,13 +12,25 @@
       <span class="ad-avatar id-avatar">{{ initials(user?.name) }}</span>
       <div class="id-name">{{ user?.name || '—' }}</div>
       <div class="id-email">{{ user?.email }}</div>
-      <span class="ad-pill ad-pill--violet no-dot">{{ user?.userTypeName || ('profile.adminFallback' | translate) }}</span>
+      <span class="ad-pill ad-pill--violet no-dot">{{
+        user?.userTypeName || ('profile.adminFallback' | translate)
+      }}</span>
 
       <nav class="id-tabs">
-        <button class="ad-btn" [class.ad-btn--primary]="tab === 'info'" [class.ad-btn--ghost]="tab !== 'info'" (click)="tab = 'info'">
+        <button
+          class="ad-btn"
+          [class.ad-btn--primary]="tab === 'info'"
+          [class.ad-btn--ghost]="tab !== 'info'"
+          (click)="tab = 'info'"
+        >
           <mat-icon>person</mat-icon> {{ 'profile.tabInfo' | translate }}
         </button>
-        <button class="ad-btn" [class.ad-btn--primary]="tab === 'password'" [class.ad-btn--ghost]="tab !== 'password'" (click)="tab = 'password'">
+        <button
+          class="ad-btn"
+          [class.ad-btn--primary]="tab === 'password'"
+          [class.ad-btn--ghost]="tab !== 'password'"
+          (click)="tab = 'password'"
+        >
           <mat-icon>lock</mat-icon> {{ 'profile.changePassword' | translate }}
         </button>
       </nav>
@@ -26,59 +38,92 @@
 
     <!-- Content -->
     <div class="ad-card content-card">
-      <ng-container *ngIf="tab === 'info'">
+      @if (tab === 'info') {
         <h3 class="ad-card-title">{{ 'profile.personalInfo' | translate }}</h3>
         <form class="ad-form" [formGroup]="profileForm" (ngSubmit)="saveProfile()">
           <div class="ad-field">
             <label class="ad-label">{{ 'profile.fullName' | translate }}</label>
-            <input class="ad-input" type="text" formControlName="name" [placeholder]="'profile.namePlaceholder' | translate">
+            <input
+              class="ad-input"
+              type="text"
+              formControlName="name"
+              [placeholder]="'profile.namePlaceholder' | translate"
+            />
           </div>
           <div class="ad-field">
             <label class="ad-label">{{ 'profile.email' | translate }}</label>
-            <input class="ad-input" type="text" [value]="user?.email || ''" disabled>
+            <input class="ad-input" type="text" [value]="user?.email || ''" disabled />
           </div>
           <div class="ad-field">
             <label class="ad-label">{{ 'profile.phone' | translate }}</label>
-            <input class="ad-input" type="text" formControlName="phone" placeholder="0901234567">
+            <input class="ad-input" type="text" formControlName="phone" placeholder="0901234567" />
           </div>
           <div class="ad-field">
             <label class="ad-label">{{ 'profile.avatar' | translate }}</label>
-            <input class="ad-input" type="text" formControlName="avatar" placeholder="https://...">
+            <input
+              class="ad-input"
+              type="text"
+              formControlName="avatar"
+              placeholder="https://..."
+            />
           </div>
-
-          <p class="msg ok" *ngIf="profileMsg">{{ profileMsg }}</p>
-          <p class="msg err" *ngIf="profileErr">{{ profileErr }}</p>
-
+          @if (profileMsg) {
+            <p class="msg ok">{{ profileMsg }}</p>
+          }
+          @if (profileErr) {
+            <p class="msg err">{{ profileErr }}</p>
+          }
           <div class="form-actions">
-            <button class="ad-btn ad-btn--primary" type="submit" [disabled]="profileForm.invalid">{{ 'profile.saveChanges' | translate }}</button>
+            <button class="ad-btn ad-btn--primary" type="submit" [disabled]="profileForm.invalid">
+              {{ 'profile.saveChanges' | translate }}
+            </button>
           </div>
         </form>
-      </ng-container>
+      }
 
-      <ng-container *ngIf="tab === 'password'">
+      @if (tab === 'password') {
         <h3 class="ad-card-title">{{ 'profile.changePassword' | translate }}</h3>
         <form class="ad-form" [formGroup]="passwordForm" (ngSubmit)="changePassword()">
           <div class="ad-field">
             <label class="ad-label">{{ 'profile.currentPassword' | translate }}</label>
-            <input class="ad-input" type="password" formControlName="currentPassword" autocomplete="current-password">
+            <input
+              class="ad-input"
+              type="password"
+              formControlName="currentPassword"
+              autocomplete="current-password"
+            />
           </div>
           <div class="ad-field">
             <label class="ad-label">{{ 'profile.newPassword' | translate }}</label>
-            <input class="ad-input" type="password" formControlName="newPassword" autocomplete="new-password">
+            <input
+              class="ad-input"
+              type="password"
+              formControlName="newPassword"
+              autocomplete="new-password"
+            />
           </div>
           <div class="ad-field">
             <label class="ad-label">{{ 'profile.confirmNewPassword' | translate }}</label>
-            <input class="ad-input" type="password" formControlName="confirmNewPassword" autocomplete="new-password">
+            <input
+              class="ad-input"
+              type="password"
+              formControlName="confirmNewPassword"
+              autocomplete="new-password"
+            />
           </div>
-
-          <p class="msg ok" *ngIf="passwordMsg">{{ passwordMsg }}</p>
-          <p class="msg err" *ngIf="passwordErr">{{ passwordErr }}</p>
-
+          @if (passwordMsg) {
+            <p class="msg ok">{{ passwordMsg }}</p>
+          }
+          @if (passwordErr) {
+            <p class="msg err">{{ passwordErr }}</p>
+          }
           <div class="form-actions">
-            <button class="ad-btn ad-btn--primary" type="submit" [disabled]="passwordForm.invalid">{{ 'profile.updatePassword' | translate }}</button>
+            <button class="ad-btn ad-btn--primary" type="submit" [disabled]="passwordForm.invalid">
+              {{ 'profile.updatePassword' | translate }}
+            </button>
           </div>
         </form>
-      </ng-container>
+      }
     </div>
   </div>
 </div>

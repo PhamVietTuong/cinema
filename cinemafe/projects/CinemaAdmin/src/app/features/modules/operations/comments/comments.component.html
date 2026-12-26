@@ -40,38 +40,96 @@
         [limit]="pageSize"
         [loadingIndicator]="loadingIndicator"
         [messages]="{ emptyMessage: 'comments.empty' | translate, selectedMessage: '' }"
-        (page)="onChangePage($event)">
-
-        <ngx-datatable-column [name]="'comments.movie' | translate" prop="movieTitle" [sortable]="false">
-          <ng-template let-row="row" ngx-datatable-cell-template>{{ row.movieTitle || '—' }}</ng-template>
+        (page)="onChangePage($event)"
+      >
+        <ngx-datatable-column
+          [name]="'comments.movie' | translate"
+          prop="movieTitle"
+          [sortable]="false"
+        >
+          <ng-template let-row="row" ngx-datatable-cell-template>{{
+            row.movieTitle || '—'
+          }}</ng-template>
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'comments.user' | translate" prop="userName" [sortable]="false">
-          <ng-template let-row="row" ngx-datatable-cell-template>{{ row.userName || '—' }}</ng-template>
+        <ngx-datatable-column
+          [name]="'comments.user' | translate"
+          prop="userName"
+          [sortable]="false"
+        >
+          <ng-template let-row="row" ngx-datatable-cell-template>{{
+            row.userName || '—'
+          }}</ng-template>
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'comments.content' | translate" prop="content" [sortable]="false" [width]="320">
-          <ng-template let-row="row" ngx-datatable-cell-template><span class="ad-cell-wrap">{{ row.content }}</span></ng-template>
+        <ngx-datatable-column
+          [name]="'comments.content' | translate"
+          prop="content"
+          [sortable]="false"
+          [width]="320"
+        >
+          <ng-template let-row="row" ngx-datatable-cell-template
+            ><span class="ad-cell-wrap">{{ row.content }}</span></ng-template
+          >
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'common.status' | translate" prop="isApproved" [sortable]="false">
+        <ngx-datatable-column
+          [name]="'common.status' | translate"
+          prop="isApproved"
+          [sortable]="false"
+        >
           <ng-template let-row="row" ngx-datatable-cell-template>
             <span class="ad-pill" [ngClass]="row.isApproved ? 'ad-pill--success' : 'ad-pill--warn'">
-              {{ (row.isApproved ? 'comments.statusApproved' : 'comments.statusHidden') | translate }}
+              {{
+                (row.isApproved ? 'comments.statusApproved' : 'comments.statusHidden') | translate
+              }}
             </span>
           </ng-template>
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'common.createdAt' | translate" prop="creationTime" [sortable]="false">
-          <ng-template let-row="row" ngx-datatable-cell-template>{{ row.creationTime | date:'dd/MM/yy HH:mm' }}</ng-template>
+        <ngx-datatable-column
+          [name]="'common.createdAt' | translate"
+          prop="creationTime"
+          [sortable]="false"
+        >
+          <ng-template let-row="row" ngx-datatable-cell-template>{{
+            row.creationTime | date: 'dd/MM/yy HH:mm'
+          }}</ng-template>
         </ngx-datatable-column>
 
-        <ngx-datatable-column [name]="'common.actions' | translate" [sortable]="false" [width]="170" [canAutoResize]="false">
+        <ngx-datatable-column
+          [name]="'common.actions' | translate"
+          [sortable]="false"
+          [width]="170"
+          [canAutoResize]="false"
+        >
           <ng-template let-row="row" ngx-datatable-cell-template>
             <div class="ad-td-actions ad-td-actions--mat">
-              <button *ngIf="!row.isApproved" mat-icon-button (click)="moderate(row.id, true)" [matTooltip]="'comments.approve' | translate"><mat-icon>check_circle</mat-icon></button>
-              <button *ngIf="row.isApproved" mat-icon-button (click)="moderate(row.id, false)" [matTooltip]="'comments.hide' | translate"><mat-icon>visibility_off</mat-icon></button>
-              <button mat-icon-button (click)="delete(row.id)" [matTooltip]="'common.delete' | translate"><mat-icon>delete</mat-icon></button>
+              @if (!row.isApproved) {
+                <button
+                  mat-icon-button
+                  (click)="moderate(row.id, true)"
+                  [matTooltip]="'comments.approve' | translate"
+                >
+                  <mat-icon>check_circle</mat-icon>
+                </button>
+              }
+              @if (row.isApproved) {
+                <button
+                  mat-icon-button
+                  (click)="moderate(row.id, false)"
+                  [matTooltip]="'comments.hide' | translate"
+                >
+                  <mat-icon>visibility_off</mat-icon>
+                </button>
+              }
+              <button
+                mat-icon-button
+                (click)="delete(row.id)"
+                [matTooltip]="'common.delete' | translate"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
             </div>
           </ng-template>
         </ngx-datatable-column>
@@ -79,7 +137,9 @@
         <ngx-datatable-footer>
           <ng-template ngx-datatable-footer-template>
             <div class="page-count">{{ 'common.totalEntries' | translate }} {{ total }}</div>
-            <ngx-datatable-pager *ngIf="total > pageSize"></ngx-datatable-pager>
+            @if (total > pageSize) {
+              <ngx-datatable-pager></ngx-datatable-pager>
+            }
           </ng-template>
         </ngx-datatable-footer>
       </ngx-datatable>
@@ -87,35 +147,79 @@
 
     <!-- Phones: a table doesn't fit legibly, so each row becomes its own Material card. -->
     <div class="ad-mobile-only">
-      <mat-card class="ad-mobile-card" *ngFor="let row of pageRows" appearance="outlined">
-        <mat-card-content>
-          <div class="ad-mobile-card-title"><strong>{{ row.movieTitle || '—' }}</strong></div>
-          <div class="ad-mobile-card-row"><span>{{ 'comments.user' | translate }}</span><span>{{ row.userName || '—' }}</span></div>
-          <div class="ad-mobile-card-row"><span>{{ 'comments.content' | translate }}</span><span class="ad-cell-wrap">{{ row.content }}</span></div>
-          <div class="ad-mobile-card-row">
-            <span>{{ 'common.status' | translate }}</span>
-            <span class="ad-pill" [ngClass]="row.isApproved ? 'ad-pill--success' : 'ad-pill--warn'">
-              {{ (row.isApproved ? 'comments.statusApproved' : 'comments.statusHidden') | translate }}
-            </span>
-          </div>
-          <div class="ad-mobile-card-row"><span>{{ 'common.createdAt' | translate }}</span><span>{{ row.creationTime | date:'dd/MM/yy HH:mm' }}</span></div>
-          <div class="ad-mobile-card-actions">
-            <button *ngIf="!row.isApproved" mat-icon-button (click)="moderate(row.id, true)" [matTooltip]="'comments.approve' | translate"><mat-icon>check_circle</mat-icon></button>
-            <button *ngIf="row.isApproved" mat-icon-button (click)="moderate(row.id, false)" [matTooltip]="'comments.hide' | translate"><mat-icon>visibility_off</mat-icon></button>
-            <button mat-icon-button (click)="delete(row.id)" [matTooltip]="'common.delete' | translate"><mat-icon>delete</mat-icon></button>
-          </div>
-        </mat-card-content>
-      </mat-card>
-      <cl-empty-state *ngIf="!pageRows.length" icon="forum" messageKey="comments.empty"></cl-empty-state>
+      @for (row of pageRows; track row) {
+        <mat-card class="ad-mobile-card" appearance="outlined">
+          <mat-card-content>
+            <div class="ad-mobile-card-title">
+              <strong>{{ row.movieTitle || '—' }}</strong>
+            </div>
+            <div class="ad-mobile-card-row">
+              <span>{{ 'comments.user' | translate }}</span
+              ><span>{{ row.userName || '—' }}</span>
+            </div>
+            <div class="ad-mobile-card-row">
+              <span>{{ 'comments.content' | translate }}</span
+              ><span class="ad-cell-wrap">{{ row.content }}</span>
+            </div>
+            <div class="ad-mobile-card-row">
+              <span>{{ 'common.status' | translate }}</span>
+              <span
+                class="ad-pill"
+                [ngClass]="row.isApproved ? 'ad-pill--success' : 'ad-pill--warn'"
+              >
+                {{
+                  (row.isApproved ? 'comments.statusApproved' : 'comments.statusHidden') | translate
+                }}
+              </span>
+            </div>
+            <div class="ad-mobile-card-row">
+              <span>{{ 'common.createdAt' | translate }}</span
+              ><span>{{ row.creationTime | date: 'dd/MM/yy HH:mm' }}</span>
+            </div>
+            <div class="ad-mobile-card-actions">
+              @if (!row.isApproved) {
+                <button
+                  mat-icon-button
+                  (click)="moderate(row.id, true)"
+                  [matTooltip]="'comments.approve' | translate"
+                >
+                  <mat-icon>check_circle</mat-icon>
+                </button>
+              }
+              @if (row.isApproved) {
+                <button
+                  mat-icon-button
+                  (click)="moderate(row.id, false)"
+                  [matTooltip]="'comments.hide' | translate"
+                >
+                  <mat-icon>visibility_off</mat-icon>
+                </button>
+              }
+              <button
+                mat-icon-button
+                (click)="delete(row.id)"
+                [matTooltip]="'common.delete' | translate"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
+      @if (!pageRows.length) {
+        <cl-empty-state icon="forum" messageKey="comments.empty"></cl-empty-state>
+      }
 
-      <mat-paginator
-        *ngIf="total > 0"
-        [length]="total"
-        [pageSize]="pageSize"
-        [pageIndex]="pageOffset"
-        [hidePageSize]="true"
-        (page)="onChangePage({ pageSize: $event.pageSize, offset: $event.pageIndex })">
-      </mat-paginator>
+      @if (total > 0) {
+        <mat-paginator
+          [length]="total"
+          [pageSize]="pageSize"
+          [pageIndex]="pageOffset"
+          [hidePageSize]="true"
+          (page)="onChangePage({ pageSize: $event.pageSize, offset: $event.pageIndex })"
+        >
+        </mat-paginator>
+      }
     </div>
   </mat-card>
 </div>

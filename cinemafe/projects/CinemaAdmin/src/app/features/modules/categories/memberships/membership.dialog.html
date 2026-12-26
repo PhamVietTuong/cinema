@@ -1,4 +1,6 @@
-<div mat-dialog-title class="dialog-title">{{ (editingId ? 'memberships.editTitle' : 'memberships.newTitle') | translate }}</div>
+<div mat-dialog-title class="dialog-title">
+  {{ (editingId ? 'memberships.editTitle' : 'memberships.newTitle') | translate }}
+</div>
 
 <form [formGroup]="form" (ngSubmit)="save()">
   <mat-dialog-content>
@@ -7,25 +9,52 @@
         <div class="dlg-field dlg-field--full">
           <label class="dlg-label" for="mb-name">{{ 'memberships.tierName' | translate }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="mb-name" formControlName="name" [placeholder]="'memberships.namePlaceholder' | translate">
-            <mat-error *ngIf="form.controls['name'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+            <input
+              matInput
+              id="mb-name"
+              formControlName="name"
+              [placeholder]="'memberships.namePlaceholder' | translate"
+            />
+            @if (form.controls['name'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
       </div>
 
       <div class="dlg-row dlg-row--2">
         <div class="dlg-field">
-          <label class="dlg-label" for="mb-minPoints">{{ 'memberships.minPoints' | translate }}</label>
+          <label class="dlg-label" for="mb-minPoints">{{
+            'memberships.minPoints' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="mb-minPoints" type="number" formControlName="minPoints" placeholder="0">
-            <mat-error *ngIf="form.controls['minPoints'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+            <input
+              matInput
+              id="mb-minPoints"
+              type="number"
+              formControlName="minPoints"
+              placeholder="0"
+            />
+            @if (form.controls['minPoints'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
         <div class="dlg-field">
-          <label class="dlg-label" for="mb-maxPoints">{{ 'memberships.maxPoints' | translate }}</label>
+          <label class="dlg-label" for="mb-maxPoints">{{
+            'memberships.maxPoints' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="mb-maxPoints" type="number" formControlName="maxPoints" placeholder="1000">
-            <mat-error *ngIf="form.controls['maxPoints'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+            <input
+              matInput
+              id="mb-maxPoints"
+              type="number"
+              formControlName="maxPoints"
+              placeholder="1000"
+            />
+            @if (form.controls['maxPoints'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
       </div>
@@ -33,11 +62,19 @@
   </mat-dialog-content>
 
   <div mat-dialog-actions class="dialog-actions">
-    <button mat-raised-button type="button" (click)="cancel()">{{ 'common.cancel' | translate }}</button>
+    <button mat-raised-button type="button" (click)="cancel()">
+      {{ 'common.cancel' | translate }}
+    </button>
     <button mat-raised-button color="primary" type="submit">{{ 'common.save' | translate }}</button>
   </div>
 </form>
 
-<button mat-icon-button type="button" class="dialog-close-btn" [attr.aria-label]="'common.close' | translate" (click)="cancel()">
+<button
+  mat-icon-button
+  type="button"
+  class="dialog-close-btn"
+  [attr.aria-label]="'common.close' | translate"
+  (click)="cancel()"
+>
   <mat-icon>close</mat-icon>
 </button>

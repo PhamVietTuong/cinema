@@ -1,4 +1,6 @@
-<div mat-dialog-title class="dialog-title">{{ (isEditMode ? 'theaters.food.editTitle' : 'theaters.food.newTitle') | translate }}</div>
+<div mat-dialog-title class="dialog-title">
+  {{ (isEditMode ? 'theaters.food.editTitle' : 'theaters.food.newTitle') | translate }}
+</div>
 
 <form [formGroup]="form" (ngSubmit)="save()">
   <mat-dialog-content>
@@ -7,15 +9,32 @@
         <div class="dlg-field">
           <label class="dlg-label" for="fd-name">{{ 'theaters.food.nameLabel' | translate }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="fd-name" formControlName="name" [placeholder]="'theaters.food.namePlaceholder' | translate">
-            <mat-error *ngIf="form.controls['name'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+            <input
+              matInput
+              id="fd-name"
+              formControlName="name"
+              [placeholder]="'theaters.food.namePlaceholder' | translate"
+            />
+            @if (form.controls['name'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
         <div class="dlg-field">
-          <label class="dlg-label" for="fd-price">{{ 'theaters.food.priceLabel' | translate }}</label>
+          <label class="dlg-label" for="fd-price">{{
+            'theaters.food.priceLabel' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="fd-price" type="number" formControlName="price" placeholder="45000">
-            <mat-error *ngIf="form.controls['price'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+            <input
+              matInput
+              id="fd-price"
+              type="number"
+              formControlName="price"
+              placeholder="45000"
+            />
+            @if (form.controls['price'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
       </div>
@@ -27,48 +46,93 @@
             <button mat-stroked-button type="button" (click)="fileInput.click()">
               <mat-icon>upload</mat-icon> {{ 'theaters.food.upload' | translate }}
             </button>
-            <input #fileInput type="file" accept="image/*" hidden (change)="onPickImage($event, 'imageUrl')">
-            <span *ngIf="uploading">{{ 'theaters.food.uploading' | translate }}</span>
-            <span *ngIf="uploadError">{{ uploadError }}</span>
-            <div *ngIf="form.value.imageUrl">
-              <img [src]="form.value.imageUrl" alt="" style="max-width: 100%; margin-top: 8px;">
-            </div>
+            <input
+              #fileInput
+              type="file"
+              accept="image/*"
+              hidden
+              (change)="onPickImage($event, 'imageUrl')"
+            />
+            @if (uploading) {
+              <span>{{ 'theaters.food.uploading' | translate }}</span>
+            }
+            @if (uploadError) {
+              <span>{{ uploadError }}</span>
+            }
+            @if (form.value.imageUrl) {
+              <div>
+                <img [src]="form.value.imageUrl" alt="" style="max-width: 100%; margin-top: 8px" />
+              </div>
+            }
           </div>
         </div>
       </div>
 
       <div class="dlg-row">
         <div class="dlg-field">
-          <label class="dlg-label" for="fd-description">{{ 'common.description' | translate }}</label>
+          <label class="dlg-label" for="fd-description">{{
+            'common.description' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="fd-description" formControlName="description" [placeholder]="'theaters.food.descPlaceholder' | translate">
+            <input
+              matInput
+              id="fd-description"
+              formControlName="description"
+              [placeholder]="'theaters.food.descPlaceholder' | translate"
+            />
           </mat-form-field>
         </div>
       </div>
 
       <div class="dlg-switch">
-        <span class="dlg-switch-label" id="fd-isAvailable-lbl">{{ 'theaters.food.available' | translate }}</span>
-        <mat-slide-toggle formControlName="isAvailable" aria-labelledby="fd-isAvailable-lbl"></mat-slide-toggle>
+        <span class="dlg-switch-label" id="fd-isAvailable-lbl">{{
+          'theaters.food.available' | translate
+        }}</span>
+        <mat-slide-toggle
+          formControlName="isAvailable"
+          aria-labelledby="fd-isAvailable-lbl"
+        ></mat-slide-toggle>
       </div>
 
       @if (!isCombo) {
         <div class="dlg-switch">
-          <span class="dlg-switch-label" id="fd-isDrink-lbl">{{ 'theaters.food.isDrink' | translate }}</span>
-          <mat-slide-toggle formControlName="isDrink" aria-labelledby="fd-isDrink-lbl"></mat-slide-toggle>
+          <span class="dlg-switch-label" id="fd-isDrink-lbl">{{
+            'theaters.food.isDrink' | translate
+          }}</span>
+          <mat-slide-toggle
+            formControlName="isDrink"
+            aria-labelledby="fd-isDrink-lbl"
+          ></mat-slide-toggle>
         </div>
       }
 
       @if (!isCombo && !showComboControls) {
         <div class="dlg-switch">
-          <span class="dlg-switch-label" id="fd-trackStock-lbl">{{ 'theaters.food.trackStock' | translate }}</span>
-          <mat-slide-toggle formControlName="trackStock" aria-labelledby="fd-trackStock-lbl" (change)="onTrackToggle()"></mat-slide-toggle>
+          <span class="dlg-switch-label" id="fd-trackStock-lbl">{{
+            'theaters.food.trackStock' | translate
+          }}</span>
+          <mat-slide-toggle
+            formControlName="trackStock"
+            aria-labelledby="fd-trackStock-lbl"
+            (change)="onTrackToggle()"
+          ></mat-slide-toggle>
         </div>
         @if (form.controls['trackStock'].value) {
           <div class="dlg-row">
             <div class="dlg-field">
-              <label class="dlg-label" for="fd-stockQuantity">{{ 'theaters.food.stockQuantity' | translate }}</label>
+              <label class="dlg-label" for="fd-stockQuantity">{{
+                'theaters.food.stockQuantity' | translate
+              }}</label>
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                <input matInput id="fd-stockQuantity" type="number" min="0" step="1" inputmode="numeric" formControlName="stockQuantity">
+                <input
+                  matInput
+                  id="fd-stockQuantity"
+                  type="number"
+                  min="0"
+                  step="1"
+                  inputmode="numeric"
+                  formControlName="stockQuantity"
+                />
                 @if (form.controls['stockQuantity'].invalid) {
                   <mat-error>{{ 'common.required' | translate }}</mat-error>
                 }
@@ -78,46 +142,109 @@
           <p class="dlg-hint">{{ 'theaters.food.stockHint' | translate }}</p>
         }
         @if (stockLoadFailed) {
-          <p class="dlg-hint" style="color: var(--ml-danger-ink, #c62828);">{{ 'theaters.food.stockLoadFailed' | translate }}</p>
+          <p class="dlg-hint" style="color: var(--ml-danger-ink, #c62828)">
+            {{ 'theaters.food.stockLoadFailed' | translate }}
+          </p>
         }
       }
 
-      <ng-container *ngIf="showComboControls">
+      @if (showComboControls) {
         <div class="dlg-switch">
-          <span class="dlg-switch-label" id="fd-isCombo-lbl">{{ 'combo.isCombo' | translate }}</span>
-          <mat-slide-toggle formControlName="isCombo" aria-labelledby="fd-isCombo-lbl" (change)="onComboToggle()"></mat-slide-toggle>
+          <span class="dlg-switch-label" id="fd-isCombo-lbl">{{
+            'combo.isCombo' | translate
+          }}</span>
+          <mat-slide-toggle
+            formControlName="isCombo"
+            aria-labelledby="fd-isCombo-lbl"
+            (change)="onComboToggle()"
+          ></mat-slide-toggle>
         </div>
-        <p class="dlg-hint" *ngIf="isTracked">{{ 'combo.trackedHint' | translate }}</p>
-        <p class="dlg-hint" *ngIf="!isTracked">{{ 'combo.hint' | translate }}</p>
-      </ng-container>
+        @if (isTracked) {
+          <p class="dlg-hint">{{ 'combo.trackedHint' | translate }}</p>
+        }
+        @if (!isTracked) {
+          <p class="dlg-hint">{{ 'combo.hint' | translate }}</p>
+        }
+      }
 
-      <div *ngIf="isCombo" formArrayName="components">
-        <label class="dlg-label">{{ 'combo.components' | translate }}</label>
-        <div class="dlg-row dlg-row--2" *ngFor="let row of rows.controls; let i = index" [formGroupName]="i" style="align-items: center; margin-bottom: 8px;">
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-select formControlName="componentId" [placeholder]="'combo.selectItem' | translate">
-              <mat-option *ngFor="let o of optionsFor(i)" [value]="o.id">{{ o.name }}</mat-option>
-            </mat-select>
-          </mat-form-field>
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <mat-form-field appearance="outline" subscriptSizing="dynamic" style="flex: 1 1 auto;">
-              <input matInput type="number" min="1" max="100" formControlName="quantity" [attr.aria-label]="'combo.quantity' | translate" [placeholder]="'combo.quantity' | translate">
-            </mat-form-field>
-            <button mat-icon-button type="button" (click)="removeRow(i)" [attr.aria-label]="'combo.removeRow' | translate"><mat-icon>delete</mat-icon></button>
-          </div>
+      @if (isCombo) {
+        <div formArrayName="components">
+          <label class="dlg-label">{{ 'combo.components' | translate }}</label>
+          @for (row of rows.controls; track row; let i = $index) {
+            <div
+              class="dlg-row dlg-row--2"
+              [formGroupName]="i"
+              style="align-items: center; margin-bottom: 8px"
+            >
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-select
+                  formControlName="componentId"
+                  [placeholder]="'combo.selectItem' | translate"
+                >
+                  @for (o of optionsFor(i); track o) {
+                    <mat-option [value]="o.id">{{ o.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <div style="display: flex; align-items: center; gap: 8px">
+                <mat-form-field
+                  appearance="outline"
+                  subscriptSizing="dynamic"
+                  style="flex: 1 1 auto"
+                >
+                  <input
+                    matInput
+                    type="number"
+                    min="1"
+                    max="100"
+                    formControlName="quantity"
+                    [attr.aria-label]="'combo.quantity' | translate"
+                    [placeholder]="'combo.quantity' | translate"
+                  />
+                </mat-form-field>
+                <button
+                  mat-icon-button
+                  type="button"
+                  (click)="removeRow(i)"
+                  [attr.aria-label]="'combo.removeRow' | translate"
+                >
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
+            </div>
+          }
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="addRow()"
+            [disabled]="rows.length >= componentOptions.length"
+          >
+            <mat-icon>add</mat-icon> {{ 'combo.addRow' | translate }}
+          </button>
+          @if (comboRowsError) {
+            <p class="dlg-hint" style="color: var(--ml-danger-ink, #c62828)">
+              {{ 'combo.atLeastOne' | translate }}
+            </p>
+          }
         </div>
-        <button mat-stroked-button type="button" (click)="addRow()" [disabled]="rows.length >= componentOptions.length"><mat-icon>add</mat-icon> {{ 'combo.addRow' | translate }}</button>
-        <p class="dlg-hint" style="color: var(--ml-danger-ink, #c62828);" *ngIf="comboRowsError">{{ 'combo.atLeastOne' | translate }}</p>
-      </div>
+      }
     </div>
   </mat-dialog-content>
 
   <div mat-dialog-actions class="dialog-actions">
-    <button mat-raised-button type="button" (click)="cancel()">{{ 'common.cancel' | translate }}</button>
+    <button mat-raised-button type="button" (click)="cancel()">
+      {{ 'common.cancel' | translate }}
+    </button>
     <button mat-raised-button color="primary" type="submit">{{ 'common.save' | translate }}</button>
   </div>
 </form>
 
-<button mat-icon-button type="button" class="dialog-close-btn" [attr.aria-label]="'common.close' | translate" (click)="cancel()">
+<button
+  mat-icon-button
+  type="button"
+  class="dialog-close-btn"
+  [attr.aria-label]="'common.close' | translate"
+  (click)="cancel()"
+>
   <mat-icon>close</mat-icon>
 </button>

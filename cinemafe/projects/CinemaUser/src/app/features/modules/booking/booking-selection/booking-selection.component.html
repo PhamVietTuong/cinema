@@ -1,15 +1,24 @@
 <!-- ── EMBEDDED HEADER (inline panel on movie-detail only) ────────────────── -->
-<div class="panel-header" *ngIf="embedded">
-  <span class="panel-title">{{ 'booking.panel.title' | translate }} · {{ headerLabel }}</span>
-  <button type="button" class="panel-close" (click)="cancel()" [title]="'booking.panel.close' | translate">
-    <mat-icon>close</mat-icon>
-  </button>
-</div>
+@if (embedded) {
+  <div class="panel-header">
+    <span class="panel-title">{{ 'booking.panel.title' | translate }} · {{ headerLabel }}</span>
+    <button
+      type="button"
+      class="panel-close"
+      (click)="cancel()"
+      [title]="'booking.panel.close' | translate"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+}
 
 <!-- ── STEP 1: TICKET QUANTITIES ─────────────────────────────────────────── -->
 <div class="section-wrap">
   <div class="form-card">
-    <h3 class="card-title"><i class="fas fa-ticket-alt"></i> {{ 'booking.tickets.title' | translate }}</h3>
+    <h3 class="card-title">
+      <i class="fas fa-ticket-alt"></i> {{ 'booking.tickets.title' | translate }}
+    </h3>
     <p class="card-hint">{{ 'booking.tickets.hint' | translate }}</p>
     <div class="option-grid ticket-grid" [attr.aria-busy]="!pricesLoaded">
       <!-- Same markup (so the same height) as a real tile: reserves the row until the prices arrive. -->
@@ -31,31 +40,52 @@
           </div>
         }
       }
-      <div class="option-card mag-card" *ngFor="let row of priceRows" [class.active]="ticketQty[row.patronCategoryId!] > 0">
-        <div class="mag-card-stripe"></div>
-        <div class="mag-card-chip"></div>
-        <div class="option-info">
-          <span class="option-name">{{ row.patronCategoryName }}</span>
-          <span class="option-kind-badge">{{ seatKindLabel(row.isDouble) | translate }}</span>
-          <span class="option-price">{{ row.price | vnd }}</span>
+      @for (row of priceRows; track row) {
+        <div class="option-card mag-card" [class.active]="ticketQty[row.patronCategoryId!] > 0">
+          <div class="mag-card-stripe"></div>
+          <div class="mag-card-chip"></div>
+          <div class="option-info">
+            <span class="option-name">{{ row.patronCategoryName }}</span>
+            <span class="option-kind-badge">{{ seatKindLabel(row.isDouble) | translate }}</span>
+            <span class="option-price">{{ row.price | vnd }}</span>
+          </div>
+          <div class="option-qty">
+            <button
+              type="button"
+              (click)="decTicket(row)"
+              [disabled]="!ticketQty[row.patronCategoryId!]"
+            >
+              −
+            </button>
+            <span>{{ ticketQty[row.patronCategoryId!] || 0 }}</span>
+            <button type="button" (click)="incTicket(row)" [disabled]="!canIncrement(row)">
+              +
+            </button>
+          </div>
         </div>
-        <div class="option-qty">
-          <button type="button" (click)="decTicket(row)" [disabled]="!ticketQty[row.patronCategoryId!]">−</button>
-          <span>{{ ticketQty[row.patronCategoryId!] || 0 }}</span>
-          <button type="button" (click)="incTicket(row)" [disabled]="!canIncrement(row)">+</button>
-        </div>
-      </div>
+      }
     </div>
-    <p class="ticket-progress" *ngIf="totalTickets > 0">
-      {{ 'booking.tickets.progress' | translate:{ selected: selectedSeats.length, total: totalTickets } }}
-    </p>
-    <p class="category-warning" *ngIf="categoryWarning">{{ categoryWarning }}</p>
+    @if (totalTickets > 0) {
+      <p class="ticket-progress">
+        {{
+          'booking.tickets.progress'
+            | translate: { selected: selectedSeats.length, total: totalTickets }
+        }}
+      </p>
+    }
+    @if (categoryWarning) {
+      <p class="category-warning">{{ categoryWarning }}</p>
+    }
     @if (loginPrompt && !isAuthenticated) {
       <div class="login-prompt" role="status" data-testid="guest-login-prompt">
         <p class="login-prompt-text">{{ 'booking.tickets.loginToHold' | translate }}</p>
         <div class="login-prompt-actions">
-          <button type="button" class="login-prompt-btn is-primary" (click)="goToAuth('login')">{{ 'booking.tickets.loginCta' | translate }}</button>
-          <button type="button" class="login-prompt-btn" (click)="goToAuth('register')">{{ 'booking.tickets.registerCta' | translate }}</button>
+          <button type="button" class="login-prompt-btn is-primary" (click)="goToAuth('login')">
+            {{ 'booking.tickets.loginCta' | translate }}
+          </button>
+          <button type="button" class="login-prompt-btn" (click)="goToAuth('register')">
+            {{ 'booking.tickets.registerCta' | translate }}
+          </button>
         </div>
       </div>
     }
@@ -65,78 +95,136 @@
 <!-- ── STEP 2: SEATS ─────────────────────────────────────────────────────── -->
 <div class="seat-page">
   <div class="seat-area">
-    <div *ngIf="loadingSeats" class="spinner-wrap">
-      <mat-spinner diameter="40"></mat-spinner>
-    </div>
+    @if (loadingSeats) {
+      <div class="spinner-wrap">
+        <mat-spinner diameter="40"></mat-spinner>
+      </div>
+    }
 
-    <div *ngIf="!loadingSeats && seats.length === 0" class="seat-empty" role="status">
-      <p>{{ (seatsLoadFailed ? 'booking.seats.loadFailed' : 'booking.seats.empty') | translate }}</p>
-      <button *ngIf="seatsLoadFailed" type="button" class="seat-retry" (click)="retrySeats()">
-        {{ 'booking.seats.retry' | translate }}
-      </button>
-    </div>
+    @if (!loadingSeats && seats.length === 0) {
+      <div class="seat-empty" role="status">
+        <p>
+          {{ (seatsLoadFailed ? 'booking.seats.loadFailed' : 'booking.seats.empty') | translate }}
+        </p>
+        @if (seatsLoadFailed) {
+          <button type="button" class="seat-retry" (click)="retrySeats()">
+            {{ 'booking.seats.retry' | translate }}
+          </button>
+        }
+      </div>
+    }
 
-    <ng-container *ngIf="!loadingSeats && seats.length > 0">
-      <cl-seat-map [seats]="seats"
-                   [ready]="totalTickets > 0"
-                   [showCategoryLegend]="totalTickets > 0"
-                   (seatToggle)="toggleSeat($event)" />
-    </ng-container>
+    @if (!loadingSeats && seats.length > 0) {
+      <cl-seat-map
+        [seats]="seats"
+        [ready]="totalTickets > 0"
+        [showCategoryLegend]="totalTickets > 0"
+        (seatToggle)="toggleSeat($event)"
+      />
+    }
   </div>
 </div>
 
 <!-- ── STEP 3: SNACKS (visible immediately, no seat-selection gate) ──────── -->
-<div class="section-wrap" *ngIf="foods.length">
-  <div class="form-card">
-    <h3 class="card-title"><i class="fas fa-utensils"></i> {{ 'booking.confirm.concessions' | translate }}</h3>
-    <div class="option-grid food-grid">
-      <div class="option-card food-card" *ngFor="let f of foods" [class.active]="foodQty[f.id!] > 0">
-        <div class="food-media">
-          <img *ngIf="!foodImgHidden(f)" [src]="f.imageUrl" [alt]="f.name" loading="lazy" (error)="onFoodImgError(f)">
-          <div class="food-media-fallback" *ngIf="foodImgHidden(f)" aria-hidden="true"><mat-icon>restaurant</mat-icon></div>
-        </div>
-        <div class="food-body">
-          <div class="option-info">
-            <span class="option-name">{{ f.name }}</span>
-            <span class="option-price">{{ f.price | vnd }}</span>
+@if (foods.length) {
+  <div class="section-wrap">
+    <div class="form-card">
+      <h3 class="card-title">
+        <i class="fas fa-utensils"></i> {{ 'booking.confirm.concessions' | translate }}
+      </h3>
+      <div class="option-grid food-grid">
+        @for (f of foods; track f) {
+          <div class="option-card food-card" [class.active]="foodQty[f.id!] > 0">
+            <div class="food-media">
+              @if (!foodImgHidden(f)) {
+                <img [src]="f.imageUrl" [alt]="f.name" loading="lazy" (error)="onFoodImgError(f)" />
+              }
+              @if (foodImgHidden(f)) {
+                <div class="food-media-fallback" aria-hidden="true">
+                  <mat-icon>restaurant</mat-icon>
+                </div>
+              }
+            </div>
+            <div class="food-body">
+              <div class="option-info">
+                <span class="option-name">{{ f.name }}</span>
+                <span class="option-price">{{ f.price | vnd }}</span>
+              </div>
+              <div class="option-qty">
+                <button type="button" (click)="decFood(f)" [disabled]="!foodQty[f.id!]">−</button>
+                <span>{{ foodQty[f.id!] || 0 }}</span>
+                <button type="button" (click)="incFood(f)" [disabled]="!canIncFood(f)">+</button>
+              </div>
+            </div>
           </div>
-          <div class="option-qty">
-            <button type="button" (click)="decFood(f)" [disabled]="!foodQty[f.id!]">−</button>
-            <span>{{ foodQty[f.id!] || 0 }}</span>
-            <button type="button" (click)="incFood(f)" [disabled]="!canIncFood(f)">+</button>
-          </div>
-        </div>
+        }
       </div>
     </div>
   </div>
-</div>
+}
 
 <!-- ── ORDER BAR: fixed summary with hold timer, total and the continue button ── -->
-<div class="order-bar-spacer" *ngIf="totalTickets > 0"></div>
-<div class="order-bar" #orderBar *ngIf="totalTickets > 0">
-  <div class="order-bar-inner">
-    <div class="order-info">
-      <span class="order-context">{{ headerLabel || roomName }}</span>
-      <span class="order-line" *ngIf="selectedTickets.length > 0">
-        <ng-container *ngFor="let t of selectedTickets; let last = last">{{ t.label }} ({{ t.categoryName }}){{ last ? '' : ' · ' }}</ng-container>
-      </span>
-      <span class="order-line" *ngIf="selectedSeats.length > 0 && selectedFoods.length > 0">
-        <ng-container *ngFor="let f of selectedFoods; let last = last">{{ foodQty[f.id!] }} × {{ f.name }}{{ last ? '' : ' · ' }}</ng-container>
-      </span>
-      <span class="order-line muted" *ngIf="remainingTickets > 0">
-        {{ 'booking.tickets.selectMore' | translate:{ count: remainingTickets } }}
-      </span>
-    </div>
-    <div class="order-hold" *ngIf="holdActive || holdLapsed" [class.expired]="holdExpired || holdLapsed" [class.is-urgent]="!holdExpired && holdSecondsLeft > 0 && holdSecondsLeft <= 60">
-      <span class="order-hold-label">{{ (holdExpired || holdLapsed ? 'booking.holdExpiredShort' : 'booking.holdLabel') | translate }}</span>
-      <span class="order-hold-time" *ngIf="!holdExpired && !holdLapsed">{{ holdCountdown }}</span>
-    </div>
-    <div class="order-total">
-      <span class="order-total-label">{{ 'booking.summary.comboTotal' | translate }}</span>
-      <span class="total-amount" [appCountUp]="grandTotal" [fromPrevious]="true" [group]="true" suffix="đ" [durationMs]="450"></span>
-      <button class="btn-primary-cta order-cta" [disabled]="!canProceed" (click)="proceedToCheckout()">
-        {{ 'booking.tickets.continueCta' | translate }}
-      </button>
+@if (totalTickets > 0) {
+  <div class="order-bar-spacer"></div>
+}
+@if (totalTickets > 0) {
+  <div class="order-bar" #orderBar>
+    <div class="order-bar-inner">
+      <div class="order-info">
+        <span class="order-context">{{ headerLabel || roomName }}</span>
+        @if (selectedTickets.length > 0) {
+          <span class="order-line">
+            @for (t of selectedTickets; track t; let last = $last) {
+              {{ t.label }} ({{ t.categoryName }}){{ last ? '' : ' · ' }}
+            }
+          </span>
+        }
+        @if (selectedSeats.length > 0 && selectedFoods.length > 0) {
+          <span class="order-line">
+            @for (f of selectedFoods; track f; let last = $last) {
+              {{ foodQty[f.id!] }} × {{ f.name }}{{ last ? '' : ' · ' }}
+            }
+          </span>
+        }
+        @if (remainingTickets > 0) {
+          <span class="order-line muted">
+            {{ 'booking.tickets.selectMore' | translate: { count: remainingTickets } }}
+          </span>
+        }
+      </div>
+      @if (holdActive || holdLapsed) {
+        <div
+          class="order-hold"
+          [class.expired]="holdExpired || holdLapsed"
+          [class.is-urgent]="!holdExpired && holdSecondsLeft > 0 && holdSecondsLeft <= 60"
+        >
+          <span class="order-hold-label">{{
+            (holdExpired || holdLapsed ? 'booking.holdExpiredShort' : 'booking.holdLabel')
+              | translate
+          }}</span>
+          @if (!holdExpired && !holdLapsed) {
+            <span class="order-hold-time">{{ holdCountdown }}</span>
+          }
+        </div>
+      }
+      <div class="order-total">
+        <span class="order-total-label">{{ 'booking.summary.comboTotal' | translate }}</span>
+        <span
+          class="total-amount"
+          [appCountUp]="grandTotal"
+          [fromPrevious]="true"
+          [group]="true"
+          suffix="đ"
+          [durationMs]="450"
+        ></span>
+        <button
+          class="btn-primary-cta order-cta"
+          [disabled]="!canProceed"
+          (click)="proceedToCheckout()"
+        >
+          {{ 'booking.tickets.continueCta' | translate }}
+        </button>
+      </div>
     </div>
   </div>
-</div>
+}

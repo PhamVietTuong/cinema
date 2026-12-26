@@ -1,4 +1,6 @@
-<div mat-dialog-title class="dialog-title">{{ (editingId ? 'ageRestrictions.editTitle' : 'ageRestrictions.newTitle') | translate }}</div>
+<div mat-dialog-title class="dialog-title">
+  {{ (editingId ? 'ageRestrictions.editTitle' : 'ageRestrictions.newTitle') | translate }}
+</div>
 
 <form [formGroup]="form" (ngSubmit)="save()">
   <mat-dialog-content>
@@ -7,25 +9,51 @@
         <div class="dlg-field">
           <label class="dlg-label" for="ar-code">{{ 'common.code' | translate }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="ar-code" formControlName="code" [placeholder]="'ageRestrictions.codePlaceholder' | translate">
-            <mat-error *ngIf="form.controls['code'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+            <input
+              matInput
+              id="ar-code"
+              formControlName="code"
+              [placeholder]="'ageRestrictions.codePlaceholder' | translate"
+            />
+            @if (form.controls['code'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
         <div class="dlg-field">
-          <label class="dlg-label" for="ar-minAge">{{ 'ageRestrictions.minAge' | translate }}</label>
+          <label class="dlg-label" for="ar-minAge">{{
+            'ageRestrictions.minAge' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="ar-minAge" type="number" formControlName="minAge" placeholder="18">
-            <mat-error *ngIf="form.controls['minAge'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+            <input
+              matInput
+              id="ar-minAge"
+              type="number"
+              formControlName="minAge"
+              placeholder="18"
+            />
+            @if (form.controls['minAge'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
       </div>
 
       <div class="dlg-row">
         <div class="dlg-field">
-          <label class="dlg-label" for="ar-description">{{ 'common.description' | translate }}</label>
+          <label class="dlg-label" for="ar-description">{{
+            'common.description' | translate
+          }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <input matInput id="ar-description" formControlName="description" [placeholder]="'ageRestrictions.descriptionPlaceholder' | translate">
-            <mat-error *ngIf="form.controls['description'].hasError('required')">{{ 'common.required' | translate }}</mat-error>
+            <input
+              matInput
+              id="ar-description"
+              formControlName="description"
+              [placeholder]="'ageRestrictions.descriptionPlaceholder' | translate"
+            />
+            @if (form.controls['description'].hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </div>
       </div>
@@ -33,11 +61,19 @@
   </mat-dialog-content>
 
   <div mat-dialog-actions class="dialog-actions">
-    <button mat-raised-button type="button" (click)="cancel()">{{ 'common.cancel' | translate }}</button>
+    <button mat-raised-button type="button" (click)="cancel()">
+      {{ 'common.cancel' | translate }}
+    </button>
     <button mat-raised-button color="primary" type="submit">{{ 'common.save' | translate }}</button>
   </div>
 </form>
 
-<button mat-icon-button type="button" class="dialog-close-btn" [attr.aria-label]="'common.close' | translate" (click)="cancel()">
+<button
+  mat-icon-button
+  type="button"
+  class="dialog-close-btn"
+  [attr.aria-label]="'common.close' | translate"
+  (click)="cancel()"
+>
   <mat-icon>close</mat-icon>
 </button>

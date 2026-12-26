@@ -1,6 +1,5 @@
 <div class="auth-page">
   <div class="auth-ticket">
-
     <!-- Left: Cinematic stub -->
     <div class="auth-stub">
       <div class="auth-stub-brand">
@@ -8,17 +7,32 @@
         <span>Midnight Premium</span>
       </div>
       <div>
-        <h2 class="auth-stub-headline">{{ 'auth.register.heroTitle1' | translate }}<br>{{ 'auth.register.heroTitle2' | translate }}</h2>
+        <h2 class="auth-stub-headline">
+          {{ 'auth.register.heroTitle1' | translate }}<br />{{
+            'auth.register.heroTitle2' | translate
+          }}
+        </h2>
         <p class="auth-stub-sub">{{ 'auth.register.heroSub' | translate }}</p>
         <div class="auth-stub-perks">
-          <div class="auth-stub-perk"><svg-icon key="check-circle" fontSize="18px"></svg-icon> {{ 'auth.register.perk1' | translate }}</div>
-          <div class="auth-stub-perk"><svg-icon key="check-circle" fontSize="18px"></svg-icon> {{ 'auth.register.perk2' | translate }}</div>
-          <div class="auth-stub-perk"><svg-icon key="check-circle" fontSize="18px"></svg-icon> {{ 'auth.register.perk3' | translate }}</div>
+          <div class="auth-stub-perk">
+            <svg-icon key="check-circle" fontSize="18px"></svg-icon>
+            {{ 'auth.register.perk1' | translate }}
+          </div>
+          <div class="auth-stub-perk">
+            <svg-icon key="check-circle" fontSize="18px"></svg-icon>
+            {{ 'auth.register.perk2' | translate }}
+          </div>
+          <div class="auth-stub-perk">
+            <svg-icon key="check-circle" fontSize="18px"></svg-icon>
+            {{ 'auth.register.perk3' | translate }}
+          </div>
         </div>
       </div>
       <div class="auth-stub-foot">
         <span class="marquee-rule">
-          <i class="bulb" *ngFor="let f of [1,2,3,4,5,6,7,8,9]"></i>
+          @for (f of [1, 2, 3, 4, 5, 6, 7, 8, 9]; track f) {
+            <i class="bulb"></i>
+          }
         </span>
       </div>
     </div>
@@ -26,94 +40,139 @@
     <!-- Right: Register Form -->
     <div class="auth-body">
       <div class="auth-body-inner">
-
         <!-- Tab toggle -->
         <div class="auth-switch">
           <a routerLink="/auth/login" class="auth-seg">{{ 'auth.login.tab' | translate }}</a>
-          <button type="button" class="auth-seg is-active">{{ 'auth.register.tab' | translate }}</button>
+          <button type="button" class="auth-seg is-active">
+            {{ 'auth.register.tab' | translate }}
+          </button>
         </div>
 
         <h3 class="auth-head-title">{{ 'auth.register.title' | translate }}</h3>
         <p class="auth-head-sub">{{ 'auth.register.subtitle' | translate }}</p>
 
         <form [formGroup]="form" (ngSubmit)="onSubmit()">
-
           <div class="auth-row-2">
             <mat-form-field appearance="outline">
               <mat-label>{{ 'auth.fields.name' | translate }}</mat-label>
               <svg-icon key="person" matPrefix fontSize="20px"></svg-icon>
-              <input matInput type="text" formControlName="name" [placeholder]="'auth.register.namePlaceholder' | translate">
-              <mat-error *ngIf="form.get('name')?.hasError('required')">
-                {{ 'auth.errors.nameRequired' | translate }}
-              </mat-error>
+              <input
+                matInput
+                type="text"
+                formControlName="name"
+                [placeholder]="'auth.register.namePlaceholder' | translate"
+              />
+              @if (form.get('name')?.hasError('required')) {
+                <mat-error>
+                  {{ 'auth.errors.nameRequired' | translate }}
+                </mat-error>
+              }
             </mat-form-field>
 
             <mat-form-field appearance="outline">
               <mat-label>{{ 'auth.fields.phone' | translate }}</mat-label>
               <svg-icon key="phone" matPrefix fontSize="20px"></svg-icon>
-              <input matInput type="tel" formControlName="phone" placeholder="0901234567">
-              <mat-error *ngIf="form.get('phone')?.hasError('required')">
-                {{ 'auth.errors.phoneRequired' | translate }}
-              </mat-error>
-              <mat-error *ngIf="form.get('phone')?.hasError('pattern')">
-                {{ 'auth.errors.phoneInvalid' | translate }}
-              </mat-error>
+              <input matInput type="tel" formControlName="phone" placeholder="0901234567" />
+              @if (form.get('phone')?.hasError('required')) {
+                <mat-error>
+                  {{ 'auth.errors.phoneRequired' | translate }}
+                </mat-error>
+              }
+              @if (form.get('phone')?.hasError('pattern')) {
+                <mat-error>
+                  {{ 'auth.errors.phoneInvalid' | translate }}
+                </mat-error>
+              }
             </mat-form-field>
           </div>
 
           <mat-form-field appearance="outline">
             <mat-label>{{ 'auth.fields.email' | translate }}</mat-label>
             <svg-icon key="mail" matPrefix fontSize="20px"></svg-icon>
-            <input matInput type="email" formControlName="email" placeholder="email@example.com">
-            <mat-error *ngIf="form.get('email')?.hasError('required')">
-              {{ 'auth.errors.emailRequired' | translate }}
-            </mat-error>
-            <mat-error *ngIf="form.get('email')?.hasError('email')">
-              {{ 'auth.errors.emailInvalid' | translate }}
-            </mat-error>
+            <input matInput type="email" formControlName="email" placeholder="email@example.com" />
+            @if (form.get('email')?.hasError('required')) {
+              <mat-error>
+                {{ 'auth.errors.emailRequired' | translate }}
+              </mat-error>
+            }
+            @if (form.get('email')?.hasError('email')) {
+              <mat-error>
+                {{ 'auth.errors.emailInvalid' | translate }}
+              </mat-error>
+            }
           </mat-form-field>
 
           <mat-form-field appearance="outline">
             <mat-label>{{ 'auth.fields.password' | translate }}</mat-label>
             <svg-icon key="lock" matPrefix fontSize="20px"></svg-icon>
-            <input matInput type="password" formControlName="password" [placeholder]="'auth.fields.passwordPlaceholder' | translate">
-            <mat-error *ngIf="form.get('password')?.hasError('required')">
-              {{ 'auth.errors.passwordRequired' | translate }}
-            </mat-error>
-            <mat-error *ngIf="form.get('password')?.hasError('minlength')">
-              {{ 'auth.errors.passwordMinLength' | translate }}
-            </mat-error>
+            <input
+              matInput
+              type="password"
+              formControlName="password"
+              [placeholder]="'auth.fields.passwordPlaceholder' | translate"
+            />
+            @if (form.get('password')?.hasError('required')) {
+              <mat-error>
+                {{ 'auth.errors.passwordRequired' | translate }}
+              </mat-error>
+            }
+            @if (form.get('password')?.hasError('minlength')) {
+              <mat-error>
+                {{ 'auth.errors.passwordMinLength' | translate }}
+              </mat-error>
+            }
           </mat-form-field>
 
           <mat-form-field appearance="outline">
             <mat-label>{{ 'auth.fields.confirmPassword' | translate }}</mat-label>
             <svg-icon key="lock" matPrefix fontSize="20px"></svg-icon>
-            <input matInput type="password" formControlName="confirmPassword" [placeholder]="'auth.fields.confirmPasswordPlaceholder' | translate">
-            <mat-error *ngIf="form.get('confirmPassword')?.hasError('required')">
-              {{ 'auth.errors.confirmPasswordRequired' | translate }}
-            </mat-error>
+            <input
+              matInput
+              type="password"
+              formControlName="confirmPassword"
+              [placeholder]="'auth.fields.confirmPasswordPlaceholder' | translate"
+            />
+            @if (form.get('confirmPassword')?.hasError('required')) {
+              <mat-error>
+                {{ 'auth.errors.confirmPasswordRequired' | translate }}
+              </mat-error>
+            }
           </mat-form-field>
-          <div class="auth-field-error" *ngIf="form.get('confirmPassword')?.touched && form.hasError('passwordMismatch')">
-            {{ 'auth.errors.passwordMismatch' | translate }}
-          </div>
+          @if (form.get('confirmPassword')?.touched && form.hasError('passwordMismatch')) {
+            <div class="auth-field-error">
+              {{ 'auth.errors.passwordMismatch' | translate }}
+            </div>
+          }
 
-          <div class="auth-alert auth-alert--error" *ngIf="error$ | async as err" role="alert">
-<svg-icon key="alert-circle" fontSize="18px"></svg-icon> {{ err }}
-          </div>
+          @if (error$ | async; as err) {
+            <div class="auth-alert auth-alert--error" role="alert">
+              <svg-icon key="alert-circle" fontSize="18px"></svg-icon> {{ err }}
+            </div>
+          }
 
-          <button type="submit" mat-raised-button class="btn-primary-cta auth-submit" [disabled]="loading$ | async">
-            <mat-spinner diameter="18" *ngIf="loading$ | async"></mat-spinner>
-            <ng-container *ngIf="!(loading$ | async)">
-              {{ 'auth.register.submit' | translate }} <svg-icon key="arrow-right" fontSize="18px"></svg-icon>
-            </ng-container>
+          <button
+            type="submit"
+            mat-raised-button
+            class="btn-primary-cta auth-submit"
+            [disabled]="loading$ | async"
+          >
+            @if (loading$ | async) {
+              <mat-spinner diameter="18"></mat-spinner>
+            }
+            @if (!(loading$ | async)) {
+              {{ 'auth.register.submit' | translate }}
+              <svg-icon key="arrow-right" fontSize="18px"></svg-icon>
+            }
           </button>
         </form>
 
         <div class="auth-foot">
-          <p>{{ 'auth.register.hasAccount' | translate }} <a routerLink="/auth/login">{{ 'auth.register.loginLink' | translate }}</a></p>
+          <p>
+            {{ 'auth.register.hasAccount' | translate }}
+            <a routerLink="/auth/login">{{ 'auth.register.loginLink' | translate }}</a>
+          </p>
         </div>
       </div>
     </div>
-
   </div>
 </div>

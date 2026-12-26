@@ -1,6 +1,5 @@
 <!-- ── PAYMENT STEP ─────────────────────────────────────────────────────────── -->
-<ng-container *ngIf="!bookingSuccess">
-
+@if (!bookingSuccess) {
   <div class="page-header">
     <div class="page-header-inner">
       <nav class="breadcrumb">
@@ -13,122 +12,204 @@
       <h1 class="page-title">{{ 'booking.confirm.title' | translate }}</h1>
     </div>
   </div>
-
   <div class="checkout-page">
-
     <!-- Left: payment methods, discounts, actions -->
     <div class="payment-form-col">
-
-      <div class="method-list" role="radiogroup" [attr.aria-label]="'booking.confirm.paymentMethod' | translate">
-        <button type="button" role="radio" class="method-row" *ngFor="let m of methods"
-                [class.active]="paymentMethod === m.value" [attr.aria-checked]="paymentMethod === m.value"
-                (click)="paymentMethod = m.value">
-          <span class="method-icon" *ngIf="m.svg"><svg-icon [key]="m.svg"></svg-icon></span>
-          <span class="method-icon" *ngIf="!m.svg"><mat-icon>{{ m.icon }}</mat-icon></span>
-          <span class="method-name">{{ m.labelKey | translate }}</span>
-        </button>
+      <div
+        class="method-list"
+        role="radiogroup"
+        [attr.aria-label]="'booking.confirm.paymentMethod' | translate"
+      >
+        @for (m of methods; track m) {
+          <button
+            type="button"
+            role="radio"
+            class="method-row"
+            [class.active]="paymentMethod === m.value"
+            [attr.aria-checked]="paymentMethod === m.value"
+            (click)="paymentMethod = m.value"
+          >
+            @if (m.svg) {
+              <span class="method-icon"><svg-icon [key]="m.svg"></svg-icon></span>
+            }
+            @if (!m.svg) {
+              <span class="method-icon"
+                ><mat-icon>{{ m.icon }}</mat-icon></span
+              >
+            }
+            <span class="method-name">{{ m.labelKey | translate }}</span>
+          </button>
+        }
       </div>
-
       <div class="form-card center">
         <div class="qr-placeholder"><mat-icon>qr_code_2</mat-icon></div>
-        <p class="qr-note">{{ 'booking.confirm.qrNote' | translate:{ app: paymentAppName } }}</p>
+        <p class="qr-note">{{ 'booking.confirm.qrNote' | translate: { app: paymentAppName } }}</p>
       </div>
-
       <div class="section-rule"></div>
-
       <!-- Discounts: promo code, loyalty points -->
       <div class="promo-card">
-        <button type="button" class="disc-row" [class.on]="discountValid" (click)="openDiscountDialog()">
+        <button
+          type="button"
+          class="disc-row"
+          [class.on]="discountValid"
+          (click)="openDiscountDialog()"
+        >
           <span class="disc-ico"><mat-icon>local_offer</mat-icon></span>
           <span class="disc-text">
             <span class="disc-title">{{ 'booking.summary.discountBannerTitle' | translate }}</span>
-            <span class="disc-sub">{{ discountValid ? discountMessage : ('booking.summary.discountBannerSub' | translate) }}</span>
+            <span class="disc-sub">{{
+              discountValid ? discountMessage : ('booking.summary.discountBannerSub' | translate)
+            }}</span>
           </span>
-          <span class="disc-pill" *ngIf="discountValid">−{{ discountAmount | vnd }}</span>
+          @if (discountValid) {
+            <span class="disc-pill">−{{ discountAmount | vnd }}</span>
+          }
           <mat-icon class="disc-chev">chevron_right</mat-icon>
         </button>
-
-        <button type="button" class="disc-row" [class.on]="pointsToRedeem > 0" (click)="openPointsDialog()" [disabled]="maxRedeemablePoints === 0">
+        <button
+          type="button"
+          class="disc-row"
+          [class.on]="pointsToRedeem > 0"
+          (click)="openPointsDialog()"
+          [disabled]="maxRedeemablePoints === 0"
+        >
           <span class="disc-ico"><mat-icon>star</mat-icon></span>
           <span class="disc-text">
             <span class="disc-title">{{ 'booking.summary.redeemPoints' | translate }}</span>
             <span class="disc-sub">
-              <ng-container *ngIf="pointsToRedeem > 0">{{ 'booking.summary.pointsRedeeming' | translate:{ points: pointsToRedeem } }}</ng-container>
-              <ng-container *ngIf="!(pointsToRedeem > 0)">{{ 'booking.summary.pointsBalance' | translate:{ points: pointsBalance } }}</ng-container>
+              @if (pointsToRedeem > 0) {
+                {{ 'booking.summary.pointsRedeeming' | translate: { points: pointsToRedeem } }}
+              }
+              @if (!(pointsToRedeem > 0)) {
+                {{ 'booking.summary.pointsBalance' | translate: { points: pointsBalance } }}
+              }
             </span>
           </span>
-          <span class="disc-pill" *ngIf="pointsToRedeem > 0">−{{ pointsDiscount | vnd }}</span>
+          @if (pointsToRedeem > 0) {
+            <span class="disc-pill">−{{ pointsDiscount | vnd }}</span>
+          }
           <mat-icon class="disc-chev">chevron_right</mat-icon>
         </button>
       </div>
-
       @if (needsAgeConfirmation) {
         <label class="age-confirm" [class.age-confirm--missing]="error && !ageConfirmed">
-          <input type="checkbox" id="age-confirm" [checked]="ageConfirmed" (change)="ageConfirmed = $any($event.target).checked">
+          <input
+            type="checkbox"
+            id="age-confirm"
+            [checked]="ageConfirmed"
+            (change)="ageConfirmed = $any($event.target).checked"
+          />
           @if (ageMinAge > 0) {
-            <span>{{ 'booking.confirm.ageConfirm' | translate:{ code: ageCode, age: ageMinAge } }}</span>
+            <span>{{
+              'booking.confirm.ageConfirm' | translate: { code: ageCode, age: ageMinAge }
+            }}</span>
           } @else {
             <span>{{ 'booking.confirm.ageConfirmGeneric' | translate }}</span>
           }
         </label>
       }
-
-      <div *ngIf="error" class="error-banner">
-        <mat-icon>error</mat-icon> {{ error }}
-      </div>
-      <div *ngIf="stockProblem" class="error-banner">
-        <mat-icon>inventory_2</mat-icon> {{ 'booking.errors.outOfStock' | translate }}
-      </div>
-
+      @if (error) {
+        <div class="error-banner"><mat-icon>error</mat-icon> {{ error }}</div>
+      }
+      @if (stockProblem) {
+        <div class="error-banner">
+          <mat-icon>inventory_2</mat-icon> {{ 'booking.errors.outOfStock' | translate }}
+        </div>
+      }
       <div class="action-row">
-        <button type="button" class="btn-back" (click)="backToSeats()">{{ 'booking.checkout.backToSeats' | translate }}</button>
-        <button mat-raised-button class="btn-primary-cta confirm-btn" (click)="confirmBooking()" [disabled]="loading || holdExpired">
-          <mat-spinner diameter="18" *ngIf="loading"></mat-spinner>
-          <ng-container *ngIf="!loading">
+        <button type="button" class="btn-back" (click)="backToSeats()">
+          {{ 'booking.checkout.backToSeats' | translate }}
+        </button>
+        <button
+          mat-raised-button
+          class="btn-primary-cta confirm-btn"
+          (click)="confirmBooking()"
+          [disabled]="loading || holdExpired"
+        >
+          @if (loading) {
+            <mat-spinner diameter="18"></mat-spinner>
+          }
+          @if (!loading) {
             <mat-icon>lock</mat-icon> {{ 'booking.confirm.payCta' | translate }}
-          </ng-container>
+          }
         </button>
       </div>
-      <p class="secure-note"><mat-icon>verified_user</mat-icon> {{ 'booking.confirm.secureNote' | translate }}</p>
+      <p class="secure-note">
+        <mat-icon>verified_user</mat-icon> {{ 'booking.confirm.secureNote' | translate }}
+      </p>
     </div>
-
     <!-- Right: order summary -->
     <div class="summary-col">
       <div class="summary-card">
         <div class="summary-head">
-          <h3 class="summary-title">{{ movieTitle || ('booking.summary.orderTitle' | translate) }}<span class="age-tag" *ngIf="ageCode"> ({{ ageCode }})</span></h3>
-          <span class="hold-chip" [class.expired]="holdExpired" [class.is-urgent]="!holdExpired && holdSecondsLeft > 0 && holdSecondsLeft <= 60">
-            <ng-container *ngIf="!holdExpired">{{ 'booking.holdLabel' | translate }} <b>{{ holdCountdown }}</b></ng-container>
-            <ng-container *ngIf="holdExpired">{{ 'booking.holdExpiredShort' | translate }}</ng-container>
+          <h3 class="summary-title">
+            {{ movieTitle || ('booking.summary.orderTitle' | translate) }}
+            @if (ageCode) {
+              <span class="age-tag"> ({{ ageCode }})</span>
+            }
+          </h3>
+          <span
+            class="hold-chip"
+            [class.expired]="holdExpired"
+            [class.is-urgent]="!holdExpired && holdSecondsLeft > 0 && holdSecondsLeft <= 60"
+          >
+            @if (!holdExpired) {
+              {{ 'booking.holdLabel' | translate }} <b>{{ holdCountdown }}</b>
+            }
+            @if (holdExpired) {
+              {{ 'booking.holdExpiredShort' | translate }}
+            }
           </span>
         </div>
-        <p class="hold-expired-note" *ngIf="holdExpired">{{ 'booking.holdExpired' | translate }}</p>
-
-        <div class="movie-block" *ngIf="moviePosterUrl || movieDuration || movieGenres || movieLanguage || screeningFormat">
-          <img class="movie-poster" *ngIf="moviePosterUrl" [src]="moviePosterUrl" [alt]="movieTitle" loading="lazy">
-          <div class="movie-meta">
-            <div class="movie-line" *ngIf="screeningFormat"><span class="format-tag">{{ screeningFormat }}</span></div>
-            <div class="movie-line" *ngIf="movieDuration">{{ 'booking.summary.minutes' | translate:{ count: movieDuration } }}</div>
-            <div class="movie-line" *ngIf="movieGenres">{{ movieGenres }}</div>
-            <div class="movie-line" *ngIf="movieLanguage">{{ movieLanguage }}</div>
+        @if (holdExpired) {
+          <p class="hold-expired-note">{{ 'booking.holdExpired' | translate }}</p>
+        }
+        @if (moviePosterUrl || movieDuration || movieGenres || movieLanguage || screeningFormat) {
+          <div class="movie-block">
+            @if (moviePosterUrl) {
+              <img class="movie-poster" [src]="moviePosterUrl" [alt]="movieTitle" loading="lazy" />
+            }
+            <div class="movie-meta">
+              @if (screeningFormat) {
+                <div class="movie-line">
+                  <span class="format-tag">{{ screeningFormat }}</span>
+                </div>
+              }
+              @if (movieDuration) {
+                <div class="movie-line">
+                  {{ 'booking.summary.minutes' | translate: { count: movieDuration } }}
+                </div>
+              }
+              @if (movieGenres) {
+                <div class="movie-line">{{ movieGenres }}</div>
+              }
+              @if (movieLanguage) {
+                <div class="movie-line">{{ movieLanguage }}</div>
+              }
+            </div>
           </div>
-        </div>
-
-        <div class="info-block" *ngIf="theaterName">
-          <div class="info-value">{{ theaterName }}</div>
-          <div class="info-sub" *ngIf="theaterAddress">{{ theaterAddress }}</div>
-        </div>
-
-        <div class="info-block" *ngIf="startTime">
-          <div class="info-label">{{ 'booking.summary.showtime' | translate }}</div>
-          <div class="info-value">{{ startTime | date:'HH:mm · dd/MM/yyyy' }}</div>
-        </div>
-
+        }
+        @if (theaterName) {
+          <div class="info-block">
+            <div class="info-value">{{ theaterName }}</div>
+            @if (theaterAddress) {
+              <div class="info-sub">{{ theaterAddress }}</div>
+            }
+          </div>
+        }
+        @if (startTime) {
+          <div class="info-block">
+            <div class="info-label">{{ 'booking.summary.showtime' | translate }}</div>
+            <div class="info-value">{{ startTime | date: 'HH:mm · dd/MM/yyyy' }}</div>
+          </div>
+        }
         <div class="info-grid">
-          <div *ngIf="roomName">
-            <div class="info-label">{{ 'booking.summary.room' | translate }}</div>
-            <div class="info-value">{{ roomName }}</div>
-          </div>
+          @if (roomName) {
+            <div>
+              <div class="info-label">{{ 'booking.summary.room' | translate }}</div>
+              <div class="info-value">{{ roomName }}</div>
+            </div>
+          }
           <div>
             <div class="info-label">{{ 'booking.summary.ticketCount' | translate }}</div>
             <div class="info-value">{{ ticketLines.length }}</div>
@@ -142,16 +223,18 @@
             <div class="info-value seat-codes">{{ seatCodes }}</div>
           </div>
         </div>
-
-        <div class="info-block" *ngIf="foods.length">
-          <div class="info-label">{{ 'booking.summary.snacks' | translate }}</div>
-          <div class="info-value">{{ foodSummary }}</div>
-        </div>
-
+        @if (foods.length) {
+          <div class="info-block">
+            <div class="info-label">{{ 'booking.summary.snacks' | translate }}</div>
+            <div class="info-value">{{ foodSummary }}</div>
+          </div>
+        }
         @if (quote?.appliedPromotionTitle && (quote?.discountAmount ?? 0) > 0) {
           <!-- An auto-apply promotion program the customer did not type in: the server priced it, so show it. -->
           <div class="summary-row">
-            <span>{{ 'booking.summary.autoPromotion' | translate:{ title: quote?.appliedPromotionTitle } }}</span>
+            <span>{{
+              'booking.summary.autoPromotion' | translate: { title: quote?.appliedPromotionTitle }
+            }}</span>
             <span>−{{ quote?.discountAmount | vnd }}</span>
           </div>
         } @else if (discountValid && discountAmount > 0) {
@@ -160,27 +243,44 @@
             <span>−{{ discountAmount | vnd }}</span>
           </div>
         }
-
-        <div class="summary-row" *ngIf="pointsToRedeem > 0">
-          <span>{{ 'booking.summary.pointsDiscount' | translate:{ points: pointsToRedeem } }}</span>
-          <span>−{{ pointsDiscount | vnd }}</span>
-        </div>
-
+        @if (pointsToRedeem > 0) {
+          <div class="summary-row">
+            <span>{{
+              'booking.summary.pointsDiscount' | translate: { points: pointsToRedeem }
+            }}</span>
+            <span>−{{ pointsDiscount | vnd }}</span>
+          </div>
+        }
         <div class="summary-divider"></div>
         <div class="total-block">
           <span class="total-label">{{ 'booking.summary.amountToPay' | translate }}</span>
           <span class="total-amount">{{ finalTotal | vnd }}</span>
         </div>
-        <p class="points-earn-note" *ngIf="pointsPerUnit > 0 && pointValue > 0">{{ 'booking.summary.pointsRate' | translate:{ spend: (pointsPerUnit | number:'1.0-0'), points: ratePoints, amount: (ratePoints * pointValue | number:'1.0-0') } }}</p>
-        <p class="points-earn-note" *ngIf="pointsToEarn > 0">{{ 'booking.summary.pointsToEarn' | translate:{ points: pointsToEarn } }}</p>
+        @if (pointsPerUnit > 0 && pointValue > 0) {
+          <p class="points-earn-note">
+            {{
+              'booking.summary.pointsRate'
+                | translate
+                  : {
+                      spend: (pointsPerUnit | number: '1.0-0'),
+                      points: ratePoints,
+                      amount: (ratePoints * pointValue | number: '1.0-0'),
+                    }
+            }}
+          </p>
+        }
+        @if (pointsToEarn > 0) {
+          <p class="points-earn-note">
+            {{ 'booking.summary.pointsToEarn' | translate: { points: pointsToEarn } }}
+          </p>
+        }
       </div>
     </div>
-
   </div>
-</ng-container>
+}
 
 <!-- ── SUCCESS STEP ────────────────────────────────────────────────────────── -->
-<ng-container *ngIf="bookingSuccess">
+@if (bookingSuccess) {
   <div class="success-page">
     <div class="success-icon-wrap">
       <div class="success-icon">
@@ -189,7 +289,6 @@
     </div>
     <h2 class="success-title">{{ 'booking.success.title' | translate }}</h2>
     <p class="success-sub">{{ 'booking.success.subtitle' | translate }}</p>
-
     <div class="ticket-card">
       <div class="ticket-top">
         <div class="ticket-brand">
@@ -198,60 +297,84 @@
         </div>
         <div class="ticket-code">{{ bookingCode }}</div>
       </div>
-
       <div class="ticket-info">
-        <div class="ticket-movie" *ngIf="movieTitle">
-          <span class="ticket-movie-title">{{ movieTitle }}</span>
-          <span class="format-tag" *ngIf="screeningFormat">{{ screeningFormat }}</span>
-          <span class="ticket-age" *ngIf="ageCode">{{ ageCode }}</span>
-        </div>
+        @if (movieTitle) {
+          <div class="ticket-movie">
+            <span class="ticket-movie-title">{{ movieTitle }}</span>
+            @if (screeningFormat) {
+              <span class="format-tag">{{ screeningFormat }}</span>
+            }
+            @if (ageCode) {
+              <span class="ticket-age">{{ ageCode }}</span>
+            }
+          </div>
+        }
         <div class="ticket-info-grid">
-          <div class="ticket-info-wide" *ngIf="theaterName">
-            <div class="ticket-detail-label">{{ 'booking.success.theaterLabel' | translate }}</div>
-            <div class="ticket-info-value">{{ theaterName }}</div>
-            <div class="ticket-info-sub" *ngIf="theaterAddress">{{ theaterAddress }}</div>
-          </div>
-          <div *ngIf="startTime">
-            <div class="ticket-detail-label">{{ 'booking.summary.showtime' | translate }}</div>
-            <div class="ticket-info-value">{{ startTime | date:'HH:mm · dd/MM/yyyy' }}</div>
-          </div>
-          <div *ngIf="roomName">
-            <div class="ticket-detail-label">{{ 'booking.summary.room' | translate }}</div>
-            <div class="ticket-info-value">{{ roomName }}</div>
-          </div>
-          <div *ngIf="ticketTypes">
-            <div class="ticket-detail-label">{{ 'booking.summary.ticketType' | translate }}</div>
-            <div class="ticket-info-value">{{ ticketTypes }}</div>
-          </div>
-          <div class="ticket-info-wide" *ngIf="foods.length">
-            <div class="ticket-detail-label">{{ 'booking.summary.snacks' | translate }}</div>
-            <div class="ticket-info-value">{{ foodSummary }}</div>
-          </div>
+          @if (theaterName) {
+            <div class="ticket-info-wide">
+              <div class="ticket-detail-label">
+                {{ 'booking.success.theaterLabel' | translate }}
+              </div>
+              <div class="ticket-info-value">{{ theaterName }}</div>
+              @if (theaterAddress) {
+                <div class="ticket-info-sub">{{ theaterAddress }}</div>
+              }
+            </div>
+          }
+          @if (startTime) {
+            <div>
+              <div class="ticket-detail-label">{{ 'booking.summary.showtime' | translate }}</div>
+              <div class="ticket-info-value">{{ startTime | date: 'HH:mm · dd/MM/yyyy' }}</div>
+            </div>
+          }
+          @if (roomName) {
+            <div>
+              <div class="ticket-detail-label">{{ 'booking.summary.room' | translate }}</div>
+              <div class="ticket-info-value">{{ roomName }}</div>
+            </div>
+          }
+          @if (ticketTypes) {
+            <div>
+              <div class="ticket-detail-label">{{ 'booking.summary.ticketType' | translate }}</div>
+              <div class="ticket-info-value">{{ ticketTypes }}</div>
+            </div>
+          }
+          @if (foods.length) {
+            <div class="ticket-info-wide">
+              <div class="ticket-detail-label">{{ 'booking.summary.snacks' | translate }}</div>
+              <div class="ticket-info-value">{{ foodSummary }}</div>
+            </div>
+          }
         </div>
       </div>
-
       <div class="ticket-body">
         <div class="ticket-seats">
           <div class="ticket-detail-label">{{ 'booking.success.seatsLabel' | translate }}</div>
           <div class="ticket-seats-row">
-            <span class="ticket-seat-chip" *ngFor="let t of ticketLines">{{ t.label }}</span>
+            @for (t of ticketLines; track t) {
+              <span class="ticket-seat-chip">{{ t.label }}</span>
+            }
           </div>
         </div>
         <div class="ticket-total-wrap">
           <div class="ticket-detail-label">{{ 'booking.success.totalLabel' | translate }}</div>
           <div class="ticket-total-val">{{ finalTotal | vnd }}</div>
-          <div class="ticket-points" *ngIf="pointsRedeemed > 0">
-            {{ 'booking.success.pointsRedeemed' | translate:{ points: pointsRedeemed } }}
-          </div>
+          @if (pointsRedeemed > 0) {
+            <div class="ticket-points">
+              {{ 'booking.success.pointsRedeemed' | translate: { points: pointsRedeemed } }}
+            </div>
+          }
         </div>
       </div>
-
       <div class="ticket-perforation">
         <div class="perf-left"></div>
-        <div class="perf-dots"><span *ngFor="let d of [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]"></span></div>
+        <div class="perf-dots">
+          @for (d of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]; track d) {
+            <span></span>
+          }
+        </div>
         <div class="perf-right"></div>
       </div>
-
       <div class="ticket-qr-section">
         <div class="qr-list">
           @for (t of ticketQrs; track $index) {
@@ -266,7 +389,6 @@
         <p class="qr-instruction">{{ 'booking.success.qrInstruction' | translate }}</p>
       </div>
     </div>
-
     <div class="success-actions">
       <button mat-raised-button class="btn-primary-cta" (click)="goProfile()">
         <mat-icon>confirmation_number</mat-icon> {{ 'booking.success.viewTickets' | translate }}
@@ -276,4 +398,4 @@
       </button>
     </div>
   </div>
-</ng-container>
+}
