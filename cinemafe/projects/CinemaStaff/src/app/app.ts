@@ -2,13 +2,14 @@ import { Component, OnInit, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { Store } from '@ngrx/store';
+import { CinemaLibModule } from 'CinemaLib';
 import { STAFF_APP_ROLES, ShellBrand, ShellUserFallback, selectCurrentUser, loadUserFromStorage, logout } from 'CinemaLib';
 import { STAFF_MENU } from './staff-menu';
 import { TheaterContextService } from './core/theater-context.service';
 
 @Component({
   selector: 'app-root',
-  standalone: false,
+  imports: [CinemaLibModule],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

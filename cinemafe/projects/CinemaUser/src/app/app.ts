@@ -16,7 +16,10 @@ import {
   logout,
   ThemeService,
 } from 'CinemaLib';
+import { CinemaLibModule } from 'CinemaLib';
 import { SplashBannerService } from './shared/splash-banner/splash-banner.service';
+import { SearchBoxComponent } from './shared/search-box/search-box.component';
+import { BackToTopComponent } from './shared/back-to-top/back-to-top.component';
 
 /** Position of a booking URL in the seats -> checkout -> payment-return flow, or 0 outside it. */
 function bookingStep(url: string): number {
@@ -37,7 +40,7 @@ export function bookingStepDirection(from: string, to: string): 'forward' | 'bac
 
 @Component({
   selector: 'app-root',
-  standalone: false,
+  imports: [CinemaLibModule, SearchBoxComponent, BackToTopComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

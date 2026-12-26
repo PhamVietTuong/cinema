@@ -13,14 +13,15 @@ import { BackToTopComponent } from './shared/back-to-top/back-to-top.component';
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [App],
-      // ChatbotComponent is standalone and used by the App template; app.module imports it (and the search box / back-to-top) too.
+      // App is standalone and brings its own template scope; ChatbotComponent is loaded at runtime
+      // through ngComponentOutlet, so it is listed here rather than in the component's own imports.
       imports: [
         NoopAnimationsModule,
         SharedModule,
         ChatbotComponent,
         SearchBoxComponent,
         BackToTopComponent,
+        App,
       ],
       providers: [
         provideRouter([]),

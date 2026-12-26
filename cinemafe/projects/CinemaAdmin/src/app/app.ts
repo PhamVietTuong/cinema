@@ -1,6 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Store } from '@ngrx/store';
+import { CinemaLibModule } from 'CinemaLib';
 import {
   ShellBrand,
   ShellUserFallback,
@@ -13,7 +14,7 @@ import { ADMIN_MENU } from './admin-menu';
 
 @Component({
   selector: 'app-root',
-  standalone: false,
+  imports: [CinemaLibModule],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
