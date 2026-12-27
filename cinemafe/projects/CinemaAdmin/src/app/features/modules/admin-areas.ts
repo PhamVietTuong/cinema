@@ -8,14 +8,11 @@ import type { CanMatchFn } from '@angular/router';
  * Keep this file free of runtime imports: app.routes.ts is in the initial bundle.
  * A new route in a module must be listed here (admin-areas.spec.ts enforces it).
  */
-export const OVERVIEW_SEGMENTS: readonly string[] = [
-  'dashboard',
-  'reports',
-  'movies',
-  'theaters',
-  'showtimes',
-  'users',
-];
+export const OVERVIEW_SEGMENTS: readonly string[] = ['dashboard', 'reports', 'movies', 'users'];
+
+export const THEATERS_SEGMENTS: readonly string[] = ['theaters'];
+
+export const SHOW_TIMES_SEGMENTS: readonly string[] = ['showtimes'];
 
 export const CATALOG_SEGMENTS: readonly string[] = [
   'age-restrictions',

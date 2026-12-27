@@ -3,13 +3,24 @@ import { Route, Router, Routes, UrlSegment } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { of } from 'rxjs';
 import { adminCanMatch, signedInCanMatch } from './admin-access.guard';
-import { CATALOG_SEGMENTS, OPERATIONS_SEGMENTS, OVERVIEW_SEGMENTS, ownsSegment } from './admin-areas';
+import {
+  CATALOG_SEGMENTS,
+  OPERATIONS_SEGMENTS,
+  OVERVIEW_SEGMENTS,
+  SHOW_TIMES_SEGMENTS,
+  THEATERS_SEGMENTS,
+  ownsSegment,
+} from './admin-areas';
 import { CATALOG_ROUTES } from './categories/catalog-admin.module';
 import { OPERATIONS_ROUTES } from './operations/operations.module';
 import { OVERVIEW_ROUTES } from './overview/overview.module';
+import { SHOW_TIMES_ROUTES } from './overview/show-times/show-times.module';
+import { THEATERS_ROUTES } from './overview/theaters/theaters.module';
 
 const AREAS: [string, readonly string[], Routes][] = [
   ['overview', OVERVIEW_SEGMENTS, OVERVIEW_ROUTES],
+  ['theaters', THEATERS_SEGMENTS, THEATERS_ROUTES],
+  ['show-times', SHOW_TIMES_SEGMENTS, SHOW_TIMES_ROUTES],
   ['catalog', CATALOG_SEGMENTS, CATALOG_ROUTES],
   ['operations', OPERATIONS_SEGMENTS, OPERATIONS_ROUTES],
 ];

@@ -5,6 +5,8 @@ import {
   CATALOG_SEGMENTS,
   OPERATIONS_SEGMENTS,
   OVERVIEW_SEGMENTS,
+  SHOW_TIMES_SEGMENTS,
+  THEATERS_SEGMENTS,
   ownsSegment,
 } from './features/modules/admin-areas';
 
@@ -51,6 +53,22 @@ export const routes: Routes = [
         canMatch: [ownsSegment(OVERVIEW_SEGMENTS), signedInCanMatch, adminCanMatch],
         loadChildren: () =>
           import('./features/modules/overview/overview.module').then((m) => m.OverviewModule),
+      },
+      {
+        path: '',
+        canMatch: [ownsSegment(THEATERS_SEGMENTS), signedInCanMatch, adminCanMatch],
+        loadChildren: () =>
+          import('./features/modules/overview/theaters/theaters.module').then(
+            (m) => m.TheatersModule,
+          ),
+      },
+      {
+        path: '',
+        canMatch: [ownsSegment(SHOW_TIMES_SEGMENTS), signedInCanMatch, adminCanMatch],
+        loadChildren: () =>
+          import('./features/modules/overview/show-times/show-times.module').then(
+            (m) => m.ShowTimesModule,
+          ),
       },
       {
         path: '',
