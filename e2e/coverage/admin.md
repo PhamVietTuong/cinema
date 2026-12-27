@@ -50,7 +50,9 @@ Status: `Covered`, `Partial (why)` or `Gap (why)`. Sources: `docs/en/02-product/
 |---|---|---|---|
 | /auth/login, /login alias, /forbidden, /** fallback | app.routes.ts | admin-auth-and-permissions (+ existing admin-auth-guards) | Covered |
 | / (homeRedirectGuard), /profile | app.routes.ts | admin-auth-and-permissions | Partial (/profile only renders; no profile-edit flow) |
-| /dashboard /reports /movies /movies/:id/cast /theaters /theaters/:id /showtimes /users | overview.module | admin-auth-and-permissions (reachable) + feature specs | Covered |
+| /dashboard /reports /movies /movies/:id/cast /users | overview.module | admin-auth-and-permissions (reachable) + feature specs | Covered |
+| /theaters /theaters/:id | theaters.module | admin-auth-and-permissions (reachable) + admin-theater-* specs | Covered |
+| /showtimes | show-times.module | admin-auth-and-permissions (reachable) + admin-showtimes | Covered |
 | /age-restrictions /movie-types /memberships /user-types /holidays /news /templates /promotion-campaigns | catalog-admin.module | admin-auth-and-permissions + admin-ref-* | Covered |
 | /invoices /comments /audit-log /promotion-programs /splash-banners | operations.module | admin-auth-and-permissions + feature specs | Covered |
 | Non-admin (Customer) refused on every admin route | roles-permissions.md | admin-auth-and-permissions | Covered |

@@ -95,7 +95,7 @@ Frontend formatting: `cinemafe/.editorconfig` sets UTF-8, 2-space indent, final 
     so nothing in the workspace is allowed to warn.
 - One scoped exception, written out in `eslint.config.js`: `@angular-eslint/prefer-standalone` is `off` for
   `projects/CinemaAdmin/src/app/features/modules/**`. Those pages are declared by `OverviewModule`,
-  `OperationsModule` and `CatalogAdminModule` so that `SharedModule` is named once and every page inherits it;
+  `TheatersModule`, `ShowTimesModule`, `OperationsModule` and `CatalogAdminModule` so that `SharedModule` is named once and every page inherits it;
   standalone has no equivalent, since a standalone component reads only its own `imports`. The rule stays on
   for the app shells, CinemaUser, CinemaStaff and CinemaLib, which are standalone and must remain so.
 - CI (`.github/workflows/ci.yml`) runs `npm run lint:ci` (`eslint . --max-warnings 0`): any violation at all fails the build.

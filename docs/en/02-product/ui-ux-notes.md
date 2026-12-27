@@ -36,12 +36,14 @@ Movie detail uses a friendly slug (`shared/movie-route.ts`); a legacy `:legacyId
 /                  authGuard + adminGuard
   ''               homeRedirectGuard -> /dashboard (Admin) or /forbidden (everyone else)
   profile
-  (OverviewModule)    dashboard, reports, movies, movies/:id/cast, theaters, theaters/:id, showtimes, users
+  (OverviewModule)    dashboard, reports, movies, movies/:id/cast, users
+  (TheatersModule)    theaters, theaters/:id
+  (ShowTimesModule)   showtimes
   (CatalogAdminModule) age-restrictions, holidays, memberships, movie-types, news, promotion-campaigns, templates, user-types
   (OperationsModule)   audit-log, comments, invoices, promotion-programs, splash-banners
 /**                -> /auth/login
 ```
-Overview/Catalog/Operations are each one `NgModule` with its own internal route list, mounted via a shared `path: ''` pass-through entry — not one `.module.ts` per page.
+Each of these is one lazy `NgModule` with its own internal route list, mounted via a `path: ''` pass-through entry — not one `.module.ts` per page. The entry's `canMatch` guards only match the first URL segments the module owns (`features/modules/admin-areas.ts`; a new route must be listed there) and repeat the auth/Admin check (`admin-access.guard.ts`), so a browser downloads a feature chunk only for a page it is about to show.
 
 ### CinemaStaff route tree
 ```

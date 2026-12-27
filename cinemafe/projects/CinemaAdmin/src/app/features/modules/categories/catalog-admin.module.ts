@@ -21,7 +21,8 @@ import { TemplatePreviewDialog } from './templates/template-preview.dialog';
 import { PromotionCampaignsManagementComponent } from './promotion-campaigns/promotion-campaigns.component';
 import { PromotionCampaignDialog } from './promotion-campaigns/promotion-campaign.dialog';
 
-const routes: Routes = [
+/** A new route here must also be listed in CATALOG_SEGMENTS (../admin-areas.ts). */
+export const CATALOG_ROUTES: Routes = [
   { path: 'age-restrictions', component: AgeRestrictionsManagementComponent },
   { path: 'movie-types', component: MovieTypesManagementComponent },
   { path: 'memberships', component: MembershipsManagementComponent },
@@ -55,7 +56,7 @@ const routes: Routes = [
     SharedModule,
     NgxDatatableModule,
     MatCheckboxModule,
-    RouterModule.forChild(routes),
+    RouterModule.forChild(CATALOG_ROUTES),
   ],
 })
 export class CatalogAdminModule {}

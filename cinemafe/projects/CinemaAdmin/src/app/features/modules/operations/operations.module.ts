@@ -16,11 +16,10 @@ import { SplashBannerDialog } from './splash-banners/splash-banner.dialog';
 /**
  * "Vận Hành" (Operations) admin pages: promotion programs, invoices, comment
  * moderation, audit log. Each page's component folder lives
- * alongside this module. See categories/catalog-admin.module.ts for the
- * routing convention this follows (one pass-through entry in app.routes.ts,
- * this module's own routes list each page's real path).
+ * alongside this module. A new route here must also be listed in
+ * OPERATIONS_SEGMENTS (../admin-areas.ts).
  */
-const routes: Routes = [
+export const OPERATIONS_ROUTES: Routes = [
   { path: 'invoices', component: InvoicesManagementComponent },
   { path: 'comments', component: CommentsModerationComponent },
   { path: 'audit-log', component: AuditLogManagementComponent },
@@ -45,7 +44,7 @@ const routes: Routes = [
     MatCheckboxModule,
     StatusPillComponent,
     FilterBarComponent,
-    RouterModule.forChild(routes),
+    RouterModule.forChild(OPERATIONS_ROUTES),
   ],
 })
 export class OperationsModule {}
