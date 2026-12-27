@@ -45,8 +45,9 @@ export const routes: Routes = [
 
       // ── Feature modules ────────────────────────────────────────────────────────
       // Each entry is a `path: ''` pass-through: the module's OWN routes array lists
-      // the real paths. Angular would download sibling modules one after another
-      // until one owned the URL, so `ownsSegment` rules the others out first.
+      // the real paths. When `ownsSegment` returns false the entry is skipped and its
+      // chunk is never fetched; without it Angular would download sibling modules one
+      // after another until one owned the URL.
       // The segment lists are in features/modules/admin-areas.ts.
       {
         path: '',

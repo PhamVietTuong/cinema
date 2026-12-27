@@ -21,6 +21,7 @@ import { TemplatePreviewDialog } from './templates/template-preview.dialog';
 import { PromotionCampaignsManagementComponent } from './promotion-campaigns/promotion-campaigns.component';
 import { PromotionCampaignDialog } from './promotion-campaigns/promotion-campaign.dialog';
 
+/** A new route here must also be listed in CATALOG_SEGMENTS (../admin-areas.ts). */
 export const CATALOG_ROUTES: Routes = [
   { path: 'age-restrictions', component: AgeRestrictionsManagementComponent },
   { path: 'movie-types', component: MovieTypesManagementComponent },

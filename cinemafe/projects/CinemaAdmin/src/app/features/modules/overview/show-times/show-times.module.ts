@@ -5,7 +5,8 @@ import { SharedModule } from 'CinemaLib';
 import { ShowTimesManagementComponent } from './show-times.component';
 import { ShowTimeDialog } from './show-time.dialog';
 
-/** Show-time scheduling; loaded only for `/showtimes`. */
+/** Show-time scheduling; loaded only for `/showtimes`.
+ * A new route here must also be listed in SHOW_TIMES_SEGMENTS (../../admin-areas.ts). */
 export const SHOW_TIMES_ROUTES: Routes = [
   { path: 'showtimes', component: ShowTimesManagementComponent },
 ];

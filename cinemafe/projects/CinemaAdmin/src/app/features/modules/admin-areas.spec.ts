@@ -1,7 +1,9 @@
+import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Route, Router, Routes, UrlSegment } from '@angular/router';
+import { CanMatchFn, Route, Router, Routes, UrlSegment } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { of } from 'rxjs';
+import { routes as appRoutes } from '../../app.routes';
 import { adminCanMatch, signedInCanMatch } from './admin-access.guard';
 import {
   CATALOG_SEGMENTS,
@@ -11,18 +13,18 @@ import {
   THEATERS_SEGMENTS,
   ownsSegment,
 } from './admin-areas';
-import { CATALOG_ROUTES } from './categories/catalog-admin.module';
-import { OPERATIONS_ROUTES } from './operations/operations.module';
-import { OVERVIEW_ROUTES } from './overview/overview.module';
-import { SHOW_TIMES_ROUTES } from './overview/show-times/show-times.module';
-import { THEATERS_ROUTES } from './overview/theaters/theaters.module';
+import { CatalogAdminModule, CATALOG_ROUTES } from './categories/catalog-admin.module';
+import { OperationsModule, OPERATIONS_ROUTES } from './operations/operations.module';
+import { OverviewModule, OVERVIEW_ROUTES } from './overview/overview.module';
+import { ShowTimesModule, SHOW_TIMES_ROUTES } from './overview/show-times/show-times.module';
+import { TheatersModule, THEATERS_ROUTES } from './overview/theaters/theaters.module';
 
-const AREAS: [string, readonly string[], Routes][] = [
-  ['overview', OVERVIEW_SEGMENTS, OVERVIEW_ROUTES],
-  ['theaters', THEATERS_SEGMENTS, THEATERS_ROUTES],
-  ['show-times', SHOW_TIMES_SEGMENTS, SHOW_TIMES_ROUTES],
-  ['catalog', CATALOG_SEGMENTS, CATALOG_ROUTES],
-  ['operations', OPERATIONS_SEGMENTS, OPERATIONS_ROUTES],
+const AREAS: [string, readonly string[], Routes, Type<unknown>][] = [
+  ['overview', OVERVIEW_SEGMENTS, OVERVIEW_ROUTES, OverviewModule],
+  ['theaters', THEATERS_SEGMENTS, THEATERS_ROUTES, TheatersModule],
+  ['show-times', SHOW_TIMES_SEGMENTS, SHOW_TIMES_ROUTES, ShowTimesModule],
+  ['catalog', CATALOG_SEGMENTS, CATALOG_ROUTES, CatalogAdminModule],
+  ['operations', OPERATIONS_SEGMENTS, OPERATIONS_ROUTES, OperationsModule],
 ];
 
 const segmentsOf = (url: string) =>
@@ -49,6 +51,32 @@ describe('admin areas', () => {
     ['', false],
   ])('ownsSegment matches "%s": %s', (url, expected) => {
     expect(ownsSegment(['theaters'])({} as Route, segmentsOf(url), {} as never)).toBe(expected);
+  });
+});
+
+describe('app.routes feature entries', () => {
+  const entries = appRoutes
+    .flatMap((route) => route.children ?? [])
+    .filter((route) => route.loadChildren);
+  const matches = (entry: Route, segment: string) => {
+    const owns = entry.canMatch![0] as CanMatchFn;
+    return owns(entry, segmentsOf(segment), {} as never) === true;
+  };
+
+  it.each(AREAS)('mounts %s once, for its own segments', async (_name, owned, _routes, module) => {
+    for (const segment of owned) {
+      const owners = entries.filter((entry) => matches(entry, segment));
+      expect(owners.length, segment).toBe(1);
+      expect(await owners[0].loadChildren!(), segment).toBe(module);
+    }
+  });
+
+  it('checks sign-in and role on every entry', () => {
+    expect(entries.length).toBe(AREAS.length);
+    for (const entry of entries) {
+      expect(entry.canMatch).toContain(signedInCanMatch);
+      expect(entry.canMatch).toContain(adminCanMatch);
+    }
   });
 });
 

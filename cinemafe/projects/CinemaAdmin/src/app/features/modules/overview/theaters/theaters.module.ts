@@ -27,7 +27,8 @@ import { TheaterTicketPricesComponent } from './theater-ticket-prices.component'
 import { TicketPriceDialog } from './ticket-price.dialog';
 import { HolidaySidebarComponent } from './holiday-sidebar.component';
 
-/** Theater list and the per-theater detail tabs; loaded only for `/theaters` URLs. */
+/** Theater list and the per-theater detail tabs; loaded only for `/theaters` URLs.
+ * A new route here must also be listed in THEATERS_SEGMENTS (../../admin-areas.ts). */
 export const THEATERS_ROUTES: Routes = [
   { path: 'theaters', component: TheatersManagementComponent },
   { path: 'theaters/:id', component: TheaterDetailComponent },
