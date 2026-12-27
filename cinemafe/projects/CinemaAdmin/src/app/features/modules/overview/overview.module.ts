@@ -43,12 +43,11 @@ import { UserDialog } from './users/user.dialog';
  * shares the same imports. Each page's component folder lives alongside this
  * module (not under the old per-feature folders under features/).
  *
- * Routing note: `app.routes.ts` has ONE pass-through entry (`path: ''`) that
- * loads this module; the routes below list each page's real, distinct path —
- * this module owns all of them, so Angular resolves straight to the matching
- * one instead of backtracking to a sibling.
+ * Routing note: `app.routes.ts` has one `path: ''` entry for this module, guarded
+ * by `OVERVIEW_SEGMENTS` (../admin-areas.ts) so it loads only for a URL it owns.
+ * A new route here must be listed there too.
  */
-const routes: Routes = [
+export const OVERVIEW_ROUTES: Routes = [
   { path: 'dashboard', component: DashboardComponent },
   { path: 'reports', component: ReportsComponent },
   { path: 'movies', component: MoviesManagementComponent },
@@ -98,7 +97,7 @@ const routes: Routes = [
     SharedModule,
     RichTextEditorComponent,
     NgxDatatableModule,
-    RouterModule.forChild(routes),
+    RouterModule.forChild(OVERVIEW_ROUTES),
   ],
 })
 export class OverviewModule {}

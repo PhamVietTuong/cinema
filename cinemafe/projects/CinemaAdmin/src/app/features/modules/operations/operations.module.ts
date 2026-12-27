@@ -20,7 +20,7 @@ import { SplashBannerDialog } from './splash-banners/splash-banner.dialog';
  * routing convention this follows (one pass-through entry in app.routes.ts,
  * this module's own routes list each page's real path).
  */
-const routes: Routes = [
+export const OPERATIONS_ROUTES: Routes = [
   { path: 'invoices', component: InvoicesManagementComponent },
   { path: 'comments', component: CommentsModerationComponent },
   { path: 'audit-log', component: AuditLogManagementComponent },
@@ -45,7 +45,7 @@ const routes: Routes = [
     MatCheckboxModule,
     StatusPillComponent,
     FilterBarComponent,
-    RouterModule.forChild(routes),
+    RouterModule.forChild(OPERATIONS_ROUTES),
   ],
 })
 export class OperationsModule {}

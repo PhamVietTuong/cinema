@@ -1,5 +1,12 @@
 import { Routes } from '@angular/router';
 import { authGuard, adminGuard, homeRedirectGuard } from 'CinemaLib';
+import { adminCanMatch, signedInCanMatch } from './features/modules/admin-access.guard';
+import {
+  CATALOG_SEGMENTS,
+  OPERATIONS_SEGMENTS,
+  OVERVIEW_SEGMENTS,
+  ownsSegment,
+} from './features/modules/admin-areas';
 
 export const routes: Routes = [
   // Convenience aliases so /login and /auth/login both work
@@ -34,35 +41,28 @@ export const routes: Routes = [
           import('./features/profile/profile.component').then((m) => m.ProfileComponent),
       },
 
-      // ── Overview: dashboard, reports, movies, theaters, showtimes, users ────────
-      // All 7 pages below share one lazy module (OverviewModule) — this single
-      // pass-through entry (`path: ''`) loads it once; the module's OWN routes
-      // array then matches the real segment (dashboard, movies, theaters, ...).
+      // ── Feature modules ────────────────────────────────────────────────────────
+      // Each entry is a `path: ''` pass-through: the module's OWN routes array lists
+      // the real paths. Angular would download sibling modules one after another
+      // until one owned the URL, so `ownsSegment` rules the others out first.
+      // The segment lists are in features/modules/admin-areas.ts.
       {
         path: '',
-        canActivate: [adminGuard],
+        canMatch: [ownsSegment(OVERVIEW_SEGMENTS), signedInCanMatch, adminCanMatch],
         loadChildren: () =>
           import('./features/modules/overview/overview.module').then((m) => m.OverviewModule),
       },
-
-      // ── Catalog (lookup) management ──────────────────────────────────────────
-      // All 9 pages below share one lazy module (CatalogAdminModule) — this single
-      // pass-through entry (`path: ''`) loads it once; the module's OWN routes
-      // array then matches the real segment (age-restrictions, movie-types, ...).
-      // Angular backtracks to the next sibling below if the module doesn't own
-      // the requested segment, so ordering here doesn't affect correctness.
       {
         path: '',
-        canActivate: [adminGuard],
+        canMatch: [ownsSegment(CATALOG_SEGMENTS), signedInCanMatch, adminCanMatch],
         loadChildren: () =>
           import('./features/modules/categories/catalog-admin.module').then(
             (m) => m.CatalogAdminModule,
           ),
       },
-      // ── Operations ─────────────────────────────────────────────────────────────
       {
         path: '',
-        canActivate: [adminGuard],
+        canMatch: [ownsSegment(OPERATIONS_SEGMENTS), signedInCanMatch, adminCanMatch],
         loadChildren: () =>
           import('./features/modules/operations/operations.module').then((m) => m.OperationsModule),
       },
