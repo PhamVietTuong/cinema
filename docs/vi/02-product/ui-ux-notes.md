@@ -36,12 +36,14 @@ Trang chi tiết phim dùng slug thân thiện (`shared/movie-route.ts`); route 
 /                  authGuard + adminGuard
   ''               homeRedirectGuard -> /dashboard (Admin) or /forbidden (everyone else)
   profile
-  (OverviewModule)    dashboard, reports, movies, movies/:id/cast, theaters, theaters/:id, showtimes, users
+  (OverviewModule)    dashboard, reports, movies, movies/:id/cast, users
+  (TheatersModule)    theaters, theaters/:id
+  (ShowTimesModule)   showtimes
   (CatalogAdminModule) age-restrictions, holidays, memberships, movie-types, news, promotion-campaigns, templates, user-types
   (OperationsModule)   audit-log, comments, invoices, promotion-programs, splash-banners
 /**                -> /auth/login
 ```
-Overview/Catalog/Operations mỗi cái là một `NgModule` với danh sách route nội bộ riêng, được gắn qua một mục chuyển tiếp `path: ''` dùng chung — không phải mỗi trang một file `.module.ts`.
+Mỗi mục trên là một `NgModule` lazy với danh sách route nội bộ riêng, được gắn qua một mục chuyển tiếp `path: ''` — không phải mỗi trang một file `.module.ts`. Guard `canMatch` của mỗi mục chỉ khớp những segment URL đầu tiên mà module đó sở hữu (`features/modules/admin-areas.ts`; route mới phải được khai báo ở đó) và kiểm tra lại đăng nhập/quyền Admin (`admin-access.guard.ts`), nên trình duyệt chỉ tải chunk của trang sắp hiển thị.
 
 ### Cây route của CinemaStaff
 ```
