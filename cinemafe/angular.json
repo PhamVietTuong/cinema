@@ -133,11 +133,6 @@
             "assets": [
               {
                 "glob": "**/*",
-                "input": "projects/CinemaLib/assets",
-                "output": "assets"
-              },
-              {
-                "glob": "**/*",
                 "input": "projects/CinemaAdmin/public"
               }
             ],
@@ -252,11 +247,6 @@
             "assets": [
               {
                 "glob": "**/*",
-                "input": "projects/CinemaLib/assets",
-                "output": "assets"
-              },
-              {
-                "glob": "**/*",
                 "input": "projects/CinemaStaff/public"
               }
             ],
@@ -369,11 +359,6 @@
               ]
             },
             "assets": [
-              {
-                "glob": "**/*",
-                "input": "projects/CinemaLib/assets",
-                "output": "assets"
-              },
               {
                 "glob": "**/*",
                 "input": "projects/CinemaUser/public"

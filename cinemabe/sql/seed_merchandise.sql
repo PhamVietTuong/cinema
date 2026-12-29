@@ -31,13 +31,13 @@ DECLARE @Catalog TABLE (
     ImageUrl    nvarchar(max) NULL
 );
 
--- The images ship with the apps (projects/CinemaLib/assets, built into each app's assets/), so this
--- script depends on no outside host: a relative URL resolves against whichever app renders it.
--- A theater swaps in photos of its own stock through the upload button in the item dialog.
+-- Wikimedia Commons photos, the same source the food rows in insert_db.sql use. They are stand-ins:
+-- someone else's goods, not this chain's, so a theater replaces each with a photo of its own stock
+-- through the upload button in the item dialog. Section 4 below never overwrites such a photo.
 INSERT INTO @Catalog (Name, Price, Description, ImageUrl) VALUES
-    (N'Móc Khóa Phim', 49000,  N'Móc khóa kim loại in logo rạp',         N'assets/merchandise/keyring.svg'),
-    (N'Ly Sưu Tầm',    129000, N'Ly nhựa sưu tầm phiên bản phim, 750ml', N'assets/merchandise/cup.svg'),
-    (N'Áo Thun Phim',  199000, N'Áo thun cotton in poster phim, size M/L/XL', N'assets/merchandise/tshirt.svg');
+    (N'Móc Khóa Phim', 49000,  N'Móc khóa kim loại in logo rạp',         N'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Colorful_cartoon_character_keychains_on_display.jpg/500px-Colorful_cartoon_character_keychains_on_display.jpg'),
+    (N'Ly Sưu Tầm',    129000, N'Ly nhựa sưu tầm phiên bản phim, 750ml', N'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/2019-10-08_Got_de_pl%C3%A0stic_reutilitzable_a_Xirivella.jpg/500px-2019-10-08_Got_de_pl%C3%A0stic_reutilitzable_a_Xirivella.jpg'),
+    (N'Áo Thun Phim',  199000, N'Áo thun cotton in poster phim, size M/L/XL', N'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/AFA12_Singapore_Merchandise.jpg/500px-AFA12_Singapore_Merchandise.jpg');
 
 DECLARE @Now datetime = GETUTCDATE();
 

@@ -212,12 +212,12 @@ CROSS JOIN (VALUES
     (N'Xúc Xích Nướng',        38000, N'Xúc xích nướng kiểu Đức kèm tương ớt',                  N'https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Bratwurst_on_the_grill.jpg/500px-Bratwurst_on_the_grill.jpg',                                                                           1),
     (N'Combo Solo',            65000, N'1 bắp rang thường kèm 1 nước suối',                     N'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Marcus_Theatres_Movie_Tavern_Hulen_Mall_Popcorn_and_Drink.jpg/500px-Marcus_Theatres_Movie_Tavern_Hulen_Mall_Popcorn_and_Drink.jpg',                                     1),
     (N'Combo Đôi',            135000, N'1 bắp rang lớn kèm 2 nước ngọt và 1 nachos phô mai',    N'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Marcus_Theatres_Movie_Tavern_Hulen_Mall_Popcorn_and_Drink.jpg/500px-Marcus_Theatres_Movie_Tavern_Hulen_Mall_Popcorn_and_Drink.jpg',            1),
-    -- Souvenir merchandise. The images ship with the apps (projects/CinemaLib/assets, built into each
-    -- app's assets/), so the seed needs no outside host and no broken <img>: a relative URL resolves
-    -- against whichever app renders it. A theater swaps in photos of its own stock via the upload button.
-    (N'Móc Khóa Phim',         49000, N'Móc khóa kim loại in logo rạp',                         N'assets/merchandise/keyring.svg',                                                                                                                         1),
-    (N'Ly Sưu Tầm',           129000, N'Ly nhựa sưu tầm phiên bản phim, 750ml',                 N'assets/merchandise/cup.svg',                                                                                                                         1),
-    (N'Áo Thun Phim',         199000, N'Áo thun cotton in poster phim, size M/L/XL',            N'assets/merchandise/tshirt.svg',                                                                                                                         1)
+    -- Souvenir merchandise. Wikimedia Commons photos, like the food rows above. They are stand-ins:
+    -- someone else's goods, not this chain's, so a theater replaces each with a photo of its own stock
+    -- through the upload button in the item dialog.
+    (N'Móc Khóa Phim',         49000, N'Móc khóa kim loại in logo rạp',                         N'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Colorful_cartoon_character_keychains_on_display.jpg/500px-Colorful_cartoon_character_keychains_on_display.jpg',                                                                                                                         1),
+    (N'Ly Sưu Tầm',           129000, N'Ly nhựa sưu tầm phiên bản phim, 750ml',                 N'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/2019-10-08_Got_de_pl%C3%A0stic_reutilitzable_a_Xirivella.jpg/500px-2019-10-08_Got_de_pl%C3%A0stic_reutilitzable_a_Xirivella.jpg',                                                                                                                         1),
+    (N'Áo Thun Phim',         199000, N'Áo thun cotton in poster phim, size M/L/XL',            N'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/AFA12_Singapore_Merchandise.jpg/500px-AFA12_Singapore_Merchandise.jpg',                                                                                                                         1)
 ) AS f(Name, Price, Description, ImageUrl, IsAvailable);
 
 -- ── Seeded combos: flag the combo items and give each a recipe (tracking stays off) ──
