@@ -211,12 +211,18 @@ CROSS JOIN (VALUES
     (N'Trà Sữa Trân Châu',     45000, N'Trà sữa trân châu đường đen 500ml',                     N'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Pearl_Milk_Tea_in_Chun_Shui_Tang.jpg/500px-Pearl_Milk_Tea_in_Chun_Shui_Tang.jpg',                                                                        1),
     (N'Xúc Xích Nướng',        38000, N'Xúc xích nướng kiểu Đức kèm tương ớt',                  N'https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Bratwurst_on_the_grill.jpg/500px-Bratwurst_on_the_grill.jpg',                                                                           1),
     (N'Combo Solo',            65000, N'1 bắp rang thường kèm 1 nước suối',                     N'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Marcus_Theatres_Movie_Tavern_Hulen_Mall_Popcorn_and_Drink.jpg/500px-Marcus_Theatres_Movie_Tavern_Hulen_Mall_Popcorn_and_Drink.jpg',                                     1),
-    (N'Combo Đôi',            135000, N'1 bắp rang lớn kèm 2 nước ngọt và 1 nachos phô mai',    N'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Marcus_Theatres_Movie_Tavern_Hulen_Mall_Popcorn_and_Drink.jpg/500px-Marcus_Theatres_Movie_Tavern_Hulen_Mall_Popcorn_and_Drink.jpg',            1)
+    (N'Combo Đôi',            135000, N'1 bắp rang lớn kèm 2 nước ngọt và 1 nachos phô mai',    N'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Marcus_Theatres_Movie_Tavern_Hulen_Mall_Popcorn_and_Drink.jpg/500px-Marcus_Theatres_Movie_Tavern_Hulen_Mall_Popcorn_and_Drink.jpg',            1),
+    -- Souvenir merchandise. No image: the storefront falls back to an icon rather than a broken <img>.
+    (N'Móc Khóa Phim',         49000, N'Móc khóa kim loại in logo rạp',                         NULL,                                                                                                                         1),
+    (N'Ly Sưu Tầm',           129000, N'Ly nhựa sưu tầm phiên bản phim, 750ml',                 NULL,                                                                                                                         1),
+    (N'Áo Thun Phim',         199000, N'Áo thun cotton in poster phim, size M/L/XL',            NULL,                                                                                                                         1)
 ) AS f(Name, Price, Description, ImageUrl, IsAvailable);
 
 -- ── Seeded combos: flag the combo items and give each a recipe (tracking stays off) ──
-UPDATE [FoodAndDrink] SET [IsDrink] = 1 WHERE [Name] IN (N'Coca-Cola', N'Pepsi', N'Trà Đào Cam Sả', N'Nước Suối', N'Trà Sữa Trân Châu');
-UPDATE [FoodAndDrink] SET [IsCombo] = 1 WHERE [Name] IN (N'Combo Bắp Nước', N'Combo Gia Đình', N'Combo Solo', N'Combo Đôi');
+-- Kind: 0 Food, 1 Drink, 2 Combo, 3 Merchandise.
+UPDATE [FoodAndDrink] SET [Kind] = 3 WHERE [Name] IN (N'Móc Khóa Phim', N'Ly Sưu Tầm', N'Áo Thun Phim');
+UPDATE [FoodAndDrink] SET [Kind] = 1 WHERE [Name] IN (N'Coca-Cola', N'Pepsi', N'Trà Đào Cam Sả', N'Nước Suối', N'Trà Sữa Trân Châu');
+UPDATE [FoodAndDrink] SET [Kind] = 2 WHERE [Name] IN (N'Combo Bắp Nước', N'Combo Gia Đình', N'Combo Solo', N'Combo Đôi');
 
 INSERT INTO [ComboItem] ([Id], [ComboId], [ComponentId], [Quantity], [CreationTime])
 SELECT NEWID(), combo.Id, comp.Id, r.Quantity, GETUTCDATE()

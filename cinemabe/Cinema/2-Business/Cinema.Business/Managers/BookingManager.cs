@@ -911,11 +911,11 @@ public class BookingManager : IBookingManager
             }
         }
 
-        var comboLines = merged.Where(m => foodsById[m.FoodAndDrinkId].IsCombo).ToList();
+        var comboLines = merged.Where(m => foodsById[m.FoodAndDrinkId].Kind == ProductKind.Combo).ToList();
         foreach (var (foodId, quantity) in merged)
         {
             var food = foodsById[foodId];
-            if (!food.IsCombo)
+            if (food.Kind != ProductKind.Combo)
             {
                 Add(food, quantity, null);
             }

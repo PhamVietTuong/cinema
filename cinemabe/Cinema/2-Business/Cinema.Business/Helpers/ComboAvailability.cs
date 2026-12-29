@@ -1,6 +1,7 @@
 using Cinema.Business.DTO.Catalog;
 using Cinema.Data.Contracts;
 using Cinema.Data.Entities;
+using Cinema.Data.Enums;
 
 namespace Cinema.Business.Helpers;
 
@@ -16,7 +17,7 @@ public static class ComboAvailability
     /// </summary>
     public static async Task PopulateAsync(IApplicationUnitOfWork uow, IReadOnlyList<FoodAndDrink> items, IReadOnlyList<FoodAndDrinkDTO> dtos)
     {
-        var comboIds = items.Where(i => i.IsCombo).Select(i => i.Id).Distinct().ToList();
+        var comboIds = items.Where(i => i.Kind == ProductKind.Combo).Select(i => i.Id).Distinct().ToList();
         var recipes = new Dictionary<Guid, List<ComboItem>>();
         var components = new Dictionary<Guid, FoodAndDrink>();
 
@@ -43,7 +44,7 @@ public static class ComboAvailability
     public static (int? AvailableQuantity, bool IsOutOfStock) Compute(
         FoodAndDrink item, IReadOnlyList<ComboItem> recipe, IReadOnlyDictionary<Guid, FoodAndDrink> components)
     {
-        if (!item.IsCombo)
+        if (item.Kind != ProductKind.Combo)
         {
             if (!item.TrackInventory)
             {

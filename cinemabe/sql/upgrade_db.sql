@@ -1580,7 +1580,8 @@ END
 -- existing single item an opening balance of 50 and turns tracking on, recorded the way the app does it: one signed
 -- `Adjust` StockMovement row (Type 3, ReasonCode 6 = OpeningBalance, Quantity +50) per item, in the same transaction as the
 -- new FoodAndDrink.QuantityOnHand, so the ledger invariant (QuantityOnHand only changes with a StockMovement) holds.
--- Combos are skipped: they hold no stock, their components do.
+-- Combos are skipped: they hold no stock, their components do. They are recognised by having ComboItem rows rather
+-- than by a flag column, so this batch keeps compiling after the IsCombo column is replaced by Kind further below.
 -- One-time in effect although this script runs on every deploy: only an item that is still untracked, has no ledger row at
 -- all and was created before the cutoff below is touched, and once it has its opening row a second run skips it. The cutoff
 -- keeps an item an admin adds later, and deliberately leaves untracked (unlimited), from being stocked by a later deploy.
@@ -1595,7 +1596,7 @@ BEGIN
         INSERT INTO @OpeningStock ([Id], [TheaterId])
         SELECT f.[Id], f.[TheaterId]
         FROM [FoodAndDrink] f
-        WHERE f.[IsCombo] = 0
+        WHERE NOT EXISTS (SELECT 1 FROM [ComboItem] c WHERE c.[ComboId] = f.[Id])
           AND f.[TrackInventory] = 0
           AND f.[CreationTime] < ''20261222''
           AND NOT EXISTS (SELECT 1 FROM [StockMovement] m WHERE m.[FoodAndDrinkId] = f.[Id]);
@@ -1615,6 +1616,45 @@ BEGIN
     ');
 END
 -- ===== end opening stock =====
+
+-- ============================================================
+-- Product kind: one discriminator column replaces IsCombo + IsDrink
+-- ============================================================
+-- Identical in create_db.sql and upgrade_db.sql (idempotent). ProductKind: 0 Food, 1 Drink, 2 Combo,
+-- 3 Merchandise (souvenirs). The old flag pair could not express a fourth group, and (IsCombo=1,IsDrink=1)
+-- was a meaningless state the schema allowed. Backfill maps Combo first, then Drink, then Food.
+
+IF COL_LENGTH('dbo.FoodAndDrink', 'Kind') IS NULL
+BEGIN
+    ALTER TABLE [FoodAndDrink] ADD [Kind] int NOT NULL CONSTRAINT [DF_FoodAndDrink_Kind] DEFAULT 0;
+
+    IF COL_LENGTH('dbo.FoodAndDrink', 'IsCombo') IS NOT NULL
+    BEGIN
+        EXEC('UPDATE [FoodAndDrink]
+                 SET [Kind] = CASE WHEN [IsCombo] = 1 THEN 2 WHEN [IsDrink] = 1 THEN 1 ELSE 0 END');
+    END
+END
+
+-- Drop the superseded flags once Kind holds the answer. Their defaults go with them.
+IF COL_LENGTH('dbo.FoodAndDrink', 'IsCombo') IS NOT NULL
+BEGIN
+    IF EXISTS (SELECT 1 FROM sys.default_constraints WHERE name = 'DF_FoodAndDrink_IsCombo')
+    BEGIN
+        ALTER TABLE [FoodAndDrink] DROP CONSTRAINT [DF_FoodAndDrink_IsCombo];
+    END
+    ALTER TABLE [FoodAndDrink] DROP COLUMN [IsCombo];
+END
+
+IF COL_LENGTH('dbo.FoodAndDrink', 'IsDrink') IS NOT NULL
+BEGIN
+    IF EXISTS (SELECT 1 FROM sys.default_constraints WHERE name = 'DF_FoodAndDrink_IsDrink')
+    BEGIN
+        ALTER TABLE [FoodAndDrink] DROP CONSTRAINT [DF_FoodAndDrink_IsDrink];
+    END
+    ALTER TABLE [FoodAndDrink] DROP COLUMN [IsDrink];
+END
+-- ===== end product kind =====
+
 
 -- ============================================================
 -- Row-versioned reads: readers must not block on, or deadlock with, writers
