@@ -4,7 +4,7 @@
 
 > Purpose: Unresolved questions and discrepancies found while building the knowledge base, for the team to confirm.
 > Sources: grep across E:\cinema\cinemabe and E:\cinema\cinemafe (excluding node_modules/bin/obj), plus cross-checks between AGENTS.md/README.md/docker-compose.yml/ci.yml
-> Last reviewed: 2026-12-21
+> Last reviewed: 2026-12-30
 
 | Question | Affects (file) | Why unclear |
 |---|---|---|
@@ -25,6 +25,7 @@
 | After a guest signs in from the seat page, should the chosen ticket quantities be restored? | `docs/en/01-business/business-rules.md` section 1 (BR-SEAT-10) | Only the showtime is restored through `returnUrl`; the ticket counts are lost and the guest picks them again. <!-- TODO: confirm with team --> |
 | What should happen when a signed-in customer's token has expired while the seat page is open? | `docs/en/01-business/roles-permissions.md` | The hub now accepts anonymous connections, so the page would probably carry on as a guest and `LockSeat` would be refused; this was reasoned from the code, not tested. <!-- TODO: confirm with team --> |
 | Resolved 2026-12-21 ("Error 01"): after a hold expired, other viewers kept seeing the seat as held and the holder kept a selectable seat with a working pay button. | `docs/en/01-business/business-rules.md` section 1 (seat lock lifetime) | Cause: `SeatLockRegistry.IsSeatLocked` deleted an expired lock when read (every seat-map load reads it), so `SweepExpiredLocks` never saw it and the reaper never broadcast `SeatUnlocked`. Now a read never deletes; only the sweep does. The holder's page also drops the expired seat from its selection and disables the pay button. The reaper sweeps once a minute, so other viewers can still see a seat held for up to about 60 seconds after expiry. <!-- TODO: confirm with team --> |
+| Is the public schedule window of 4 days (`MovieManager.ScheduleWindowDays`) a deliberate policy or an arbitrary constant? | `docs/en/01-business/business-rules.md` ("Public schedule window"), `docs/en/03-technical/api-spec.md` | A customer cannot see or book any showtime more than 3 days ahead on any public page, while CinemaAdmin schedules them much further out and the counter can sell them. The constant carries a comment about bounding the detail page's payload, which reads as a performance choice rather than a sales-window decision; no requirement or market-research note states how far ahead tickets should go on sale. <!-- TODO: confirm with team --> |
 
 ## Notes on documentation written in this pass
 

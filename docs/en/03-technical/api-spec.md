@@ -4,7 +4,7 @@
 
 > Purpose: Enumerate every endpoint on the three backend controllers, with route, auth, request/response shape, and notable error cases.
 > Sources: `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/Controllers/{CinemaController,IdentityController,PaymentController,ApiControllerBase}.cs`, `.../Hubs/StaffHub.cs`, `.../Helpers/RateLimitPolicies.cs`, `cinemafe/projects/{CinemaAdmin,CinemaStaff}` (consumer check), `cinemabe/Cinema/2-Business/Cinema.Business/Managers/BookingManager.cs`, `cinemabe/Cinema/2-Business/Cinema.Business/Managers/Auth/AuthManager.cs`, `cinemabe/Cinema/2-Business/Cinema.Business.DTO/Auth/RoleNames.cs`
-> Last reviewed: 2026-12-21
+> Last reviewed: 2026-12-30
 
 ## Conventions (verified against code)
 
@@ -104,7 +104,7 @@ Overlap: `PaymentController`'s `GetRevenue*`/`GetInvoices` family overlaps in pu
 | `GetNowShowingMovies` | POST | anonymous | `PagingSearchDTO` | same — `IsNowShowing` filter | |
 | `GetComingSoonMovies` | POST | anonymous | `PagingSearchDTO` | same — `IsComingSoon` filter | |
 | `GetMovie` | GET | anonymous | `id` query | `MovieDetailDTO` (personalized `CanReview` if signed in) | |
-| `GetMovieBySlug` | GET | anonymous | `slug` query | `MovieDetailDTO` | 404 for an unknown slug **and for a deactivated (deleted) movie**, matching the listing, which only shows active movies |
+| `GetMovieBySlug` | GET | anonymous | `slug` query | `MovieDetailDTO` | 404 for an unknown slug **and for a deactivated (deleted) movie**, matching the listing, which only shows active movies. `ShowTimes` is **bounded**: `[LocalNow(), today + ScheduleWindowDays)` with `ScheduleWindowDays = 4` (today + the next 3 days), lower bound `now` so an already-started screening is not returned. Every public surface slices this one payload client-side — detail-page date tabs, `?showTimeId=` deep links, the home quick-booking bar — so a showtime outside the window is invisible to all of them (see `business-rules.md`, "Public schedule window") |
 | `SearchImdbMatches` | POST | Admin | `PagingSearchDTO` (filters `title` required, `year` optional) | `DefaultSearchResults<ImdbMatchDTO>` — up to 10 OMDb title matches (`imdbId`, `title`, `year`, `posterUrl`); empty when OMDb key is blank/unreachable | Powers the movie dialog's "Find IMDb ID" button |
 | `CreateMovie` | POST | Admin | `CreateMovieRequest` | `MovieDetailDTO` | |
 | `UpdateMovie` | PUT | Admin | `UpdateMovieRequest` | `MovieDetailDTO` (slug never regenerated) | |

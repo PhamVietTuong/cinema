@@ -4,7 +4,7 @@
 
 > Mục đích: Liệt kê mọi endpoint trên ba controller backend, kèm route, xác thực, dạng request/response và các trường hợp lỗi đáng chú ý.
 > Nguồn: `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/Controllers/{CinemaController,IdentityController,PaymentController,ApiControllerBase}.cs`, `.../Hubs/StaffHub.cs`, `.../Helpers/RateLimitPolicies.cs`, `cinemafe/projects/{CinemaAdmin,CinemaStaff}` (kiểm tra nơi sử dụng), `cinemabe/Cinema/2-Business/Cinema.Business/Managers/BookingManager.cs`, `cinemabe/Cinema/2-Business/Cinema.Business/Managers/Auth/AuthManager.cs`, `cinemabe/Cinema/2-Business/Cinema.Business.DTO/Auth/RoleNames.cs`
-> Rà soát lần cuối: 2026-12-21
+> Rà soát lần cuối: 2026-12-30
 
 ## Quy ước (đã đối chiếu với code)
 
@@ -104,7 +104,7 @@ Chồng lấn: nhóm `GetRevenue*`/`GetInvoices` của `PaymentController` trùn
 | `GetNowShowingMovies` | POST | anonymous | `PagingSearchDTO` | tương tự — lọc `IsNowShowing` | |
 | `GetComingSoonMovies` | POST | anonymous | `PagingSearchDTO` | tương tự — lọc `IsComingSoon` | |
 | `GetMovie` | GET | anonymous | `id` query | `MovieDetailDTO` (`CanReview` được cá nhân hóa nếu đã đăng nhập) | |
-| `GetMovieBySlug` | GET | anonymous | `slug` query | `MovieDetailDTO` | 404 với slug không xác định **và với phim đã bị vô hiệu hóa (xóa)**, khớp với danh sách vốn chỉ hiển thị phim đang hoạt động |
+| `GetMovieBySlug` | GET | anonymous | `slug` query | `MovieDetailDTO` | 404 với slug không xác định **và với phim đã bị vô hiệu hóa (xóa)**, khớp với danh sách vốn chỉ hiển thị phim đang hoạt động. `ShowTimes` bị **giới hạn**: `[LocalNow(), hôm nay + ScheduleWindowDays)` với `ScheduleWindowDays = 4` (hôm nay + 3 ngày kế tiếp), cận dưới là `now` nên một suất đã bắt đầu không được trả về. Mọi bề mặt công khai đều cắt từ đúng payload này phía client — tab ngày trang chi tiết, liên kết sâu `?showTimeId=`, thanh đặt vé nhanh ở trang chủ — nên một suất chiếu ngoài cửa sổ là vô hình với tất cả (xem `business-rules.md`, "Cửa sổ lịch chiếu công khai") |
 | `SearchImdbMatches` | POST | Admin | `PagingSearchDTO` (filters `title` bắt buộc, `year` tùy chọn) | `DefaultSearchResults<ImdbMatchDTO>` — tối đa 10 kết quả khớp tiêu đề từ OMDb (`imdbId`, `title`, `year`, `posterUrl`); rỗng khi key OMDb trống/không truy cập được | Phục vụ nút "Find IMDb ID" của dialog phim |
 | `CreateMovie` | POST | Admin | `CreateMovieRequest` | `MovieDetailDTO` | |
 | `UpdateMovie` | PUT | Admin | `UpdateMovieRequest` | `MovieDetailDTO` (slug không bao giờ được tạo lại) | |
