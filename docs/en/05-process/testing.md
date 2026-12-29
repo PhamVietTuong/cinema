@@ -4,7 +4,7 @@
 
 > Purpose: Test frameworks, how to run them, and what the existing suites cover.
 > Sources: E:\cinema\AGENTS.md, E:\cinema\.github\workflows\ci.yml, E:\cinema\cinemabe\Cinema\2-Business\Cinema.Business.Tests\*.cs, E:\cinema\e2e\
-> Last reviewed: 2026-12-21
+> Last reviewed: 2026-12-30
 
 ## Backend — `Cinema.Business.Tests`
 
@@ -174,11 +174,23 @@ uploading `e2e/playwright-report` and `e2e/test-results` as a build artifact. Th
 
 ## Committed E2E suite — `e2e/`
 
-`e2e/` is the tracked Playwright suite: **1,084 tests in 91 files** in `e2e/tests/` as of 2026-12-12 (counted with `npx playwright test --list`
-from `e2e/`; the number changes whenever a spec is added). One chromium project (plus Firefox/WebKit/mobile when `E2E_COMPAT=1`), one
+`e2e/` is the tracked Playwright suite: **1,110 tests in 94 files** in `e2e/tests/` as of 2026-12-30 (counted with `npx playwright test --list`
+from `e2e/`; the number changes whenever a spec is added). The last full local run on that date was **1,072 passed, 0 failed, 38 skipped** in 40.6 minutes. One chromium project (plus Firefox/WebKit/mobile when `E2E_COMPAT=1`), one
 feature per file, file prefix = area: `api-` (18 files), `user-` (24), `admin-` (35), `staff-` (12), plus `smoke` and `a11y-axe`. It runs the
 real stack, no mocks, serially against one database, and every spec that needs data creates it through the real API or UI and removes
 it again (`tests/data.ts`). The contract for writing a spec is `e2e/AUTHORING.md`; prerequisites and the commands are in `e2e/README.md`.
+
+A spec may **skip with a reason** where the seeded data cannot host its fixture — it must never pass silently instead. The seeded
+grid fills every room all day, so a three-room theater sometimes cannot host another showtime inside the gate's 30-minute admit
+window; those assertions call `test.skip(cond, reason)` naming the cause, and `e2e/coverage/staff.md` records it against the rule
+(`BR-GATE-01`). A skip is reported as a skip, so a day the data *can* host the fixture still proves the rule.
+
+Two classes of fixture defect have cost enough time to be worth naming. First, **a fixture must land inside the window the page
+under test reads**: `createShowTime` with no `dayOffset` is free to fall back to day 15-17 when the nearer day is full, while every
+public page reads only today + 3 days (see `business-rules.md`, "Public schedule window") — the page is then right to show nothing
+and the spec fails on its own fixture. `createShowTimeInWindow` in `tests/data.ts` exists for exactly this. Second, **a date in a
+spec must be computed, never a literal**: a holiday hard-coded to a date that has since passed stops exercising a screen that only
+lists upcoming ones, and the spec goes green without testing anything.
 
 Traceability is kept by hand, one table per area (`e2e/coverage/{api,user,admin,staff}.md`: feature, business rule or user story ->
 spec -> `Covered` / `Partial` / `Gap` with the reason), and mechanically: `npm run coverage` lists the API actions and app routes that no

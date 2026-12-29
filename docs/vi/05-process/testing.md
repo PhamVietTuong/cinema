@@ -4,7 +4,7 @@
 
 > Mục đích: Các framework kiểm thử, cách chạy, và các bộ test hiện có bao phủ những gì.
 > Nguồn: E:\cinema\AGENTS.md, E:\cinema\.github\workflows\ci.yml, E:\cinema\cinemabe\Cinema\2-Business\Cinema.Business.Tests\*.cs, E:\cinema\e2e\
-> Rà soát lần cuối: 2026-12-21
+> Rà soát lần cuối: 2026-12-30
 
 ## Backend — `Cinema.Business.Tests`
 
@@ -174,11 +174,24 @@ tải `e2e/playwright-report` và `e2e/test-results` lên làm build artifact. B
 
 ## Bộ E2E đã commit — `e2e/`
 
-`e2e/` là bộ Playwright được theo dõi: **1.084 test trong 91 file** ở `e2e/tests/` tính đến 2026-12-12 (đếm bằng `npx playwright test --list`
-từ `e2e/`; con số thay đổi mỗi khi thêm một spec). Một project chromium (cộng Firefox/WebKit/mobile khi `E2E_COMPAT=1`), mỗi
+`e2e/` là bộ Playwright được theo dõi: **1.110 test trong 94 file** ở `e2e/tests/` tính đến 2026-12-30 (đếm bằng `npx playwright test --list`
+từ `e2e/`; con số thay đổi mỗi khi thêm một spec). Lần chạy đầy đủ gần nhất dưới máy local vào ngày đó: **1.072 pass, 0 fail, 38 skip** trong 40,6 phút. Một project chromium (cộng Firefox/WebKit/mobile khi `E2E_COMPAT=1`), mỗi
 tính năng một file, tiền tố file = khu vực: `api-` (18 file), `user-` (24), `admin-` (35), `staff-` (12), cùng `smoke` và `a11y-axe`. Nó chạy
 stack thật, không mock, tuần tự trên một database, và mọi spec cần dữ liệu đều tạo qua API hoặc UI thật rồi xóa
 lại (`tests/data.ts`). Hợp đồng để viết một spec là `e2e/AUTHORING.md`; điều kiện tiên quyết và các lệnh nằm trong `e2e/README.md`.
+
+Một spec có thể **skip kèm lý do** khi dữ liệu seed không thể chứa fixture của nó — nhưng tuyệt đối không được pass âm thầm thay
+vào đó. Lịch seed lấp kín mọi phòng cả ngày, nên một rạp ba phòng đôi khi không chứa nổi thêm một suất chiếu nằm trong cửa sổ
+soát vé 30 phút của cổng; những khẳng định đó gọi `test.skip(cond, reason)` nêu rõ nguyên nhân, và `e2e/coverage/staff.md` ghi lại
+điều này dưới quy tắc tương ứng (`BR-GATE-01`). Một skip được báo cáo là skip, nên vào ngày dữ liệu *có thể* chứa fixture thì quy
+tắc vẫn được chứng minh.
+
+Hai loại lỗi fixture đã tốn đủ thời gian để đáng được nêu tên. Thứ nhất, **fixture phải rơi vào đúng cửa sổ mà trang đang được
+kiểm thử đọc**: `createShowTime` khi không có `dayOffset` được phép lùi sang ngày 15-17 nếu ngày gần hơn đã kín, trong khi mọi
+trang công khai chỉ đọc hôm nay + 3 ngày (xem `business-rules.md`, "Cửa sổ lịch chiếu công khai") — khi đó trang hiển thị rỗng là
+đúng, và spec fail vì chính fixture của nó. `createShowTimeInWindow` trong `tests/data.ts` sinh ra đúng để xử lý việc này. Thứ hai,
+**ngày tháng trong spec phải được tính, không bao giờ viết cứng**: một ngày lễ gán cứng vào một ngày đã trôi qua sẽ thôi kiểm thử
+một màn hình vốn chỉ liệt kê ngày lễ sắp tới, và spec xanh mà không kiểm tra gì cả.
 
 Việc truy vết được duy trì bằng tay, một bảng cho mỗi khu vực (`e2e/coverage/{api,user,admin,staff}.md`: tính năng, quy tắc nghiệp vụ hoặc user story ->
 spec -> `Covered` / `Partial` / `Gap` kèm lý do), và bằng máy: `npm run coverage` liệt kê các API action và route của app mà không

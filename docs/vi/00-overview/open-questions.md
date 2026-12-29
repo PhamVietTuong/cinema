@@ -4,7 +4,7 @@
 
 > Mục đích: Các câu hỏi chưa được giải quyết và những điểm không nhất quán tìm thấy khi xây dựng cơ sở tri thức, để nhóm xác nhận.
 > Nguồn: grep trên E:\cinema\cinemabe và E:\cinema\cinemafe (loại trừ node_modules/bin/obj), cùng các đối chiếu chéo giữa AGENTS.md/README.md/docker-compose.yml/ci.yml
-> Rà soát lần cuối: 2026-12-21
+> Rà soát lần cuối: 2026-12-30
 
 | Câu hỏi | Ảnh hưởng (file) | Vì sao chưa rõ |
 |---|---|---|
@@ -25,6 +25,7 @@
 | Sau khi khách đăng nhập từ trang chọn ghế, có nên khôi phục số lượng vé đã chọn không? | `docs/vi/01-business/business-rules.md` mục 1 (BR-SEAT-10) | Chỉ suất chiếu được khôi phục qua `returnUrl`; số lượng vé bị mất và khách chọn lại. <!-- TODO: confirm with team --> |
 | Điều gì nên xảy ra khi token của khách hàng đã đăng nhập hết hạn lúc trang chọn ghế đang mở? | `docs/vi/01-business/roles-permissions.md` | Hub giờ nhận kết nối ẩn danh nên trang nhiều khả năng tiếp tục như khách và `LockSeat` bị từ chối; đây là suy luận từ code, chưa được kiểm thử. <!-- TODO: confirm with team --> |
 | Đã xử lý 2026-12-21 ("Error 01"): sau khi lượt giữ ghế hết hạn, người xem khác vẫn thấy ghế bị giữ và người giữ vẫn còn ghế đang chọn với nút thanh toán bấm được. | `docs/vi/01-business/business-rules.md` mục 1 (vòng đời khóa ghế) | Nguyên nhân: `SeatLockRegistry.IsSeatLocked` xóa khóa đã hết hạn khi đọc (mỗi lần tải sơ đồ ghế đều đọc), nên `SweepExpiredLocks` không còn thấy nó và reaper không bao giờ phát `SeatUnlocked`. Giờ việc đọc không xóa nữa, chỉ lượt quét xóa. Trang của người giữ cũng bỏ ghế hết hạn khỏi vùng chọn và vô hiệu nút thanh toán. Reaper quét mỗi phút một lần nên người xem khác vẫn có thể thấy ghế bị giữ tới khoảng 60 giây sau khi hết hạn. <!-- TODO: confirm with team --> |
+| Cửa sổ lịch chiếu công khai 4 ngày (`MovieManager.ScheduleWindowDays`) là chính sách có chủ đích hay chỉ là một hằng số tùy ý? | `docs/vi/01-business/business-rules.md` ("Cửa sổ lịch chiếu công khai"), `docs/vi/03-technical/api-spec.md` | Khách hàng không thể thấy hay đặt bất kỳ suất chiếu nào xa hơn 3 ngày trên mọi trang công khai, trong khi CinemaAdmin xếp lịch xa hơn nhiều và quầy vẫn bán được. Hằng số này đi kèm một comment về việc giới hạn payload của trang chi tiết, nghe như một lựa chọn hiệu năng hơn là một quyết định về thời gian mở bán; không tài liệu yêu cầu hay nghiên cứu thị trường nào nói vé nên mở bán trước bao lâu. <!-- TODO: confirm with team --> |
 
 ## Ghi chú về tài liệu được viết trong đợt này
 
