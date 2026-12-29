@@ -6,35 +6,52 @@
 > Sources: `docker-compose.yml`, `.github/workflows/ci.yml`, `cinemabe/sql/create_db.sql`, `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/{Program.cs,Controllers/PaymentController.cs,Hubs/BookingHub.cs,Services/PendingBookingReaper.cs}`, `cinemabe/Cinema/2-Business/Cinema.Business/{Managers/BookingManager.cs,Payments/VnPayGateway.cs}`, `cinemabe/Cinema/3-Data/Cinema.Data/Stores/InvoiceStore.cs`, `docs/en/03-technical/{architecture,integrations,database-schema}.md`
 > Last reviewed: 2026-12-29
 
-A draw.io set (19 pages) for Word or slides is in [`drawio/cinema.drawio`](drawio/cinema.drawio); open it in app.diagrams.net, or take the ready-made PNG exports (2x) from [`drawio/png/`](drawio/png/), one file per page, named `NN-<page>.png`. Pages 1-10 are the report sheets, one artefact after another for the whole system: page 1 the use case diagram (8 bands, 34 use cases, 8 actors, plus a band for what the system does not have), page 2 the sequence diagram (9 lifelines on one timeline, with a labelled frame per flow: online booking with concessions, concurrent booking, VNPay payment, expiry, counter sale, gate scan, admin override, seat incident), pages 3-9 the ERD (page 3 maps the six table groups and the foreign keys that cross between them; pages 4-9 give one group each with every column, and show the tables of other groups it points at as grey dashed boxes — each relationship is drawn exactly once, on the page of the table that holds the foreign key), and page 10 the table specification (every column of all 42 tables, grouped by domain). Pages 3-10 are generated from `cinemabe/sql/create_db.sql`, so they cannot drift from the schema by hand. Pages 11-19 are the supporting views that the report sheets do not replace: architecture, the booking swimlane, the seat and invoice state machines, ticket pricing, promotions and loyalty, counter sale and gate scan as flowcharts, showtime scheduling, sign-in and 2FA, and the business model canvas. The canvas marks the cells the docs cannot fill (revenue model, costs, market size) as owner input.
+A draw.io set (36 pages) for Word or slides is in [`drawio/cinema.drawio`](drawio/cinema.drawio); open it in app.diagrams.net, or take the ready-made PNG exports (2x) from [`drawio/png/`](drawio/png/), one file per page, named `NN-<page>.png`. The pages run artefact by artefact, and every page but the three combined sheets is sized to fill a landscape A4, so the text stays readable in a printed report. Pages 1-3 are the use cases: the whole system (8 bands, 34 use cases, 8 actors, plus a band for what the system does not have), the same ones arranged by role, and the ones inside the current ticketing-and-concessions scope. Pages 4-11 are the sequences: page 4 puts all eight flows on one timeline as labelled frames, pages 5-11 give one flow per page — online booking with concessions, two customers racing for one seat, VNPay payment, counter sale, gate scan, the admin invoice override (UC-06) and the seat incident (UC-08). Pages 12-18 are the ERD: page 12 maps the six table groups and the foreign keys that cross between them, pages 13-18 give one group each with every column, showing the tables of other groups it points at as grey dashed boxes — each relationship is drawn exactly once, on the page of the table that holds the foreign key. Pages 19-27 are the table specification: page 19 all 42 tables on one sheet, pages 20-27 one group per page. Pages 12-27 are generated from `cinemabe/sql/create_db.sql`, so they cannot drift from the schema by hand. Pages 28-36 are the supporting views: architecture, the booking swimlane, the seat and invoice state machines, ticket pricing, promotions and loyalty, counter sale and gate scan as flowcharts, showtime scheduling, sign-in and 2FA, and the business model canvas. The canvas marks the cells the docs cannot fill (revenue model, costs, market size) as owner input.
 
 The layer dependency graph (a fifth view) is in [`architecture.md`](architecture.md) section 2. Each diagram below lists what it was checked against, so a reader can re-verify it.
 
 ## PNG exports
 
-Every page is also committed as a PNG at 2x in [`drawio/png/`](drawio/png/), so a report can use it without opening diagrams.net. Regenerate all of them after editing the source with `node docs/en/03-technical/drawio/export-png.js` (it renders each page through the diagrams.net static viewer in headless Chromium, so a PNG can never show a page the source does not have).
+Every page is committed as a PNG at 2x in [`drawio/png/`](drawio/png/). Regenerate all of them after editing the source with `node docs/en/03-technical/drawio/export-png.js` (it renders each page through the diagrams.net static viewer in headless Chromium, so a PNG can never show a page the source does not have).
 
 | File | Page |
 | --- | --- |
 | [`01-use-case-toan-he-thong.png`](drawio/png/01-use-case-toan-he-thong.png) | 1. Use case — toàn hệ thống |
-| [`02-sequence-toan-bo-vong-doi-mot-giao-dich.png`](drawio/png/02-sequence-toan-bo-vong-doi-mot-giao-dich.png) | 2. Sequence — toàn bộ vòng đời một giao dịch |
-| [`03-erd-ban-do-nhom-bang.png`](drawio/png/03-erd-ban-do-nhom-bang.png) | 3. ERD — bản đồ nhóm bảng |
-| [`04-erd-a-danh-tinh-rap-phong-ghe-suat-chieu.png`](drawio/png/04-erd-a-danh-tinh-rap-phong-ghe-suat-chieu.png) | 4. ERD A — Danh tính, rạp, phòng, ghế & suất chiếu |
-| [`05-erd-b-phim-nguoi-lam-phim-danh-gia.png`](drawio/png/05-erd-b-phim-nguoi-lam-phim-danh-gia.png) | 5. ERD B — Phim, người làm phim & đánh giá |
-| [`06-erd-c-dinh-gia-ve.png`](drawio/png/06-erd-c-dinh-gia-ve.png) | 6. ERD C — Định giá vé |
-| [`07-erd-d-khuyen-mai-tich-diem.png`](drawio/png/07-erd-d-khuyen-mai-tich-diem.png) | 7. ERD D — Khuyến mãi & tích điểm |
-| [`08-erd-e-dat-ve-hoa-don-thanh-toan-kho-hang.png`](drawio/png/08-erd-e-dat-ve-hoa-don-thanh-toan-kho-hang.png) | 8. ERD E — Đặt vé, hóa đơn, thanh toán & kho hàng |
-| [`09-erd-f-van-hanh-kiem-toan-thong-bao.png`](drawio/png/09-erd-f-van-hanh-kiem-toan-thong-bao.png) | 9. ERD F — Vận hành, kiểm toán & thông báo |
-| [`10-dac-ta-bang-toan-bo-42-bang.png`](drawio/png/10-dac-ta-bang-toan-bo-42-bang.png) | 10. Đặc tả bảng — toàn bộ 42 bảng |
-| [`11-kien-truc-he-thong.png`](drawio/png/11-kien-truc-he-thong.png) | 11. Kiến trúc hệ thống |
-| [`12-quy-trinh-dat-ve.png`](drawio/png/12-quy-trinh-dat-ve.png) | 12. Quy trình đặt vé |
-| [`13-state-machine-ghe-hoa-don.png`](drawio/png/13-state-machine-ghe-hoa-don.png) | 13. State machine ghế & hóa đơn |
-| [`14-tinh-gia-ve.png`](drawio/png/14-tinh-gia-ve.png) | 14. Tính giá vé |
-| [`15-khuyen-mai-diem-thuong.png`](drawio/png/15-khuyen-mai-diem-thuong.png) | 15. Khuyến mãi & điểm thưởng |
-| [`16-ban-ve-quay-soat-ve.png`](drawio/png/16-ban-ve-quay-soat-ve.png) | 16. Bán vé quầy & soát vé |
-| [`17-len-lich-chieu.png`](drawio/png/17-len-lich-chieu.png) | 17. Lên lịch chiếu |
-| [`18-dang-nhap-2fa.png`](drawio/png/18-dang-nhap-2fa.png) | 18. Đăng nhập & 2FA |
-| [`19-business-model-canvas.png`](drawio/png/19-business-model-canvas.png) | 19. Business Model Canvas |
+| [`02-use-case-theo-vai-tro.png`](drawio/png/02-use-case-theo-vai-tro.png) | 2. Use case theo vai trò |
+| [`03-use-case-pham-vi-ban-ve-bap-nuoc.png`](drawio/png/03-use-case-pham-vi-ban-ve-bap-nuoc.png) | 3. Use case — phạm vi bán vé & bắp nước |
+| [`04-sequence-toan-bo-vong-doi-mot-giao-dich.png`](drawio/png/04-sequence-toan-bo-vong-doi-mot-giao-dich.png) | 4. Sequence — toàn bộ vòng đời một giao dịch |
+| [`05-sequence-dat-ve-online-kem-bap-nuoc.png`](drawio/png/05-sequence-dat-ve-online-kem-bap-nuoc.png) | 5. Sequence — đặt vé online kèm bắp nước |
+| [`06-sequence-hai-khach-tranh-mot-ghe.png`](drawio/png/06-sequence-hai-khach-tranh-mot-ghe.png) | 6. Sequence — hai khách tranh một ghế |
+| [`07-sequence-thanh-toan-vnpay.png`](drawio/png/07-sequence-thanh-toan-vnpay.png) | 7. Sequence thanh toán VNPay |
+| [`08-sequence-ban-ve-tai-quay-kem-bap-nuoc.png`](drawio/png/08-sequence-ban-ve-tai-quay-kem-bap-nuoc.png) | 8. Sequence — bán vé tại quầy kèm bắp nước |
+| [`09-sequence-soat-ve-chong-dung-lai-ve.png`](drawio/png/09-sequence-soat-ve-chong-dung-lai-ve.png) | 9. Sequence — soát vé & chống dùng lại vé |
+| [`10-admin-doi-trang-thai-hoa-don-uc-06.png`](drawio/png/10-admin-doi-trang-thai-hoa-don-uc-06.png) | 10. Admin đổi trạng thái hóa đơn (UC-06) |
+| [`11-bao-xu-ly-su-co-uc-08.png`](drawio/png/11-bao-xu-ly-su-co-uc-08.png) | 11. Báo & xử lý sự cố (UC-08) |
+| [`12-erd-ban-do-nhom-bang.png`](drawio/png/12-erd-ban-do-nhom-bang.png) | 12. ERD — bản đồ nhóm bảng |
+| [`13-erd-a-danh-tinh-rap-phong-ghe-suat-chieu.png`](drawio/png/13-erd-a-danh-tinh-rap-phong-ghe-suat-chieu.png) | 13. ERD A — Danh tính, rạp, phòng, ghế & suất chiếu |
+| [`14-erd-b-phim-nguoi-lam-phim-danh-gia.png`](drawio/png/14-erd-b-phim-nguoi-lam-phim-danh-gia.png) | 14. ERD B — Phim, người làm phim & đánh giá |
+| [`15-erd-c-dinh-gia-ve.png`](drawio/png/15-erd-c-dinh-gia-ve.png) | 15. ERD C — Định giá vé |
+| [`16-erd-d-khuyen-mai-tich-diem.png`](drawio/png/16-erd-d-khuyen-mai-tich-diem.png) | 16. ERD D — Khuyến mãi & tích điểm |
+| [`17-erd-e-dat-ve-hoa-don-thanh-toan-kho-hang.png`](drawio/png/17-erd-e-dat-ve-hoa-don-thanh-toan-kho-hang.png) | 17. ERD E — Đặt vé, hóa đơn, thanh toán & kho hàng |
+| [`18-erd-f-van-hanh-kiem-toan-thong-bao.png`](drawio/png/18-erd-f-van-hanh-kiem-toan-thong-bao.png) | 18. ERD F — Vận hành, kiểm toán & thông báo |
+| [`19-dac-ta-bang-toan-bo-42-bang.png`](drawio/png/19-dac-ta-bang-toan-bo-42-bang.png) | 19. Đặc tả bảng — toàn bộ 42 bảng |
+| [`20-dac-ta-bang-1-danh-tinh-nguoi-dung-identity-users.png`](drawio/png/20-dac-ta-bang-1-danh-tinh-nguoi-dung-identity-users.png) | 20. Đặc tả bảng — 1. Danh tính / Người dùng (Identity / Users) |
+| [`21-dac-ta-bang-2-danh-muc-phim-dien-vien-doan-phim-rap-phong-ghe-suat-chieu.png`](drawio/png/21-dac-ta-bang-2-danh-muc-phim-dien-vien-doan-phim-rap-phong-ghe-suat-chieu.png) | 21. Đặc tả bảng — 2. Danh mục — Phim, Diễn viên/Đoàn phim, Rạp, Phòng, Ghế, Suất chiếu |
+| [`22-dac-ta-bang-3-dinh-gia-pricing.png`](drawio/png/22-dac-ta-bang-3-dinh-gia-pricing.png) | 22. Đặc tả bảng — 3. Định giá (Pricing) |
+| [`23-dac-ta-bang-4-khuyen-mai-tich-diem-promotions-loyalty.png`](drawio/png/23-dac-ta-bang-4-khuyen-mai-tich-diem-promotions-loyalty.png) | 23. Đặc tả bảng — 4. Khuyến mãi / Tích điểm (Promotions / Loyalty) |
+| [`24-dac-ta-bang-5-dat-ve-hoa-don-thanh-toan-booking-invoicing-payments.png`](drawio/png/24-dac-ta-bang-5-dat-ve-hoa-don-thanh-toan-booking-invoicing-payments.png) | 24. Đặc tả bảng — 5. Đặt vé / Hóa đơn / Thanh toán (Booking / Invoicing / Payments) |
+| [`25-dac-ta-bang-6-danh-muc-kho-catalog-inventory.png`](drawio/png/25-dac-ta-bang-6-danh-muc-kho-catalog-inventory.png) | 25. Đặc tả bảng — 6. Danh mục / Kho (Catalog / Inventory) |
+| [`26-dac-ta-bang-7-nhan-vien-van-hanh-staff-operations.png`](drawio/png/26-dac-ta-bang-7-nhan-vien-van-hanh-staff-operations.png) | 26. Đặc tả bảng — 7. Nhân viên / Vận hành (Staff / Operations) |
+| [`27-dac-ta-bang-8-kiem-toan-thong-bao-khac-audit-notifications-misc.png`](drawio/png/27-dac-ta-bang-8-kiem-toan-thong-bao-khac-audit-notifications-misc.png) | 27. Đặc tả bảng — 8. Kiểm toán / Thông báo / Khác (Audit / Notifications / Misc) |
+| [`28-kien-truc-he-thong.png`](drawio/png/28-kien-truc-he-thong.png) | 28. Kiến trúc hệ thống |
+| [`29-quy-trinh-dat-ve.png`](drawio/png/29-quy-trinh-dat-ve.png) | 29. Quy trình đặt vé |
+| [`30-state-machine-ghe-hoa-don.png`](drawio/png/30-state-machine-ghe-hoa-don.png) | 30. State machine ghế & hóa đơn |
+| [`31-tinh-gia-ve.png`](drawio/png/31-tinh-gia-ve.png) | 31. Tính giá vé |
+| [`32-khuyen-mai-diem-thuong.png`](drawio/png/32-khuyen-mai-diem-thuong.png) | 32. Khuyến mãi & điểm thưởng |
+| [`33-ban-ve-quay-soat-ve.png`](drawio/png/33-ban-ve-quay-soat-ve.png) | 33. Bán vé quầy & soát vé |
+| [`34-len-lich-chieu.png`](drawio/png/34-len-lich-chieu.png) | 34. Lên lịch chiếu |
+| [`35-dang-nhap-2fa.png`](drawio/png/35-dang-nhap-2fa.png) | 35. Đăng nhập & 2FA |
+| [`36-business-model-canvas.png`](drawio/png/36-business-model-canvas.png) | 36. Business Model Canvas |
 
 ## 1. System context
 

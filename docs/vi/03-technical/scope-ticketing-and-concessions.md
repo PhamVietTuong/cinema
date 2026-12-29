@@ -5,7 +5,7 @@
 > Mục đích: Gom vào một tài liệu duy nhất phần phạm vi mà đợt này tập trung — "xây dựng hệ thống bán vé trực tuyến và tại quầy, hỗ trợ chọn ghế, thanh toán và soát vé; quản lý việc bán bắp, nước uống và quà lưu niệm cùng với giao dịch bán vé; kiểm thử tính nhất quán của dữ liệu đặt chỗ, xử lý đặt vé đồng thời và ngăn ngừa sử dụng lại vé đã soát" — kèm use case, sequence, ERD và đặc tả bảng của riêng phạm vi đó. Phần còn lại của sản phẩm được mô tả theo từng tính năng trong [`../02-product/features.md`](../02-product/features.md); tài liệu này cố ý chỉ bao phủ phạm vi trên.
 > Nguồn: `BookingManager.cs`, `GateManager.cs`, `InvoiceLifecycle.cs`, `FoodStockRestorer.cs`, `InvoiceStore.cs`, `FoodAndDrinkStore.cs`, `cinemabe/sql/create_db.sql`, `e2e/tests/*`, `e2e/coverage/*`
 > Rà soát lần cuối: 2026-12-29
-> Sơ đồ: trang draw.io 1-10 trong [`../../en/03-technical/drawio/cinema.drawio`](../../en/03-technical/drawio/cinema.drawio) vẽ lại đúng các mục 2-5 dưới đây — trang 1 use case, trang 2 các sequence (mỗi luồng một khung), trang 3-9 ERD (trang 3 là bản đồ sáu nhóm bảng, trang 4-9 mỗi nhóm một trang), trang 10 đặc tả bảng.
+> Sơ đồ: [`../../en/03-technical/drawio/cinema.drawio`](../../en/03-technical/drawio/cinema.drawio) vẽ lại đúng các mục 2-5 dưới đây — trang 3 use case của riêng phạm vi này (trang 1 đặt chúng vào bối cảnh toàn hệ thống), trang 5, 6, 8 và 9 là bốn sequence, mỗi luồng một trang (trang 4 gom cả bốn thành các khung trên một trục thời gian), trang 12-18 ERD, trang 19-27 đặc tả bảng.
 
 ## 1. Phạm vi
 
@@ -44,9 +44,9 @@ Tác nhân: **Customer** (CinemaUser), **TheaterStaff** (CinemaStaff, bị ràng
 
 ## 3. Sequence
 
-Trang draw.io 2 vẽ đúng bốn sequence này ở các khung A, A2, D và E trên cùng một trục thời gian.
+Trang draw.io 5, 6, 8 và 9 vẽ bốn sequence này, mỗi luồng một trang; trang 4 lặp lại chúng ở các khung A, A2, D và E trên cùng một trục thời gian.
 
-### 3.1 Đặt vé online kèm bắp nước (trang draw.io 2, khung A)
+### 3.1 Đặt vé online kèm bắp nước (trang draw.io 5; khung A của trang 4)
 
 ```mermaid
 sequenceDiagram
@@ -79,7 +79,7 @@ sequenceDiagram
     C->>B: GetInvoice poll (2 giây) → Paid
 ```
 
-### 3.2 Hai khách, một ghế (trang draw.io 2, khung A2)
+### 3.2 Hai khách, một ghế (trang draw.io 6; khung A2 của trang 4)
 
 ```mermaid
 sequenceDiagram
@@ -105,7 +105,7 @@ sequenceDiagram
 
 Tập ghế là tất-cả-hoặc-không-gì: khi hai tập ghế giao nhau cùng chạy đua, bên thua không giữ được ghế nào.
 
-### 3.3 Bán tại quầy và giao đồ ăn (trang draw.io 2, khung D)
+### 3.3 Bán tại quầy và giao đồ ăn (trang draw.io 8; khung D của trang 4)
 
 ```mermaid
 sequenceDiagram
@@ -134,7 +134,7 @@ sequenceDiagram
 
 Khách vãng lai không có `UserId` nên không tích điểm; gắn thành viên bằng số điện thoại thì đơn tại quầy vẫn cộng điểm như đơn online.
 
-### 3.4 Soát vé và chống dùng lại vé (trang draw.io 2, khung E)
+### 3.4 Soát vé và chống dùng lại vé (trang draw.io 9; khung E của trang 4)
 
 ```mermaid
 sequenceDiagram
@@ -169,7 +169,7 @@ sequenceDiagram
 
 Chính lệnh `UPDATE … WHERE IsUsed = 0` có điều kiện là thứ khiến một vé chỉ vào được đúng một lần: hai lần quét đồng thời cùng một vé luôn ra một `Admitted` và một `AlreadyUsed`.
 
-## 4. ERD của phạm vi (phần trong phạm vi của trang draw.io 3-9)
+## 4. ERD của phạm vi (phần trong phạm vi của trang draw.io 12-18)
 
 ```mermaid
 erDiagram
@@ -228,11 +228,11 @@ erDiagram
     }
 ```
 
-Trang draw.io 3-9 vẽ cả 42 bảng, mỗi nhóm một trang; tập con ở trên là mười ba bảng gánh phạm vi này, giữ lại `ComboItem`, `StockMovement` và `AuditLog` — phần bắp nước và phần audit của cùng một giao dịch.
+Trang draw.io 12-18 vẽ cả 42 bảng, mỗi nhóm một trang; tập con ở trên là mười ba bảng gánh phạm vi này, giữ lại `ComboItem`, `StockMovement` và `AuditLog` — phần bắp nước và phần audit của cùng một giao dịch.
 
 ## 5. Đặc tả bảng của phạm vi
 
-Mười ba bảng gánh toàn bộ phạm vi này. Mọi cột, kiểu, khả năng NULL và khóa nằm trong [`database-schema.md`](database-schema.md) (và trang draw.io 10); bảng dưới đây là mục lục kèm bất biến quan trọng nhất ở đây.
+Mười ba bảng gánh toàn bộ phạm vi này. Mọi cột, kiểu, khả năng NULL và khóa nằm trong [`database-schema.md`](database-schema.md) (và trang draw.io 19-27); bảng dưới đây là mục lục kèm bất biến quan trọng nhất ở đây.
 
 | Bảng | Mục trong database-schema.md | Bất biến quan trọng với phạm vi này |
 |---|---|---|
