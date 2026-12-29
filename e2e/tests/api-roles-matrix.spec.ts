@@ -151,6 +151,9 @@ const ROWS: Row[] = [
   ['Cinema', 'CreateFoodAndDrink', 'POST', 'admin'],
   ['Cinema', 'UpdateFoodAndDrink', 'PUT', 'admin'],
   ['Cinema', 'DeleteFoodAndDrink', 'DELETE', 'admin'],
+  // The exact quantity is Admin-only: the public FoodAndDrinkDTO only carries AvailableQuantity, capped at 10.
+  ['Cinema', 'GetFoodStock', 'GET', 'admin'],
+  ['Cinema', 'SetFoodStock', 'PUT', 'admin'],
   ['Cinema', 'GetRooms', 'POST', 'public'],
   ['Cinema', 'GetRoom', 'GET', 'public'],
   ['Cinema', 'CreateRoom', 'POST', 'admin'],
