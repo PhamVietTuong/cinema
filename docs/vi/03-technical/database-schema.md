@@ -265,7 +265,7 @@ InvoiceId (Cascade), Method (PaymentTender: Cash=0/Card=1/QrWallet=2/Points=4/On
 ## 6. Danh mục / Kho (Catalog / Inventory)
 
 ### FoodAndDrink
-TheaterId (Cascade), Name (200), Price (double), ImageUrl?, Description?, IsAvailable (bool, mặc định true), TrackInventory (bool), QuantityOnHand (int, **check constraint `>= 0`**), LowStockThreshold (int), TargetStockLevel (int, 0=chưa đặt), IsCombo (bool), IsDrink (bool, mặc định 0; một món lẻ là đồ uống hoặc đồ ăn, quầy hiển thị đồ ăn, đồ uống và combo thành ba nhóm). `LowStockThreshold`/`TargetStockLevel` không dùng: không endpoint nào đọc chúng (không có cảnh báo sắp hết hàng). Nav `InvoiceFoodAndDrinks`, `ComboItems`.
+TheaterId (Cascade), Name (200), Price (double), ImageUrl?, Description?, IsAvailable (bool, mặc định true), TrackInventory (bool), QuantityOnHand (int, **check constraint `>= 0`**), LowStockThreshold (int), TargetStockLevel (int, 0=chưa đặt), Kind (int, mặc định 0 = `ProductKind`: 0 Food, 1 Drink, 2 Combo, 3 Merchandise; một cột phân loại duy nhất, thay cho cặp `IsCombo`+`IsDrink` cũ vốn không diễn đạt được nhóm thứ tư và cho phép trạng thái vô nghĩa cả hai cùng true. Combo chỉ do `SaveComboComposition` ghi: các endpoint tạo/sửa danh mục từ chối giá trị này. Quầy và trang đặt vé của khách nhóm danh mục theo cột này). `LowStockThreshold`/`TargetStockLevel` không dùng: không endpoint nào đọc chúng (không có cảnh báo sắp hết hàng). Nav `InvoiceFoodAndDrinks`, `ComboItems`.
 
 ### ComboItem
 ComboId (Cascade, FK → FoodAndDrink "Combo"), ComponentId (NoAction, FK → FoodAndDrink "Component"), Quantity (int, mặc định 1). **Unique** (ComboId, ComponentId). Check constraint: `Quantity > 0`, `ComboId <> ComponentId`.
