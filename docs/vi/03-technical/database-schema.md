@@ -902,7 +902,19 @@ Mọi enum dưới đây đều được lưu dưới dạng `int`. Nhiều enum
 
 `InvoiceTicket` (PK 4 phần), `InvoiceFoodAndDrink` (PK 2 phần), `MovieTypeDetail` (PK 2 phần), `ShowTimeRoom` (PK 2 phần) — các dòng nối quan hệ thuần túy, phá quy ước `BaseEntity.Id`.
 
-## 11. Tránh nhiều đường cascade
+## 11. Các script SQL trong `cinemabe/sql/`
+
+| Script | Làm gì |
+|---|---|
+| `create_db.sql` | Toàn bộ schema của một database mới. |
+| `upgrade_db.sql` | Các khối idempotent đưa database đang có về cùng schema. Cả hai phải mô tả cùng một hình dạng cuối (xem `AGENTS.md`). |
+| `insert_db.sql` | Danh mục demo: rạp, phòng, ghế, phim, suất chiếu, đồ ăn thức uống, giá. |
+| `seed_merchandise.sql` | Thêm cho mọi rạp ba món quà lưu niệm (`ProductKind.Merchandise`) với theo dõi tồn kho bật sẵn và tồn ban đầu 50 mỗi món (`@OpeningStock`, `@ActiveTheatersOnly` ở đầu file). Chạy lại được: không chèn trùng cặp `(rạp, tên)`, không ghi đè số tồn mà người vận hành đang quản lý, và chỉ bật theo dõi cho dòng đang tắt. Mọi số lượng script ghi đều kèm một movement `Adjust` riêng — `OpeningBalance` cho món chưa có sổ cái, `StockCountCorrection` khi đã có — nên `QuantityOnHand` không bao giờ đổi mà thiếu dòng `StockMovement`. |
+| `tests/run-upgrade-harness.sh` | Dựng database schema cũ, chạy `upgrade_db.sql` hai lần và kiểm tra kết quả (job CI `db-upgrade`). |
+
+Chạy chúng với `sqlcmd -f 65001`, nếu không các literal `N'...'` tiếng Việt sẽ bị hỏng.
+
+## 12. Tránh nhiều đường cascade
 
 SQL Server từ chối nhiều đường cascade tới cùng một bảng. Ở bất kỳ nơi nào hai FK trên một dòng nối/dòng con có thể cùng cascade từ một tổ tiên chung, đúng một nhánh là `Restrict`/`NoAction` theo thiết kế: `PromotionProgramSchedule.TheaterId` (Restrict), `RoomTypePatronCategoryPrice.RoomTypeId` (Restrict). Đừng "sửa" chúng thành Cascade.
 

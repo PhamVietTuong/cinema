@@ -902,7 +902,19 @@ All enums below are stored as `int`. Several are append-only with reserved gaps 
 
 `InvoiceTicket` (4-part PK), `InvoiceFoodAndDrink` (2-part PK), `MovieTypeDetail` (2-part PK), `ShowTimeRoom` (2-part PK) — pure relational join rows, breaking the `BaseEntity.Id` convention.
 
-## 11. Multi-cascade-path avoidance
+## 11. SQL scripts in `cinemabe/sql/`
+
+| Script | What it does |
+|---|---|
+| `create_db.sql` | The full schema of a fresh database. |
+| `upgrade_db.sql` | Idempotent blocks that bring an existing database to the same schema. Both must describe the same final shape (see `AGENTS.md`). |
+| `insert_db.sql` | The demo catalog: theaters, rooms, seats, movies, showtimes, concessions, prices. |
+| `seed_merchandise.sql` | Gives every theater the three souvenirs (`ProductKind.Merchandise`) with stock tracking on and an opening balance of 50 per item (`@OpeningStock`, `@ActiveTheatersOnly` at the top). Re-runnable: it never re-inserts a `(theater, name)` pair, never overwrites a count an operator already manages, and only switches on a row left untracked. Every quantity it writes gets its own `Adjust` movement — `OpeningBalance` for an item with no ledger, `StockCountCorrection` once it has one — so `QuantityOnHand` never moves without a `StockMovement` row. |
+| `tests/run-upgrade-harness.sh` | Builds an old-schema database, runs `upgrade_db.sql` twice and asserts the result (CI job `db-upgrade`). |
+
+Run them with `sqlcmd -f 65001`, or the Vietnamese `N'...'` literals are mangled.
+
+## 12. Multi-cascade-path avoidance
 
 SQL Server rejects multiple cascade paths to the same table. Wherever two FKs on a join/child row could both cascade from a common ancestor, exactly one leg is `Restrict`/`NoAction` by design: `PromotionProgramSchedule.TheaterId` (Restrict), `RoomTypePatronCategoryPrice.RoomTypeId` (Restrict). Do not "fix" these to Cascade.
 
