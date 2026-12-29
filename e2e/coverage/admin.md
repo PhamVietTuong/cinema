@@ -18,7 +18,7 @@ Status: `Covered`, `Partial (why)` or `Gap (why)`. Sources: `docs/en/02-product/
 | Theater tab: food and drink | features.md | admin-theater-food | Covered |
 | Theater tab: merchandise (souvenirs; ProductKind.Merchandise, kind select, Combo refused) | features.md, business-rules.md (Concession catalog) | admin-theater-merchandise | Covered |
 | Theater tab: combos | features.md | admin-theater-combos | Covered |
-| Food and drink stock count (track stock + quantity on hand, ledger `Adjust`, admin-only exact quantity) | features.md, business-rules.md (Food ordering and stock) | admin-food-stock | Covered |
+| Food and drink stock count (track stock + quantity on hand, ledger `Adjust`, admin-only exact quantity) | features.md, BR-FOOD-01 (food ordering and stock) | admin-food-stock | Covered |
 | Theater tab: time slots | features.md | admin-theater-time-slots | Covered |
 | Theater tab: ticket prices | features.md | admin-theater-ticket-prices | Covered |
 | Theater tab: loyalty | features.md | admin-theater-loyalty | Covered |
