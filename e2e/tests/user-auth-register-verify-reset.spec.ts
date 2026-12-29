@@ -1,5 +1,5 @@
 import { expect } from './fixtures';
-import { ADMIN, ANONYMOUS, CUSTOMER, USER_URL, blockExternalMedia, clearSession, getToken, login, uniqueName } from './helpers';
+import { ADMIN, ANONYMOUS, CUSTOMER, USER_URL, blockExternalMedia, clearSession, dismissSplashBanner, getToken, login, uniqueName } from './helpers';
 import { auth, call, callOk } from './data';
 import { apiTest as test, atEachViewport, expectNoHorizontalScroll } from './user-support';
 
@@ -108,6 +108,7 @@ test.describe('CinemaUser: login errors and lockout', () => {
   test('unknown account and wrong password show the same error (no enumeration)', { tag: ['@BR-AUTH-02'] }, async ({ page }) => {
     const message = async (user: string, pass: string): Promise<string> => {
       await page.goto('/auth/login');
+      await dismissSplashBanner(page); // it slides in over the form, and a moving overlay never settles for a click
       await page.locator('[formcontrolname="emailOrPhone"]').fill(user);
       await page.locator('[formcontrolname="password"]').fill(pass);
       await submit(page).click();
@@ -268,6 +269,7 @@ test.describe('CinemaUser: route guards', () => {
   test('after login the customer is returned to the page that asked for it', async ({ page }) => {
     await page.goto('/profile');
     await expect(page).toHaveURL(/\/auth\/login.*returnUrl/);
+    await dismissSplashBanner(page); // see above: it blocks the submit click while it animates in
     await page.locator('[formcontrolname="emailOrPhone"]').fill(CUSTOMER.email);
     await page.locator('[formcontrolname="password"]').fill(CUSTOMER.password);
     await submit(page).click();

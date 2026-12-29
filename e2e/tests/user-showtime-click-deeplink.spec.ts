@@ -1,6 +1,6 @@
 ﻿import { expect } from './fixtures';
 import { SESSION, USER_URL, blockExternalMedia } from './helpers';
-import { cleanupAll, createShowTime, type ShowTimeFixture } from './data';
+import { cleanupAll, createShowTime, createShowTimeInWindow, type ShowTimeFixture } from './data';
 import { apiTest as test } from './user-support';
 
 // CinemaUser movie page: the showtime button, the Movies > Showtimes deep link and the empty/failed seat map.
@@ -51,8 +51,27 @@ test.describe('CinemaUser: showtime button, deep link and seat map states', () =
   test.describe.configure({ mode: 'serial' });
 
   test.beforeAll(async ({ request }) => {
-    soon = await createShowTime(request, { minSeats: 30 });
-    far = await createShowTime(request, { minSeats: 30, dayOffset: 9 });
+    // Both fixtures lean on the public schedule window (today + 3, MovieManager.ScheduleWindowDays): `soon`
+    // has to sit INSIDE it or its deep link cannot resolve, `far` outside it - and they must be the SAME
+    // film, because the far test opens that film's page and expects the normal day tabs to be there. On a
+    // film whose only showtime is the far one there are no tabs at all, and the page is right to show none.
+    // Not every film is running on both days (release and end dates differ), so take a pair that is; the
+    // showtimes of a failed attempt are cleaned up with the rest in afterAll.
+    let pair: ShowTimeFixture | undefined;
+    let lastError = '';
+    for (let attempt = 0; attempt < 5 && !pair; attempt++) {
+      const candidate = await createShowTime(request, { minSeats: 30, dayOffset: 9 });
+      try {
+        soon = await createShowTimeInWindow(request, { minSeats: 30, movieId: candidate.movieId });
+        pair = candidate;
+      } catch (error) {
+        lastError = (error as Error).message; // that film is not running inside the window: try another
+      }
+    }
+    if (!pair) {
+      throw new Error(`no film running both inside the schedule window and on day 9: ${lastError}`);
+    }
+    far = pair;
   });
 
   test.afterAll(async ({ request }) => {

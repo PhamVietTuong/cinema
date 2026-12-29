@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures';
 import { ANONYMOUS, USER_URL, blockExternalMedia, dismissSplashBanner } from './helpers';
-import { callOk, cleanupAll, createShowTime } from './data';
+import { callOk, cleanupAll, createShowTimeInWindow } from './data';
 import { atEachViewport, expectNoHorizontalScroll, postList } from './user-support';
 
 // CinemaUser home (`/`): hero, quick-booking bar, now-showing / coming-soon rows, promotions, theaters grid and the
@@ -71,20 +71,8 @@ test.describe('CinemaUser: home discover', () => {
     await expect(selects.nth(0).locator('option:not([value=""])').first()).toBeAttached({ timeout: 15_000 });
     const slug = (await selects.nth(0).locator('option:not([value=""])').first().getAttribute('value')) as string;
     const movie = await callOk<{ id: string }>(request, 'GET', '/api/Cinema/GetMovieBySlug', { params: { slug } });
-    // Name the day, and keep it inside the public schedule window: the movie detail payload the bar reads
-    // only carries today + the next 3 days (MovieManager.ScheduleWindowDays), while createShowTime without a
-    // dayOffset falls back to day + 15..17 when the nearer day is full - a showtime the bar can never show.
-    let placed = false;
-    for (const dayOffset of [1, 2, 3]) {
-      try {
-        await createShowTime(request, { movieId: movie.id, maxMinAge: 18, dayOffset });
-        placed = true;
-        break;
-      } catch {
-        // every room busy that day: try the next one, still inside the window
-      }
-    }
-    expect(placed, 'a showtime inside the public schedule window').toBe(true);
+    // In the window, or the bar cannot show it: see createShowTimeInWindow.
+    await createShowTimeInWindow(request, { movieId: movie.id, maxMinAge: 18 });
     try {
       // The bar read this movie's theaters when the page loaded, before the showtime above existed.
       await page.reload();
