@@ -6,9 +6,35 @@
 > Sources: `docker-compose.yml`, `.github/workflows/ci.yml`, `cinemabe/sql/create_db.sql`, `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/{Program.cs,Controllers/PaymentController.cs,Hubs/BookingHub.cs,Services/PendingBookingReaper.cs}`, `cinemabe/Cinema/2-Business/Cinema.Business/{Managers/BookingManager.cs,Payments/VnPayGateway.cs}`, `cinemabe/Cinema/3-Data/Cinema.Data/Stores/InvoiceStore.cs`, `docs/en/03-technical/{architecture,integrations,database-schema}.md`
 > Last reviewed: 2026-12-29
 
-A draw.io set (13 pages) for Word or slides is in [`drawio/cinema.drawio`](drawio/cinema.drawio); open it in app.diagrams.net and export PNG/SVG. Pages 1-4 are the four consolidated report sheets, one page per artefact for the whole system: the use case diagram (8 bands, 34 use cases, 8 actors, plus a band for what the system does not have), the sequence diagram (9 lifelines on one timeline, with a labelled frame per flow: online booking with concessions, concurrent booking, VNPay payment, expiry, counter sale, gate scan, admin override, seat incident), the ERD (all 42 tables with their foreign keys) and the table specification (every column of all 42 tables, grouped by domain). Pages 3 and 4 are generated from `cinemabe/sql/create_db.sql`, so they cannot drift from the schema by hand. Pages 5-13 are the supporting views that the consolidated sheets do not replace: architecture, the booking swimlane, the seat and invoice state machines, ticket pricing, promotions and loyalty, counter sale and gate scan as flowcharts, showtime scheduling, sign-in and 2FA, and the business model canvas. The canvas marks the cells the docs cannot fill (revenue model, costs, market size) as owner input.
+A draw.io set (19 pages) for Word or slides is in [`drawio/cinema.drawio`](drawio/cinema.drawio); open it in app.diagrams.net, or take the ready-made PNG exports (2x) from [`drawio/png/`](drawio/png/), one file per page, named `NN-<page>.png`. Pages 1-10 are the report sheets, one artefact after another for the whole system: page 1 the use case diagram (8 bands, 34 use cases, 8 actors, plus a band for what the system does not have), page 2 the sequence diagram (9 lifelines on one timeline, with a labelled frame per flow: online booking with concessions, concurrent booking, VNPay payment, expiry, counter sale, gate scan, admin override, seat incident), pages 3-9 the ERD (page 3 maps the six table groups and the foreign keys that cross between them; pages 4-9 give one group each with every column, and show the tables of other groups it points at as grey dashed boxes — each relationship is drawn exactly once, on the page of the table that holds the foreign key), and page 10 the table specification (every column of all 42 tables, grouped by domain). Pages 3-10 are generated from `cinemabe/sql/create_db.sql`, so they cannot drift from the schema by hand. Pages 11-19 are the supporting views that the report sheets do not replace: architecture, the booking swimlane, the seat and invoice state machines, ticket pricing, promotions and loyalty, counter sale and gate scan as flowcharts, showtime scheduling, sign-in and 2FA, and the business model canvas. The canvas marks the cells the docs cannot fill (revenue model, costs, market size) as owner input.
 
 The layer dependency graph (a fifth view) is in [`architecture.md`](architecture.md) section 2. Each diagram below lists what it was checked against, so a reader can re-verify it.
+
+## PNG exports
+
+Every page is also committed as a PNG at 2x in [`drawio/png/`](drawio/png/), so a report can use it without opening diagrams.net. Regenerate all of them after editing the source with `node docs/en/03-technical/drawio/export-png.js` (it renders each page through the diagrams.net static viewer in headless Chromium, so a PNG can never show a page the source does not have).
+
+| File | Page |
+| --- | --- |
+| [`01-use-case-toan-he-thong.png`](drawio/png/01-use-case-toan-he-thong.png) | 1. Use case — toàn hệ thống |
+| [`02-sequence-toan-bo-vong-doi-mot-giao-dich.png`](drawio/png/02-sequence-toan-bo-vong-doi-mot-giao-dich.png) | 2. Sequence — toàn bộ vòng đời một giao dịch |
+| [`03-erd-ban-do-nhom-bang.png`](drawio/png/03-erd-ban-do-nhom-bang.png) | 3. ERD — bản đồ nhóm bảng |
+| [`04-erd-a-danh-tinh-rap-phong-ghe-suat-chieu.png`](drawio/png/04-erd-a-danh-tinh-rap-phong-ghe-suat-chieu.png) | 4. ERD A — Danh tính, rạp, phòng, ghế & suất chiếu |
+| [`05-erd-b-phim-nguoi-lam-phim-danh-gia.png`](drawio/png/05-erd-b-phim-nguoi-lam-phim-danh-gia.png) | 5. ERD B — Phim, người làm phim & đánh giá |
+| [`06-erd-c-dinh-gia-ve.png`](drawio/png/06-erd-c-dinh-gia-ve.png) | 6. ERD C — Định giá vé |
+| [`07-erd-d-khuyen-mai-tich-diem.png`](drawio/png/07-erd-d-khuyen-mai-tich-diem.png) | 7. ERD D — Khuyến mãi & tích điểm |
+| [`08-erd-e-dat-ve-hoa-don-thanh-toan-kho-hang.png`](drawio/png/08-erd-e-dat-ve-hoa-don-thanh-toan-kho-hang.png) | 8. ERD E — Đặt vé, hóa đơn, thanh toán & kho hàng |
+| [`09-erd-f-van-hanh-kiem-toan-thong-bao.png`](drawio/png/09-erd-f-van-hanh-kiem-toan-thong-bao.png) | 9. ERD F — Vận hành, kiểm toán & thông báo |
+| [`10-dac-ta-bang-toan-bo-42-bang.png`](drawio/png/10-dac-ta-bang-toan-bo-42-bang.png) | 10. Đặc tả bảng — toàn bộ 42 bảng |
+| [`11-kien-truc-he-thong.png`](drawio/png/11-kien-truc-he-thong.png) | 11. Kiến trúc hệ thống |
+| [`12-quy-trinh-dat-ve.png`](drawio/png/12-quy-trinh-dat-ve.png) | 12. Quy trình đặt vé |
+| [`13-state-machine-ghe-hoa-don.png`](drawio/png/13-state-machine-ghe-hoa-don.png) | 13. State machine ghế & hóa đơn |
+| [`14-tinh-gia-ve.png`](drawio/png/14-tinh-gia-ve.png) | 14. Tính giá vé |
+| [`15-khuyen-mai-diem-thuong.png`](drawio/png/15-khuyen-mai-diem-thuong.png) | 15. Khuyến mãi & điểm thưởng |
+| [`16-ban-ve-quay-soat-ve.png`](drawio/png/16-ban-ve-quay-soat-ve.png) | 16. Bán vé quầy & soát vé |
+| [`17-len-lich-chieu.png`](drawio/png/17-len-lich-chieu.png) | 17. Lên lịch chiếu |
+| [`18-dang-nhap-2fa.png`](drawio/png/18-dang-nhap-2fa.png) | 18. Đăng nhập & 2FA |
+| [`19-business-model-canvas.png`](drawio/png/19-business-model-canvas.png) | 19. Business Model Canvas |
 
 ## 1. System context
 

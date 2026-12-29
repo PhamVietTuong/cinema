@@ -5,7 +5,7 @@
 > Purpose: One dossier for the scope this iteration is focused on — "online and counter ticket sales with seat selection, payment and gate scan; popcorn, drinks and souvenirs sold on the same transaction; testing booking-data consistency, concurrent booking and prevention of re-using a scanned ticket" — with its use cases, sequences, ERD and table specification in one place. The rest of the product is documented feature-by-feature in [`../02-product/features.md`](../02-product/features.md); this file deliberately covers only the scope above.
 > Sources: `BookingManager.cs`, `GateManager.cs`, `InvoiceLifecycle.cs`, `FoodStockRestorer.cs`, `InvoiceStore.cs`, `FoodAndDrinkStore.cs`, `cinemabe/sql/create_db.sql`, `e2e/tests/*`, `e2e/coverage/*`
 > Last reviewed: 2026-12-29
-> Diagrams: draw.io pages 1-4 in [`drawio/cinema.drawio`](drawio/cinema.drawio) mirror sections 2-5 below — page 1 the use cases, page 2 the sequences (one frame each), page 3 the ERD, page 4 the table specification.
+> Diagrams: draw.io pages 1-10 in [`drawio/cinema.drawio`](drawio/cinema.drawio) mirror sections 2-5 below — page 1 the use cases, page 2 the sequences (one frame each), pages 3-9 the ERD (page 3 is the map of the six table groups, pages 4-9 one group each), page 10 the table specification.
 
 ## 1. Scope
 
@@ -169,7 +169,7 @@ sequenceDiagram
 
 The single conditional `UPDATE … WHERE IsUsed = 0` is what makes a ticket admissible exactly once: two simultaneous scans of the same ticket always end as one `Admitted` and one `AlreadyUsed`.
 
-## 4. ERD for this scope (the in-scope part of draw.io page 3)
+## 4. ERD for this scope (the in-scope part of draw.io pages 3-9)
 
 ```mermaid
 erDiagram
@@ -228,11 +228,11 @@ erDiagram
     }
 ```
 
-Draw.io page 3 draws all 42 tables; the subset above is the thirteen that carry this scope, with `ComboItem`, `StockMovement` and `AuditLog` — the concession and audit side of the same transaction — kept in view.
+Draw.io pages 3-9 draw all 42 tables, one group per page; the subset above is the thirteen that carry this scope, with `ComboItem`, `StockMovement` and `AuditLog` — the concession and audit side of the same transaction — kept in view.
 
 ## 5. Table specification for this scope
 
-Thirteen tables carry the scope. Every column, type, nullability and key is in [`database-schema.md`](database-schema.md) (and draw.io page 4); the table below is the index plus the invariant that matters here.
+Thirteen tables carry the scope. Every column, type, nullability and key is in [`database-schema.md`](database-schema.md) (and draw.io page 10); the table below is the index plus the invariant that matters here.
 
 | Table | Section in database-schema.md | Invariant that matters for this scope |
 |---|---|---|

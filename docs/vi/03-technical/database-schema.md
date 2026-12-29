@@ -6,7 +6,7 @@
 > Nguồn: `cinemabe/sql/create_db.sql` (DDL chuẩn, gồm cả các khối `ALTER TABLE` có guard), `cinemabe/Cinema/3-Data/Cinema.Data.Entities/Entities/*.cs`, `.../Enums/*.cs`, `cinemabe/Cinema/3-Data/Cinema.Data/Configurations/*.cs`, `cinemabe/Cinema/3-Data/Cinema.Data/Contexts/CinemaContext.cs`, `cinemabe/Cinema/3-Data/Cinema.Data.Entities/Entities/AuditLog.cs`
 > Rà soát lần cuối: 2026-12-29
 
-Các mục 1–8 liệt kê mọi bảng theo cùng một dạng: `Trường | Kiểu | Null | Khóa | Ghi chú`, trong đó **Kiểu** là kiểu cột SQL lấy từ `create_db.sql`, **Null** cho biết cột có nhận `NULL` hay không, và **Khóa** đánh dấu `PK`, `FK → Bảng đích` và `U` (được một index duy nhất bao phủ). Sau mỗi bảng là quan hệ (kèm hành vi khi xóa), chỉ mục, ràng buộc CHECK và các ghi chú hành vi. Sơ đồ của chính các bảng này nằm ở trang 4 của [`../../en/03-technical/drawio/cinema.drawio`](../../en/03-technical/drawio/cinema.drawio), cùng sinh ra từ `create_db.sql`.
+Các mục 1–8 liệt kê mọi bảng theo cùng một dạng: `Trường | Kiểu | Null | Khóa | Ghi chú`, trong đó **Kiểu** là kiểu cột SQL lấy từ `create_db.sql`, **Null** cho biết cột có nhận `NULL` hay không, và **Khóa** đánh dấu `PK`, `FK → Bảng đích` và `U` (được một index duy nhất bao phủ). Sau mỗi bảng là quan hệ (kèm hành vi khi xóa), chỉ mục, ràng buộc CHECK và các ghi chú hành vi. Sơ đồ của chính các bảng này nằm ở trang 3-9 của [`../../en/03-technical/drawio/cinema.drawio`](../../en/03-technical/drawio/cinema.drawio) — một trang bản đồ sáu nhóm bảng, rồi mỗi nhóm một trang ERD — còn trang 10 là bản đặc tả bảng gộp một trang; tất cả cùng sinh ra từ `create_db.sql`.
 
 ## Điểm đặc thù của EF Core — `datetime`, không phải `datetime2`
 

@@ -58,7 +58,8 @@ Các tài liệu trong `01-business/` là bản tham chiếu quy tắc nghiệp 
 | [tech-stack.md](03-technical/tech-stack.md) | Ngôn ngữ, framework, thư viện chính kèm phiên bản. |
 | [diagrams.md](03-technical/diagrams.md) | Sơ đồ Mermaid: bối cảnh hệ thống, ERD, trình tự đặt vé → VNPay IPN → xác nhận, triển khai. |
 | [scope-ticketing-and-concessions.md](03-technical/scope-ticketing-and-concessions.md) | Toàn bộ phạm vi lõi hiện tại trong một tài liệu: use case, bốn sequence, ERD theo phạm vi và đặc tả bảng cho bán vé online/quầy, chọn ghế, thanh toán, soát vé và bắp nước — kèm các bảo đảm về toàn vẹn/đồng thời/chống dùng lại vé và các khoảng trống so với phạm vi. |
-| [drawio/cinema.drawio](../en/03-technical/drawio/cinema.drawio) | Sơ đồ hệ thống nguồn draw.io (mở bằng diagrams.net). |
+| [drawio/cinema.drawio](../en/03-technical/drawio/cinema.drawio) | Sơ đồ hệ thống nguồn draw.io, 19 trang (mở bằng diagrams.net). |
+| [drawio/png/](../en/03-technical/drawio/png/) | Chính 19 trang đó xuất ra PNG ở tỉ lệ 2x, mỗi trang một file, dán thẳng vào Word hoặc slide. |
 
 ## 04-decisions
 

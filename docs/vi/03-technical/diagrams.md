@@ -6,9 +6,35 @@
 > Nguồn: `docker-compose.yml`, `.github/workflows/ci.yml`, `cinemabe/sql/create_db.sql`, `cinemabe/Cinema/1-Service/Cinema.Service.WebApiHost/{Program.cs,Controllers/PaymentController.cs,Hubs/BookingHub.cs,Services/PendingBookingReaper.cs}`, `cinemabe/Cinema/2-Business/Cinema.Business/{Managers/BookingManager.cs,Payments/VnPayGateway.cs}`, `cinemabe/Cinema/3-Data/Cinema.Data/Stores/InvoiceStore.cs`, `docs/en/03-technical/{architecture,integrations,database-schema}.md`
 > Rà soát lần cuối: 2026-12-29
 
-Bộ draw.io (13 trang) dùng cho Word hoặc slide nằm ở [`drawio/cinema.drawio`](../../en/03-technical/drawio/cinema.drawio); mở bằng app.diagrams.net và xuất PNG/SVG. Trang 1-4 là bốn trang tổng hợp dùng cho báo cáo, mỗi artefact đúng một trang cho toàn hệ thống: sơ đồ use case (8 nhóm, 34 use case, 8 tác nhân, kèm một nhóm cho những gì hệ thống chưa có), sơ đồ sequence (9 lifeline trên một trục thời gian, mỗi luồng một khung có nhãn: đặt vé online kèm bắp nước, đặt vé đồng thời, thanh toán VNPay, hết hạn, bán tại quầy, soát vé, admin can thiệp, sự cố ghế), ERD (đủ 42 bảng kèm khóa ngoại) và đặc tả bảng (mọi cột của cả 42 bảng, chia theo nhóm nghiệp vụ). Trang 3 và 4 được sinh từ `cinemabe/sql/create_db.sql` nên không thể lệch schema do sửa tay. Trang 5-13 là các hình bổ trợ mà bốn trang tổng hợp không thay thế: kiến trúc, swimlane đặt vé, máy trạng thái ghế và hóa đơn, tính giá vé, khuyến mãi và tích điểm, bán vé tại quầy và quét vé tại cổng dạng flowchart, lên lịch suất chiếu, đăng nhập và 2FA, và business model canvas. Canvas đánh dấu các ô mà docs không điền được (mô hình doanh thu, chi phí, quy mô thị trường) là phần chủ dự án cần bổ sung.
+Bộ draw.io (19 trang) dùng cho Word hoặc slide nằm ở [`drawio/cinema.drawio`](../../en/03-technical/drawio/cinema.drawio); mở bằng app.diagrams.net, hoặc lấy sẵn bản PNG (2x) ở [`drawio/png/`](../../en/03-technical/drawio/png/), mỗi trang một file, đặt tên `NN-<tên trang>.png`. Trang 1-10 là các trang dùng cho báo cáo, lần lượt từng artefact cho toàn hệ thống: trang 1 sơ đồ use case (8 nhóm, 34 use case, 8 tác nhân, kèm một nhóm cho những gì hệ thống chưa có), trang 2 sơ đồ sequence (9 lifeline trên một trục thời gian, mỗi luồng một khung có nhãn: đặt vé online kèm bắp nước, đặt vé đồng thời, thanh toán VNPay, hết hạn, bán tại quầy, soát vé, admin can thiệp, sự cố ghế), trang 3-9 ERD (trang 3 là bản đồ sáu nhóm bảng và các khóa ngoại đi qua ranh giới nhóm; trang 4-9 mỗi nhóm một trang với đủ cột, bảng của nhóm khác được tham chiếu vẽ dạng hộp xám nét đứt — mỗi quan hệ vẽ đúng một lần, ở trang của bảng giữ khóa ngoại), trang 10 đặc tả bảng (mọi cột của cả 42 bảng, chia theo nhóm nghiệp vụ). Trang 3-10 được sinh từ `cinemabe/sql/create_db.sql` nên không thể lệch schema do sửa tay. Trang 11-19 là các hình bổ trợ mà các trang báo cáo không thay thế: kiến trúc, swimlane đặt vé, máy trạng thái ghế và hóa đơn, tính giá vé, khuyến mãi và tích điểm, bán vé tại quầy và quét vé tại cổng dạng flowchart, lên lịch suất chiếu, đăng nhập và 2FA, và business model canvas. Canvas đánh dấu các ô mà docs không điền được (mô hình doanh thu, chi phí, quy mô thị trường) là phần chủ dự án cần bổ sung.
 
 Sơ đồ phụ thuộc giữa các tầng (góc nhìn thứ năm) nằm ở [`architecture.md`](architecture.md) mục 2. Mỗi sơ đồ dưới đây liệt kê những gì nó đã được đối chiếu, để người đọc có thể tự kiểm chứng lại.
+
+## Bản PNG xuất sẵn
+
+Mỗi trang đều được commit kèm một file PNG ở tỉ lệ 2x trong [`drawio/png/`](../../en/03-technical/drawio/png/), để làm báo cáo mà không cần mở diagrams.net. Sau khi sửa file nguồn thì xuất lại toàn bộ bằng `node docs/en/03-technical/drawio/export-png.js` (script render từng trang qua static viewer của diagrams.net trong Chromium headless, nên PNG không thể có trang mà file nguồn không có).
+
+| File | Trang |
+| --- | --- |
+| [`01-use-case-toan-he-thong.png`](../../en/03-technical/drawio/png/01-use-case-toan-he-thong.png) | 1. Use case — toàn hệ thống |
+| [`02-sequence-toan-bo-vong-doi-mot-giao-dich.png`](../../en/03-technical/drawio/png/02-sequence-toan-bo-vong-doi-mot-giao-dich.png) | 2. Sequence — toàn bộ vòng đời một giao dịch |
+| [`03-erd-ban-do-nhom-bang.png`](../../en/03-technical/drawio/png/03-erd-ban-do-nhom-bang.png) | 3. ERD — bản đồ nhóm bảng |
+| [`04-erd-a-danh-tinh-rap-phong-ghe-suat-chieu.png`](../../en/03-technical/drawio/png/04-erd-a-danh-tinh-rap-phong-ghe-suat-chieu.png) | 4. ERD A — Danh tính, rạp, phòng, ghế & suất chiếu |
+| [`05-erd-b-phim-nguoi-lam-phim-danh-gia.png`](../../en/03-technical/drawio/png/05-erd-b-phim-nguoi-lam-phim-danh-gia.png) | 5. ERD B — Phim, người làm phim & đánh giá |
+| [`06-erd-c-dinh-gia-ve.png`](../../en/03-technical/drawio/png/06-erd-c-dinh-gia-ve.png) | 6. ERD C — Định giá vé |
+| [`07-erd-d-khuyen-mai-tich-diem.png`](../../en/03-technical/drawio/png/07-erd-d-khuyen-mai-tich-diem.png) | 7. ERD D — Khuyến mãi & tích điểm |
+| [`08-erd-e-dat-ve-hoa-don-thanh-toan-kho-hang.png`](../../en/03-technical/drawio/png/08-erd-e-dat-ve-hoa-don-thanh-toan-kho-hang.png) | 8. ERD E — Đặt vé, hóa đơn, thanh toán & kho hàng |
+| [`09-erd-f-van-hanh-kiem-toan-thong-bao.png`](../../en/03-technical/drawio/png/09-erd-f-van-hanh-kiem-toan-thong-bao.png) | 9. ERD F — Vận hành, kiểm toán & thông báo |
+| [`10-dac-ta-bang-toan-bo-42-bang.png`](../../en/03-technical/drawio/png/10-dac-ta-bang-toan-bo-42-bang.png) | 10. Đặc tả bảng — toàn bộ 42 bảng |
+| [`11-kien-truc-he-thong.png`](../../en/03-technical/drawio/png/11-kien-truc-he-thong.png) | 11. Kiến trúc hệ thống |
+| [`12-quy-trinh-dat-ve.png`](../../en/03-technical/drawio/png/12-quy-trinh-dat-ve.png) | 12. Quy trình đặt vé |
+| [`13-state-machine-ghe-hoa-don.png`](../../en/03-technical/drawio/png/13-state-machine-ghe-hoa-don.png) | 13. State machine ghế & hóa đơn |
+| [`14-tinh-gia-ve.png`](../../en/03-technical/drawio/png/14-tinh-gia-ve.png) | 14. Tính giá vé |
+| [`15-khuyen-mai-diem-thuong.png`](../../en/03-technical/drawio/png/15-khuyen-mai-diem-thuong.png) | 15. Khuyến mãi & điểm thưởng |
+| [`16-ban-ve-quay-soat-ve.png`](../../en/03-technical/drawio/png/16-ban-ve-quay-soat-ve.png) | 16. Bán vé quầy & soát vé |
+| [`17-len-lich-chieu.png`](../../en/03-technical/drawio/png/17-len-lich-chieu.png) | 17. Lên lịch chiếu |
+| [`18-dang-nhap-2fa.png`](../../en/03-technical/drawio/png/18-dang-nhap-2fa.png) | 18. Đăng nhập & 2FA |
+| [`19-business-model-canvas.png`](../../en/03-technical/drawio/png/19-business-model-canvas.png) | 19. Business Model Canvas |
 
 ## 1. Ngữ cảnh hệ thống
 
