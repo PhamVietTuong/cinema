@@ -2,10 +2,10 @@ import { test, expect } from './fixtures';
 import { ADMIN_URL, SESSION, blockExternalMedia, uniqueName } from './helpers';
 import {
   VIEWPORTS, adminApi, adminList, cancelDialog, confirmDialog, dialog, ensureFixtureTheater, expectTabLayout, fill, gridRow, iconButton,
-  openTheaterTab, saveDialog, selectOption, tabAdd, toast,
+  openTheaterTab, saveDialog, selectOption, tabAdd, toast, THEATER_TAB,
 } from './admin-helpers';
 
-// Theater tab "Patron categories" (/theaters/:id, tab 7): ticket categories (Adult, Student, ...) priced per seat type.
+// Theater tab "Patron categories" (/theaters/:id, tab "Patron categories"): ticket categories (Adult, Student, ...) priced per seat type.
 // Rules proved (AC-20.6): required name and a non-negative price; the same name on the same seat type is refused (error toast,
 // dialog stays open) while the same name on another seat type is allowed; edit; the "requires ID check" flag; delete.
 // Data: `e2e-pc-*` categories in the stable `e2e-fixture-theater`, deleted in the test / afterAll.
@@ -33,7 +33,7 @@ test.describe('CinemaAdmin: theater patron categories', () => {
   });
 
   test('validation: name and price are required, price cannot be negative', async ({ page }) => {
-    const body = await openTheaterTab(page, theater.id, 7);
+    const body = await openTheaterTab(page, theater.id, THEATER_TAB.patronCategories);
     await tabAdd(page, body);
     const dlg = dialog(page);
     let sent = false;
@@ -51,7 +51,7 @@ test.describe('CinemaAdmin: theater patron categories', () => {
   });
 
   test('create, duplicate on the same seat type is refused, edit, delete (AC-20.6)', async ({ page, request }) => {
-    const body = await openTheaterTab(page, theater.id, 7);
+    const body = await openTheaterTab(page, theater.id, THEATER_TAB.patronCategories);
 
     // ── Step 1 · create on the first seat type ──
     await tabAdd(page, body);
@@ -103,7 +103,7 @@ test.describe('CinemaAdmin: theater patron categories', () => {
   for (const vp of VIEWPORTS) {
     test(`responsive ${vp.name}`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await openTheaterTab(page, theater.id, 7);
+      await openTheaterTab(page, theater.id, THEATER_TAB.patronCategories);
       await expectTabLayout(page, vp);
     });
   }

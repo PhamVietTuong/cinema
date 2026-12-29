@@ -7,7 +7,7 @@ import { FoodAndDrinkDialog } from './food-and-drink.dialog';
 
 type Dto = CinemaServiceAgent.FoodAndDrinkDTO;
 
-/** Combo management scoped to a single theater (combos are food items flagged isCombo). */
+/** Combo management scoped to a single theater (combos are catalog items of kind Combo). */
 @Component({
   standalone: false,
   selector: 'app-theater-combos',
@@ -40,7 +40,9 @@ export class TheaterCombosComponent extends BaseTableComponent<Dto> {
       )
       .pipe(
         switchMap((res) => {
-          const combos = (res.results ?? []).filter((f) => f.isCombo === true);
+          const combos = (res.results ?? []).filter(
+            (f) => f.kind === CinemaServiceAgent.ProductKind.Combo,
+          );
           const start = (criteria.pageIndex - 1) * criteria.pageSize;
           const pageCombos = combos.slice(start, start + criteria.pageSize);
           const page: TablePage<Dto> = { results: pageCombos, totalCount: combos.length };

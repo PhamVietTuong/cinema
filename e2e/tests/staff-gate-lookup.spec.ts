@@ -2,8 +2,8 @@ import { test, expect, type Page } from './fixtures';
 import { API_URL, SESSION, STAFF_URL, blockExternalMedia } from './helpers';
 import { buyTicketsViaApi, cleanupAll, createShowTime, type Purchase, type ShowTimeFixture } from './data';
 import {
-  STAFF_THEATER_SESSION, adminAuth, customerAuth, ensureStaffTheaterSession, forceEnglish, forgetTheater, movieWithRating, nearNowStart, post, roomsOf, staffAuth,
-  staffUser, theatersOf, userFromSession,
+  STAFF_THEATER_SESSION, adminAuth, customerAuth, ensureStaffTheaterSession, forceEnglish, forgetTheater, movieWithRating, nearNowStart, post, staffAuth,
+  staffUser, theatersOf, userFromSession, freeSlotToday,
 } from './staff-helpers';
 
 // CinemaStaff: gate lookup (features.md "Gate: lookup", US-17, card "Booking lookup" on /gate).
@@ -37,16 +37,16 @@ test.beforeAll(async ({ request }) => {
   theaterId = staffUser().theaterId as string;
   customerPhone = userFromSession(SESSION.user).phone ?? '';
 
-  const rooms = (await roomsOf(request, adminAuth(), theaterId)).filter((r) => r.seatCount >= 20);
   const movie = await movieWithRating(request, 'P');
-  show = await createShowTime(request, { roomId: rooms[0].id, dayOffset: 0, startAt: START as string, movieId: movie?.id, maxMinAge: 12 });
+  const slot = await freeSlotToday(request, adminAuth(), theaterId, START as string);
+  show = await createShowTime(request, { roomId: slot.roomId, dayOffset: 0, startAt: slot.startAt, movieId: movie?.id, maxMinAge: 12 });
   buy = await buyTicketsViaApi(request, { showTimeId: show.showTimeId, roomId: show.roomId, seatCount: 2 });
 
   let created: ShowTimeFixture | undefined;
   for (const other of (await theatersOf(request, adminAuth())).filter((t) => t.id !== theaterId)) {
     try {
-      const otherRooms = (await roomsOf(request, adminAuth(), other.id)).filter((r) => r.seatCount >= 20);
-      created = await createShowTime(request, { roomId: otherRooms[0].id, dayOffset: 0, startAt: START as string, maxMinAge: 12 });
+      const otherSlot = await freeSlotToday(request, adminAuth(), other.id, START as string);
+      created = await createShowTime(request, { roomId: otherSlot.roomId, dayOffset: 0, startAt: otherSlot.startAt, maxMinAge: 12 });
       break;
     } catch {
       // no usable room in that theater: try the next one

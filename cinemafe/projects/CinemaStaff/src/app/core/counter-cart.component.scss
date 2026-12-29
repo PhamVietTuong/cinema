@@ -22,8 +22,10 @@
 .pos-cat { min-width: clamp(140px, 14vw, 220px); }
 .pos-row-actions { white-space: nowrap; text-align: right; }
 
-.pos-food-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
-// Three groups side by side (food, drinks, combos), each with two columns of compact cards.
+// One column per ProductKind group, side by side, each with two columns of compact cards. auto-fit rather
+// than a fixed count: the catalog has four kinds now (food, drinks, combos, merchandise) and a theater shows
+// only the ones it stocks, so the row has to fit whatever number comes back without scrolling sideways.
+.pos-food-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .pos-food-group .pos-foods { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .pos-food-group .pos-food { padding: 6px; gap: 2px; }
 .pos-food-group .pos-food-img { aspect-ratio: 4 / 3; }

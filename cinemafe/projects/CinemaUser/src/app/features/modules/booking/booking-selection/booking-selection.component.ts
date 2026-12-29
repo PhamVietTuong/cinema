@@ -31,6 +31,8 @@ import {
   isGroupBlocked,
   physicalSeatPrice,
   foodOrderCap,
+  groupFoodsByKind,
+  productKindIcon,
 } from 'CinemaLib';
 import { TranslateService } from '@ngx-translate/core';
 import {
@@ -264,6 +266,18 @@ export class BookingSelectionComponent implements OnInit, OnChanges, OnDestroy {
           price: row?.price ?? 0,
         };
       });
+  }
+
+  /**
+   * The concessions grid, split into its ProductKind groups (food, drinks, combos, merchandise) so a
+   * souvenir is not mixed in among the popcorn. Same grouping the counter POS shows.
+   */
+  get foodGroups(): { key: string; labelKey: string; icon: string; foods: CinemaServiceAgent.FoodAndDrinkDTO[] }[] {
+    return groupFoodsByKind(this.foods);
+  }
+
+  foodFallbackIcon(f: CinemaServiceAgent.FoodAndDrinkDTO): string {
+    return productKindIcon(f.kind);
   }
 
   get foodTotal(): number {

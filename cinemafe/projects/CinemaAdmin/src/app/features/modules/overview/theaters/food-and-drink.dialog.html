@@ -95,14 +95,19 @@
       </div>
 
       @if (!isCombo) {
-        <div class="dlg-switch">
-          <span class="dlg-switch-label" id="fd-isDrink-lbl">{{
-            'theaters.food.isDrink' | translate
-          }}</span>
-          <mat-slide-toggle
-            formControlName="isDrink"
-            aria-labelledby="fd-isDrink-lbl"
-          ></mat-slide-toggle>
+        <div class="dlg-row">
+          <div class="dlg-field">
+            <label class="dlg-label" for="fd-kind">{{
+              'theaters.food.kind' | translate
+            }}</label>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-select id="fd-kind" formControlName="kind">
+                @for (k of kindOptions; track k.value) {
+                  <mat-option [value]="k.value">{{ k.name | translate }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
         </div>
       }
 

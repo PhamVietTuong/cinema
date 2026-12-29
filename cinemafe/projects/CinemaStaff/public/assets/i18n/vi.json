@@ -1,4 +1,10 @@
 {
+  "productKind": {
+    "food": "Đồ ăn",
+    "drink": "Đồ uống",
+    "combo": "Combo",
+    "merchandise": "Quà lưu niệm"
+  },
   "nav": {
     "home": "Trang Chủ"
   },
@@ -169,9 +175,7 @@
     },
     "food": {
       "title": "Bắp nước & combo",
-      "group": { "food": "Đồ ăn", "drink": "Đồ uống", "combo": "Combo" },
       "empty": "Rạp chưa có món nào.",
-      "combo": "Combo",
       "soldOut": "Hết hàng",
       "left": "Còn {{count}}",
       "decrease": "Giảm số lượng",

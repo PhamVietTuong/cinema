@@ -1,4 +1,10 @@
 {
+  "productKind": {
+    "food": "Food",
+    "drink": "Drinks",
+    "combo": "Combos",
+    "merchandise": "Merchandise"
+  },
   "nav": {
     "dashboard": "Dashboard",
     "reports": "Reports",
@@ -347,6 +353,7 @@
       "tabRoomTypes": "Room Types",
       "tabSeatTypes": "Seat Types",
       "tabFood": "Food & Drinks",
+      "tabMerchandise": "Merchandise",
       "tabTimeSlots": "Time Slots",
       "tabTicketPrices": "Ticket Prices",
       "tabPatronCategories": "Patron Categories",
@@ -477,7 +484,7 @@
       "uploading": "Uploading...",
       "descPlaceholder": "Short description...",
       "available": "On sale",
-      "isDrink": "This is a drink",
+      "kind": "Kind",
       "trackStock": "Track stock",
       "stockQuantity": "Quantity on hand",
       "stockHint": "Enter the quantity you counted in the warehouse. Every change is recorded in the stock ledger. At zero the item cannot be ordered.",
@@ -485,6 +492,11 @@
       "onSale": "On Sale",
       "offSale": "Off Sale",
       "empty": "This theater has no items yet."
+    },
+    "merchandise": {
+      "subtitle": "Souvenir merchandise sold at this theater: keyrings, collectible cups, t-shirts…",
+      "add": "Add Merchandise",
+      "empty": "This theater has no merchandise yet."
     },
     "ticketPrices": {
       "subtitle": "Weekly pricing multiplier by room type × time slot × day of week, applied to the resolved patron-category price. A holiday overrides the whole day.",

@@ -1867,7 +1867,7 @@ public class BookingServiceTests
             Name           = name,
             Price          = price,
             TrackInventory = tracked,
-            IsCombo        = isCombo,
+            Kind           = isCombo ? ProductKind.Combo : ProductKind.Food,
             IsAvailable    = available,
         };
     }

@@ -1,4 +1,10 @@
 {
+  "productKind": {
+    "food": "Đồ ăn",
+    "drink": "Đồ uống",
+    "combo": "Combo",
+    "merchandise": "Quà lưu niệm"
+  },
   "nav": {
     "dashboard": "Tổng Quan",
     "reports": "Báo Cáo",
@@ -347,6 +353,7 @@
       "tabRoomTypes": "Loại Phòng",
       "tabSeatTypes": "Loại Ghế",
       "tabFood": "Đồ Ăn & Thức Uống",
+      "tabMerchandise": "Quà Lưu Niệm",
       "tabTimeSlots": "Khung Giờ",
       "tabTicketPrices": "Giá Vé",
       "tabPatronCategories": "Đối Tượng Vé",
@@ -477,7 +484,7 @@
       "uploading": "Đang tải...",
       "descPlaceholder": "Mô tả ngắn...",
       "available": "Đang bán",
-      "isDrink": "Là đồ uống",
+      "kind": "Phân loại",
       "trackStock": "Theo dõi tồn kho",
       "stockQuantity": "Số lượng tồn",
       "stockHint": "Nhập số lượng đếm được trong kho. Mỗi lần đổi số lượng được ghi vào sổ kho. Khi hết hàng, món sẽ không đặt được.",
@@ -485,6 +492,11 @@
       "onSale": "Đang Bán",
       "offSale": "Ngừng Bán",
       "empty": "Rạp này chưa có món nào."
+    },
+    "merchandise": {
+      "subtitle": "Quà lưu niệm bán tại rạp này: móc khóa, ly sưu tầm, áo thun…",
+      "add": "Thêm Quà Lưu Niệm",
+      "empty": "Rạp này chưa có quà lưu niệm nào."
     },
     "ticketPrices": {
       "subtitle": "Hệ số giá theo loại phòng × khung giờ × ngày trong tuần, áp dụng lên giá đối tượng vé đã tính. Ngày lễ sẽ ghi đè cả ngày.",

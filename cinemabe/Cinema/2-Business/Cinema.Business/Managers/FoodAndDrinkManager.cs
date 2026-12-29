@@ -58,6 +58,13 @@ public class FoodAndDrinkManager : IFoodAndDrinkManager
                         query = _uow.FoodAndDrinkStore.FilterQuery(query, e => e.IsAvailable == isAvailable);
                     }
                     break;
+
+                case "kind":
+                    if (Enum.TryParse<ProductKind>(filters[key], ignoreCase: true, out var kind))
+                    {
+                        query = _uow.FoodAndDrinkStore.FilterQuery(query, e => e.Kind == kind);
+                    }
+                    break;
             }
         }
         return query;
@@ -74,6 +81,7 @@ public class FoodAndDrinkManager : IFoodAndDrinkManager
         {
             "name" => _uow.FoodAndDrinkStore.OrderQuery(query, e => e.Name, sort.Ascending),
             "isAvailable" => _uow.FoodAndDrinkStore.OrderQuery(query, e => e.IsAvailable, sort.Ascending),
+            "kind" => _uow.FoodAndDrinkStore.OrderQuery(query, e => e.Kind, sort.Ascending),
             _ => query,
         };
     }
@@ -106,6 +114,7 @@ public class FoodAndDrinkManager : IFoodAndDrinkManager
 
     public async Task<FoodAndDrinkDTO> CreateAsync(CreateFoodAndDrinkRequest request)
     {
+        EnsureKindIsNotCombo(request.Kind);
         var entity = request.ToNewEntity<CreateFoodAndDrinkRequest, FoodAndDrink>();
         await _uow.FoodAndDrinkStore.CreateAsync(entity);
         return entity.ToDTO<FoodAndDrink, FoodAndDrinkDTO>();
@@ -122,7 +131,18 @@ public class FoodAndDrinkManager : IFoodAndDrinkManager
         {
             await EnsureTheaterCanChangeAsync(entity);
         }
+        // Combo-ness is owned by ComboManager.SaveAsync. PatchEntity copies every same-named property, so the
+        // combo kind is restored after the patch rather than trusted from the request.
+        var wasCombo = entity.Kind == ProductKind.Combo;
+        if (!wasCombo)
+        {
+            EnsureKindIsNotCombo(request.Kind);
+        }
         entity.PatchEntity<FoodAndDrink, UpdateFoodAndDrinkRequest>(request);
+        if (wasCombo)
+        {
+            entity.Kind = ProductKind.Combo;
+        }
         await _uow.FoodAndDrinkStore.UpdateAsync(entity);
         var dto = entity.ToDTO<FoodAndDrink, FoodAndDrinkDTO>();
         await ComboAvailability.PopulateAsync(_uow, new[] { entity }, new[] { dto });
@@ -189,7 +209,7 @@ public class FoodAndDrinkManager : IFoodAndDrinkManager
                 return ToStockDTO(food);
             }
 
-            if (food.IsCombo)
+            if (food.Kind == ProductKind.Combo)
             {
                 throw new InvalidOperationException("A combo holds no stock: its components are tracked instead.");
             }
@@ -240,6 +260,18 @@ public class FoodAndDrinkManager : IFoodAndDrinkManager
         }
     }
 
+    /// <summary>
+    /// The catalog endpoints never make an item a combo (or stop it being one): that would skip the component
+    /// and nesting rules ComboManager enforces.
+    /// </summary>
+    private static void EnsureKindIsNotCombo(ProductKind kind)
+    {
+        if (kind == ProductKind.Combo)
+        {
+            throw new InvalidOperationException("Combo cannot be set here: save the item first, then its components.");
+        }
+    }
+
     private static FoodStockDTO ToStockDTO(FoodAndDrink food)
     {
         return new FoodStockDTO
@@ -256,7 +288,7 @@ public class FoodAndDrinkManager : IFoodAndDrinkManager
     /// </summary>
     private async Task EnsureTheaterCanChangeAsync(FoodAndDrink entity)
     {
-        if (entity.IsCombo)
+        if (entity.Kind == ProductKind.Combo)
         {
             throw new InvalidOperationException("A combo cannot be moved to another theater.");
         }

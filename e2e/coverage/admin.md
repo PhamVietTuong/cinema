@@ -16,6 +16,7 @@ Status: `Covered`, `Partial (why)` or `Gap (why)`. Sources: `docs/en/02-product/
 | Theater tab: room types | features.md | admin-theater-room-types | Partial (create/validation/delete and price-override dialog opening covered; saving an override through the UI dialog is a Gap - the dialog stayed open in the dev run, override stored via API instead) |
 | Theater tab: seat types | features.md | admin-theater-seat-types | Covered |
 | Theater tab: food and drink | features.md | admin-theater-food | Covered |
+| Theater tab: merchandise (souvenirs; ProductKind.Merchandise, kind select, Combo refused) | features.md, business-rules.md (Concession catalog) | admin-theater-merchandise | Covered |
 | Theater tab: combos | features.md | admin-theater-combos | Covered |
 | Food and drink stock count (track stock + quantity on hand, ledger `Adjust`, admin-only exact quantity) | features.md, BR-FOOD-01 (food ordering and stock) | admin-food-stock | Covered |
 | Theater tab: time slots | features.md | admin-theater-time-slots | Covered |

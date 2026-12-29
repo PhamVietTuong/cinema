@@ -4,7 +4,7 @@ import { Store } from '@ngrx/store';
 import { Observable, of } from 'rxjs';
 import { map, switchMap, tap } from 'rxjs/operators';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { CinemaServiceAgent, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
+import { CinemaServiceAgent, EditableProductKindValues, showLoading, hideLoading, showSuccess, showException } from 'CinemaLib';
 import { ImageUploadService } from '../../../../shared/image-upload.service';
 
 type Dto = CinemaServiceAgent.FoodAndDrinkDTO;
@@ -14,6 +14,8 @@ export interface FoodAndDrinkDialogData {
   foodAndDrink: Dto | null;
   /** Create-mode only: start with the combo toggle ON and locked (opened from the Combo tab). */
   presetCombo?: boolean;
+  /** Create-mode only: which kind the tab that opened the dialog creates (the Merchandise tab passes its own). */
+  presetKind?: CinemaServiceAgent.ProductKind;
 }
 
 /** Create/edit form for a theater's food & drink item, opened via MatDialog. Resolves `true` on save, `false` on cancel. */
@@ -44,6 +46,9 @@ export class FoodAndDrinkDialog {
   readonly isTracked: boolean;
   comboRowsError = false;
 
+  /** Kinds an admin may pick. Combo is not among them: the combo toggle below owns that. */
+  readonly kindOptions = EditableProductKindValues;
+
   /** The current load of the exact stock failed (edit mode): saving then leaves the stock untouched. */
   stockLoadFailed = false;
   /**
@@ -60,17 +65,23 @@ export class FoodAndDrinkDialog {
 
     this.editingId = _data.foodAndDrink?.id ?? null;
     this.isEditMode = !!_data.foodAndDrink?.id;
-    this.showComboControls = !!_data.presetCombo || !!_data.foodAndDrink?.isCombo;
+    this.showComboControls = !!_data.presetCombo || _data.foodAndDrink?.kind === CinemaServiceAgent.ProductKind.Combo;
     this.form = this._fb.group({
       name: [_data.foodAndDrink?.name ?? '', Validators.required],
       price: [_data.foodAndDrink?.price ?? 0, [Validators.required, Validators.min(0)]],
       imageUrl: [_data.foodAndDrink?.imageUrl ?? ''],
       description: [_data.foodAndDrink?.description ?? ''],
       isAvailable: [_data.foodAndDrink?.isAvailable ?? true],
-      isDrink: [_data.foodAndDrink?.isDrink ?? false],
+      // A combo has no kind of its own to edit, so its form starts at Food; the server keeps it a combo
+      // unless the combo toggle below is switched off, which then demotes it to exactly that.
+      kind: [
+        _data.foodAndDrink?.kind === CinemaServiceAgent.ProductKind.Combo
+          ? CinemaServiceAgent.ProductKind.Food
+          : (_data.foodAndDrink?.kind ?? _data.presetKind ?? CinemaServiceAgent.ProductKind.Food),
+      ],
       isCombo: [
         {
-          value: _data.presetCombo ? true : (_data.foodAndDrink?.isCombo ?? false),
+          value: _data.presetCombo ? true : _data.foodAndDrink?.kind === CinemaServiceAgent.ProductKind.Combo,
           disabled: !!_data.presetCombo || !!_data.foodAndDrink?.trackInventory,
         },
       ],
@@ -91,7 +102,7 @@ export class FoodAndDrinkDialog {
       this.addRow();
     }
     this._loadComponentOptions();
-    if (_data.foodAndDrink?.isCombo && this.editingId) {
+    if (_data.foodAndDrink?.kind === CinemaServiceAgent.ProductKind.Combo && this.editingId) {
       this._loadRecipe(this.editingId);
     }
     if (!this.showComboControls) {
@@ -191,7 +202,7 @@ export class FoodAndDrinkDialog {
       .subscribe({
         next: (res) => {
           this.componentOptions = (res.results ?? []).filter(
-            (f) => !f.isCombo && f.id !== this.editingId,
+            (f) => f.kind !== CinemaServiceAgent.ProductKind.Combo && f.id !== this.editingId,
           );
           this._cdr.markForCheck();
         },
@@ -239,16 +250,17 @@ export class FoodAndDrinkDialog {
       this.comboRowsError = true;
       return;
     }
-    const { name, price, imageUrl, description, isAvailable, isDrink } = this.form.value;
+    const { name, price, imageUrl, description, isAvailable, kind } = this.form.value;
     const v = {
       name,
       price,
       imageUrl,
       description,
       isAvailable,
-      isDrink: !this.isCombo && !!isDrink,
+      // Never Combo: the server refuses it here, and the combo toggle is what makes an item a combo.
+      kind: kind ?? CinemaServiceAgent.ProductKind.Food,
     };
-    const wasCombo = !!this._data.foodAndDrink?.isCombo;
+    const wasCombo = this._data.foodAndDrink?.kind === CinemaServiceAgent.ProductKind.Combo;
     const isCombo = this.isCombo;
 
     this._store.dispatch(showLoading());

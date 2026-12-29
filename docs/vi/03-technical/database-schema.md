@@ -711,8 +711,7 @@ Một mặt hàng hoặc combo bán tại một rạp, kèm phần theo dõi t�
 | QuantityOnHand | `int` | KHÔNG |  | default `0`; số dư lũy kế của `StockMovement`; ràng buộc CHECK `>= 0` |
 | LowStockThreshold | `int` | KHÔNG |  | default `0`; **không dùng** — không endpoint nào đọc |
 | TargetStockLevel | `int` | KHÔNG |  | default `0`; **không dùng**; 0 = chưa đặt |
-| IsCombo | `bit` | KHÔNG |  | default `0` |
-| IsDrink | `bit` | KHÔNG |  | default `0`; một mặt hàng đơn lẻ là đồ uống hoặc đồ ăn; quầy hiển thị đồ ăn, đồ uống và combo thành ba nhóm |
+| Kind | `int` | KHÔNG |  | default `0` — `ProductKind`: 0 Food, 1 Drink, 2 Combo, 3 Merchandise (quà lưu niệm). Một cột phân loại duy nhất, thay cho cặp `IsCombo` + `IsDrink` cũ vốn không diễn đạt được nhóm thứ tư và cho phép trạng thái vô nghĩa cả hai cùng true. `Combo` chỉ do `SaveComboComposition` ghi; các endpoint tạo/sửa danh mục từ chối giá trị này. Quầy và trang đặt vé của khách nhóm danh mục theo cột này. |
 | CreationTime | `datetime` | KHÔNG |  | dấu thời gian (`BaseEntity`) |
 | LastUpdatedTime | `datetime` | CÓ |  | dấu thời gian (`BaseEntity`) |
 

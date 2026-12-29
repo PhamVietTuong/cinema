@@ -2,10 +2,10 @@ import { test, expect } from './fixtures';
 import { ADMIN_URL, SESSION, blockExternalMedia, uniqueName } from './helpers';
 import {
   VIEWPORTS, adminApi, adminList, cancelDialog, clickAdd, confirmDialog, dialog, ensureFixtureTheater, expectTabLayout, fill, gridRow,
-  iconButton, openTheaterTab, saveDialog, selectOption, tabAdd, toast,
+  iconButton, openTheaterTab, saveDialog, selectOption, tabAdd, toast, THEATER_TAB,
 } from './admin-helpers';
 
-// Theater tab "Rooms" (/theaters/:id, tab 0) and the seat-map editor dialog.
+// Theater tab "Rooms" (/theaters/:id, tab "Rooms") and the seat-map editor dialog.
 // Rules proved: a room needs a name, a room type and at least 1 row x 1 column; creating a 3 x 4 room generates 12 seats
 // (rows A-C); the editor resizes the grid immediately (add/remove row and column, one request each), paints seats as
 // aisle (not bookable), as a double/couple pair (two adjacent seats sharing a seat group) or removes a seat after a
@@ -44,7 +44,7 @@ test.describe('CinemaAdmin: theater rooms and seat map', () => {
   });
 
   test('validation: name, room type and a positive grid are required', async ({ page }) => {
-    const body = await openTheaterTab(page, theater.id, 0);
+    const body = await openTheaterTab(page, theater.id, THEATER_TAB.rooms);
     await tabAdd(page, body);
     const dlg = dialog(page);
     let sent = false;
@@ -64,7 +64,7 @@ test.describe('CinemaAdmin: theater rooms and seat map', () => {
 
   test('create a 3 x 4 room, edit the grid, aisle, double pair, remove a seat, save', async ({ page, request }) => {
     // ── Step 1 · create the room: 12 seats ──
-    const body = await openTheaterTab(page, theater.id, 0);
+    const body = await openTheaterTab(page, theater.id, THEATER_TAB.rooms);
     await tabAdd(page, body);
     await fill(dialog(page), 'name', room);
     await selectOption(page, dialog(page), 'roomTypeId', roomTypeName);
@@ -124,7 +124,7 @@ test.describe('CinemaAdmin: theater rooms and seat map', () => {
   });
 
   test('put the room under maintenance, then delete it', async ({ page, request }) => {
-    const body = await openTheaterTab(page, theater.id, 0);
+    const body = await openTheaterTab(page, theater.id, THEATER_TAB.rooms);
     await iconButton(gridRow(page, room), 'edit').click();
     await selectOption(page, dialog(page), 'status', 1); // Active, Maintenance, ...
     await saveDialog(page);
@@ -141,7 +141,7 @@ test.describe('CinemaAdmin: theater rooms and seat map', () => {
   for (const vp of VIEWPORTS) {
     test(`responsive ${vp.name}`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await openTheaterTab(page, theater.id, 0);
+      await openTheaterTab(page, theater.id, THEATER_TAB.rooms);
       await expectTabLayout(page, vp);
     });
   }

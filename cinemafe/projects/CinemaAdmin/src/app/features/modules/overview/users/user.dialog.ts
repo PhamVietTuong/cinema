@@ -3,7 +3,7 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { TranslateService } from '@ngx-translate/core';
-import { IdentityServiceAgent, CinemaServiceAgent, showLoading, hideLoading, showSuccess, showException, THEATER_SCOPED_ROLES, LookupCacheService, VN_PHONE_PATTERN } from 'CinemaLib';
+import { SharedModule, IdentityServiceAgent, CinemaServiceAgent, showLoading, hideLoading, showSuccess, showException, THEATER_SCOPED_ROLES, LookupCacheService, VN_PHONE_PATTERN } from 'CinemaLib';
 
 type Dto = IdentityServiceAgent.UserDTO;
 
@@ -13,9 +13,16 @@ export interface UserDialogData {
   lockedTheaterId?: string;
 }
 
-/** Create/edit form for a user account, opened via MatDialog. Resolves `true` on save, `false` on cancel. */
+/**
+ * Create/edit form for a user account, opened via MatDialog. Resolves `true` on save, `false` on cancel.
+ *
+ * Standalone, unlike the pages around it: two lazy modules open it (UsersManagement in OverviewModule and the
+ * theater Staff tab in TheatersModule). Declared in one of them, it renders without pipes when opened from the
+ * other, because that module's scope was never loaded.
+ */
 @Component({
-  standalone: false,
+  standalone: true,
+  imports: [SharedModule],
   selector: 'app-user-dialog',
   templateUrl: './user.dialog.html',
 })

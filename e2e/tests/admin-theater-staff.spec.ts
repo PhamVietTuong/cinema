@@ -2,10 +2,10 @@ import { test, expect } from './fixtures';
 import { ADMIN_URL, SESSION, blockExternalMedia, uniqueName } from './helpers';
 import {
   VIEWPORTS, adminApi, cancelDialog, confirmDialog, dialog, ensureFixtureTheater, expectTabLayout, fill, gridRow, iconButton,
-  openTheaterTab, saveDialog, selectOption, tabAdd, toast,
+  openTheaterTab, saveDialog, selectOption, tabAdd, toast, THEATER_TAB,
 } from './admin-helpers';
 
-// Theater tab "Staff" (/theaters/:id, tab 9): the accounts pinned to this cinema, managed with the same dialog as /users but with
+// Theater tab "Staff" (/theaters/:id, tab "Staff"): the accounts pinned to this cinema, managed with the same dialog as /users but with
 // the theater pre-filled and locked (AC-29.1/29.2). Proves: a TheaterStaff account is created here and is listed under this
 // theater only, the theater field is locked, validation (phone/e-mail/password), the account is stored with this theater, locking
 // it deactivates it (AC-29.5).
@@ -38,7 +38,7 @@ test.describe('CinemaAdmin: theater staff', () => {
   });
 
   test('validation on the staff dialog', async ({ page }) => {
-    const body = await openTheaterTab(page, theater.id, 9);
+    const body = await openTheaterTab(page, theater.id, THEATER_TAB.staff);
     await tabAdd(page, body);
     const dlg = dialog(page);
     await dlg.locator('button[type="submit"]').click();
@@ -53,7 +53,7 @@ test.describe('CinemaAdmin: theater staff', () => {
   });
 
   test('create a staff account for this theater, sign in, lock it', async ({ page, request }) => {
-    const body = await openTheaterTab(page, theater.id, 9);
+    const body = await openTheaterTab(page, theater.id, THEATER_TAB.staff);
     await tabAdd(page, body);
     const dlg = dialog(page);
     // The list is ordered by Name ascending and an account cannot be deleted (only locked), so every run adds one more row. A name
@@ -83,7 +83,7 @@ test.describe('CinemaAdmin: theater staff', () => {
   for (const vp of VIEWPORTS) {
     test(`responsive ${vp.name}`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await openTheaterTab(page, theater.id, 9);
+      await openTheaterTab(page, theater.id, THEATER_TAB.staff);
       await expectTabLayout(page, vp);
     });
   }

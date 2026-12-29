@@ -28,27 +28,31 @@ describe('CounterCartService.foodGroups', () => {
     svc = TestBed.inject(CounterCartService);
   });
 
-  it('partitions food, drinks and combos in that order', () => {
+  it('partitions food, drinks, combos and merchandise in that order', () => {
     svc.foods.set([
       food('Popcorn'),
-      food('Cola', { isDrink: true }),
-      food('Combo', { isCombo: true }),
+      food('Cola', { kind: CinemaServiceAgent.ProductKind.Drink }),
+      food('Keyring', { kind: CinemaServiceAgent.ProductKind.Merchandise }),
+      food('Combo', { kind: CinemaServiceAgent.ProductKind.Combo }),
       food('Fries'),
     ]);
     const groups = svc.foodGroups();
-    expect(groups.map(g => g.key)).toEqual(['food', 'drink', 'combo']);
+    expect(groups.map(g => g.key)).toEqual(['food', 'drink', 'combo', 'merchandise']);
     expect(groups[0].foods.map(f => f.name)).toEqual(['Popcorn', 'Fries']);
     expect(groups[1].foods.map(f => f.name)).toEqual(['Cola']);
     expect(groups[2].foods.map(f => f.name)).toEqual(['Combo']);
+    expect(groups[3].foods.map(f => f.name)).toEqual(['Keyring']);
   });
 
-  it('a combo flagged as drink is shown under combos only', () => {
-    svc.foods.set([food('Combo', { isCombo: true, isDrink: true })]);
-    expect(svc.foodGroups().map(g => g.key)).toEqual(['combo']);
+  it('an item without a kind falls into food', () => {
+    svc.foods.set([food('Mystery')]);
+    const groups = svc.foodGroups();
+    expect(groups.map(g => g.key)).toEqual(['food']);
+    expect(groups[0].labelKey).toBe('productKind.food');
   });
 
   it('drops empty groups, and yields none for an empty catalog', () => {
-    svc.foods.set([food('Cola', { isDrink: true })]);
+    svc.foods.set([food('Cola', { kind: CinemaServiceAgent.ProductKind.Drink })]);
     expect(svc.foodGroups().map(g => g.key)).toEqual(['drink']);
     svc.foods.set([]);
     expect(svc.foodGroups()).toEqual([]);

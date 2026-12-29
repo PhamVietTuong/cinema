@@ -92,7 +92,7 @@
   <div class="pos-food-groups">
     @for (g of cart.foodGroups(); track g.key) {
       <div class="pos-food-group" [class.pos-food-group--combo]="g.key === 'combo'">
-        <h3 class="pos-food-group-title">{{ 'pos.food.group.' + g.key | translate }} <span class="pos-badge">{{ g.foods.length }}</span></h3>
+        <h3 class="pos-food-group-title">{{ g.labelKey | translate }} <span class="pos-badge">{{ g.foods.length }}</span></h3>
       <div class="pos-foods">
     @for (f of g.foods; track f.id) {
       <div class="pos-food" [class.is-sold-out]="cart.cap(f) === 0" [class.is-active]="cart.qtyOf(f) > 0">
@@ -100,12 +100,12 @@
           @if (f.imageUrl) {
             <img [src]="f.imageUrl" [alt]="f.name" loading="lazy" (error)="$any($event.target).style.display = 'none'">
           }
-          <mat-icon class="pos-food-img-fallback">{{ f.isCombo ? 'fastfood' : 'local_cafe' }}</mat-icon>
+          <mat-icon class="pos-food-img-fallback">{{ g.icon }}</mat-icon>
         </div>
         <div class="pos-food-head">
           <strong>{{ f.name }}</strong>
-          @if (f.isCombo) {
-            <span class="pos-badge">{{ 'pos.food.combo' | translate }}</span>
+          @if (g.key !== 'food') {
+            <span class="pos-badge">{{ g.labelKey | translate }}</span>
           }
         </div>
         <div class="pos-food-price">{{ f.price | vnd }}</div>

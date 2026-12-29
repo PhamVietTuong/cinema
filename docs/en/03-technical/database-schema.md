@@ -711,8 +711,7 @@ A sellable item or combo at one theater, with its optional stock tracking.
 | QuantityOnHand | `int` | NO |  | default `0`; running total of `StockMovement`; check constraint `>= 0` |
 | LowStockThreshold | `int` | NO |  | default `0`; **unused** — no endpoint reads it |
 | TargetStockLevel | `int` | NO |  | default `0`; **unused**; 0 = unset |
-| IsCombo | `bit` | NO |  | default `0` |
-| IsDrink | `bit` | NO |  | default `0`; a single item is a drink or food; the counter shows food, drinks and combos as three groups |
+| Kind | `int` | NO |  | default `0` — `ProductKind`: 0 Food, 1 Drink, 2 Combo, 3 Merchandise (souvenirs). One discriminator, replacing the former `IsCombo` + `IsDrink` pair, which could not express a fourth group and allowed the meaningless both-true state. `Combo` is written only by `SaveComboComposition`; the catalog create/update endpoints refuse it. The counter and the customer booking page group the catalog by this column. |
 | CreationTime | `datetime` | NO |  | audit stamp (`BaseEntity`) |
 | LastUpdatedTime | `datetime` | YES |  | audit stamp (`BaseEntity`) |
 

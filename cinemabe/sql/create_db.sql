@@ -271,8 +271,8 @@ CREATE TABLE [FoodAndDrink] (
     [QuantityOnHand] int NOT NULL DEFAULT 0,
     [LowStockThreshold] int NOT NULL DEFAULT 0,
     [TargetStockLevel] int NOT NULL DEFAULT 0,
-    [IsCombo] bit NOT NULL DEFAULT 0,
-    [IsDrink] bit NOT NULL DEFAULT 0,
+    -- ProductKind: 0 Food, 1 Drink, 2 Combo, 3 Merchandise (souvenirs). Combo holds no stock of its own.
+    [Kind] int NOT NULL DEFAULT 0,
     [CreationTime] datetime NOT NULL,
     [LastUpdatedTime] datetime NULL,
     CONSTRAINT [PK_FoodAndDrink] PRIMARY KEY ([Id]),
