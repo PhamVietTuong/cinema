@@ -2,10 +2,10 @@ import { test, expect } from './fixtures';
 import { ADMIN_URL, SESSION, blockExternalMedia, uniqueName } from './helpers';
 import {
   PNG_1PX, VIEWPORTS, adminApi, adminList, cancelDialog, confirmDialog, dialog, ensureFixtureTheater, expectTabLayout, fill, gridRow,
-  iconButton, openTheaterTab, saveDialog, tabAdd, toast,
+  iconButton, openTheaterTab, saveDialog, tabAdd, toast, THEATER_TAB, KIND,
 } from './admin-helpers';
 
-// Theater tab "Food & drink" (/theaters/:id, tab 3): the concession catalog of one theater.
+// Theater tab "Food & drink" (/theaters/:id, tab "Food & drink"): the concession catalog of one theater.
 // Rules proved: required name / non-negative price, image upload, on-sale toggle shown as a pill, edit, delete, and
 // FoodAndDriveManager's "used in combo(s)" rule: an item that is a component of a combo cannot be deleted (error toast,
 // the row stays). Scoped per theater (the item is created with the tab's theaterId).
@@ -26,7 +26,7 @@ test.describe('CinemaAdmin: theater food and drink', () => {
   test.afterAll(async ({ request }) => {
     // combos first (they reference the items), then the plain items
     const mine = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id })).filter((f) => f.name.startsWith(PREFIX));
-    for (const f of [...mine.filter((m) => m.isCombo), ...mine.filter((m) => !m.isCombo)]) {
+    for (const f of [...mine.filter((m) => m.kind === KIND.combo), ...mine.filter((m) => m.kind !== KIND.combo)]) {
       await adminApi(request, 'DELETE', 'DeleteFoodAndDrink', { query: { id: f.id } });
     }
   });
@@ -35,7 +35,7 @@ test.describe('CinemaAdmin: theater food and drink', () => {
   });
 
   test('validation: name is required and the price cannot be negative', async ({ page }) => {
-    const body = await openTheaterTab(page, theater.id, 3);
+    const body = await openTheaterTab(page, theater.id, THEATER_TAB.food);
     await tabAdd(page, body);
     const dlg = dialog(page);
     let sent = false;
@@ -53,7 +53,7 @@ test.describe('CinemaAdmin: theater food and drink', () => {
   });
 
   test('create with an image, edit the price, toggle availability', async ({ page, request }) => {
-    const body = await openTheaterTab(page, theater.id, 3);
+    const body = await openTheaterTab(page, theater.id, THEATER_TAB.food);
     await tabAdd(page, body);
     const dlg = dialog(page);
     await fill(dlg, 'name', item);
@@ -81,16 +81,16 @@ test.describe('CinemaAdmin: theater food and drink', () => {
   });
 
   test('an item used in a combo cannot be deleted; deleting the combo first frees it', async ({ page, request }) => {
-    await openTheaterTab(page, theater.id, 3);
+    await openTheaterTab(page, theater.id, THEATER_TAB.food);
     const [food] = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id })).filter((f) => f.name === item);
-    const comboRes = await adminApi(request, 'POST', 'CreateFoodAndDrink', { data: { theaterId: theater.id, name: `${item}-combo`, price: 90000, isAvailable: true, isDrink: false } });
+    const comboRes = await adminApi(request, 'POST', 'CreateFoodAndDrink', { data: { theaterId: theater.id, name: `${item}-combo`, price: 90000, isAvailable: true, kind: KIND.food } });
     expect(comboRes.status()).toBe(200);
     const combo = await comboRes.json();
     const save = await adminApi(request, 'POST', 'SaveComboComposition', { data: { comboId: combo.id, isCombo: true, components: [{ componentId: food.id, quantity: 2 }] } });
     expect(save.status(), await save.text()).toBeLessThan(300);
 
     await page.reload();
-    await page.locator('[role="tab"]').nth(3).click();
+    await page.locator('[role="tab"]').nth(THEATER_TAB.food).click();
     await iconButton(gridRow(page, item).first(), 'delete').click();
     await confirmDialog(page);
     await expect(toast(page, 'error')).toBeVisible(); // "Used in combo(s): ..."
@@ -98,7 +98,7 @@ test.describe('CinemaAdmin: theater food and drink', () => {
 
     await adminApi(request, 'DELETE', 'DeleteFoodAndDrink', { query: { id: combo.id } });
     await page.reload();
-    await page.locator('[role="tab"]').nth(3).click();
+    await page.locator('[role="tab"]').nth(THEATER_TAB.food).click();
     await iconButton(gridRow(page, new RegExp(`${item}(?!-combo)`)).first(), 'delete').click();
     await confirmDialog(page);
     await expect(toast(page, 'success')).toBeVisible();
@@ -108,7 +108,7 @@ test.describe('CinemaAdmin: theater food and drink', () => {
   for (const vp of VIEWPORTS) {
     test(`responsive ${vp.name}`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await openTheaterTab(page, theater.id, 3);
+      await openTheaterTab(page, theater.id, THEATER_TAB.food);
       await expectTabLayout(page, vp);
     });
   }

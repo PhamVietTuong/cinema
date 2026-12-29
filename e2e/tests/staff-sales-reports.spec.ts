@@ -1,5 +1,6 @@
 import { test, expect, type Page } from './fixtures';
 import { API_URL, SESSION, STAFF_URL, blockExternalMedia } from './helpers';
+import { KIND } from './admin-helpers';
 import { cleanupAll, createShowTime, getPrices, getSeats, patronFor, pickSeats, trackInvoice, type ShowTimeFixture } from './data';
 import {
   STAFF_THEATER_SESSION, adminAuth, businessDayString, customerAuth, dayString, ensureStaffTheaterSession, filterDate, filterSelect, forceEnglish, forgetTheater, movieWithRating,
@@ -57,10 +58,10 @@ test.beforeAll(async ({ request }) => {
   const rooms = (await roomsOf(request, adminAuth(), theaterId)).filter((r) => r.seatCount >= 20);
   const movie = await movieWithRating(request, 'P');
   show = await createShowTime(request, { roomId: rooms[0].id, dayOffset: 0, startAt: START as string, movieId: movie?.id, maxMinAge: 12 });
-  const foods = await post<{ results: { id: string; name: string; price: number; isCombo: boolean; isAvailable: boolean }[] }>(request, adminAuth(), 'GetFoodAndDrinks', {
+  const foods = await post<{ results: { id: string; name: string; price: number; kind: number; isAvailable: boolean }[] }>(request, adminAuth(), 'GetFoodAndDrinks', {
     pageIndex: 1, pageSize: 100, filters: { theaterId },
   });
-  const combo = foods.body.results.find((f) => f.isCombo && f.isAvailable) as { id: string; name: string; price: number };
+  const combo = foods.body.results.find((f) => f.kind === KIND.combo && f.isAvailable) as { id: string; name: string; price: number };
   comboName = combo.name;
   comboPrice = combo.price;
 

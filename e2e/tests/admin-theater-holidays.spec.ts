@@ -1,8 +1,9 @@
 import { test, expect } from './fixtures';
 import { ADMIN_URL, SESSION, blockExternalMedia, uniqueName } from './helpers';
-import { VIEWPORTS, confirmDialog, adminApi, adminList, dialog, ensureFixtureTheater, fill, hasHorizontalScroll, openTheaterTab, saveDialog } from './admin-helpers';
+import { VIEWPORTS, confirmDialog, adminApi, adminList, dialog, ensureFixtureTheater, fill, hasHorizontalScroll, openTheaterTab, saveDialog, THEATER_TAB,
+} from './admin-helpers';
 
-// Holiday slot pricing, the sidebar of the "Ticket prices" tab (/theaters/:id, tab 6).
+// Holiday slot pricing, the sidebar of the "Ticket prices" tab (/theaters/:id, tab "Ticket prices").
 // A holiday has a default multiplier for the whole day (shared by every theater, edited on /holidays); this theater can
 // override the multiplier per time slot. On a holiday the holiday multiplier wins outright over the weekday matrix (AC-20.7),
 // so these overrides are what customers pay that day. Proves: a holiday listed in the sidebar shows its default multiplier and
@@ -51,7 +52,7 @@ test.describe('CinemaAdmin: theater holiday slot pricing', () => {
     (await adminList<any>(request, 'GetHolidayTimeSlotPrices', { holidayId, theaterId: theater.id })).filter((p) => p.timeSlotId === slotId);
 
   test('the holiday is listed with its default multiplier and a chip per time slot', async ({ page }) => {
-    await openTheaterTab(page, theater.id, 6);
+    await openTheaterTab(page, theater.id, THEATER_TAB.ticketPrices);
     await expect(holidayRow(page)).toHaveCount(1);
     await expect(holidayRow(page).locator('.ad-pill--warn')).toContainText('1.6');
     await expect(chip(page)).toHaveCount(1);
@@ -60,7 +61,7 @@ test.describe('CinemaAdmin: theater holiday slot pricing', () => {
   });
 
   test('override one slot for this theater, refuse an invalid multiplier, then use the default again', async ({ page, request }) => {
-    await openTheaterTab(page, theater.id, 6);
+    await openTheaterTab(page, theater.id, THEATER_TAB.ticketPrices);
     await chip(page).click();
     let dlg = dialog(page);
     await fill(dlg, 'priceMultiplier', 0.04);
@@ -93,7 +94,7 @@ test.describe('CinemaAdmin: theater holiday slot pricing', () => {
   for (const vp of VIEWPORTS) {
     test(`responsive ${vp.name}: the sidebar fits without page scroll`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await openTheaterTab(page, theater.id, 6);
+      await openTheaterTab(page, theater.id, THEATER_TAB.ticketPrices);
       await expect(holidayRow(page)).toBeVisible();
       expect(await hasHorizontalScroll(page)).toBe(false);
     });

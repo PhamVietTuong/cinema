@@ -34,8 +34,12 @@ export class TheaterCatalogComponent extends BaseTableComponent<Dto> {
   /** The kind the create dialog starts on. */
   @Input() createKind: CinemaServiceAgent.ProductKind = CinemaServiceAgent.ProductKind.Food;
 
-  /** i18n prefix for the three strings that differ per tab: `.subtitle`, `.add` and `.empty`. */
-  @Input() i18n = 'theaters.food';
+  /**
+   * Translation-key prefix for the three strings that differ per tab: `.subtitle`, `.add` and `.empty`.
+   * Not named `i18n`: Angular reserves that attribute for its own localization and strips it from the
+   * template, so the input would silently never be set.
+   */
+  @Input() i18nPrefix = 'theaters.food';
 
   kindLabel(row: Dto): string {
     return productKindLabel(row.kind);
@@ -79,7 +83,7 @@ export class TheaterCatalogComponent extends BaseTableComponent<Dto> {
   }
 
   protected override _searchStateKey(): string {
-    return this._router.url + '#' + this.i18n;
+    return this._router.url + '#' + this.i18nPrefix;
   }
 
   openCreate(): void {

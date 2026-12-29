@@ -2,10 +2,10 @@ import { test, expect } from './fixtures';
 import { ADMIN_URL, SESSION, blockExternalMedia, uniqueName } from './helpers';
 import {
   VIEWPORTS, adminList, cancelDialog, confirmDialog, dialog, ensureFixtureTheater, expectTabLayout, fill, gridRow, hasHorizontalScroll,
-  iconButton, openTheaterTab, purge, saveDialog, tabAdd, toast,
+  iconButton, openTheaterTab, purge, saveDialog, tabAdd, toast, THEATER_TAB,
 } from './admin-helpers';
 
-// Theater tab "Time slots" (/theaters/:id, tab 6): named daily windows that the ticket-price matrix is built on.
+// Theater tab "Time slots" (/theaters/:id, tab "Time slots"): named daily windows that the ticket-price matrix is built on.
 // Rules proved (TimeSlotManager): times are HH:mm, a slot must end after it starts, and a theater cannot have two slots
 // with overlapping hours; the tab scopes everything to the theater (a slot made here is not in another theater).
 // Data: slots named `e2e-slot-*` inside the stable `e2e-fixture-theater`; each is deleted through the UI, afterAll purges.
@@ -30,7 +30,7 @@ test.describe('CinemaAdmin: theater time slots', () => {
   });
 
   test('validation: name is required, end must be after start', async ({ page }) => {
-    const body = await openTheaterTab(page, theater.id, 5);
+    const body = await openTheaterTab(page, theater.id, THEATER_TAB.timeSlots);
     await tabAdd(page, body);
     const dlg = dialog(page);
     await dlg.locator('button[type="submit"]').click();
@@ -47,7 +47,7 @@ test.describe('CinemaAdmin: theater time slots', () => {
   });
 
   test('create, edit and delete a slot; an overlapping slot is refused', async ({ page, request }) => {
-    const body = await openTheaterTab(page, theater.id, 5);
+    const body = await openTheaterTab(page, theater.id, THEATER_TAB.timeSlots);
 
     // ── Step 1 · create 03:00-05:00 (night hours no real slot uses) ──
     await tabAdd(page, body);
@@ -89,7 +89,7 @@ test.describe('CinemaAdmin: theater time slots', () => {
   for (const vp of VIEWPORTS) {
     test(`responsive ${vp.name}`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await openTheaterTab(page, theater.id, 5);
+      await openTheaterTab(page, theater.id, THEATER_TAB.timeSlots);
       await expectTabLayout(page, vp);
     });
   }

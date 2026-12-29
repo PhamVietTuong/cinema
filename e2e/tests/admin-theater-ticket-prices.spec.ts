@@ -1,10 +1,10 @@
 import { test, expect } from './fixtures';
 import { ADMIN_URL, SESSION, blockExternalMedia, uniqueName } from './helpers';
 import {
-  VIEWPORTS, confirmDialog, adminApi, adminList, cancelDialog, dialog, ensureFixtureTheater, fill, hasHorizontalScroll, openTheaterTab, saveDialog,
+  VIEWPORTS, confirmDialog, adminApi, adminList, cancelDialog, dialog, ensureFixtureTheater, fill, hasHorizontalScroll, openTheaterTab, saveDialog, THEATER_TAB,
 } from './admin-helpers';
 
-// Theater tab "Ticket prices" (/theaters/:id, tab 6): the weekly price matrix, one timeline per weekday, one segment per
+// Theater tab "Ticket prices" (/theaters/:id, tab "Ticket prices"): the weekly price matrix, one timeline per weekday, one segment per
 // time slot, for the selected room type. A segment shows the multiplier applied to the base ticket price (default 1.0x);
 // clicking it opens a dialog to set the multiplier for one or several weekdays (pricing formula in business-rules.md section 4).
 // Rules proved: the multiplier must be > 0 (min 0.05: the form refuses 0.04, TicketPriceManager refuses 0 for a direct call);
@@ -48,7 +48,7 @@ test.describe('CinemaAdmin: theater ticket prices', () => {
   const segments = (page: any) => page.locator('.mat-mdc-tab-body-active .tp-segment').filter({ hasText: slotName });
 
   test('the matrix shows one segment per weekday for the slot at the default 1.0x', async ({ page }) => {
-    await openTheaterTab(page, theater.id, 6);
+    await openTheaterTab(page, theater.id, THEATER_TAB.ticketPrices);
     await page.locator('.tp-roomtype-pill').filter({ hasText: roomTypeName }).click();
     await expect(segments(page)).toHaveCount(7);
     await expect(segments(page).first()).toContainText('1.0');
@@ -56,7 +56,7 @@ test.describe('CinemaAdmin: theater ticket prices', () => {
   });
 
   test('set 1.5x for two weekdays, then reset one to default', async ({ page, request }) => {
-    await openTheaterTab(page, theater.id, 6);
+    await openTheaterTab(page, theater.id, THEATER_TAB.ticketPrices);
     await page.locator('.tp-roomtype-pill').filter({ hasText: roomTypeName }).click();
 
     // ── validation: 0.04 is below the minimum ──
@@ -99,7 +99,7 @@ test.describe('CinemaAdmin: theater ticket prices', () => {
     const bare = await adminApi(request, 'POST', 'CreateTheater', { data: { name: uniqueName('e2e-theater-bare'), address: 'x', city: 'x', maxSeatsPerBooking: 10 } });
     const t = await bare.json();
     try {
-      await openTheaterTab(page, t.id, 6);
+      await openTheaterTab(page, t.id, THEATER_TAB.ticketPrices);
       await expect(page.locator('.mat-mdc-tab-body-active .tp-layout')).toHaveCount(0);
       await expect(page.locator('.mat-mdc-tab-body-active p.ad-sub').last()).toBeVisible();
     } finally {
@@ -110,7 +110,7 @@ test.describe('CinemaAdmin: theater ticket prices', () => {
   for (const vp of VIEWPORTS) {
     test(`responsive ${vp.name}: the timeline fits without page scroll`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await openTheaterTab(page, theater.id, 6);
+      await openTheaterTab(page, theater.id, THEATER_TAB.ticketPrices);
       await page.locator('.tp-roomtype-pill').filter({ hasText: roomTypeName }).click();
       await expect(segments(page).first()).toBeVisible();
       expect(await hasHorizontalScroll(page)).toBe(false);

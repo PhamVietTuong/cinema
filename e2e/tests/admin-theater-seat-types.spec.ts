@@ -2,10 +2,10 @@ import { test, expect } from './fixtures';
 import { ADMIN_URL, SESSION, blockExternalMedia, uniqueName } from './helpers';
 import {
   VIEWPORTS, adminApi, adminList, cancelDialog, dialog, ensureFixtureTheater, expectTabLayout, fill, gridRow, iconButton, openTheaterTab,
-  saveDialog, toast,
+  saveDialog, toast, THEATER_TAB,
 } from './admin-helpers';
 
-// Theater tab "Seat types" (/theaters/:id, tab 2): the seat kinds of one theater (Standard, VIP, Double... created as
+// Theater tab "Seat types" (/theaters/:id, tab "Seat types"): the seat kinds of one theater (Standard, VIP, Double... created as
 // defaults with the theater). They can only be edited (name, colour, description), not added or deleted: there is no add
 // button, and patron-category prices are attached to them.
 // Proves: the defaults exist for a new theater, edit saves name + colour + description and shows the colour dot, the name is
@@ -33,7 +33,7 @@ test.describe('CinemaAdmin: theater seat types', () => {
 
   test('a new theater has default seat types and no add button', async ({ page, request }) => {
     expect(original, 'defaults are created with the theater').toBeTruthy();
-    const body = await openTheaterTab(page, theater.id, 2);
+    const body = await openTheaterTab(page, theater.id, THEATER_TAB.seatTypes);
     await expect(gridRow(page, original.name)).toHaveCount(1);
     await expect(body.locator('.tab-toolbar button')).toHaveCount(0);
     await expect(gridRow(page, original.name).locator('.color-dot')).toBeVisible();
@@ -41,7 +41,7 @@ test.describe('CinemaAdmin: theater seat types', () => {
   });
 
   test('edit name, colour and description; the name is required', async ({ page, request }) => {
-    await openTheaterTab(page, theater.id, 2);
+    await openTheaterTab(page, theater.id, THEATER_TAB.seatTypes);
     const renamed = uniqueName('e2e-seat');
     await iconButton(gridRow(page, original.name), 'edit').click();
     await fill(dialog(page), 'name', '');
@@ -65,7 +65,7 @@ test.describe('CinemaAdmin: theater seat types', () => {
   for (const vp of VIEWPORTS) {
     test(`responsive ${vp.name}`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await openTheaterTab(page, theater.id, 2);
+      await openTheaterTab(page, theater.id, THEATER_TAB.seatTypes);
       await page.waitForLoadState('networkidle');
       expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false);
       void expectTabLayout;

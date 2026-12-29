@@ -1,7 +1,7 @@
 <div class="tab-toolbar">
-  <p class="ad-sub">{{ i18n + '.subtitle' | translate }}</p>
+  <p class="ad-sub">{{ i18nPrefix + '.subtitle' | translate }}</p>
   <button mat-raised-button color="primary" (click)="openCreate()">
-    <mat-icon>add</mat-icon> {{ i18n + '.add' | translate }}
+    <mat-icon>add</mat-icon> {{ i18nPrefix + '.add' | translate }}
   </button>
 </div>
 
@@ -21,7 +21,7 @@
       [offset]="pageOffset"
       [limit]="pageSize"
       [loadingIndicator]="loadingIndicator"
-      [messages]="{ emptyMessage: i18n + '.empty' | translate, selectedMessage: '' }"
+      [messages]="{ emptyMessage: i18nPrefix + '.empty' | translate, selectedMessage: '' }"
       (page)="onChangePage($event)"
     >
       <ngx-datatable-column
@@ -213,7 +213,7 @@
       </mat-card>
     }
     @if (!pageRows.length) {
-      <cl-empty-state icon="fastfood" [messageKey]="i18n + '.empty'"></cl-empty-state>
+      <cl-empty-state icon="fastfood" [messageKey]="i18nPrefix + '.empty'"></cl-empty-state>
     }
 
     @if (total > 0) {

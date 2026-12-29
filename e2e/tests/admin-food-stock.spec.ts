@@ -3,7 +3,7 @@ import { test, expect } from './fixtures';
 import { ADMIN_URL, API_URL, CUSTOMER, SESSION, STAFF, bearer, blockExternalMedia, uniqueName } from './helpers';
 import {
   adminApi, adminList, cancelDialog, dialog, ensureFixtureTheater, fill, gridRow, hasHorizontalScroll, iconButton, openTheaterTab,
-  saveDialog, tabAdd, toast,
+  saveDialog, tabAdd, toast, THEATER_TAB, KIND,
 } from './admin-helpers';
 
 // Admin sets the stock of a food/drink item: dialog "Track stock" toggle + "Quantity on hand", backed by the admin-only
@@ -79,11 +79,11 @@ test.describe('CinemaAdmin: food and drink stock', () => {
     // Items that ever had stock keep ledger rows (no cascade), so DeleteFoodAndDrink may refuse them: take them off sale instead
     // so they never show on the storefront, and keep the leftovers to the minimum (documented above).
     const mine = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id, keyword: PREFIX }, 200)).filter((f) => f.name.startsWith(PREFIX));
-    for (const f of [...mine.filter((m) => m.isCombo), ...mine.filter((m) => !m.isCombo)]) {
+    for (const f of [...mine.filter((m) => m.kind === KIND.combo), ...mine.filter((m) => m.kind !== KIND.combo)]) {
       const del = await adminApi(request, 'DELETE', 'DeleteFoodAndDrink', { query: { id: f.id } });
       if (del.status() >= 400) {
         await adminApi(request, 'PUT', 'UpdateFoodAndDrink', {
-          data: { id: f.id, theaterId: theater.id, name: f.name, price: f.price, isAvailable: false, isDrink: f.isDrink },
+          data: { id: f.id, theaterId: theater.id, name: f.name, price: f.price, isAvailable: false, kind: f.kind === KIND.combo ? KIND.food : f.kind },
         });
       }
     }
@@ -94,7 +94,7 @@ test.describe('CinemaAdmin: food and drink stock', () => {
 
   // ── Step 1 · Who may call the endpoints ──────────────────────────────────────────────────────
   test('the stock endpoints are admin-only and validate their input', async ({ request }) => {
-    const created = await adminApi(request, 'POST', 'CreateFoodAndDrink', { data: { theaterId: theater.id, name: `${item}-api`, price: 1000, isAvailable: true, isDrink: false } });
+    const created = await adminApi(request, 'POST', 'CreateFoodAndDrink', { data: { theaterId: theater.id, name: `${item}-api`, price: 1000, isAvailable: true, kind: KIND.food } });
     expect(created.status()).toBe(200);
     const probe = (await created.json()).id as string;
 
@@ -119,7 +119,7 @@ test.describe('CinemaAdmin: food and drink stock', () => {
   // ── Step 2 · A combo holds no stock ──────────────────────────────────────────────────────────
   test('a combo cannot be tracked, and a tracked item cannot become a combo', async ({ request }) => {
     const base = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id, keyword: item })).find((f) => f.name === `${item}-api`);
-    const comboRes = await adminApi(request, 'POST', 'CreateFoodAndDrink', { data: { theaterId: theater.id, name: `${item}-combo`, price: 5000, isAvailable: true, isDrink: false } });
+    const comboRes = await adminApi(request, 'POST', 'CreateFoodAndDrink', { data: { theaterId: theater.id, name: `${item}-combo`, price: 5000, isAvailable: true, kind: KIND.food } });
     const combo = await comboRes.json();
     const save = await adminApi(request, 'POST', 'SaveComboComposition', { data: { comboId: combo.id, isCombo: true, components: [{ componentId: base.id, quantity: 1 }] } });
     expect(save.status(), await save.text()).toBeLessThan(300);
@@ -144,7 +144,7 @@ test.describe('CinemaAdmin: food and drink stock', () => {
 
   // ── Step 3 · Create a tracked item in the dialog ─────────────────────────────────────────────
   test('create an item with stock: quantity is required while tracked, the public list stays capped', { tag: ['@BR-FOOD-01'] }, async ({ page, request }) => {
-    const body = await openTheaterTab(page, theater.id, 3);
+    const body = await openTheaterTab(page, theater.id, THEATER_TAB.food);
     await tabAdd(page, body);
     const dlg = dialog(page);
     await fill(dlg, 'name', item);
@@ -182,7 +182,7 @@ test.describe('CinemaAdmin: food and drink stock', () => {
 
   // ── Step 4 · Edit: the dialog shows the exact stock, an untouched stock is never rewritten ───
   test('edit loads the exact quantity; changing only the price leaves the stock alone', async ({ page, request }) => {
-    await openTheaterTab(page, theater.id, 3);
+    await openTheaterTab(page, theater.id, THEATER_TAB.food);
     await iconButton((await itemRow(page)).first(), 'edit').click();
     const dlg = dialog(page);
 
@@ -195,7 +195,7 @@ test.describe('CinemaAdmin: food and drink stock', () => {
     expect((await stockOf(request, itemId)).quantityOnHand).toBe(3);
 
     // Price-only edit: the quantity must still be 3 and no SetFoodStock call may go out.
-    await openTheaterTab(page, theater.id, 3);
+    await openTheaterTab(page, theater.id, THEATER_TAB.food);
     let stockCalls = 0;
     page.on('request', (r) => {
       if (r.url().includes('/SetFoodStock')) {
@@ -213,7 +213,7 @@ test.describe('CinemaAdmin: food and drink stock', () => {
 
   // ── Step 5 · Sold out, then untracked ────────────────────────────────────────────────────────
   test('quantity 0 reads as out of stock; tracking off reads as untracked and keeps the item sellable', async ({ page, request }) => {
-    await openTheaterTab(page, theater.id, 3);
+    await openTheaterTab(page, theater.id, THEATER_TAB.food);
     await iconButton((await itemRow(page)).first(), 'edit').click();
     await fill(dialog(page), 'stockQuantity', 0);
     await saveDialog(page);
@@ -233,7 +233,7 @@ test.describe('CinemaAdmin: food and drink stock', () => {
   // ── Step 6 · Phone layout ────────────────────────────────────────────────────────────────────
   test('the dialog fits a 360px phone with the quantity field open', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
-    const body = await openTheaterTab(page, theater.id, 3);
+    const body = await openTheaterTab(page, theater.id, THEATER_TAB.food);
     await tabAdd(page, body);
     const dlg = dialog(page);
     await dlg.locator('mat-slide-toggle[formcontrolname="trackStock"] button').click();
