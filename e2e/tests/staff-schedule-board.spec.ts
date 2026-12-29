@@ -87,10 +87,18 @@ test.describe('CinemaStaff: schedule board as theater staff', () => {
     await expect(roomRow(page, show.roomName).locator('.buffer').first()).toBeAttached();
   });
 
+  /**
+   * Our own block, not any block of that film. The block renders `HH:mm - HH:mm`, and the seeded catalog can
+   * be running the same title on the day we assert it is absent - matching by title alone then reads a
+   * seeded showtime as ours and the "no block of ours" assertions fail on a data coincidence.
+   */
+  const ourBlock = (page: Page) =>
+    page.locator('.show', { hasText: show.movieTitle }).filter({ hasText: show.startTime.slice(11, 16) });
+
   test('a day without showtimes still lists the rooms but no showtime blocks of ours', async ({ page }) => {
     await openBoard(page, dayString(new Date(2020, 0, 6)));
     await expect(roomRow(page, rooms[0].name)).toBeVisible();
-    await expect(page.locator('.show', { hasText: show.movieTitle })).toHaveCount(0);
+    await expect(ourBlock(page)).toHaveCount(0);
   });
 
   test('previous / next / today navigate the days and the date input follows', async ({ page }) => {
@@ -100,10 +108,10 @@ test.describe('CinemaStaff: schedule board as theater staff', () => {
     expect(today).toBe(dayString(new Date()));
     await page.getByRole('button', { name: /next day/i }).click();
     await expect(date).toHaveValue(tomorrow);
-    await expect(roomRow(page, show.roomName).locator('.show', { hasText: show.movieTitle })).toBeVisible();
+    await expect(roomRow(page, show.roomName).locator('.show', { hasText: show.movieTitle }).filter({ hasText: show.startTime.slice(11, 16) })).toBeVisible();
     await page.getByRole('button', { name: /previous day/i }).click();
     await expect(date).toHaveValue(today);
-    await expect(page.locator('.show', { hasText: show.movieTitle })).toHaveCount(0);
+    await expect(ourBlock(page)).toHaveCount(0);
     await page.getByRole('button', { name: /next day/i }).click();
     await page.getByRole('button', { name: /^today$/i }).click();
     await expect(date).toHaveValue(today);

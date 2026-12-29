@@ -76,7 +76,7 @@ test.describe('CinemaAdmin: theater loyalty rates', () => {
 
     // reload: the saved rate is what the tab shows
     await page.reload();
-    await page.locator('[role="tab"]').nth(8).click();
+    await page.locator('[role="tab"]').nth(THEATER_TAB.loyalty).click();
     await expect(page.locator('.mat-mdc-tab-body-active #theaterRedeemRate')).toHaveValue('20');
 
     const reset = page.waitForResponse((r) => r.url().includes('/api/Cinema/ResetTheaterLoyaltyToDefault'));
