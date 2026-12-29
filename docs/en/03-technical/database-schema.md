@@ -6,7 +6,7 @@
 > Sources: `cinemabe/sql/create_db.sql` (the authoritative DDL, incl. its guarded `ALTER TABLE` blocks), `cinemabe/Cinema/3-Data/Cinema.Data.Entities/Entities/*.cs`, `.../Enums/*.cs`, `cinemabe/Cinema/3-Data/Cinema.Data/Configurations/*.cs`, `cinemabe/Cinema/3-Data/Cinema.Data/Contexts/CinemaContext.cs`, `cinemabe/Cinema/3-Data/Cinema.Data.Entities/Entities/AuditLog.cs`
 > Last reviewed: 2026-12-29
 
-Sections 1–8 list every table in one uniform shape: `Field | Type | Null | Key | Notes`, where **Type** is the SQL column type from `create_db.sql`, **Null** says whether the column accepts `NULL`, and **Key** marks `PK`, `FK → Target` and `U` (covered by a unique index). Each table is followed by its relationships (with the delete behaviour), its indexes, its check constraints and any behaviour note. A diagram of the same tables is page 14 onward of [`drawio/cinema.drawio`](drawio/cinema.drawio).
+Sections 1–8 list every table in one uniform shape: `Field | Type | Null | Key | Notes`, where **Type** is the SQL column type from `create_db.sql`, **Null** says whether the column accepts `NULL`, and **Key** marks `PK`, `FK → Target` and `U` (covered by a unique index). Each table is followed by its relationships (with the delete behaviour), its indexes, its check constraints and any behaviour note. A diagram of the same tables is page 4 of [`drawio/cinema.drawio`](drawio/cinema.drawio), generated from the same `create_db.sql`.
 
 ## EF Core quirk — `datetime`, not `datetime2`
 

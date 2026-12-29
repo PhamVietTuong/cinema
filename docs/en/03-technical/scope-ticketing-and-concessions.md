@@ -5,7 +5,7 @@
 > Purpose: One dossier for the scope this iteration is focused on — "online and counter ticket sales with seat selection, payment and gate scan; popcorn, drinks and souvenirs sold on the same transaction; testing booking-data consistency, concurrent booking and prevention of re-using a scanned ticket" — with its use cases, sequences, ERD and table specification in one place. The rest of the product is documented feature-by-feature in [`../02-product/features.md`](../02-product/features.md); this file deliberately covers only the scope above.
 > Sources: `BookingManager.cs`, `GateManager.cs`, `InvoiceLifecycle.cs`, `FoodStockRestorer.cs`, `InvoiceStore.cs`, `FoodAndDrinkStore.cs`, `cinemabe/sql/create_db.sql`, `e2e/tests/*`, `e2e/coverage/*`
 > Last reviewed: 2026-12-29
-> Diagrams: draw.io pages 24-29 in [`drawio/cinema.drawio`](drawio/cinema.drawio) mirror sections 2-5 below.
+> Diagrams: draw.io pages 1-4 in [`drawio/cinema.drawio`](drawio/cinema.drawio) mirror sections 2-5 below — page 1 the use cases, page 2 the sequences (one frame each), page 3 the ERD, page 4 the table specification.
 
 ## 1. Scope
 
@@ -21,7 +21,7 @@
 
 ## 2. Use cases
 
-Actors: **Customer** (CinemaUser), **TheaterStaff** (CinemaStaff, bound to one theater by the JWT), **Admin**, and two non-human actors: **VNPay** (server-to-server IPN) and **PendingBookingReaper** (background job). Draw.io page 24 draws the same set.
+Actors: **Customer** (CinemaUser), **TheaterStaff** (CinemaStaff, bound to one theater by the JWT), **Admin**, and two non-human actors: **VNPay** (server-to-server IPN) and **PendingBookingReaper** (background job). Draw.io page 1 draws the same set, inside the wider set of actors for the whole system.
 
 | UC | Name | Actor | Covered by |
 |---|---|---|---|
@@ -44,9 +44,9 @@ Actors: **Customer** (CinemaUser), **TheaterStaff** (CinemaStaff, bound to one t
 
 ## 3. Sequences
 
-Draw.io pages 26-29 draw the same four sequences.
+Draw.io page 2 draws the same four sequences as frames A, A2, D and E of its single timeline.
 
-### 3.1 Online booking with concessions (draw.io page 26)
+### 3.1 Online booking with concessions (draw.io page 2, frame A)
 
 ```mermaid
 sequenceDiagram
@@ -79,7 +79,7 @@ sequenceDiagram
     C->>B: GetInvoice polling (2 s) → Paid
 ```
 
-### 3.2 Two customers, one seat (draw.io page 27)
+### 3.2 Two customers, one seat (draw.io page 2, frame A2)
 
 ```mermaid
 sequenceDiagram
@@ -105,7 +105,7 @@ sequenceDiagram
 
 The seat set is all-or-nothing: when two overlapping sets race, the loser keeps none of its seats.
 
-### 3.3 Counter sale with food hand-over (draw.io page 28)
+### 3.3 Counter sale with food hand-over (draw.io page 2, frame D)
 
 ```mermaid
 sequenceDiagram
@@ -134,7 +134,7 @@ sequenceDiagram
 
 A walk-in sale has no `UserId`, so no points are earned; attaching a member by phone makes the sale award points like an online one.
 
-### 3.4 Gate scan and re-use prevention (draw.io page 29)
+### 3.4 Gate scan and re-use prevention (draw.io page 2, frame E)
 
 ```mermaid
 sequenceDiagram
@@ -169,7 +169,7 @@ sequenceDiagram
 
 The single conditional `UPDATE … WHERE IsUsed = 0` is what makes a ticket admissible exactly once: two simultaneous scans of the same ticket always end as one `Admitted` and one `AlreadyUsed`.
 
-## 4. ERD for this scope (draw.io page 25)
+## 4. ERD for this scope (the in-scope part of draw.io page 3)
 
 ```mermaid
 erDiagram
@@ -228,11 +228,11 @@ erDiagram
     }
 ```
 
-What this adds over draw.io page 3 (`ERD đặt vé & thanh toán`): `ComboItem`, `StockMovement` and `AuditLog`, i.e. the concession and audit side of the same transaction.
+Draw.io page 3 draws all 42 tables; the subset above is the thirteen that carry this scope, with `ComboItem`, `StockMovement` and `AuditLog` — the concession and audit side of the same transaction — kept in view.
 
 ## 5. Table specification for this scope
 
-Thirteen tables carry the scope. Every column, type, nullability and key is in [`database-schema.md`](database-schema.md) (and draw.io pages 14-21); the table below is the index plus the invariant that matters here.
+Thirteen tables carry the scope. Every column, type, nullability and key is in [`database-schema.md`](database-schema.md) (and draw.io page 4); the table below is the index plus the invariant that matters here.
 
 | Table | Section in database-schema.md | Invariant that matters for this scope |
 |---|---|---|
