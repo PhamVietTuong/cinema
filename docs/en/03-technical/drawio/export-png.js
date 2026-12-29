@@ -26,13 +26,21 @@ const unesc = s => s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g
 <script src="https://viewer.diagrams.net/js/viewer-static.min.js"></script></body></html>`;
     const f = path.join(os.tmpdir(), `drawio_x_${id}.html`);
     fs.writeFileSync(f, html, 'utf8');
-    await page.setViewportSize({ width: 1600, height: 1200 });
+    const pw = Math.ceil(parseFloat((model.match(/pageWidth="([\d.]+)"/) || [0, 1600])[1]));
+    const ph = Math.ceil(parseFloat((model.match(/pageHeight="([\d.]+)"/) || [0, 1200])[1]));
+    await page.setViewportSize({ width: Math.min(pw + 80, 4000), height: Math.min(ph + 80, 4000) });
     await page.goto('file:///' + f);
     await page.waitForSelector('.mxgraph svg', { timeout: 20000 });
     await page.waitForTimeout(600);
     const el = await page.$('.mxgraph');
+    const bb = await el.boundingBox();
+    const PAD = 24;
     const file = path.join(OUT, String(i + 1).padStart(2, '0') + '-' + slug(unesc(name).replace(/^\d+\.\s*/, '')) + '.png');
-    await el.screenshot({ path: file });
+    // clip with a margin: the viewer sizes its container to the drawing's exact
+    // bounding box, so a bare element screenshot cuts the border off at the edge
+    await page.screenshot({ path: file, clip: {
+      x: Math.max(0, bb.x - PAD), y: Math.max(0, bb.y - PAD),
+      width: bb.width + PAD * 2, height: bb.height + PAD * 2 } });
     console.log(path.basename(file), fs.statSync(file).size);
   }
   await browser.close();
