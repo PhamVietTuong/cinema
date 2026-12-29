@@ -1,4 +1,10 @@
 {
+  "productKind": {
+    "food": "Food",
+    "drink": "Drinks",
+    "combo": "Combos",
+    "merchandise": "Merchandise"
+  },
   "splashBanner": {
     "close": "Close",
     "imageAlt": "Promotion"

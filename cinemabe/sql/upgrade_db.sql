@@ -1635,24 +1635,31 @@ BEGIN
     END
 END
 
--- Drop the superseded flags once Kind holds the answer. Their defaults go with them.
-IF COL_LENGTH('dbo.FoodAndDrink', 'IsCombo') IS NOT NULL
-BEGIN
-    IF EXISTS (SELECT 1 FROM sys.default_constraints WHERE name = 'DF_FoodAndDrink_IsCombo')
-    BEGIN
-        ALTER TABLE [FoodAndDrink] DROP CONSTRAINT [DF_FoodAndDrink_IsCombo];
-    END
-    ALTER TABLE [FoodAndDrink] DROP COLUMN [IsCombo];
-END
+-- Drop the superseded flags once Kind holds the answer. Each column's DEFAULT has to go first, and its name is
+-- looked up rather than assumed: create_db.sql wrote these columns with an inline DEFAULT, so on a database built
+-- from that script SQL Server named the constraints itself (DF__FoodAndDr__IsCom__…).
+DECLARE @FlagCol sysname, @FlagDefault sysname, @DropSql nvarchar(max);
+DECLARE flag_cursor CURSOR LOCAL FAST_FORWARD FOR
+    SELECT c.[name], dc.[name]
+    FROM sys.columns c
+    LEFT JOIN sys.default_constraints dc ON dc.[parent_object_id] = c.[object_id] AND dc.[parent_column_id] = c.[column_id]
+    WHERE c.[object_id] = OBJECT_ID('dbo.FoodAndDrink') AND c.[name] IN ('IsCombo', 'IsDrink');
 
-IF COL_LENGTH('dbo.FoodAndDrink', 'IsDrink') IS NOT NULL
+OPEN flag_cursor;
+FETCH NEXT FROM flag_cursor INTO @FlagCol, @FlagDefault;
+WHILE @@FETCH_STATUS = 0
 BEGIN
-    IF EXISTS (SELECT 1 FROM sys.default_constraints WHERE name = 'DF_FoodAndDrink_IsDrink')
+    IF @FlagDefault IS NOT NULL
     BEGIN
-        ALTER TABLE [FoodAndDrink] DROP CONSTRAINT [DF_FoodAndDrink_IsDrink];
+        SET @DropSql = N'ALTER TABLE [FoodAndDrink] DROP CONSTRAINT ' + QUOTENAME(@FlagDefault) + N';';
+        EXEC (@DropSql);
     END
-    ALTER TABLE [FoodAndDrink] DROP COLUMN [IsDrink];
+    SET @DropSql = N'ALTER TABLE [FoodAndDrink] DROP COLUMN ' + QUOTENAME(@FlagCol) + N';';
+    EXEC (@DropSql);
+    FETCH NEXT FROM flag_cursor INTO @FlagCol, @FlagDefault;
 END
+CLOSE flag_cursor;
+DEALLOCATE flag_cursor;
 -- ===== end product kind =====
 
 

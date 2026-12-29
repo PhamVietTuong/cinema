@@ -295,6 +295,45 @@ export const CounterTenderValues: { value: CinemaServiceAgent.PaymentTender; nam
 ];
 
 /**
+ * i18n-key label and fallback icon for every ProductKind, in counter display order. Combo is in the list
+ * because items carry it, but it is never offered as a choice in the catalog form: SaveCombo owns it.
+ */
+export const ProductKindValues: { value: CinemaServiceAgent.ProductKind; name: string; icon: string }[] = [
+  { value: CinemaServiceAgent.ProductKind.Food, name: 'productKind.food', icon: 'lunch_dining' },
+  { value: CinemaServiceAgent.ProductKind.Drink, name: 'productKind.drink', icon: 'local_cafe' },
+  { value: CinemaServiceAgent.ProductKind.Combo, name: 'productKind.combo', icon: 'fastfood' },
+  { value: CinemaServiceAgent.ProductKind.Merchandise, name: 'productKind.merchandise', icon: 'redeem' },
+];
+
+/** The kinds an admin may pick in the catalog form: everything but Combo. */
+export const EditableProductKindValues = ProductKindValues.filter(
+  (k) => k.value !== CinemaServiceAgent.ProductKind.Combo,
+);
+
+export function productKindLabel(kind?: CinemaServiceAgent.ProductKind): string {
+  return ProductKindValues.find((k) => k.value === kind)?.name ?? 'productKind.food';
+}
+
+export function productKindIcon(kind?: CinemaServiceAgent.ProductKind): string {
+  return ProductKindValues.find((k) => k.value === kind)?.icon ?? 'lunch_dining';
+}
+
+/**
+ * Splits a theater's catalog into its ProductKind groups, in display order, dropping empty ones.
+ * Shared by the counter POS and the customer booking page so both show the same grouping.
+ */
+export function groupFoodsByKind<T extends { kind?: CinemaServiceAgent.ProductKind }>(
+  foods: readonly T[],
+): { key: string; labelKey: string; icon: string; foods: T[] }[] {
+  return ProductKindValues.map((k) => ({
+    key: CinemaServiceAgent.ProductKind[k.value].toLowerCase(),
+    labelKey: k.name,
+    icon: k.icon,
+    foods: foods.filter((f) => (f.kind ?? CinemaServiceAgent.ProductKind.Food) === k.value),
+  })).filter((g) => g.foods.length > 0);
+}
+
+/**
  * Max orderable quantity of a food or combo: 0 when sold out, the public availability cap when stock is
  * tracked, null when unlimited. Shared by the customer booking page and the counter POS.
  */

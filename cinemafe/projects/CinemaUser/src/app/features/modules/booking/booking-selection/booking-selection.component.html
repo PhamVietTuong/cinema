@@ -132,8 +132,10 @@
       <h3 class="card-title">
         <i class="fas fa-utensils"></i> {{ 'booking.confirm.concessions' | translate }}
       </h3>
+      @for (g of foodGroups; track g.key) {
+      <h4 class="food-group-title">{{ g.labelKey | translate }}</h4>
       <div class="option-grid food-grid">
-        @for (f of foods; track f) {
+        @for (f of g.foods; track f) {
           <div class="option-card food-card" [class.active]="foodQty[f.id!] > 0">
             <div class="food-media">
               @if (!foodImgHidden(f)) {
@@ -141,7 +143,7 @@
               }
               @if (foodImgHidden(f)) {
                 <div class="food-media-fallback" aria-hidden="true">
-                  <mat-icon>restaurant</mat-icon>
+                  <mat-icon>{{ foodFallbackIcon(f) }}</mat-icon>
                 </div>
               }
             </div>
@@ -159,6 +161,7 @@
           </div>
         }
       </div>
+      }
     </div>
   </div>
 }

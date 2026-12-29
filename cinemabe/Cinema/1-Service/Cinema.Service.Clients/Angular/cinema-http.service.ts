@@ -15290,9 +15290,8 @@ export class FoodAndDrinkDTO implements IFoodAndDrinkDTO {
     imageUrl?: string | undefined;
     description?: string | undefined;
     isAvailable?: boolean;
-    isDrink?: boolean;
+    kind?: ProductKind;
     trackInventory?: boolean;
-    isCombo?: boolean;
     availableQuantity?: number | undefined;
     isOutOfStock?: boolean;
 
@@ -15314,9 +15313,8 @@ export class FoodAndDrinkDTO implements IFoodAndDrinkDTO {
             this.imageUrl = _data["imageUrl"];
             this.description = _data["description"];
             this.isAvailable = _data["isAvailable"];
-            this.isDrink = _data["isDrink"];
+            this.kind = _data["kind"];
             this.trackInventory = _data["trackInventory"];
-            this.isCombo = _data["isCombo"];
             this.availableQuantity = _data["availableQuantity"];
             this.isOutOfStock = _data["isOutOfStock"];
         }
@@ -15338,9 +15336,8 @@ export class FoodAndDrinkDTO implements IFoodAndDrinkDTO {
         data["imageUrl"] = this.imageUrl;
         data["description"] = this.description;
         data["isAvailable"] = this.isAvailable;
-        data["isDrink"] = this.isDrink;
+        data["kind"] = this.kind;
         data["trackInventory"] = this.trackInventory;
-        data["isCombo"] = this.isCombo;
         data["availableQuantity"] = this.availableQuantity;
         data["isOutOfStock"] = this.isOutOfStock;
         return data;
@@ -15355,11 +15352,17 @@ export interface IFoodAndDrinkDTO {
     imageUrl?: string | undefined;
     description?: string | undefined;
     isAvailable?: boolean;
-    isDrink?: boolean;
+    kind?: ProductKind;
     trackInventory?: boolean;
-    isCombo?: boolean;
     availableQuantity?: number | undefined;
     isOutOfStock?: boolean;
+}
+
+export enum ProductKind {
+    Food = 0,
+    Drink = 1,
+    Combo = 2,
+    Merchandise = 3,
 }
 
 export class CreateFoodAndDrinkRequest implements ICreateFoodAndDrinkRequest {
@@ -15369,7 +15372,7 @@ export class CreateFoodAndDrinkRequest implements ICreateFoodAndDrinkRequest {
     imageUrl?: string | undefined;
     description?: string | undefined;
     isAvailable?: boolean;
-    isDrink?: boolean;
+    kind?: ProductKind;
 
     constructor(data?: ICreateFoodAndDrinkRequest) {
         if (data) {
@@ -15388,7 +15391,7 @@ export class CreateFoodAndDrinkRequest implements ICreateFoodAndDrinkRequest {
             this.imageUrl = _data["imageUrl"];
             this.description = _data["description"];
             this.isAvailable = _data["isAvailable"];
-            this.isDrink = _data["isDrink"];
+            this.kind = _data["kind"];
         }
     }
 
@@ -15407,7 +15410,7 @@ export class CreateFoodAndDrinkRequest implements ICreateFoodAndDrinkRequest {
         data["imageUrl"] = this.imageUrl;
         data["description"] = this.description;
         data["isAvailable"] = this.isAvailable;
-        data["isDrink"] = this.isDrink;
+        data["kind"] = this.kind;
         return data;
     }
 }
@@ -15419,7 +15422,7 @@ export interface ICreateFoodAndDrinkRequest {
     imageUrl?: string | undefined;
     description?: string | undefined;
     isAvailable?: boolean;
-    isDrink?: boolean;
+    kind?: ProductKind;
 }
 
 export class UpdateFoodAndDrinkRequest implements IUpdateFoodAndDrinkRequest {
@@ -15430,7 +15433,7 @@ export class UpdateFoodAndDrinkRequest implements IUpdateFoodAndDrinkRequest {
     imageUrl?: string | undefined;
     description?: string | undefined;
     isAvailable?: boolean;
-    isDrink?: boolean;
+    kind?: ProductKind;
 
     constructor(data?: IUpdateFoodAndDrinkRequest) {
         if (data) {
@@ -15450,7 +15453,7 @@ export class UpdateFoodAndDrinkRequest implements IUpdateFoodAndDrinkRequest {
             this.imageUrl = _data["imageUrl"];
             this.description = _data["description"];
             this.isAvailable = _data["isAvailable"];
-            this.isDrink = _data["isDrink"];
+            this.kind = _data["kind"];
         }
     }
 
@@ -15470,7 +15473,7 @@ export class UpdateFoodAndDrinkRequest implements IUpdateFoodAndDrinkRequest {
         data["imageUrl"] = this.imageUrl;
         data["description"] = this.description;
         data["isAvailable"] = this.isAvailable;
-        data["isDrink"] = this.isDrink;
+        data["kind"] = this.kind;
         return data;
     }
 }
@@ -15483,7 +15486,7 @@ export interface IUpdateFoodAndDrinkRequest {
     imageUrl?: string | undefined;
     description?: string | undefined;
     isAvailable?: boolean;
-    isDrink?: boolean;
+    kind?: ProductKind;
 }
 
 export class FoodStockDTO implements IFoodStockDTO {

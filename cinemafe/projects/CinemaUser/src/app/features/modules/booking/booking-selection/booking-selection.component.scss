@@ -177,6 +177,19 @@
   font-weight: var(--cx-weight-semibold); color: var(--ml-ink); margin: 0 0 var(--cx-space-2);
   i { margin-right: var(--cx-space-2); color: var(--ml-action-strong); }
 }
+// Sub-heading above each concessions group (food, drinks, combos, merchandise). Quieter than
+// .card-title: it separates groups inside one card without competing with the card's own heading.
+.food-group-title {
+  font-family: var(--ml-font-head); font-size: var(--cx-text-sm);
+  font-weight: var(--cx-weight-semibold); color: var(--ml-ink-soft, var(--ml-ink));
+  text-transform: uppercase; letter-spacing: 0.04em;
+  margin: var(--cx-space-4) 0 var(--cx-space-2);
+
+  &:first-of-type { margin-top: var(--cx-space-2); }
+
+  @include m.phone { margin: var(--cx-space-3) 0 var(--cx-space-2); }
+}
+
 // Ticket-type and combo options, both rendered as "magnetic card" tiles — a ticket-paper body, a
 // mag-stripe band near the top and a gold chip glyph below it, evoking a physical membership/gift
 // card rather than a plain list row. Purely decorative; the stepper still drives the same

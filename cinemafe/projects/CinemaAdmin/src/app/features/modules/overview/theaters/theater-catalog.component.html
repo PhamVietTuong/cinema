@@ -1,7 +1,7 @@
 <div class="tab-toolbar">
-  <p class="ad-sub">{{ 'theaters.food.subtitle' | translate }}</p>
+  <p class="ad-sub">{{ i18n + '.subtitle' | translate }}</p>
   <button mat-raised-button color="primary" (click)="openCreate()">
-    <mat-icon>add</mat-icon> {{ 'theaters.food.add' | translate }}
+    <mat-icon>add</mat-icon> {{ i18n + '.add' | translate }}
   </button>
 </div>
 
@@ -21,7 +21,7 @@
       [offset]="pageOffset"
       [limit]="pageSize"
       [loadingIndicator]="loadingIndicator"
-      [messages]="{ emptyMessage: 'theaters.food.empty' | translate, selectedMessage: '' }"
+      [messages]="{ emptyMessage: i18n + '.empty' | translate, selectedMessage: '' }"
       (page)="onChangePage($event)"
     >
       <ngx-datatable-column
@@ -49,8 +49,8 @@
       >
         <ng-template let-row="row" ngx-datatable-cell-template
           ><strong>{{ row.name }}</strong>
-          @if (row.isCombo) {
-            <span class="ad-pill ad-pill--violet">{{ 'combo.badge' | translate }}</span>
+          @if (kinds.length > 1 || isCombo(row)) {
+            <span class="ad-pill ad-pill--violet">{{ kindLabel(row) | translate }}</span>
           }
         </ng-template>
       </ngx-datatable-column>
@@ -85,7 +85,7 @@
         [sortable]="false"
       >
         <ng-template let-row="row" ngx-datatable-cell-template>
-          @if (row.trackInventory || row.isCombo) {
+          @if (row.trackInventory || isCombo(row)) {
             <span
               class="ad-pill"
               [class.ad-pill--success]="!row.isOutOfStock"
@@ -148,8 +148,8 @@
         <mat-card-content>
           <div class="ad-mobile-card-title">
             <strong>{{ row.name }}</strong>
-            @if (row.isCombo) {
-              <span class="ad-pill ad-pill--violet">{{ 'combo.badge' | translate }}</span>
+            @if (kinds.length > 1 || isCombo(row)) {
+              <span class="ad-pill ad-pill--violet">{{ kindLabel(row) | translate }}</span>
             }
           </div>
           <div class="ad-mobile-card-row">
@@ -173,7 +173,7 @@
           <div class="ad-mobile-card-row">
             <span>{{ 'combo.stock' | translate }}</span>
             <span>
-              @if (row.trackInventory || row.isCombo) {
+              @if (row.trackInventory || isCombo(row)) {
                 <span
                   class="ad-pill"
                   [class.ad-pill--success]="!row.isOutOfStock"
@@ -213,7 +213,7 @@
       </mat-card>
     }
     @if (!pageRows.length) {
-      <cl-empty-state icon="fastfood" messageKey="theaters.food.empty"></cl-empty-state>
+      <cl-empty-state icon="fastfood" [messageKey]="i18n + '.empty'"></cl-empty-state>
     }
 
     @if (total > 0) {

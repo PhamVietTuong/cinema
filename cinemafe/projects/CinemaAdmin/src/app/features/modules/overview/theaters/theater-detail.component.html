@@ -181,7 +181,21 @@
         <span>{{ 'theaters.detail.tabFood' | translate }}</span>
       </ng-template>
       <div class="tab-body">
-        <app-theater-food [theaterId]="theaterId"></app-theater-food>
+        <app-theater-catalog [theaterId]="theaterId"></app-theater-catalog>
+      </div>
+    </mat-tab>
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <mat-icon class="tab-icon">redeem</mat-icon>
+        <span>{{ 'theaters.detail.tabMerchandise' | translate }}</span>
+      </ng-template>
+      <div class="tab-body">
+        <app-theater-catalog
+          [theaterId]="theaterId"
+          [kinds]="merchandiseKinds"
+          [createKind]="merchandiseKind"
+          i18n="theaters.merchandise"
+        ></app-theater-catalog>
       </div>
     </mat-tab>
     <mat-tab>

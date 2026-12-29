@@ -1,4 +1,10 @@
 {
+  "productKind": {
+    "food": "Đồ ăn",
+    "drink": "Đồ uống",
+    "combo": "Combo",
+    "merchandise": "Quà lưu niệm"
+  },
   "splashBanner": {
     "close": "Đóng",
     "imageAlt": "Khuyến mãi"
