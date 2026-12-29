@@ -91,21 +91,21 @@ test.describe('CinemaAdmin: theater merchandise', () => {
     const created = await adminApi(request, 'POST', 'CreateFoodAndDrink', {
       data: { theaterId: theater.id, name: `${PREFIX}-rejected`, price: 1000, isAvailable: true, kind: KIND.combo },
     });
-    expect(created.status()).toBe(500);
+    expect(created.status()).toBe(400);
     expect(await created.text()).toContain('Combo cannot be set here');
 
     const [saved] = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id })).filter((f) => f.name === item);
-    const updated = await adminApi(request, 'POST', 'UpdateFoodAndDrink', {
+    const updated = await adminApi(request, 'PUT', 'UpdateFoodAndDrink', {
       data: { id: saved.id, theaterId: theater.id, name: saved.name, price: saved.price, isAvailable: true, kind: KIND.combo },
     });
-    expect(updated.status()).toBe(500);
+    expect(updated.status()).toBe(400);
     const [after] = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id })).filter((f) => f.name === item);
     expect(after.kind).toBe(KIND.merchandise); // unchanged
   });
 
   test('merchandise tracks stock and can be a combo component', async ({ request }) => {
     const [merch] = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id })).filter((f) => f.name === item);
-    const stock = await adminApi(request, 'POST', 'SetFoodStock', {
+    const stock = await adminApi(request, 'PUT', 'SetFoodStock', {
       data: { foodAndDrinkId: merch.id, trackInventory: true, quantity: 7 },
     });
     expect(stock.status(), await stock.text()).toBe(200);

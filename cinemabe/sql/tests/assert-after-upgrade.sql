@@ -92,6 +92,17 @@ IF EXISTS (SELECT 1 FROM [FoodAndDrink] f JOIN [InvoiceFoodAndDrink] i ON i.[Foo
 BEGIN THROW 50044, 'item that already had ledger rows must not be re-stocked', 1; END
 PRINT 'ok: opening stock applied once to the old item only';
 
+-- 8c. product kind: Kind replaces IsCombo + IsDrink, backfilled from them, and both flag columns are gone
+IF COL_LENGTH('dbo.FoodAndDrink', 'Kind') IS NULL
+BEGIN THROW 50045, 'FoodAndDrink.Kind was not added', 1; END
+IF COL_LENGTH('dbo.FoodAndDrink', 'IsCombo') IS NOT NULL OR COL_LENGTH('dbo.FoodAndDrink', 'IsDrink') IS NOT NULL
+BEGIN THROW 50046, 'IsCombo / IsDrink must be dropped once Kind holds the answer', 1; END
+IF NOT EXISTS (SELECT 1 FROM [FoodAndDrink] WHERE [Id] = '70000000-0000-0000-0000-000000000003' AND [Kind] = 1)
+BEGIN THROW 50047, 'a known drink name must be backfilled to Kind 1 (Drink)', 1; END
+IF NOT EXISTS (SELECT 1 FROM [FoodAndDrink] WHERE [Id] = '70000000-0000-0000-0000-000000000004' AND [Kind] = 0)
+BEGIN THROW 50048, 'a plain item must be backfilled to Kind 0 (Food)', 1; END
+PRINT 'ok: Kind replaced the IsCombo / IsDrink flags and was backfilled from them';
+
 -- 9. snapshot / idempotence
 IF OBJECT_ID('dbo.HarnessSnapshot', 'U') IS NULL BEGIN CREATE TABLE [HarnessSnapshot] ([Name] varchar(60) PRIMARY KEY, [Cnt] bigint NOT NULL); END
 DECLARE @now TABLE ([Name] varchar(60), [Cnt] bigint);

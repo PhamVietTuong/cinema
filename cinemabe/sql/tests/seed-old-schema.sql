@@ -72,6 +72,11 @@ INSERT INTO [FoodAndDrink] ([Id],[TheaterId],[Name],[Price],[IsAvailable],[Creat
 INSERT INTO [FoodAndDrink] ([Id],[TheaterId],[Name],[Price],[IsAvailable],[CreationTime]) VALUES
   ('70000000-0000-0000-0000-000000000001', @Theater, N'Harness Old Item', 20000, 1, '20260101'),
   ('70000000-0000-0000-0000-000000000002', @Theater, N'Harness New Item', 20000, 1, '20270101');
+-- Product-kind block of upgrade_db.sql: it adds IsDrink, flags the known drink names, then folds IsCombo+IsDrink
+-- into Kind and drops both. Post-cutoff dates keep these two out of the opening-stock block above.
+INSERT INTO [FoodAndDrink] ([Id],[TheaterId],[Name],[Price],[IsAvailable],[CreationTime]) VALUES
+  ('70000000-0000-0000-0000-000000000003', @Theater, N'Coca-Cola', 30000, 1, '20270101'),
+  ('70000000-0000-0000-0000-000000000004', @Theater, N'Harness Snack', 25000, 1, '20270101');
 INSERT INTO [GiftCard] ([Id],[Code],[InitialBalance],[Balance],[CreationTime]) VALUES (@GiftCard, N'GC-HARNESS', 100000, 40000, @now);
 INSERT INTO [PromotionProgram] ([Id],[Title],[StartDate],[EndDate],[StacksWithMembershipDiscount],[CreationTime])
 VALUES (@Promo, N'Harness Promo', @now, DATEADD(DAY,30,@now), 1, @now);
