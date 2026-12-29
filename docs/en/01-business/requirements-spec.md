@@ -3,7 +3,7 @@
 > 🌐 Language: English | [Tiếng Việt](../../vi/01-business/requirements-spec.md)
 
 > Purpose: Requirements specification following the Software Testing course report template: requirements with `REQ-nn` codes and priorities, textual use cases, and a REQ → US → AC → test traceability table.
-> Sources: `docs/en/01-business/requirements.md`, `docs/en/01-business/user-stories.md`, `docs/en/01-business/business-rules.md`, `e2e/coverage/*.md`, `docs/en/03-technical/drawio/cinema.drawio` (page 7: use case diagram)
+> Sources: `docs/en/01-business/requirements.md`, `docs/en/01-business/user-stories.md`, `docs/en/01-business/business-rules.md`, `e2e/coverage/*.md`, `docs/en/03-technical/drawio/cinema.drawio` (page 7: use case diagram; pages 22-23: UC-06 and UC-08 sequences)
 > Last reviewed: 2026-12-21
 
 This document adds no new features: each `REQ` groups one or more existing `US-nn` from [user-stories.md](user-stories.md) (with their acceptance criteria `AC-nn.n`). The non-functional part reuses `NFR-01…20` from [requirements.md](requirements.md) section 5.
@@ -75,7 +75,7 @@ Metrics that have not been measured (see requirements.md section 5.3) are not es
 
 ## 4. Use cases
 
-Use case diagram: `docs/en/03-technical/drawio/cinema.drawio`, page 7. Below are the textual specifications for the 8 most important flows. The `AC-nn.n` criteria codes point back to [user-stories.md](user-stories.md).
+Use case diagram: `docs/en/03-technical/drawio/cinema.drawio`, page 7; UC-06 and UC-08 also have their own sequence pages there (22 and 23). Below are the textual specifications for the 8 most important flows. The `AC-nn.n` criteria codes point back to [user-stories.md](user-stories.md).
 
 Note on roles: the system has only 3 roles (`Admin`, `TheaterStaff`, `Customer`). "Seller", "GateKeeper" and "Approver" are permission groups in `RoleNames.cs`, not roles: `Sellers` and `GateKeepers` = `Admin,TheaterStaff`, `Approvers` = `Admin` only (see [roles-permissions.md](roles-permissions.md)).
 
