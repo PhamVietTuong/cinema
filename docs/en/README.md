@@ -57,6 +57,7 @@ The `01-business/` docs are the complete business-rule reference for this projec
 | [configuration.md](03-technical/configuration.md) | Every env var / config key, purpose, required/optional. |
 | [tech-stack.md](03-technical/tech-stack.md) | Languages, frameworks, key libraries with versions. |
 | [diagrams.md](03-technical/diagrams.md) | Mermaid diagrams: system context, ERD, booking to VNPay IPN to confirmation sequence, deployment. |
+| [scope-ticketing-and-concessions.md](03-technical/scope-ticketing-and-concessions.md) | The current core scope in one dossier: use cases, four sequences, a scoped ERD and the table specification for online and counter ticket sales, seat selection, payment, gate scan and concessions — plus the integrity/concurrency/no-reuse guarantees and the gaps against that scope. |
 | [drawio/cinema.drawio](03-technical/drawio/cinema.drawio) | draw.io source diagram of the system (open in diagrams.net). |
 
 ## 04-decisions
