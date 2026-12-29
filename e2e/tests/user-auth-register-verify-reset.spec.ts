@@ -199,18 +199,18 @@ test.describe('CinemaUser: verify email and password reset pages', () => {
     await expect(page.locator('[formcontrolname="email"]')).toBeVisible();
     await page.locator('[formcontrolname="email"]').fill('someone@example.invalid');
     await submit(page).click();
-    await expect(page.locator('.api-success')).toBeVisible();
+    await expect(page.locator('.auth-alert--success')).toBeVisible();
     await expect(page.locator('[formcontrolname="email"]'), 'the form is replaced by the confirmation').toHaveCount(0);
   });
 
   test('verify-email with a valid link confirms; with a bad token it shows an error', async ({ page }) => {
     await page.route('**/api/Identity/ConfirmEmail', (route) => route.fulfill({ status: 204, body: '' }));
     await page.goto('/auth/verify-email?email=someone%40example.invalid&token=good');
-    await expect(page.locator('.api-success')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('.auth-alert--success')).toBeVisible({ timeout: 10_000 });
 
     await page.unroute('**/api/Identity/ConfirmEmail');
     await page.goto('/auth/verify-email?email=someone%40example.invalid&token=definitely-not-valid');
-    await expect(page.locator('.api-error')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('.auth-alert--error')).toBeVisible({ timeout: 10_000 });
   });
 
   test('forgot-password validates the email, then shows the "sent" state (same answer for any address)', { tag: ['@BR-AUTH-04'] }, async ({ page }) => {
@@ -221,13 +221,13 @@ test.describe('CinemaUser: verify email and password reset pages', () => {
     await expect(page.locator('mat-error')).toBeVisible();
     await page.locator('[formcontrolname="email"]').fill('anyone@example.invalid');
     await submit(page).click();
-    await expect(page.locator('.api-success')).toBeVisible();
+    await expect(page.locator('.auth-alert--success')).toBeVisible();
     await expect(page.locator("a[href=\"/auth/login\"]").last()).toBeAttached();
   });
 
   test('reset-password without a link shows the invalid-link state; with a link it validates the new password', { tag: ['@BR-AUTH-04'] }, async ({ page }) => {
     await page.goto('/auth/reset-password');
-    await expect(page.locator('.api-error')).toBeVisible();
+    await expect(page.locator('.auth-alert--error')).toBeVisible();
     await expect(page.locator('[formcontrolname="newPassword"]')).toHaveCount(0);
 
     await page.goto('/auth/reset-password?email=someone%40example.invalid&token=abc');
@@ -244,7 +244,7 @@ test.describe('CinemaUser: verify email and password reset pages', () => {
     await page.locator('[formcontrolname="newPassword"]').fill('Valid-Passw0rd');
     await page.locator('[formcontrolname="confirmPassword"]').fill('Valid-Passw0rd');
     await submit(page).click();
-    await expect(page.locator('.api-error')).toBeVisible();
+    await expect(page.locator('.auth-alert--error')).toBeVisible();
   });
 
   test('responsive: the three recovery pages have no horizontal scroll at 360/768/1024', async ({ page }) => {

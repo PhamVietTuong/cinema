@@ -313,13 +313,17 @@ test.describe('API: booking lifecycle', () => {
 
     test('food: a quantity above the tracked stock is refused and nothing is booked', { tag: ['@BR-BOOK-03'] }, async ({ request }) => {
       const foods = await callOk<any>(request, 'POST', '/api/Cinema/GetFoodAndDrinks', { data: { pageIndex: 1, pageSize: 200, filters: { theaterId: st.theaterId } } });
-      const tracked = foods.results.find((f: any) => f.isAvailable && f.trackInventory && typeof f.availableQuantity === 'number' && f.availableQuantity < 100);
-      test.skip(!tracked, 'no inventory-tracked food item with stock below 100 at this theater; the stock rule is covered by BookingServiceTests');
+      const tracked = foods.results.find((f: any) => f.isAvailable && f.trackInventory && !f.isOutOfStock);
+      test.skip(!tracked, 'no inventory-tracked food item in stock at this theater; the stock rule is covered by BookingServiceTests');
+      // The public DTO caps availableQuantity at 10 (ComboAvailability.PublicCap), so availableQuantity + 1
+      // is a quantity the item may well have. The exact count is Admin-only: ask for it, then order one more.
+      const admin = await auth(request, ADMIN);
+      const stock = await callOk<any>(request, 'GET', '/api/Cinema/GetFoodStock', { headers: admin, params: { id: tracked.id } });
       const [seat] = pickSeats(seatsAll, 1, used);
       const res = await post(request, {
         ...base(),
         seats: [{ seatId: seat.id, patronCategoryId: patronFor(prices, seat).patronCategoryId }],
-        foods: [{ foodAndDrinkId: tracked.id, quantity: tracked.availableQuantity + 1 }],
+        foods: [{ foodAndDrinkId: tracked.id, quantity: stock.quantityOnHand + 1 }],
       });
       expect(res.status()).toBe(400);
       expect(await body(res)).toMatch(/out of stock or has insufficient quantity/);

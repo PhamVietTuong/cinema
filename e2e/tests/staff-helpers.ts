@@ -190,6 +190,67 @@ export async function roomsOf(request: APIRequestContext, auth: Auth, theaterId:
   return body.results;
 }
 
+/**
+ * A room of `theaterId` and a start time today, free for a screening, at or soon after `notBefore` (HH:mm).
+ *
+ * The staff specs need a showtime starting a few minutes from now, and the seeded catalog books every room all
+ * evening - asking for one fixed minute made them fail with "no free slot at HH:mm" whenever the run fell on a
+ * busy hour. The time is walked forward in 5-minute steps (default up to 2 hours, still today) and every room is
+ * tried at each step, with the same 25-minute turnover margin `createShowTime` uses. Throws when nothing is
+ * free in that window, so the caller can skip with a reason instead of failing deep inside createShowTime.
+ */
+export async function freeSlotToday(
+  request: APIRequestContext,
+  auth: Auth,
+  theaterId: string,
+  notBefore: string,
+  o: { skip?: string[]; minSeats?: number; minutes?: number; searchMinutes?: number } = {},
+): Promise<{ roomId: string; startAt: string }> {
+  const skip = o.skip ?? [];
+  const rooms = (await roomsOf(request, auth, theaterId)).filter((r) => !skip.includes(r.id) && r.seatCount >= (o.minSeats ?? 20));
+  const day = new Date();
+  const midnight = new Date(day.getFullYear(), day.getMonth(), day.getDate());
+  const from = midnight;
+  const to = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1, 2, 0, 0);
+  // 140 = the longest seeded runtime (~130) plus the 5 minutes createShowTime adds, rounded up. Guessing high
+  // (180) rejected rooms that do fit: a 3-hour window between two seeded shows is a free slot, not a busy one.
+  const length = (o.minutes ?? 140) * 60_000;
+  const gap = 25 * 60_000;
+
+  // One list call per room, then every candidate minute is checked in memory.
+  const busyByRoom = new Map<string, Array<{ start: number; end: number }>>();
+  for (const room of rooms) {
+    const { body } = await post<{ results: Array<{ startTime: string; endTime: string }> }>(request, auth, 'GetShowTimeList', {
+      pageIndex: 1,
+      pageSize: 200,
+      filters: { roomId: room.id, from: localIsoOf(from), to: localIsoOf(to) },
+    });
+    busyByRoom.set(room.id, body.results.map((r) => ({ start: new Date(r.startTime).getTime(), end: new Date(r.endTime).getTime() })));
+  }
+
+  const [h, m] = notBefore.split(':').map(Number);
+  for (let step = 0; step <= (o.searchMinutes ?? 120); step += 5) {
+    const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m + step, 0, 0);
+    if (at.getDate() !== day.getDate()) {
+      break; // past midnight: the showtime must be today
+    }
+    const start = at.getTime();
+    for (const room of rooms) {
+      const busy = busyByRoom.get(room.id) ?? [];
+      if (!busy.some((b) => start - gap < b.end && start + length + gap > b.start)) {
+        return { roomId: room.id, startAt: `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}` };
+      }
+    }
+  }
+  throw new Error(`theater ${theaterId}: no room free today from ${notBefore} (${rooms.length} rooms, +${o.searchMinutes ?? 120} min searched)`);
+}
+
+/** `YYYY-MM-DDTHH:mm:ss` in theater time - the API reads naive local times, never a UTC `toISOString()`. */
+function localIsoOf(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
 export async function seatsOf(request: APIRequestContext, auth: Auth, roomId: string): Promise<RoomSeat[]> {
   const { body } = await get<RoomSeat[]>(request, auth, 'GetRoomSeatMap', { roomId });
   return body.filter((seat) => seat.isActive && !seat.isAisle);

@@ -4,7 +4,7 @@ import { KIND } from './admin-helpers';
 import { cleanupAll, createShowTime, getPrices, getSeats, patronFor, pickSeats, trackInvoice, type ShowTimeFixture } from './data';
 import {
   STAFF_THEATER_SESSION, adminAuth, businessDayString, customerAuth, dayString, ensureStaffTheaterSession, filterDate, filterSelect, forceEnglish, forgetTheater, movieWithRating,
-  nearNowStart, post, roomsOf, staffAuth, staffUser, theatersOf,
+  nearNowStart, post, staffAuth, staffUser, theatersOf, freeSlotToday,
 } from './staff-helpers';
 
 // CinemaStaff: sales reports (features.md "Sales reports", US-26, route /reports; management roles = Admin only).
@@ -55,9 +55,9 @@ test.beforeAll(async ({ request }) => {
   test.skip(!START, 'the near-now showtime would fall after midnight');
   await ensureStaffTheaterSession();
   theaterId = staffUser().theaterId as string;
-  const rooms = (await roomsOf(request, adminAuth(), theaterId)).filter((r) => r.seatCount >= 20);
   const movie = await movieWithRating(request, 'P');
-  show = await createShowTime(request, { roomId: rooms[0].id, dayOffset: 0, startAt: START as string, movieId: movie?.id, maxMinAge: 12 });
+  const slot = await freeSlotToday(request, adminAuth(), theaterId, START as string);
+  show = await createShowTime(request, { roomId: slot.roomId, dayOffset: 0, startAt: slot.startAt, movieId: movie?.id, maxMinAge: 12 });
   const foods = await post<{ results: { id: string; name: string; price: number; kind: number; isAvailable: boolean }[] }>(request, adminAuth(), 'GetFoodAndDrinks', {
     pageIndex: 1, pageSize: 100, filters: { theaterId },
   });
