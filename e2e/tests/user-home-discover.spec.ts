@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures';
 import { ANONYMOUS, USER_URL, blockExternalMedia, dismissSplashBanner } from './helpers';
-import { callOk, cleanupAll, createShowTime } from './data';
+import { callOk, cleanupAll, createShowTimeInWindow } from './data';
 import { atEachViewport, expectNoHorizontalScroll, postList } from './user-support';
 
 // CinemaUser home (`/`): hero, quick-booking bar, now-showing / coming-soon rows, promotions, theaters grid and the
@@ -71,8 +71,12 @@ test.describe('CinemaUser: home discover', () => {
     await expect(selects.nth(0).locator('option:not([value=""])').first()).toBeAttached({ timeout: 15_000 });
     const slug = (await selects.nth(0).locator('option:not([value=""])').first().getAttribute('value')) as string;
     const movie = await callOk<{ id: string }>(request, 'GET', '/api/Cinema/GetMovieBySlug', { params: { slug } });
-    await createShowTime(request, { movieId: movie.id, maxMinAge: 18 });
+    // In the window, or the bar cannot show it: see createShowTimeInWindow.
+    await createShowTimeInWindow(request, { movieId: movie.id, maxMinAge: 18 });
     try {
+      // The bar read this movie's theaters when the page loaded, before the showtime above existed.
+      await page.reload();
+      await dismissSplashBanner(page);
       await selects.nth(0).selectOption(slug);
       await expect(selects.nth(1)).toBeEnabled({ timeout: 10_000 });
       await selects.nth(1).selectOption({ index: 1 });

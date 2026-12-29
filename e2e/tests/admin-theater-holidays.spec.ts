@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures';
 import { ADMIN_URL, SESSION, blockExternalMedia, uniqueName } from './helpers';
+import { dayString } from './staff-helpers';
 import { VIEWPORTS, confirmDialog, adminApi, adminList, dialog, ensureFixtureTheater, fill, hasHorizontalScroll, openTheaterTab, saveDialog, THEATER_TAB,
 } from './admin-helpers';
 
@@ -26,7 +27,12 @@ test.describe('CinemaAdmin: theater holiday slot pricing', () => {
   test.describe.configure({ mode: 'serial' });
   test.beforeAll(async ({ request }) => {
     theater = await ensureFixtureTheater(request);
-    const h = await adminApi(request, 'POST', 'CreateHoliday', { data: { name: holidayName, date: '2026-12-03', priceMultiplier: 1.6 } });
+    // A date computed from today, never a literal: the screen lists upcoming holidays, so a hard-coded date
+    // silently stops being one and this spec starts failing on the calendar rather than on the code.
+    // dayString, not toISOString: the business date is theater time (TZ pinned to Asia/Ho_Chi_Minh).
+    const future = new Date();
+    future.setDate(future.getDate() + 60);
+    const h = await adminApi(request, 'POST', 'CreateHoliday', { data: { name: holidayName, date: dayString(future), priceMultiplier: 1.6 } });
     expect(h.status(), await h.text()).toBe(200);
     holidayId = (await h.json()).id;
     const s = await adminApi(request, 'POST', 'CreateTimeSlot', { data: { theaterId: theater.id, name: slotName, startTime: '21:00', endTime: '22:00' } });

@@ -47,7 +47,7 @@ Sources: `docs/en/02-product/features.md` (CinemaStaff), `docs/en/01-business/bu
 | BR-STAFF-05 Theater staff pinned to own theater (403 cross-theater) | roles-permissions | staff-roles-and-theater-scoping | Covered |
 | BR-STAFF-06 Customer refused in staff app (UI + API 403) | roles-permissions | staff-roles-and-theater-scoping | Covered |
 | BR-STAFF-07 Price override Approvers only | AC-14.7 | staff-counter-sale | Covered (UI control hidden for staff, API 403, Admin lowers price, raising is 400) |
-| BR-GATE-01 Admit once, atomic; second scan AlreadyUsed with who/when | AC-16.1, 16.5, 16.8 | staff-gate-scan | Covered |
+| BR-GATE-01 Admit once, atomic; second scan AlreadyUsed with who/when | AC-16.1, 16.5, 16.8 | staff-gate-scan, staff-gate-lookup, staff-counter-sale | Covered. The three admit assertions skip, with the reason, when the seeded schedule leaves no room free within the gate's 30-minute admit window, so they prove admission on a day the theater can host the fixture and never pass silently on a day it cannot |
 | BR-GATE-02 Unknown/invoice code is NotFound | AC-16.2 | staff-gate-scan | Covered |
 | BR-GATE-03 Wrong theater refused, reveals nothing | AC-16.4 | staff-gate-scan | Covered |
 | BR-GATE-04 Admit window 30 min before start to end (TooEarly/Expired) | AC-16.6 | staff-gate-scan | Partial (TooEarly proven; Expired needs a past showtime, which CreateShowTime refuses) |

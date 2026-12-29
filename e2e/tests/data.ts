@@ -429,6 +429,27 @@ async function page<T>(request: APIRequestContext, path: string, headers: Record
  * slot of a room whose prices resolve and whose theater is active, and registers it for `cleanupAll`. Retries other
  * slots/rooms when the overlap or availability rules refuse the first pick. Throws if nothing fits after 40 tries.
  */
+/**
+ * A showtime the PUBLIC pages can actually show. The movie detail payload every customer-facing page reads -
+ * the detail list, the deep link, the quick-booking bar - carries only today + the next 3 days
+ * (`MovieManager.ScheduleWindowDays`). `createShowTime` with no `dayOffset` is free to fall back to day
+ * 15..17 when the nearer day is full, and a fixture placed there is invisible to those pages: the page is
+ * then right to show nothing, and the spec fails on its own fixture rather than on the app.
+ *
+ * So name the day, and try each one inside the window before giving up.
+ */
+export async function createShowTimeInWindow(request: APIRequestContext, opts: CreateShowTimeOptions = {}): Promise<ShowTimeFixture> {
+  let last: Error | undefined;
+  for (const dayOffset of [1, 2, 3]) {
+    try {
+      return await createShowTime(request, { ...opts, dayOffset });
+    } catch (error) {
+      last = error as Error; // every room busy that day: try the next, still inside the window
+    }
+  }
+  throw new Error(`createShowTimeInWindow: no free slot on day 1, 2 or 3 (${last?.message})`);
+}
+
 export async function createShowTime(request: APIRequestContext, opts: CreateShowTimeOptions = {}): Promise<ShowTimeFixture> {
   const admin = await auth(request, ADMIN);
   const today = new Date();

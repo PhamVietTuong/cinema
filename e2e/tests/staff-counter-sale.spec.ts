@@ -39,6 +39,8 @@ let customerPhone: string;
 const taken = new Set<string>();
 let seatsOfShow: Seat[];
 let sellable: { seatId: string; patronCategoryId: string }[] = [];
+/** QR of a ticket FULL FLOW sold, read by the gate test that follows it in this serial describe. */
+let soldQr = '';
 
 const digits = (text: string | null): number => Number((text ?? '').replace(/[^\d]/g, ''));
 
@@ -88,8 +90,26 @@ async function chooseShowtime(page: Page): Promise<void> {
   await expect(page.locator('cl-seat-map')).toBeVisible();
 }
 
-const seatCell = (page: Page, label: string) => page.locator('cl-seat-map .seat', { hasText: new RegExp(`^${label}$`) });
+// By accessible name, not by text: the template renders the label padded (` A1 `), so an anchored
+// /^A1$/ against textContent never matches. getByRole normalises the name, and it is what a screen
+// reader and a keyboard user go by, so the locator breaks only if the seat really stops being "A1".
+const seatCell = (page: Page, label: string) =>
+  page.locator('cl-seat-map').getByRole('button', { name: label, exact: true });
 const totalOf = (page: Page) => page.locator('staff-counter-summary .cl-pb__row--total .cl-pb__amount');
+
+/** The order total once two reads a beat apart agree: the quote is server-side and lands per seat. */
+async function settledTotal(page: Page): Promise<number> {
+  let last = -1;
+  await expect
+    .poll(async () => {
+      const now = digits(await totalOf(page).innerText());
+      const stable = now > 0 && now === last;
+      last = now;
+      return stable;
+    }, { intervals: [400, 400, 400, 400, 400, 400, 400, 400] })
+    .toBe(true);
+  return last;
+}
 
 test.describe('CinemaStaff: counter sale as theater staff', () => {
   test.use({ storageState: STAFF_THEATER_SESSION });
@@ -225,7 +245,7 @@ test.describe('CinemaStaff: counter sale as theater staff', () => {
     await expect(page.getByRole('button', { name: /complete sale/i })).toBeVisible();
   });
 
-  test('FULL FLOW: two seats, cash with change -> receipt with a ticket card per seat -> seats gone for online customers -> ticket admitted at the gate', { tag: ['@BR-POS-01', '@BR-POS-03'] }, async ({ page, request }) => {
+  test('FULL FLOW: two seats, cash with change -> receipt with a ticket card per seat -> seats gone for online customers', { tag: ['@BR-POS-01'] }, async ({ page, request }) => {
     const seats = freshSeats(2);
     await openPos(page);
     await chooseShowtime(page);
@@ -233,8 +253,9 @@ test.describe('CinemaStaff: counter sale as theater staff', () => {
       await seatCell(page, seatLabel(seat)).click();
     }
     await expect(page.locator('table.pos-tickets tbody tr')).toHaveCount(2);
-    await expect.poll(async () => digits(await totalOf(page).innerText())).toBeGreaterThan(0);
-    const due = digits(await totalOf(page).innerText());
+    // Settled, not merely non-zero: each seat is priced by its own server quote, so a total read right after
+    // the rows appear can still be one seat's worth, and the cash tender below would then fall short.
+    const due = await settledTotal(page);
 
     await page.getByRole('button', { name: /\+ cash/i }).click();
     await page.locator('.pos-tender').first().locator('input.pos-amount-input').fill(String(due + 10_000));
@@ -272,10 +293,19 @@ test.describe('CinemaStaff: counter sale as theater staff', () => {
     await seatCell(page, seatLabel(seats[0])).click();
     await expect(page.locator('table.pos-tickets')).toHaveCount(0);
 
-    // ── A counter ticket is a real ticket: the gate admits it once ──────────────────────
-    const scan = await post<{ outcome: number }>(request, staffAuth(), 'Scan', { code: sale.tickets[0].qrCode, theaterId });
+    soldQr = sale.tickets[0].qrCode;
+  });
+
+  // Its own test, not the tail of FULL FLOW: the gate admits only inside the 30-minute window before the
+  // start (ScanOutcome.TooEarly). When the seeded schedule books every room near now, freeSlotToday has to
+  // place our showtime further out, and this skips with the reason instead of failing the whole sale flow.
+  test('a counter ticket is a real ticket: the gate admits it, once', { tag: ['@BR-POS-03'] }, async ({ request }) => {
+    const minutesOut = Math.round((new Date(show.startTime).getTime() - Date.now()) / 60_000);
+    test.skip(minutesOut > 30, `the showtime starts in ${minutesOut} min, past the gate's 30-minute admit window`);
+    expect(soldQr, 'FULL FLOW sold a ticket').toBeTruthy();
+    const scan = await post<{ outcome: number }>(request, staffAuth(), 'Scan', { code: soldQr, theaterId });
     expect(scan.body.outcome, 'Admitted').toBe(0);
-    const again = await post<{ outcome: number }>(request, staffAuth(), 'Scan', { code: sale.tickets[0].qrCode, theaterId });
+    const again = await post<{ outcome: number }>(request, staffAuth(), 'Scan', { code: soldQr, theaterId });
     expect(again.body.outcome, 'AlreadyUsed').toBe(3);
   });
 

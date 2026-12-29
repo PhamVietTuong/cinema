@@ -109,6 +109,20 @@ async function setRange(page: Page, from: string, to: string): Promise<void> {
 }
 
 const runButton = (page: Page) => page.getByRole('button', { name: /run report/i });
+
+/**
+ * Narrow the report to the staff theater. As Admin it otherwise covers every theater, and the occupancy
+ * table renders only its first MAX_OCCUPANCY_ROWS (100) of the ~400 showtimes a day the seed holds, so our
+ * own row falls off the end.
+ * The empty multi-select's floating label sits on top of the select and swallows the pointer: click through it.
+ */
+async function onlyStaffTheater(page: Page): Promise<void> {
+  await filterSelect(page, /^theaters/i).click({ force: true });
+  const theaters = await theatersOf(page.request, adminAuth());
+  const name = theaters.find((t) => t.id === theaterId)?.name as string;
+  await page.getByRole('option', { name, exact: true }).click();
+  await page.keyboard.press('Escape');
+}
 const kpi = (page: Page, label: RegExp) => page.locator('cl-kpi-card', { hasText: label }).locator('.kpi-value');
 
 test.describe('CinemaStaff: sales reports as Admin', () => {
@@ -171,13 +185,7 @@ test.describe('CinemaStaff: sales reports as Admin', () => {
   test('FULL FLOW: totals equal what the counter sold (ticket + combo), per theater, and the KPIs agree', { tag: ['@BR-STAFF-04'] }, async ({ page }) => {
         await openReports(page);
     await setRange(page, today(), today());
-    // Narrow to the staff theater with the multi-select.
-    // The empty multi-select's floating label sits on top of the select and intercepts the pointer, so click through it (force).
-    await filterSelect(page, /^theaters/i).click({ force: true });
-    const theaters = await theatersOf(page.request, adminAuth());
-    const name = theaters.find((t) => t.id === theaterId)?.name as string;
-    await page.getByRole('option', { name, exact: true }).click();
-    await page.keyboard.press('Escape');
+    await onlyStaffTheater(page);
     await runButton(page).click();
 
     const total = page.locator('table.report-table tfoot tr').first();
@@ -203,6 +211,7 @@ test.describe('CinemaStaff: sales reports as Admin', () => {
   test('occupancy lists the showtime we sold a seat for, with sold / active seats', async ({ page }) => {
     await openReports(page);
     await setRange(page, today(), today());
+    await onlyStaffTheater(page);
     await runButton(page).click();
     const row = page.locator('table.report-table tbody tr', { hasText: show.movieTitle }).filter({ hasText: show.roomName });
     await expect(row.first()).toBeVisible();
