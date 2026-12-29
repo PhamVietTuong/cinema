@@ -234,7 +234,9 @@
     "seats": {
       "empty": "Phòng chiếu này chưa có sơ đồ ghế. Vui lòng chọn suất chiếu khác.",
       "loadFailed": "Không tải được sơ đồ ghế. Vui lòng thử lại hoặc chọn suất chiếu khác.",
-      "retry": "Thử lại"
+      "retry": "Thử lại",
+      "kindStandard": "Ghế Đơn",
+      "kindDouble": "Ghế Đôi"
     },
     "checkout": {
       "backToSeats": "Quay lại chọn ghế"
@@ -242,18 +244,6 @@
     "panel": {
       "title": "Đặt vé",
       "close": "Đóng"
-    },
-    "seats": {
-      "screen": "MÀN HÌNH",
-      "legendAvailable": "Ghế Trống",
-      "legendSelected": "Đang Chọn",
-      "legendOccupied": "Đã Bán",
-      "selectedTitle": "Ghế Đã Chọn",
-      "empty": "Chưa chọn ghế",
-      "notAvailableForCategory": "Không khả dụng cho loại vé này",
-      "legendDouble": "Ghế Đôi",
-      "kindStandard": "Ghế Đơn",
-      "kindDouble": "Ghế Đôi"
     },
     "summary": {
       "subtotal": "Tạm tính ({{count}} ghế)",
