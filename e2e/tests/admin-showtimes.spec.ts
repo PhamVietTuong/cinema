@@ -48,10 +48,22 @@ async function pickTarget(request: APIRequestContext): Promise<Target> {
     (m) => m.isActive && m.releaseDate <= DAY && (!m.endDate || m.endDate >= DAY) && m.duration >= 90 && m.duration <= 130 &&
       titleCount.get(m.title) === 1 && !/[()]/.test(m.title),
   );
-  const room = rooms.find((r) => r.status === 0 && theaterById.get(r.theaterId)?.isActive && bufferOf.get(r.roomTypeId) > 0 &&
+  const usable = rooms.filter((r) => r.status === 0 && theaterById.get(r.theaterId)?.isActive && bufferOf.get(r.roomTypeId) > 0 &&
     rooms.filter((o) => o.name === r.name && o.theaterId === r.theaterId).length === 1);
+  // The seeded catalog books most rooms every day, and this spec needs a free one: it creates a showtime at a
+  // random time and then proves the overlap and buffer rules against that one showtime alone. Picking the first
+  // usable room instead would collide with whatever the seed already put there, differently every day.
+  // Asked room by room (PageSize caps at 200, below a day's showtime count) and stopped at the first free one.
+  let room: any;
+  for (const candidate of usable.slice(0, 40)) {
+    const booked = await adminList<any>(request, 'GetShowTimeList', { roomId: candidate.id, from: `${DAY}T00:00:00`, to: `${DAY}T23:59:59` });
+    if (booked.filter((st) => st.startTime?.startsWith(DAY)).length === 0) {
+      room = candidate;
+      break;
+    }
+  }
   if (!movie || !room) {
-    throw new Error('No suitable movie/room in the dev DB for the showtime spec');
+    throw new Error('No suitable movie/free room in the dev DB for the showtime spec');
   }
   return {
     movie, roomId: room.id, roomName: room.name, theaterName: theaterById.get(room.theaterId).name,
@@ -176,9 +188,11 @@ test.describe('CinemaAdmin: showtimes', () => {
     const message = await submitExpectingRefusal(page);
     expect(message.length).toBeGreaterThan(0);
     await cancelDialog(page);
-    // Nothing was created: only our showtime exists in that room that day.
+    // Nothing was created: the room still holds only the showtime this spec made.
     const rows = await adminList<any>(request, 'GetShowTimeList', { roomId: target.roomId, from: `${DAY}T00:00:00`, to: `${DAY}T23:59:59` });
-    expect(rows.filter((r) => r.startTime?.startsWith(DAY))).toHaveLength(1);
+    const mine = rows.filter((r) => r.startTime?.startsWith(DAY) && createdIds.includes(r.id));
+    expect(rows.filter((r) => r.startTime?.startsWith(DAY))).toHaveLength(mine.length);
+    expect(mine).toHaveLength(1);
   });
 
   test('a gap smaller than the room type turnover buffer is refused (AC-20.5)', async ({ page }) => {

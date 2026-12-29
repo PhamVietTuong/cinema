@@ -27,7 +27,7 @@ test.describe('CinemaAdmin: theater merchandise', () => {
   });
   test.afterAll(async ({ request }) => {
     // combos first (they reference the items), then the plain items
-    const mine = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id })).filter((f) => f.name.startsWith(PREFIX));
+    const mine = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id, keyword: PREFIX }, 200)).filter((f) => f.name.startsWith(PREFIX));
     for (const f of [...mine.filter((m) => m.kind === KIND.combo), ...mine.filter((m) => m.kind !== KIND.combo)]) {
       await adminApi(request, 'DELETE', 'DeleteFoodAndDrink', { query: { id: f.id } });
     }
@@ -46,7 +46,7 @@ test.describe('CinemaAdmin: theater merchandise', () => {
     await expect(toast(page, 'success')).toBeVisible();
     await expect(gridRow(page, item)).toHaveCount(1);
 
-    const [saved] = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id })).filter((f) => f.name === item);
+    const [saved] = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id, keyword: item })).filter((f) => f.name === item);
     expect(saved.kind).toBe(KIND.merchandise);
 
     await openTheaterTab(page, theater.id, THEATER_TAB.food);
@@ -62,7 +62,7 @@ test.describe('CinemaAdmin: theater merchandise', () => {
     await saveDialog(page);
     await expect(gridRow(page, item)).toHaveCount(0); // gone from Merchandise
 
-    let [saved] = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id })).filter((f) => f.name === item);
+    let [saved] = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id, keyword: item })).filter((f) => f.name === item);
     expect(saved.kind).toBe(KIND.drink);
 
     await openTheaterTab(page, theater.id, THEATER_TAB.food);
@@ -72,7 +72,7 @@ test.describe('CinemaAdmin: theater merchandise', () => {
     await iconButton(gridRow(page, item), 'edit').click();
     await selectOption(page, dialog(page), 'kind', /Merchandise|Quà lưu niệm/);
     await saveDialog(page);
-    [saved] = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id })).filter((f) => f.name === item);
+    [saved] = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id, keyword: item })).filter((f) => f.name === item);
     expect(saved.kind).toBe(KIND.merchandise);
   });
 
@@ -94,17 +94,17 @@ test.describe('CinemaAdmin: theater merchandise', () => {
     expect(created.status()).toBe(400);
     expect(await created.text()).toContain('Combo cannot be set here');
 
-    const [saved] = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id })).filter((f) => f.name === item);
+    const [saved] = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id, keyword: item })).filter((f) => f.name === item);
     const updated = await adminApi(request, 'PUT', 'UpdateFoodAndDrink', {
       data: { id: saved.id, theaterId: theater.id, name: saved.name, price: saved.price, isAvailable: true, kind: KIND.combo },
     });
     expect(updated.status()).toBe(400);
-    const [after] = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id })).filter((f) => f.name === item);
+    const [after] = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id, keyword: item })).filter((f) => f.name === item);
     expect(after.kind).toBe(KIND.merchandise); // unchanged
   });
 
   test('merchandise tracks stock and can be a combo component', async ({ request }) => {
-    const [merch] = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id })).filter((f) => f.name === item);
+    const [merch] = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id, keyword: item })).filter((f) => f.name === item);
     const stock = await adminApi(request, 'PUT', 'SetFoodStock', {
       data: { foodAndDrinkId: merch.id, trackInventory: true, quantity: 7 },
     });
@@ -120,7 +120,7 @@ test.describe('CinemaAdmin: theater merchandise', () => {
     });
     expect(save.status(), await save.text()).toBeLessThan(300);
 
-    const [savedCombo] = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id })).filter((f) => f.id === combo.id);
+    const [savedCombo] = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id, keyword: PREFIX }, 200)).filter((f) => f.id === combo.id);
     expect(savedCombo.kind).toBe(KIND.combo);
     expect(savedCombo.availableQuantity).toBe(7); // capped by its only component
 

@@ -55,17 +55,15 @@
   </div>
 } @else {
   <div class="mc-card mc-card--actions" [class.mc-card--fixed]="fixedWidth" appRevealOnScroll>
-    <!-- Not a <button>: the poster holds its own interactive children (the watchlist toggle, the
-         flag), which may not nest inside one. It carries the button role and its own key handlers
-         instead, so the poster is operable from the keyboard like the title link beside it. -->
+    <!-- A mouse shortcut only, deliberately outside the keyboard and a11y trees: it holds its own
+         interactive children (the watchlist toggle, the flag), and role="button" forbids that nesting
+         just as <button> does (axe: nested-interactive). Nothing is lost - everything the poster does
+         is reachable from the body below it: the title link opens the detail page, and the Trailer
+         button opens the trailer. Not aria-hidden either: the watchlist toggle inside it must stay
+         focusable, and aria-hidden over a focusable child is its own violation. -->
     <div
       class="mc-poster"
-      role="button"
-      tabindex="0"
-      [attr.aria-label]="movie.title"
       (click)="openTrailer($event)"
-      (keydown.enter)="onPosterKey($event)"
-      (keydown.space)="onPosterKey($event)"
       [routerLink]="!hasTrailer ? detailCommands : null"
     >
       <img
