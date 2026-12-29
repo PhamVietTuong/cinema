@@ -27,14 +27,17 @@ DECLARE @ActiveTheatersOnly bit = 0;
 DECLARE @Catalog TABLE (
     Name        nvarchar(200) NOT NULL PRIMARY KEY,
     Price       float         NOT NULL,
-    Description nvarchar(max) NULL
+    Description nvarchar(max) NULL,
+    ImageUrl    nvarchar(max) NULL
 );
 
--- No ImageUrl on purpose: the storefront falls back to its own icon rather than a broken <img>.
-INSERT INTO @Catalog (Name, Price, Description) VALUES
-    (N'Móc Khóa Phim', 49000,  N'Móc khóa kim loại in logo rạp'),
-    (N'Ly Sưu Tầm',    129000, N'Ly nhựa sưu tầm phiên bản phim, 750ml'),
-    (N'Áo Thun Phim',  199000, N'Áo thun cotton in poster phim, size M/L/XL');
+-- The images ship with the apps (projects/CinemaLib/assets, built into each app's assets/), so this
+-- script depends on no outside host: a relative URL resolves against whichever app renders it.
+-- A theater swaps in photos of its own stock through the upload button in the item dialog.
+INSERT INTO @Catalog (Name, Price, Description, ImageUrl) VALUES
+    (N'Móc Khóa Phim', 49000,  N'Móc khóa kim loại in logo rạp',         N'assets/merchandise/keyring.svg'),
+    (N'Ly Sưu Tầm',    129000, N'Ly nhựa sưu tầm phiên bản phim, 750ml', N'assets/merchandise/cup.svg'),
+    (N'Áo Thun Phim',  199000, N'Áo thun cotton in poster phim, size M/L/XL', N'assets/merchandise/tshirt.svg');
 
 DECLARE @Now datetime = GETUTCDATE();
 
@@ -47,7 +50,7 @@ INSERT INTO [FoodAndDrink]
     ([Id], [TheaterId], [Name], [Price], [Description], [ImageUrl], [IsAvailable],
      [Kind], [TrackInventory], [QuantityOnHand], [CreationTime])
 OUTPUT inserted.[Id], inserted.[TheaterId] INTO @Inserted (Id, TheaterId)
-SELECT NEWID(), t.[Id], c.Name, c.Price, c.Description, NULL, 1,
+SELECT NEWID(), t.[Id], c.Name, c.Price, c.Description, c.ImageUrl, 1,
        3, 1, @OpeningStock, @Now
 FROM [Theater] t
 CROSS JOIN @Catalog c
@@ -108,14 +111,27 @@ WHERE f.[Kind] = 0;
 
 DECLARE @Reclassified int = @@ROWCOUNT;
 
+-- ── 4. Give a catalog item still without a picture the shipped one ──────────────────
+-- Only when ImageUrl is empty: a photo a theater uploaded of its own stock is never replaced.
+UPDATE f
+SET f.[ImageUrl] = c.ImageUrl, f.[LastUpdatedTime] = @Now
+FROM [FoodAndDrink] f
+JOIN @Catalog c ON c.Name = f.[Name]
+WHERE f.[Kind] = 3
+  AND c.ImageUrl IS NOT NULL
+  AND (f.[ImageUrl] IS NULL OR LTRIM(RTRIM(f.[ImageUrl])) = N'');
+
+DECLARE @Pictured int = @@ROWCOUNT;
+
 COMMIT TRANSACTION;
 
 -- ── Summary ─────────────────────────────────────────────────────────────────
 PRINT CONCAT(N'Items inserted          : ', @NewItems);
 PRINT CONCAT(N'Tracking switched on    : ', @Switched);
 PRINT CONCAT(N'Re-classified to Kind 3 : ', @Reclassified);
+PRINT CONCAT(N'Pictures filled in      : ', @Pictured);
 
-SELECT t.[Name] AS Theater, f.[Name] AS Item, f.[Price], f.[TrackInventory], f.[QuantityOnHand],
+SELECT t.[Name] AS Theater, f.[Name] AS Item, f.[Price], f.[ImageUrl], f.[TrackInventory], f.[QuantityOnHand],
        (SELECT COUNT(*) FROM [StockMovement] m WHERE m.[FoodAndDrinkId] = f.[Id]) AS LedgerRows
 FROM [FoodAndDrink] f
 JOIN [Theater] t ON t.[Id] = f.[TheaterId]

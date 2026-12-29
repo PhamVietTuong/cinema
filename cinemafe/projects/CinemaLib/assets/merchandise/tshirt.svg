@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Ao thun phim">
+  <rect width="400" height="300" fill="#f5f2ee"/>
+  <path d="M158 56 h22 a20 20 0 0 0 40 0 h22 l50 32 l-24 42 l-22 -14 v138 h-92 v-138 l-22 14 l-24 -42 z" fill="#1a1a1a"/>
+  <path d="M180 56 a20 20 0 0 0 40 0 l-6 -4 a26 26 0 0 1 -28 0 z" fill="#3a3a3a"/>
+  <rect x="166" y="122" width="68" height="68" rx="8" fill="#e50914"/>
+  <path d="M188 140 l30 16 l-30 16 z" fill="#f5f2ee"/>
+  <rect x="166" y="202" width="68" height="8" rx="4" fill="#e50914"/>
+</svg>

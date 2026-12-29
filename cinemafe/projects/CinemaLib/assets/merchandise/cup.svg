@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Ly suu tam">
+  <rect width="400" height="300" fill="#f5f2ee"/>
+  <path d="M150 74 h100 l-12 170 a16 16 0 0 1 -16 14 h-44 a16 16 0 0 1 -16 -14 z" fill="#e50914"/>
+  <path d="M150 74 h100 l-3 42 h-94 z" fill="#b0060f"/>
+  <rect x="142" y="60" width="116" height="18" rx="9" fill="#1a1a1a"/>
+  <path d="M258 96 c34 10 34 54 2 64 l2 -22 c12 -6 12 -16 -2 -20 z" fill="#1a1a1a"/>
+  <g fill="#f5f2ee">
+    <rect x="170" y="140" width="60" height="9" rx="4"/>
+    <rect x="176" y="162" width="48" height="9" rx="4"/>
+    <circle cx="200" cy="200" r="16" fill="none" stroke="#f5f2ee" stroke-width="7"/>
+  </g>
+</svg>
