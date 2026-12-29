@@ -17,7 +17,7 @@
 | Đồ ăn, nước uống và combo mua trên cùng một hóa đơn, kèm sổ cái kho | Màn hình CRUD của admin cho các danh mục đứng sau |
 | Ba tính chất toàn vẹn: dữ liệu đặt chỗ nhất quán, đặt vé đồng thời, không dùng lại vé | Mọi thứ khác trong [`../02-product/features.md`](../02-product/features.md) |
 
-**Hai khoảng trống so với phát biểu phạm vi — đọc mục 7 trước khi lập kế hoạch.** Quà lưu niệm hoàn toàn chưa được mô hình hóa, và đơn online có đồ ăn thì không có bước giao hàng.
+**Một khoảng trống so với phát biểu phạm vi — đọc mục 7 trước khi lập kế hoạch.** Đó là khoảng trống về truy vết trong ma trận coverage e2e, không phải thiếu tính năng: quà lưu niệm là một loại hàng chính thức (`ProductKind.Merchandise`), còn bán tại quầy thì đóng dấu đã giao ngay tại máy tính tiền.
 
 ## 2. Use case
 
@@ -29,9 +29,9 @@ Tác nhân: **Customer** (CinemaUser), **TheaterStaff** (CinemaStaff, bị ràng
 | UC-03 | Bán vé tại quầy | TheaterStaff | requirements-spec.md §4 |
 | UC-04 | Soát vé tại cổng | TheaterStaff | requirements-spec.md §4 |
 | UC-05 | Nhả ghế khi khách bỏ dở thanh toán | PendingBookingReaper | requirements-spec.md §4 |
-| **UC-09** | **Mua đồ ăn, nước uống hoặc combo trên cùng giao dịch vé** | Customer / TheaterStaff | **mới, bên dưới** |
+| **UC-09** | **Mua đồ ăn, nước uống, combo hoặc quà lưu niệm trên cùng giao dịch vé** | Customer / TheaterStaff | **mới, bên dưới** |
 
-### UC-09 Mua đồ ăn, nước uống hoặc combo trên cùng giao dịch vé
+### UC-09 Mua đồ ăn, nước uống, combo hoặc quà lưu niệm trên cùng giao dịch vé
 
 | Mục | Nội dung |
 |---|---|
@@ -40,7 +40,6 @@ Tác nhân: **Customer** (CinemaUser), **TheaterStaff** (CinemaStaff, bị ràng
 | Luồng chính | 1. Chọn mặt hàng kèm số lượng; combo là một dòng. 2. Server gộp các dòng trùng theo `FoodAndDrinkId` (nếu không khóa `(InvoiceId, FoodAndDrinkId)` sẽ đụng nhau). 3. Combo được bung qua `ComboItem` thành các thành phần; nhu cầu được cộng dồn theo từng thành phần. 4. Nhu cầu được trừ theo thứ tự `FoodAndDrinkId` tăng dần — thứ tự cố định để hai đơn đồng thời cùng mặt hàng không thể deadlock — mỗi lần bằng lệnh cập nhật có điều kiện `WHERE QuantityOnHand + delta >= 0`. 5. Hóa đơn được tạo với `FoodStatus = Pending`, và mỗi thành phần được ghi một dòng `StockMovement` kiểu `Sale` với số lượng **âm**, trong cùng transaction |
 | Luồng thay thế | Báo giá (`QuoteCounter`, `QuoteBooking`) là dry run: vẫn kiểm tra tồn nhưng không giữ gì cả. Thiếu hàng, mặt hàng ngừng bán, mặt hàng của rạp khác, hoặc combo mất thành phần → 400 và không đặt gì. Mặt hàng không tồn tại → 404 |
 | Hậu điều kiện | Online: hóa đơn ở `Pending` và kho đã bị trừ; nếu hủy hoặc hết hạn, `FoodStockRestorer` trả kho lại dựa trên sổ cái (idempotent). Tại quầy: hóa đơn `Paid` và `FoodStatus` chuyển thẳng sang `HandedOver`, đóng dấu nhân viên và thời điểm |
-| Chưa làm | Không có bước giao hàng cho đơn **online** có đồ ăn — xem mục 7 |
 
 ## 3. Sequence
 
@@ -105,7 +104,7 @@ sequenceDiagram
 
 Tập ghế là tất-cả-hoặc-không-gì: khi hai tập ghế giao nhau cùng chạy đua, bên thua không giữ được ghế nào.
 
-### 3.3 Bán tại quầy và giao đồ ăn (trang draw.io 8; khung D của trang 4)
+### 3.3 Bán tại quầy kèm bắp nước (trang draw.io 8; khung D của trang 4)
 
 ```mermaid
 sequenceDiagram
@@ -216,8 +215,7 @@ erDiagram
         guid TheaterId FK
         bit TrackInventory
         int QuantityOnHand "CHECK >= 0"
-        bit IsCombo
-        bit IsDrink "không có loại quà lưu niệm — xem mục 7"
+        int Kind "ProductKind: Food / Drink / Combo / Merchandise"
     }
     StockMovement {
         guid Id PK
@@ -266,6 +264,4 @@ Mười ba bảng gánh toàn bộ phạm vi này. Mọi cột, kiểu, khả n�
 
 | # | Khoảng trống | Bằng chứng | Hướng quyết định |
 |---|---|---|---|
-| 1 | **Quà lưu niệm chưa được mô hình hóa.** Phạm vi yêu cầu bán quà lưu niệm cùng bắp và nước, nhưng `FoodAndDrink` chỉ phân biệt `IsDrink` và `IsCombo`; không có chỗ nào trong backend, frontend hay docs nhắc tới quà lưu niệm/merchandise. Hiện chỉ có thể bán quà lưu niệm bằng cách nhập nó như một mặt hàng "đồ ăn" không phải đồ uống | `FoodAndDrink.cs`; tìm `souvenir` / `merchandise` / `lưu niệm` trong toàn repo không ra kết quả | Hoặc chấp nhận "mặt hàng với `IsDrink = 0`" là cách biểu diễn quà lưu niệm và ghi rõ trong docs, hoặc thêm cột loại mặt hàng (`FoodAndDrink.Kind`: Food / Drink / Souvenir / Combo) thay cho `IsDrink`. Cần chủ dự án quyết |
-| 2 | **Đơn online có đồ ăn không có bước giao hàng.** `FoodStatus` lên `Pending` khi đặt vé và chỉ được chuyển sang `HandedOver` trong luồng bán tại quầy; `Preparing` và `Ready` không bao giờ được ghi, không endpoint nào đặt `HandedOver`, và không frontend nào đọc `FoodStatus`. Vì vậy đơn đồ ăn của khách online nằm mãi ở `Pending` | `BookingManager.cs:361-366`, `InvoiceLifecycle.cs:47-49`; không có tham chiếu `FoodStatus` nào dưới `cinemafe/projects` | Thêm thao tác "giao đồ ăn" cho nhân viên trên màn hình quầy, đóng dấu `HandedOver` cho hóa đơn online; hoặc bỏ các giá trị enum không dùng. Cần chủ dự án quyết |
-| 3 | **Không truy ngược được luật bắp nước từ tag sang ma trận.** Dòng vẫn có (`user.md` "Out-of-stock item or combo is hidden from the booking page", `admin.md` "Food and drink stock count") nhưng gọi tên luật bằng chữ, trong khi spec gắn tag `@BR-FOOD-01`. `api.md` dùng mã BR còn ma trận của các app thì không — 11 trong số 99 tag `@BR-*` ở `e2e/tests` không xuất hiện trong ma trận nào theo mã: `BR-AGE-01`, `BR-BROWSE-01/02`, `BR-CONSENT-01`, `BR-FOOD-01`, `BR-POINTS-01`, `BR-REVIEW-01/02/03`, `BR-SPLASH-01`, `BR-TICKET-01` | `e2e/tests/admin-food-stock.spec.ts`, `e2e/tests/user-booking-checkout.spec.ts`, `e2e/coverage/*.md` | Hai dòng về bắp nước đã được bổ sung `(BR-FOOD-01)`. Chín tag còn lại nằm ngoài phạm vi này, vẫn cần thêm mã vào `e2e/coverage/user.md` |
+| 1 | **Không truy ngược được luật bắp nước từ tag sang ma trận.** Dòng vẫn có (`user.md` "Out-of-stock item or combo is hidden from the booking page", `admin.md` "Food and drink stock count") nhưng gọi tên luật bằng chữ, trong khi spec gắn tag `@BR-FOOD-01`. `api.md` dùng mã BR còn ma trận của các app thì không — 11 trong số 99 tag `@BR-*` ở `e2e/tests` không xuất hiện trong ma trận nào theo mã: `BR-AGE-01`, `BR-BROWSE-01/02`, `BR-CONSENT-01`, `BR-FOOD-01`, `BR-POINTS-01`, `BR-REVIEW-01/02/03`, `BR-SPLASH-01`, `BR-TICKET-01` | `e2e/tests/admin-food-stock.spec.ts`, `e2e/tests/user-booking-checkout.spec.ts`, `e2e/coverage/*.md` | Hai dòng về bắp nước đã được bổ sung `(BR-FOOD-01)`. Chín tag còn lại nằm ngoài phạm vi này, vẫn cần thêm mã vào `e2e/coverage/user.md` |

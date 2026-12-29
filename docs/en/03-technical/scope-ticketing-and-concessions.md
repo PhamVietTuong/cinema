@@ -17,7 +17,7 @@
 | Food, drinks and combos bought on the same invoice, with the stock ledger | Admin CRUD screens for the catalogue behind those items |
 | The three integrity properties: booking-data consistency, concurrent booking, no ticket re-use | Everything else in [`../02-product/features.md`](../02-product/features.md) |
 
-**Two gaps against the scope statement — see section 7 before planning work.** Souvenirs are not modelled at all, and an online order that contains food has no hand-over step.
+**One gap against the scope statement — see section 7 before planning work.** It is a traceability gap in the e2e coverage matrices, not a missing feature: souvenirs are a first-class product kind (`ProductKind.Merchandise`), and a counter sale stamps the hand-over at the register.
 
 ## 2. Use cases
 
@@ -29,9 +29,9 @@ Actors: **Customer** (CinemaUser), **TheaterStaff** (CinemaStaff, bound to one t
 | UC-03 | Box-office sale | TheaterStaff | requirements-spec.md §4 |
 | UC-04 | Scan tickets at the gate | TheaterStaff | requirements-spec.md §4 |
 | UC-05 | Release seats when payment is abandoned | PendingBookingReaper | requirements-spec.md §4 |
-| **UC-09** | **Buy food, drinks or a combo on the ticket transaction** | Customer / TheaterStaff | **new, below** |
+| **UC-09** | **Buy food, drinks, a combo or merchandise on the ticket transaction** | Customer / TheaterStaff | **new, below** |
 
-### UC-09 Buy food, drinks or a combo on the ticket transaction
+### UC-09 Buy food, drinks, a combo or merchandise on the ticket transaction
 
 | Item | Content |
 |---|---|
@@ -40,7 +40,6 @@ Actors: **Customer** (CinemaUser), **TheaterStaff** (CinemaStaff, bound to one t
 | Main flow | 1. Pick items with their quantities; a combo is one line. 2. The server merges duplicate lines on `FoodAndDrinkId` (the `(InvoiceId, FoodAndDrinkId)` key would collide otherwise). 3. A combo is expanded through `ComboItem` into its components; demand is summed per component. 4. Demand is applied in ascending `FoodAndDrinkId` order — a fixed order so two concurrent orders for the same items cannot deadlock — each through the conditional update `WHERE QuantityOnHand + delta >= 0`. 5. The invoice is created with `FoodStatus = Pending`, and one `StockMovement` of type `Sale` with a **negative** quantity is written per component inside the same transaction |
 | Alternative flows | A quote (`QuoteCounter`, `QuoteBooking`) is a dry run: it checks the stock but reserves nothing. Insufficient stock, an unavailable item, an item of another theater, or a combo whose component disappeared → 400 and nothing is booked. An unknown item → 404 |
 | Postconditions | Online: the invoice is `Pending` and the stock is already taken; if it is cancelled or expires, `FoodStockRestorer` puts the stock back from the ledger (idempotent). Counter: the invoice is `Paid` and `FoodStatus` goes straight to `HandedOver`, stamped with the staff member and the time |
-| Not implemented | There is no hand-over step for an **online** order with food — see section 7 |
 
 ## 3. Sequences
 
@@ -105,7 +104,7 @@ sequenceDiagram
 
 The seat set is all-or-nothing: when two overlapping sets race, the loser keeps none of its seats.
 
-### 3.3 Counter sale with food hand-over (draw.io page 8; frame D of page 4)
+### 3.3 Counter sale with concessions (draw.io page 8; frame D of page 4)
 
 ```mermaid
 sequenceDiagram
@@ -216,8 +215,7 @@ erDiagram
         guid TheaterId FK
         bit TrackInventory
         int QuantityOnHand "CHECK >= 0"
-        bit IsCombo
-        bit IsDrink "no souvenir kind — see section 7"
+        int Kind "ProductKind: Food / Drink / Combo / Merchandise"
     }
     StockMovement {
         guid Id PK
@@ -266,6 +264,4 @@ Thirteen tables carry the scope. Every column, type, nullability and key is in [
 
 | # | Gap | Evidence | Suggested decision |
 |---|---|---|---|
-| 1 | **Souvenirs are not modelled.** The scope asks for souvenirs alongside popcorn and drinks, but `FoodAndDrink` only distinguishes `IsDrink` and `IsCombo`; nothing in the backend, frontend or docs mentions a souvenir or merchandise kind. A souvenir can only be sold today by entering it as a non-drink "food" item | `FoodAndDrink.cs`; no match for `souvenir` / `merchandise` anywhere in the repository | Either accept "food item with `IsDrink = 0`" as the souvenir representation and say so in the docs, or add an item-kind column (`FoodAndDrink.Kind`: Food / Drink / Souvenir / Combo) and replace `IsDrink`. Owner input |
-| 2 | **An online order with food has no hand-over step.** `FoodStatus` goes to `Pending` at booking and is only ever moved to `HandedOver` inside the counter-sale path; `Preparing` and `Ready` are never written, no endpoint sets `HandedOver`, and no frontend reads `FoodStatus`. An online customer's food order therefore stays `Pending` forever | `BookingManager.cs:361-366`, `InvoiceLifecycle.cs:47-49`; no `FoodStatus` reference under `cinemafe/projects` | Add a staff "hand over food" action on the counter screen that stamps `HandedOver` for an online invoice, or drop the unused enum values. Owner input |
-| 3 | **The concession rule cannot be traced from its tag to the matrix.** The rows exist (`user.md` "Out-of-stock item or combo is hidden from the booking page", `admin.md` "Food and drink stock count") but name the rule in prose, while the specs tag it `@BR-FOOD-01`. `api.md` uses BR ids, the app matrices do not — 11 of the 99 `@BR-*` tags in `e2e/tests` appear in no matrix by id: `BR-AGE-01`, `BR-BROWSE-01/02`, `BR-CONSENT-01`, `BR-FOOD-01`, `BR-POINTS-01`, `BR-REVIEW-01/02/03`, `BR-SPLASH-01`, `BR-TICKET-01` | `e2e/tests/admin-food-stock.spec.ts`, `e2e/tests/user-booking-checkout.spec.ts`, `e2e/coverage/*.md` | The two concession rows now carry `(BR-FOOD-01)`. The other nine tags are outside this scope and still need their ids added to `e2e/coverage/user.md` |
+| 1 | **The concession rule cannot be traced from its tag to the matrix.** The rows exist (`user.md` "Out-of-stock item or combo is hidden from the booking page", `admin.md` "Food and drink stock count") but name the rule in prose, while the specs tag it `@BR-FOOD-01`. `api.md` uses BR ids, the app matrices do not — 11 of the 99 `@BR-*` tags in `e2e/tests` appear in no matrix by id: `BR-AGE-01`, `BR-BROWSE-01/02`, `BR-CONSENT-01`, `BR-FOOD-01`, `BR-POINTS-01`, `BR-REVIEW-01/02/03`, `BR-SPLASH-01`, `BR-TICKET-01` | `e2e/tests/admin-food-stock.spec.ts`, `e2e/tests/user-booking-checkout.spec.ts`, `e2e/coverage/*.md` | The two concession rows now carry `(BR-FOOD-01)`. The other nine tags are outside this scope and still need their ids added to `e2e/coverage/user.md` |

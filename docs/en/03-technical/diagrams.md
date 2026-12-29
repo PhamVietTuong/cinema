@@ -16,10 +16,10 @@ Every page is committed as a PNG at 2x in [`drawio/png/`](drawio/png/). Regenera
 
 | File | Page |
 | --- | --- |
-| [`01-use-case-toan-he-thong.png`](drawio/png/01-use-case-toan-he-thong.png) | 1. Use case — toàn hệ thống |
+| [`01-tong-hop-use-case-toan-he-thong.png`](drawio/png/01-tong-hop-use-case-toan-he-thong.png) | 1. Tổng hợp — Use case (toàn hệ thống) |
 | [`02-use-case-theo-vai-tro.png`](drawio/png/02-use-case-theo-vai-tro.png) | 2. Use case theo vai trò |
 | [`03-use-case-pham-vi-ban-ve-bap-nuoc.png`](drawio/png/03-use-case-pham-vi-ban-ve-bap-nuoc.png) | 3. Use case — phạm vi bán vé & bắp nước |
-| [`04-sequence-toan-bo-vong-doi-mot-giao-dich.png`](drawio/png/04-sequence-toan-bo-vong-doi-mot-giao-dich.png) | 4. Sequence — toàn bộ vòng đời một giao dịch |
+| [`04-tong-hop-sequence-toan-bo-vong-doi-mot-giao-dich.png`](drawio/png/04-tong-hop-sequence-toan-bo-vong-doi-mot-giao-dich.png) | 4. Tổng hợp — Sequence (toàn bộ vòng đời một giao dịch) |
 | [`05-sequence-dat-ve-online-kem-bap-nuoc.png`](drawio/png/05-sequence-dat-ve-online-kem-bap-nuoc.png) | 5. Sequence — đặt vé online kèm bắp nước |
 | [`06-sequence-hai-khach-tranh-mot-ghe.png`](drawio/png/06-sequence-hai-khach-tranh-mot-ghe.png) | 6. Sequence — hai khách tranh một ghế |
 | [`07-sequence-thanh-toan-vnpay.png`](drawio/png/07-sequence-thanh-toan-vnpay.png) | 7. Sequence thanh toán VNPay |
@@ -34,7 +34,7 @@ Every page is committed as a PNG at 2x in [`drawio/png/`](drawio/png/). Regenera
 | [`16-erd-d-khuyen-mai-tich-diem.png`](drawio/png/16-erd-d-khuyen-mai-tich-diem.png) | 16. ERD D — Khuyến mãi & tích điểm |
 | [`17-erd-e-dat-ve-hoa-don-thanh-toan-kho-hang.png`](drawio/png/17-erd-e-dat-ve-hoa-don-thanh-toan-kho-hang.png) | 17. ERD E — Đặt vé, hóa đơn, thanh toán & kho hàng |
 | [`18-erd-f-van-hanh-kiem-toan-thong-bao.png`](drawio/png/18-erd-f-van-hanh-kiem-toan-thong-bao.png) | 18. ERD F — Vận hành, kiểm toán & thông báo |
-| [`19-dac-ta-bang-toan-bo-42-bang.png`](drawio/png/19-dac-ta-bang-toan-bo-42-bang.png) | 19. Đặc tả bảng — toàn bộ 42 bảng |
+| [`19-tong-hop-dac-ta-bang-toan-bo-42-bang.png`](drawio/png/19-tong-hop-dac-ta-bang-toan-bo-42-bang.png) | 19. Tổng hợp — Đặc tả bảng (toàn bộ 42 bảng) |
 | [`20-dac-ta-bang-1-danh-tinh-nguoi-dung-identity-users.png`](drawio/png/20-dac-ta-bang-1-danh-tinh-nguoi-dung-identity-users.png) | 20. Đặc tả bảng — 1. Danh tính / Người dùng (Identity / Users) |
 | [`21-dac-ta-bang-2-danh-muc-phim-dien-vien-doan-phim-rap-phong-ghe-suat-chieu.png`](drawio/png/21-dac-ta-bang-2-danh-muc-phim-dien-vien-doan-phim-rap-phong-ghe-suat-chieu.png) | 21. Đặc tả bảng — 2. Danh mục — Phim, Diễn viên/Đoàn phim, Rạp, Phòng, Ghế, Suất chiếu |
 | [`22-dac-ta-bang-3-dinh-gia-pricing.png`](drawio/png/22-dac-ta-bang-3-dinh-gia-pricing.png) | 22. Đặc tả bảng — 3. Định giá (Pricing) |
