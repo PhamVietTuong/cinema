@@ -210,6 +210,27 @@ export async function ensureFixtureTheater(request: APIRequestContext, name: str
 
 /** Opens /theaters/:id on one of the tabs (0 rooms, 1 room types, 2 seat types, 3 food, 4 combos, 5 time slots,
  *  6 ticket prices, 7 patron categories, 8 loyalty, 9 staff) and returns the active tab body. */
+/** FoodAndDrink.Kind, as Cinema.Data.Enums.ProductKind numbers them. Never renumbered. */
+export const KIND = { food: 0, drink: 1, combo: 2, merchandise: 3 } as const;
+
+/**
+ * Tab order of /theaters/:id, as theater-detail.component.html declares it. Named rather than spelled as a
+ * number at each call site: inserting one tab used to shift every index after it and break unrelated specs.
+ */
+export const THEATER_TAB = {
+  rooms: 0,
+  roomTypes: 1,
+  seatTypes: 2,
+  food: 3,
+  merchandise: 4,
+  combos: 5,
+  timeSlots: 6,
+  ticketPrices: 7,
+  patronCategories: 8,
+  loyalty: 9,
+  staff: 10,
+} as const;
+
 export async function openTheaterTab(page: Page, theaterId: string, tabIndex: number): Promise<Locator> {
   await page.goto(`/theaters/${theaterId}`);
   await expect(page.locator('.ad-page-header h1')).toBeVisible({ timeout: 20_000 });

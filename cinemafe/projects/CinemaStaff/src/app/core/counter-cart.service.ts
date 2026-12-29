@@ -6,7 +6,7 @@ import { EMPTY } from 'rxjs';
 import { catchError, debounceTime, switchMap, tap } from 'rxjs/operators';
 import {
   CinemaServiceAgent, PaymentServiceAgent, PriceBreakdownAdjustment, PriceBreakdownLine, SeatLockSessionService, SelectableSeat,
-  apiErrorMessage, foodOrderCap, isGroupBlocked, seatGroupOf, seatLabel, joinSeatLabels,
+  apiErrorMessage, foodOrderCap, groupFoodsByKind, isGroupBlocked, seatGroupOf, seatLabel, joinSeatLabels,
 } from 'CinemaLib';
 import { PosFoodLine, PosTicket, defaultPriceRow, foodItems, foodUnitPrice, seatItems, ticketPrice } from './pos-calc';
 import { PriceOverrideDialog } from './price-override.dialog';
@@ -49,16 +49,8 @@ export class CounterCartService implements OnDestroy {
 
   // ---- food
   readonly foods = signal<CounterFood[]>([]);
-  /** The counter shows three groups side by side: food, drinks and combos. Empty groups are left out. */
-  readonly foodGroups = computed(() => {
-    const all = this.foods();
-    const groups = [
-      { key: 'food', foods: all.filter(f => !f.isCombo && !f.isDrink) },
-      { key: 'drink', foods: all.filter(f => !f.isCombo && f.isDrink) },
-      { key: 'combo', foods: all.filter(f => f.isCombo) },
-    ];
-    return groups.filter(g => g.foods.length > 0);
-  });
+  /** The counter shows one group per ProductKind side by side. Empty groups are left out. */
+  readonly foodGroups = computed(() => groupFoodsByKind(this.foods()));
   readonly foodQty = signal<Record<string, number>>({});
   private readonly _foodOverrides = signal<Record<string, number>>({});
   readonly foodLines = computed<PosFoodLine[]>(() => {

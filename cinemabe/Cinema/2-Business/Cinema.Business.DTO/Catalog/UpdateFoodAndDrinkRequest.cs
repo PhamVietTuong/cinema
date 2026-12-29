@@ -1,5 +1,7 @@
 using Cinema.Business.DTO.Requests;
 
+using Cinema.Data.Enums;
+
 namespace Cinema.Business.DTO.Catalog;
 
 public class UpdateFoodAndDrinkRequest : IHasId
@@ -11,5 +13,7 @@ public class UpdateFoodAndDrinkRequest : IHasId
     public string? ImageUrl { get; set; }
     public string? Description { get; set; }
     public bool IsAvailable { get; set; } = true;
-    public bool IsDrink { get; set; }
+
+    /// <summary>Food, Drink or Merchandise. Combo is refused here: combo-ness is owned by SaveCombo.</summary>
+    public ProductKind Kind { get; set; } = ProductKind.Food;
 }

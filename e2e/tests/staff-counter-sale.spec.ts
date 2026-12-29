@@ -5,7 +5,7 @@ import {
 } from './data';
 import {
   STAFF_THEATER_SESSION, adminAuth, createForeignShowTime, customerAuth, ensureStaffTheaterSession, forceEnglish, forgetTheater, movieWithRating,
-  nearNowStart, post, presetTheater, roomsOf, staffAuth, staffUser, userFromSession,
+  nearNowStart, post, presetTheater, staffAuth, staffUser, userFromSession, freeSlotToday,
 } from './staff-helpers';
 
 // CinemaStaff: counter sale / POS (features.md "Counter sale (POS)", US-14 and US-15, route /pos).
@@ -48,10 +48,10 @@ test.beforeAll(async ({ request }) => {
   await ensureStaffTheaterSession();
   theaterId = staffUser().theaterId as string;
   customerPhone = userFromSession(SESSION.user).phone ?? '';
-  const rooms = (await roomsOf(request, adminAuth(), theaterId)).filter((r) => r.seatCount >= 20);
   const movie = await movieWithRating(request, 'P');
-  show = await createShowTime(request, { roomId: rooms[0].id, dayOffset: 0, startAt: START as string, movieId: movie?.id, maxMinAge: 12 });
-  foreign = await createForeignShowTime(request, theaterId, START as string);
+  const slot = await freeSlotToday(request, adminAuth(), theaterId, START as string);
+  show = await createShowTime(request, { roomId: slot.roomId, dayOffset: 0, startAt: slot.startAt, movieId: movie?.id, maxMinAge: 12 });
+  foreign = await createForeignShowTime(request, theaterId, slot.startAt);
   seatsOfShow = await getSeats(request, show.showTimeId, show.roomId);
   const prices = await getPrices(request, show.showTimeId, show.roomId);
   sellable = seatsOfShow.map((s) => ({ seatId: s.id, patronCategoryId: patronFor(prices, s).patronCategoryId }));
@@ -81,7 +81,10 @@ async function openPos(page: Page): Promise<void> {
 }
 
 async function chooseShowtime(page: Page): Promise<void> {
-  await page.locator('.pos-showtime', { hasText: show.roomName }).filter({ hasText: show.movieTitle }).first().click();
+  // Room + title alone is not unique: the seeded catalog can run the same film in the same room twice a day,
+  // and .first() would then open someone else's seat map. The start time (rendered HH:mm) pins ours.
+  const at = show.startTime.slice(11, 16);
+  await page.locator('.pos-showtime', { hasText: show.roomName }).filter({ hasText: show.movieTitle }).filter({ hasText: at }).first().click();
   await expect(page.locator('cl-seat-map')).toBeVisible();
 }
 

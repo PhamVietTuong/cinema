@@ -1,4 +1,10 @@
 {
+  "productKind": {
+    "food": "Food",
+    "drink": "Drinks",
+    "combo": "Combos",
+    "merchandise": "Merchandise"
+  },
   "splashBanner": {
     "close": "Close",
     "imageAlt": "Promotion"
@@ -228,7 +234,9 @@
     "seats": {
       "empty": "This screening room has no seat map yet. Please pick another showtime.",
       "loadFailed": "Couldn't load the seat map. Please try again or pick another showtime.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "kindStandard": "Single",
+      "kindDouble": "Double"
     },
     "checkout": {
       "backToSeats": "Back to seats"
@@ -236,18 +244,6 @@
     "panel": {
       "title": "Book tickets",
       "close": "Close"
-    },
-    "seats": {
-      "screen": "SCREEN",
-      "legendAvailable": "Available",
-      "legendSelected": "Selected",
-      "legendOccupied": "Sold",
-      "selectedTitle": "Selected Seats",
-      "empty": "No seats selected",
-      "notAvailableForCategory": "Not available for this ticket type",
-      "legendDouble": "Double Seat",
-      "kindStandard": "Single",
-      "kindDouble": "Double"
     },
     "summary": {
       "subtotal": "Subtotal ({{count}} seats)",

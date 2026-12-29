@@ -2,10 +2,10 @@ import { test, expect } from './fixtures';
 import { ADMIN_URL, SESSION, blockExternalMedia, uniqueName } from './helpers';
 import {
   VIEWPORTS, adminApi, adminList, cancelDialog, confirmDialog, dialog, ensureFixtureTheater, expectTabLayout, fill, gridRow, iconButton,
-  openTheaterTab, saveDialog, selectOption, tabAdd, toast,
+  openTheaterTab, saveDialog, selectOption, tabAdd, toast, THEATER_TAB, KIND,
 } from './admin-helpers';
 
-// Theater tab "Combos" (/theaters/:id, tab 4): a combo is a food item made of components with quantities.
+// Theater tab "Combos" (/theaters/:id, tab "Combos"): a combo is a food item made of components with quantities.
 // Rules proved: a combo needs at least one component row (refused with the dialog still open), its recipe (component +
 // quantity) is saved and read back by GetComboComponents, the combo shows the "combo" badge/stock pill on the food tab,
 // edit re-opens the saved recipe, delete removes the combo but not its components.
@@ -26,7 +26,7 @@ test.describe('CinemaAdmin: theater combos', () => {
   test.beforeAll(async ({ request }) => {
     theater = await ensureFixtureTheater(request);
     for (const [name, price] of [[popcorn, 40000], [cola, 25000]] as const) {
-      const res = await adminApi(request, 'POST', 'CreateFoodAndDrink', { data: { theaterId: theater.id, name, price, isAvailable: true, isDrink: name === cola } });
+      const res = await adminApi(request, 'POST', 'CreateFoodAndDrink', { data: { theaterId: theater.id, name, price, isAvailable: true, kind: name === cola ? KIND.drink : KIND.food } });
       expect(res.status(), await res.text()).toBe(200);
       if (name === popcorn) {
         popcornId = (await res.json()).id;
@@ -35,7 +35,7 @@ test.describe('CinemaAdmin: theater combos', () => {
   });
   test.afterAll(async ({ request }) => {
     const mine = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id })).filter((f) => f.name.startsWith(PREFIX));
-    for (const f of [...mine.filter((m) => m.isCombo), ...mine.filter((m) => !m.isCombo)]) {
+    for (const f of [...mine.filter((m) => m.kind === KIND.combo), ...mine.filter((m) => m.kind !== KIND.combo)]) {
       await adminApi(request, 'DELETE', 'DeleteFoodAndDrink', { query: { id: f.id } });
     }
   });
@@ -44,7 +44,7 @@ test.describe('CinemaAdmin: theater combos', () => {
   });
 
   test('a combo without components is refused', async ({ page }) => {
-    const body = await openTheaterTab(page, theater.id, 4);
+    const body = await openTheaterTab(page, theater.id, THEATER_TAB.combos);
     await tabAdd(page, body);
     const dlg = dialog(page);
     await fill(dlg, 'name', combo);
@@ -57,7 +57,7 @@ test.describe('CinemaAdmin: theater combos', () => {
   });
 
   test('create a combo of 2 popcorn + 1 cola, read the recipe back, edit and delete it', async ({ page, request }) => {
-    const body = await openTheaterTab(page, theater.id, 4);
+    const body = await openTheaterTab(page, theater.id, THEATER_TAB.combos);
     const options = page.waitForResponse((r) => r.url().includes('/api/Cinema/GetFoodAndDrinks')); // component choices load when the dialog opens
     await tabAdd(page, body);
     await options;
@@ -79,7 +79,7 @@ test.describe('CinemaAdmin: theater combos', () => {
     await expect(row).toContainText('80');
 
     const [saved] = (await adminList<any>(request, 'GetFoodAndDrinks', { theaterId: theater.id })).filter((f) => f.name === combo);
-    expect(saved.isCombo).toBe(true);
+    expect(saved.kind).toBe(KIND.combo);
     const recipe = await (await adminApi(request, 'GET', 'GetComboComponents', { query: { comboId: saved.id } })).json();
     expect(recipe.map((r: any) => [r.name, r.quantity]).sort()).toEqual([[cola, 1], [popcorn, 2]].sort());
 
@@ -99,7 +99,7 @@ test.describe('CinemaAdmin: theater combos', () => {
   for (const vp of VIEWPORTS) {
     test(`responsive ${vp.name}`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await openTheaterTab(page, theater.id, 4);
+      await openTheaterTab(page, theater.id, THEATER_TAB.combos);
       await expectTabLayout(page, vp);
     });
   }

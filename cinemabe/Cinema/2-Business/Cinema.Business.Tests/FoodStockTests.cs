@@ -36,7 +36,7 @@ public class FoodStockTests
             Name = "Popcorn",
             TrackInventory = tracked,
             QuantityOnHand = onHand,
-            IsCombo = isCombo,
+            Kind = isCombo ? ProductKind.Combo : ProductKind.Food,
         };
         _uowMock.Setup(u => u.FoodAndDrinkStore.GetByIdAsync(food.Id)).ReturnsAsync(food);
         _uowMock.Setup(u => u.FoodAndDrinkStore.GetByIdsAsync(It.IsAny<IReadOnlyCollection<Guid>>()))

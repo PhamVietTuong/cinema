@@ -9627,13 +9627,10 @@
           "isAvailable": {
             "type": "boolean"
           },
-          "isDrink": {
-            "type": "boolean"
+          "kind": {
+            "$ref": "#/components/schemas/ProductKind"
           },
           "trackInventory": {
-            "type": "boolean"
-          },
-          "isCombo": {
             "type": "boolean"
           },
           "availableQuantity": {
@@ -9645,6 +9642,22 @@
             "type": "boolean"
           }
         }
+      },
+      "ProductKind": {
+        "type": "integer",
+        "description": "",
+        "x-enumNames": [
+          "Food",
+          "Drink",
+          "Combo",
+          "Merchandise"
+        ],
+        "enum": [
+          0,
+          1,
+          2,
+          3
+        ]
       },
       "CreateFoodAndDrinkRequest": {
         "type": "object",
@@ -9672,8 +9685,8 @@
           "isAvailable": {
             "type": "boolean"
           },
-          "isDrink": {
-            "type": "boolean"
+          "kind": {
+            "$ref": "#/components/schemas/ProductKind"
           }
         }
       },
@@ -9707,8 +9720,8 @@
           "isAvailable": {
             "type": "boolean"
           },
-          "isDrink": {
-            "type": "boolean"
+          "kind": {
+            "$ref": "#/components/schemas/ProductKind"
           }
         }
       },

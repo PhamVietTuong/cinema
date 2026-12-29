@@ -23,6 +23,11 @@ export class TheaterDetailComponent implements OnInit {
   private _translate = inject(TranslateService);
 
   theaterId = '';
+
+  /** Inputs for the Merchandise tab, which is the catalog tab narrowed to souvenirs. */
+  readonly merchandiseKind = CinemaServiceAgent.ProductKind.Merchandise;
+  readonly merchandiseKinds = [CinemaServiceAgent.ProductKind.Merchandise];
+
   saving = false;
   uploading = false;
   uploadError = '';

@@ -1,3 +1,5 @@
+using Cinema.Data.Enums;
+
 namespace Cinema.Data.Entities;
 public class FoodAndDrink : BaseEntity
 {
@@ -19,10 +21,11 @@ public class FoodAndDrink : BaseEntity
     public int LowStockThreshold { get; set; }
     /// <summary>Stock level a restock should bring the item back up to (0 = not set).</summary>
     public int TargetStockLevel { get; set; }
-    /// <summary>A combo holds no stock itself; selling it deducts its <see cref="ComboItems"/> components.</summary>
-    public bool IsCombo { get; set; }
-    /// <summary>A single item sold as a drink (otherwise food). Meaningless for a combo, which is its own group at the counter.</summary>
-    public bool IsDrink { get; set; }
+    /// <summary>
+    /// Which group the item is sold in. <see cref="ProductKind.Combo"/> holds no stock itself; selling it
+    /// deducts its <see cref="ComboItems"/> components. Only <c>ComboManager</c> sets or clears Combo.
+    /// </summary>
+    public ProductKind Kind { get; set; } = ProductKind.Food;
 
     public ICollection<InvoiceFoodAndDrink> InvoiceFoodAndDrinks { get; set; } = new List<InvoiceFoodAndDrink>();
     /// <summary>Components of this item when it is a combo.</summary>

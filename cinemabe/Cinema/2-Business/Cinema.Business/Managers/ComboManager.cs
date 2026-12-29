@@ -2,6 +2,7 @@ using Cinema.Business.Contracts;
 using Cinema.Business.DTO.Catalog;
 using Cinema.Data.Contracts;
 using Cinema.Data.Entities;
+using Cinema.Data.Enums;
 
 namespace Cinema.Business.Managers;
 
@@ -57,7 +58,12 @@ public class ComboManager : IComboManager
             if (!request.IsCombo)
             {
                 await _uow.ComboItemStore.ReplaceForComboAsync(combo.Id, new List<ComboItem>());
-                combo.IsCombo = false;
+                // Turning combo off demotes it to plain food. An item already moved to another kind by the
+                // catalog update (which runs first when the admin dialog saves) keeps that kind.
+                if (combo.Kind == ProductKind.Combo)
+                {
+                    combo.Kind = ProductKind.Food;
+                }
                 await _uow.FoodAndDrinkStore.UpdateAsync(combo);
                 await _uow.CommitTransactionAsync();
                 return;
@@ -98,7 +104,7 @@ public class ComboManager : IComboManager
                 {
                     throw new InvalidOperationException($"Component '{component.Name}' belongs to a different theater than the combo.");
                 }
-                if (component.IsCombo)
+                if (component.Kind == ProductKind.Combo)
                 {
                     throw new InvalidOperationException($"Component '{component.Name}' is itself a combo; combos cannot be nested.");
                 }
@@ -106,7 +112,7 @@ public class ComboManager : IComboManager
 
             var items = lines.Select(l => new ComboItem { ComboId = combo.Id, ComponentId = l.ComponentId, Quantity = l.Quantity }).ToList();
             await _uow.ComboItemStore.ReplaceForComboAsync(combo.Id, items);
-            combo.IsCombo = true;
+            combo.Kind = ProductKind.Combo;
             await _uow.FoodAndDrinkStore.UpdateAsync(combo);
             await _uow.CommitTransactionAsync();
         }

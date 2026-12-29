@@ -295,6 +295,22 @@
 }
 
 // "Watch later" heart, bottom-right of the poster (top corners are taken by the badges).
+// The poster's click target: stretched over the frame, empty, and below the watchlist toggle (z-index 4)
+// and the flag (3) so those stay clickable. Empty on purpose - anything interactive inside it would be
+// the nested-interactive violation this element exists to avoid.
+.mc-poster-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  &:focus-visible { outline: 2px solid var(--ml-action); outline-offset: -3px; }
+}
+
 .mc-watch { position: absolute; right: 10px; bottom: 10px; z-index: 4; }
 
 // HOT / NEW ribbon and coming-soon countdown: bottom-left of the poster, clear of the rating/age badges

@@ -91,25 +91,22 @@
         [sortable]="false"
       >
         <ng-template let-row="row" ngx-datatable-cell-template>
-          @if (row.trackInventory || row.isCombo) {
-            <span
-              class="ad-pill"
-              [class.ad-pill--success]="!row.isOutOfStock"
-              [class.ad-pill--danger]="row.isOutOfStock"
-            >
-              {{
-                row.isOutOfStock ? ('combo.outOfStock' | translate) : ('combo.inStock' | translate)
-              }}
-            </span>
-            @if (
-              row.availableQuantity !== null &&
-              row.availableQuantity !== undefined &&
-              !row.isOutOfStock
-            ) {
-              <span> {{ row.availableQuantity >= 10 ? '10+' : row.availableQuantity }}</span>
-            }
-          } @else {
-            <span class="ad-pill ad-pill--neutral">{{ 'combo.untracked' | translate }}</span>
+          <!-- Every row here is a combo, and a combo always reports stock (derived from its components). -->
+          <span
+            class="ad-pill"
+            [class.ad-pill--success]="!row.isOutOfStock"
+            [class.ad-pill--danger]="row.isOutOfStock"
+          >
+            {{
+              row.isOutOfStock ? ('combo.outOfStock' | translate) : ('combo.inStock' | translate)
+            }}
+          </span>
+          @if (
+            row.availableQuantity !== null &&
+            row.availableQuantity !== undefined &&
+            !row.isOutOfStock
+          ) {
+            <span> {{ row.availableQuantity >= 10 ? '10+' : row.availableQuantity }}</span>
           }
         </ng-template>
       </ngx-datatable-column>
@@ -180,27 +177,23 @@
           <div class="ad-mobile-card-row">
             <span>{{ 'combo.stock' | translate }}</span>
             <span>
-              @if (row.trackInventory || row.isCombo) {
-                <span
-                  class="ad-pill"
-                  [class.ad-pill--success]="!row.isOutOfStock"
-                  [class.ad-pill--danger]="row.isOutOfStock"
-                >
-                  {{
-                    row.isOutOfStock
-                      ? ('combo.outOfStock' | translate)
-                      : ('combo.inStock' | translate)
-                  }}
-                </span>
-                @if (
-                  row.availableQuantity !== null &&
-                  row.availableQuantity !== undefined &&
-                  !row.isOutOfStock
-                ) {
-                  <span> {{ row.availableQuantity >= 10 ? '10+' : row.availableQuantity }}</span>
-                }
-              } @else {
-                <span class="ad-pill ad-pill--neutral">{{ 'combo.untracked' | translate }}</span>
+              <span
+                class="ad-pill"
+                [class.ad-pill--success]="!row.isOutOfStock"
+                [class.ad-pill--danger]="row.isOutOfStock"
+              >
+                {{
+                  row.isOutOfStock
+                    ? ('combo.outOfStock' | translate)
+                    : ('combo.inStock' | translate)
+                }}
+              </span>
+              @if (
+                row.availableQuantity !== null &&
+                row.availableQuantity !== undefined &&
+                !row.isOutOfStock
+              ) {
+                <span> {{ row.availableQuantity >= 10 ? '10+' : row.availableQuantity }}</span>
               }
             </span>
           </div>

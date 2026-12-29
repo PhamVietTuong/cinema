@@ -7,7 +7,7 @@ import {
 // Theaters (/theaters) and the information block of the detail page (/theaters/:id): name, city, address, phone, e-mail,
 // coordinates, MaxSeatsPerBooking (whole number 1-50) and image upload.
 // Proves: create through the dialog, the validation rules of both forms (required, VN phone pattern, e-mail, latitude
-// -90..90, longitude -180..180, max seats 1-50 integer), the detail page edit + image upload, the ten management tabs,
+// -90..90, longitude -180..180, max seats 1-50 integer), the detail page edit + image upload, the eleven management tabs,
 // and that a deactivated theater disappears from the list (the API only deactivates; there is no delete button).
 // Data: one `e2e-theater-*` theater. It is deactivated in afterAll (DeleteTheater), which hides it from every list;
 // the inactive row and its default seat types remain in the DB.
@@ -126,13 +126,13 @@ test.describe('CinemaAdmin: theaters - information', () => {
     expect(t.imageUrl).toBeTruthy();
   });
 
-  test('the detail page offers the ten management tabs', async ({ page }) => {
+  test('the detail page offers the eleven management tabs', async ({ page }) => {
     await page.goto(`/theaters/${theaterId}`);
-    await expect(page.locator('[role="tab"]')).toHaveCount(10);
+    await expect(page.locator('[role="tab"]')).toHaveCount(11);
     // each tab opens without a console/page error and shows its body
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 11; i++) {
       await page.locator('[role="tab"]').nth(i).click();
       await expect(page.locator('.mat-mdc-tab-body-active')).toBeVisible();
     }

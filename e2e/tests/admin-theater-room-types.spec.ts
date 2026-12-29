@@ -2,10 +2,10 @@ import { test, expect } from './fixtures';
 import { ADMIN_URL, SESSION, blockExternalMedia, uniqueName } from './helpers';
 import {
   VIEWPORTS, adminApi, adminList, cancelDialog, confirmDialog, dialog, ensureFixtureTheater, expectTabLayout, fill, gridRow, iconButton,
-  openTheaterTab, saveDialog, tabAdd, toast,
+  openTheaterTab, saveDialog, tabAdd, toast, THEATER_TAB,
 } from './admin-helpers';
 
-// Theater tab "Room types" (/theaters/:id, tab 1): room classes (2D, IMAX, Deluxe...) with the 3D switch + surcharge and the
+// Theater tab "Room types" (/theaters/:id, tab "Room types"): room classes (2D, IMAX, Deluxe...) with the 3D switch + surcharge and the
 // turnover buffer the showtime scheduler enforces (AC-20.5), plus the per-class patron-category price overrides.
 // Rules proved: required name; turnover buffer 0-240 (the form blocks 241 and negatives; the API refuses them too);
 // the 3D surcharge column shows "-" unless 3D is supported; the price dialog (percent icon) lists the theater's patron
@@ -42,7 +42,7 @@ test.describe('CinemaAdmin: theater room types', () => {
   });
 
   test('validation: name required, turnover buffer limited to 0-240 minutes', async ({ page, request }) => {
-    const body = await openTheaterTab(page, theater.id, 1);
+    const body = await openTheaterTab(page, theater.id, THEATER_TAB.roomTypes);
     await tabAdd(page, body);
     const dlg = dialog(page);
     let sent = false;
@@ -67,7 +67,7 @@ test.describe('CinemaAdmin: theater room types', () => {
 
   test('create a 3D room type with a 15-minute buffer, set a price override, delete', async ({ page, request }) => {
     test.setTimeout(60_000); // two dialogs and a menu
-    const body = await openTheaterTab(page, theater.id, 1);
+    const body = await openTheaterTab(page, theater.id, THEATER_TAB.roomTypes);
     await tabAdd(page, body);
     const dlg = dialog(page);
     await fill(dlg, 'name', name);
@@ -112,7 +112,7 @@ test.describe('CinemaAdmin: theater room types', () => {
   for (const vp of VIEWPORTS) {
     test(`responsive ${vp.name}`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await openTheaterTab(page, theater.id, 1);
+      await openTheaterTab(page, theater.id, THEATER_TAB.roomTypes);
       await expectTabLayout(page, vp);
     });
   }

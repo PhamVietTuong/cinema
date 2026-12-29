@@ -4,6 +4,7 @@ using Cinema.Business.Helpers;
 using Cinema.Business.Managers;
 using Cinema.Data.Contracts;
 using Cinema.Data.Entities;
+using Cinema.Data.Enums;
 using FluentAssertions;
 using Moq;
 
@@ -40,7 +41,7 @@ public class ComboServiceTests
             TheaterId = theater ?? TheaterA,
             TrackInventory = tracked,
             QuantityOnHand = onHand,
-            IsCombo = isCombo,
+            Kind = isCombo ? ProductKind.Combo : ProductKind.Food,
             IsAvailable = available
         };
     }
@@ -180,7 +181,7 @@ public class ComboServiceTests
 
         await _combos.SaveAsync(Save(combo, (popcorn, 2), (cola, 1)));
 
-        combo.IsCombo.Should().BeTrue();
+        combo.Kind.Should().Be(ProductKind.Combo);
         saved.Should().NotBeNull();
         saved!.Select(s => (s.ComponentId, s.Quantity)).Should().BeEquivalentTo(new[] { (popcorn.Id, 2), (cola.Id, 1) });
         _uowMock.Verify(u => u.CommitTransactionAsync(), Times.Once);
@@ -188,14 +189,14 @@ public class ComboServiceTests
     }
 
     [Fact]
-    public async Task Save_NotCombo_ClearsRecipeAndFlag()
+    public async Task Save_NotCombo_ClearsRecipeAndDemotesToFood()
     {
         var combo = Food("Combo", isCombo: true);
         Known(combo);
 
         await _combos.SaveAsync(new SaveComboRequest { ComboId = combo.Id, IsCombo = false });
 
-        combo.IsCombo.Should().BeFalse();
+        combo.Kind.Should().Be(ProductKind.Food);
         _uowMock.Verify(u => u.ComboItemStore.ReplaceForComboAsync(combo.Id, It.Is<IReadOnlyList<ComboItem>>(l => l.Count == 0)), Times.Once);
     }
 
@@ -298,7 +299,7 @@ public class ComboServiceTests
         var dto = await _foods.UpdateAsync(MoveTo(combo, TheaterA));
 
         dto.Name.Should().Be("Combo");
-        dto.IsCombo.Should().BeTrue();
+        dto.Kind.Should().Be(ProductKind.Combo);
     }
 
     // ── Availability ────────────────────────────────────────────────────────
@@ -423,25 +424,79 @@ public class ComboServiceTests
             .Callback<FoodAndDrink>(e => saved = e)
             .ReturnsAsync((FoodAndDrink e) => e);
 
-        var dto = await _foods.CreateAsync(new CreateFoodAndDrinkRequest { TheaterId = TheaterA, Name = "Cola", Price = 25000, IsDrink = true });
+        var dto = await _foods.CreateAsync(new CreateFoodAndDrinkRequest { TheaterId = TheaterA, Name = "Cola", Price = 25000, Kind = ProductKind.Drink });
 
-        saved!.IsDrink.Should().BeTrue();
-        dto.IsDrink.Should().BeTrue();
+        saved!.Kind.Should().Be(ProductKind.Drink);
+        dto.Kind.Should().Be(ProductKind.Drink);
     }
 
     [Fact]
-    public async Task Update_PatchesIsDrink_AndComboStaysFood()
+    public async Task Update_PatchesKind_AndComboStaysCombo()
     {
         var cola = Food("Cola");
         var combo = Food("Combo", isCombo: true);
         Known(cola, combo);
         _uowMock.Setup(u => u.FoodAndDrinkStore.UpdateAsync(It.IsAny<FoodAndDrink>())).ReturnsAsync((FoodAndDrink e) => e);
 
-        var toDrink = await _foods.UpdateAsync(new UpdateFoodAndDrinkRequest { Id = cola.Id, TheaterId = TheaterA, Name = "Cola", Price = 1, IsDrink = true });
-        var comboSaved = await _foods.UpdateAsync(new UpdateFoodAndDrinkRequest { Id = combo.Id, TheaterId = TheaterA, Name = "Combo", Price = 1, IsDrink = false });
+        var toDrink = await _foods.UpdateAsync(new UpdateFoodAndDrinkRequest { Id = cola.Id, TheaterId = TheaterA, Name = "Cola", Price = 1, Kind = ProductKind.Drink });
+        var comboSaved = await _foods.UpdateAsync(new UpdateFoodAndDrinkRequest { Id = combo.Id, TheaterId = TheaterA, Name = "Combo", Price = 1, Kind = ProductKind.Food });
 
-        toDrink.IsDrink.Should().BeTrue();
-        cola.IsDrink.Should().BeTrue();
-        comboSaved.IsDrink.Should().BeFalse();
+        toDrink.Kind.Should().Be(ProductKind.Drink);
+        cola.Kind.Should().Be(ProductKind.Drink);
+        comboSaved.Kind.Should().Be(ProductKind.Combo);
+        combo.Kind.Should().Be(ProductKind.Combo);
+    }
+
+    [Fact]
+    public async Task Create_Merchandise_IsStored()
+    {
+        FoodAndDrink? saved = null;
+        _uowMock.Setup(u => u.FoodAndDrinkStore.CreateAsync(It.IsAny<FoodAndDrink>()))
+            .Callback<FoodAndDrink>(e => saved = e)
+            .ReturnsAsync((FoodAndDrink e) => e);
+
+        var dto = await _foods.CreateAsync(new CreateFoodAndDrinkRequest { TheaterId = TheaterA, Name = "Keyring", Price = 49000, Kind = ProductKind.Merchandise });
+
+        saved!.Kind.Should().Be(ProductKind.Merchandise);
+        dto.Kind.Should().Be(ProductKind.Merchandise);
+    }
+
+    [Fact]
+    public async Task Create_WithComboKind_IsRefused()
+    {
+        var act = () => _foods.CreateAsync(new CreateFoodAndDrinkRequest { TheaterId = TheaterA, Name = "Sneaky", Price = 1, Kind = ProductKind.Combo });
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Combo cannot be set here*");
+    }
+
+    [Fact]
+    public async Task Update_PromotingPlainItemToCombo_IsRefused()
+    {
+        var cola = Food("Cola");
+        Known(cola);
+
+        var act = () => _foods.UpdateAsync(new UpdateFoodAndDrinkRequest { Id = cola.Id, TheaterId = TheaterA, Name = "Cola", Price = 1, Kind = ProductKind.Combo });
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Combo cannot be set here*");
+        cola.Kind.Should().Be(ProductKind.Food);
+    }
+
+    [Fact]
+    public async Task Save_Merchandise_IsAllowedAsComboComponent()
+    {
+        var combo = Food("Combo");
+        var popcorn = Food("Popcorn");
+        var keyring = Food("Keyring");
+        keyring.Kind = ProductKind.Merchandise;
+        Known(combo, popcorn, keyring);
+        IReadOnlyList<ComboItem>? saved = null;
+        _uowMock.Setup(u => u.ComboItemStore.ReplaceForComboAsync(combo.Id, It.IsAny<IReadOnlyList<ComboItem>>()))
+            .Callback<Guid, IReadOnlyList<ComboItem>>((_, l) => saved = l)
+            .Returns(Task.CompletedTask);
+
+        await _combos.SaveAsync(Save(combo, (popcorn, 1), (keyring, 1)));
+
+        combo.Kind.Should().Be(ProductKind.Combo);
+        saved!.Select(s => s.ComponentId).Should().Contain(keyring.Id);
     }
 }

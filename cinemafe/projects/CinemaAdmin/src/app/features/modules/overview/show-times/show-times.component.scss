@@ -181,6 +181,11 @@
   .st-corner { top: 0; z-index: 5; }
   .st-dayhead { position: sticky; top: 0; z-index: 3; background: var(--ml-panel); }
   .st-dayhead.is-today { background: var(--ad-primary-soft); }
+
+  // A block's height is its duration on the time axis, floored at 28px in _place(). A finger needs 44.
+  // min-height beats the inline height, so only the blocks already clamped grow - the rest keep their
+  // true proportions. The turnover buffer is anchored to top + height, so it stays glued either way.
+  .st-block { min-height: 44px; }
 }
 
 @include m.phone {

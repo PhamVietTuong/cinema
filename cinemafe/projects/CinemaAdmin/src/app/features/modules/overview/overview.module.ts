@@ -38,10 +38,10 @@ export const OVERVIEW_ROUTES: Routes = [
     MovieDialog,
     MovieCastComponent,
     UsersManagementComponent,
-    UserDialog,
   ],
   imports: [
     SharedModule,
+    UserDialog,
     RichTextEditorComponent,
     NgxDatatableModule,
     RouterModule.forChild(OVERVIEW_ROUTES),

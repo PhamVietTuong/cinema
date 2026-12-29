@@ -36,6 +36,10 @@ test.describe('CinemaAdmin: reports and CSV export', () => {
     const to = daysAgo(0);
     expect((await runRange(page, from, to)).status()).toBe(200);
 
+    // The response landing is not the chart being rendered: the component stores byDay in a subscribe
+    // callback and the app is zoneless, so Export would otherwise read the previous range's 30 rows.
+    await expect(page.locator('.rp-bar-col')).toHaveCount(31);
+
     const exportBtn = page.locator('button').filter({ has: page.locator('mat-icon:text-is("download")') }).first();
     await expect(exportBtn).toBeEnabled();
     const download = page.waitForEvent('download');

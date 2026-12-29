@@ -3,7 +3,7 @@ import { API_URL, SESSION, STAFF_URL, blockExternalMedia } from './helpers';
 import { buyTicketsViaApi, cleanupAll, createBooking, createShowTime, getSeats, pickSeats, type Purchase, type ShowTimeFixture } from './data';
 import {
   STAFF_THEATER_SESSION, adminAuth, customerAuth, ensureStaffTheaterSession, forceEnglish, forgetTheater, movieWithRating, nearNowStart, post, presetTheater,
-  roomsOf, staffAuth, staffUser, theatersOf,
+  roomsOf, staffAuth, staffUser, theatersOf, freeSlotToday,
 } from './staff-helpers';
 
 // CinemaStaff: gate scan (features.md "Gate: ticket scan", US-16, route /gate). THE cross-app flow:
@@ -52,10 +52,13 @@ let pendingQr: string | null = null;
 
 const qr = (purchase: Purchase, index: number): string => purchase.tickets[index].qrCode as string;
 
-async function firstFreeRoom(request: import('@playwright/test').APIRequestContext, tid: string, skip: string[]): Promise<string> {
-  const rooms = (await roomsOf(request, adminAuth(), tid)).filter((r) => !skip.includes(r.id) && r.seatCount >= 20);
-  expect(rooms.length, `theater ${tid} needs a free room with >= 20 seats`).toBeGreaterThan(0);
-  return rooms[0].id;
+/**
+ * A room and a start time today, free from START on. The rooms this spec already used are NOT excluded: the staff
+ * theater has three rooms and the seed books most of them, so the three showtimes may have to share one room at
+ * different times. Nothing here needs them in separate rooms - each ticket is found by its own QR code.
+ */
+async function freeSlot(request: import('@playwright/test').APIRequestContext, tid: string) {
+  return freeSlotToday(request, adminAuth(), tid, START as string);
 }
 
 test.beforeAll(async ({ request }) => {
@@ -63,22 +66,21 @@ test.beforeAll(async ({ request }) => {
   test.skip(!START, REQUIRES_FRESH);
   await ensureStaffTheaterSession();
   theaterId = staffUser().theaterId as string;
-  const used: string[] = [];
 
   const plainMovie = await movieWithRating(request, 'P');
-  plain = await createShowTime(request, { roomId: await firstFreeRoom(request, theaterId, used), dayOffset: 0, startAt: START as string, movieId: plainMovie?.id, maxMinAge: 12 });
-  used.push(plain.roomId);
+  const plainSlot = await freeSlot(request, theaterId);
+  plain = await createShowTime(request, { roomId: plainSlot.roomId, dayOffset: 0, startAt: plainSlot.startAt, movieId: plainMovie?.id, maxMinAge: 12 });
   plainBuy = await buyTicketsViaApi(request, { showTimeId: plain.showTimeId, roomId: plain.roomId, seatCount: 3 });
 
   const kMovie = await movieWithRating(request, 'K');
   if (kMovie) {
-    kRated = await createShowTime(request, { roomId: await firstFreeRoom(request, theaterId, used), dayOffset: 0, startAt: START as string, movieId: kMovie.id });
-    used.push(kRated.roomId);
+    const kSlot = await freeSlot(request, theaterId);
+    kRated = await createShowTime(request, { roomId: kSlot.roomId, dayOffset: 0, startAt: kSlot.startAt, movieId: kMovie.id });
     kBuy = await buyTicketsViaApi(request, { showTimeId: kRated.showTimeId, roomId: kRated.roomId, seatCount: 1 });
   }
 
-  age13 = await createShowTime(request, { roomId: await firstFreeRoom(request, theaterId, used), dayOffset: 0, startAt: START as string, minMinAge: 13, maxMinAge: 18 });
-  used.push(age13.roomId);
+  const age13Slot = await freeSlot(request, theaterId);
+  age13 = await createShowTime(request, { roomId: age13Slot.roomId, dayOffset: 0, startAt: age13Slot.startAt, minMinAge: 13, maxMinAge: 18 });
   age13Buy = await buyTicketsViaApi(request, { showTimeId: age13.showTimeId, roomId: age13.roomId, seatCount: 1 });
 
   tomorrow = await createShowTime(request, { roomId: plain.roomId, dayOffset: 1, maxMinAge: 12 });
@@ -88,7 +90,8 @@ test.beforeAll(async ({ request }) => {
   let created: ShowTimeFixture | undefined;
   for (const other of theaters.filter((t) => t.id !== theaterId)) {
     try {
-      created = await createShowTime(request, { roomId: await firstFreeRoom(request, other.id, []), dayOffset: 0, startAt: START as string, maxMinAge: 12 });
+      const otherSlot = await freeSlot(request, other.id);
+      created = await createShowTime(request, { roomId: otherSlot.roomId, dayOffset: 0, startAt: otherSlot.startAt, maxMinAge: 12 });
       break;
     } catch {
       // that theater has no usable room or the slot is taken: try the next theater

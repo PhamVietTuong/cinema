@@ -17,7 +17,7 @@ import { SeatTypeDialog } from './seat-type.dialog';
 import { TheaterPatronCategoriesComponent } from './theater-patron-categories.component';
 import { PatronCategoryDialog } from './patron-category.dialog';
 import { TheaterLoyaltyComponent } from './theater-loyalty.component';
-import { TheaterFoodComponent } from './theater-food.component';
+import { TheaterCatalogComponent } from './theater-catalog.component';
 import { TheaterStaffComponent } from './theater-staff.component';
 import { TheaterCombosComponent } from './theater-combos.component';
 import { FoodAndDrinkDialog } from './food-and-drink.dialog';
@@ -50,7 +50,7 @@ export const THEATERS_ROUTES: Routes = [
     TheaterPatronCategoriesComponent,
     PatronCategoryDialog,
     TheaterLoyaltyComponent,
-    TheaterFoodComponent,
+    TheaterCatalogComponent,
     TheaterStaffComponent,
     TheaterCombosComponent,
     FoodAndDrinkDialog,
