@@ -3,8 +3,9 @@
 :host { display: block; }
 
 .ad-page > .ad-card { margin-bottom: 20px; }
-.rp-range { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
-.rp-range .ad-field { display: flex; flex-direction: column; gap: 4px; }
+.rp-range { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+// The theme makes every form field 100% wide, which stacked the two dates above the title.
+.rp-range .mat-mdc-form-field { width: 170px; }
 
 .rp-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
 
@@ -28,7 +29,7 @@
 @include m.tablet-small {
   .rp-kpis { grid-template-columns: 1fr; }
   .rp-row { grid-template-columns: minmax(0, 120px) 1fr minmax(0, 90px); }
-  .rp-range .ad-field { flex: 1 1 140px; }
+  .rp-range .mat-mdc-form-field { flex: 1 1 140px; }
   .rp-card-head { flex-wrap: wrap; }
 }
 @include m.phone {

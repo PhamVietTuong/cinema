@@ -52,7 +52,8 @@
     --mdc-outlined-text-field-outline-width: 1px;
     --mdc-outlined-text-field-focus-outline-width: 1px;
     --mdc-outlined-text-field-input-text-color: var(--ml-ink);
-    --mdc-outlined-text-field-input-text-placeholder-color: var(--ml-faint);
+    // Material 21 name; the old --mdc- one is ignored, which left placeholders as bright as typed values.
+    --mat-form-field-outlined-input-text-placeholder-color: var(--ml-muted);
     --mdc-outlined-text-field-error-outline-color: var(--ml-danger);
     --mdc-outlined-text-field-error-hover-outline-color: var(--ml-danger);
     --mdc-outlined-text-field-error-focus-outline-color: var(--ml-danger);
@@ -242,7 +243,13 @@
       padding-block: 6px;
     }
   }
-  .mat-mdc-select-placeholder { color: var(--ml-faint); }
+  // A labelled multi-select keeps Material's own padding, so the chip-row box model above made it (and every filter beside it)
+  // 72px tall instead of 56px.
+  .mat-mdc-text-field-wrapper:not(.mdc-text-field--no-label) .mat-mdc-select-multiple {
+    min-height: 0;
+    .mat-mdc-select-trigger { padding-block: 0; }
+  }
+  .mat-mdc-select-placeholder { color: var(--ml-muted); }
   // Material's own arrow-wrapper CSS (`display: inline-flex`) is injected as
   // a runtime component style, added to <head> AFTER this stylesheet has
   // already been parsed — so on an exact specificity tie (both are a single

@@ -5,11 +5,11 @@
       <p class="ad-sub">{{ 'reports.subtitle' | translate }}</p>
     </div>
     <div class="ad-toolbar rp-range">
-      <mat-form-field appearance="outline">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>{{ 'reports.from' | translate }}</mat-label>
         <input matInput type="date" [(ngModel)]="from" />
       </mat-form-field>
-      <mat-form-field appearance="outline">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>{{ 'reports.to' | translate }}</mat-label>
         <input matInput type="date" [(ngModel)]="to" />
       </mat-form-field>
