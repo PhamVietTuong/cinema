@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Microsoft.Extensions.Configuration;
 using Cinema.Business.Contracts;
 using Cinema.Business.Contracts.Auth;
 using Cinema.Business.DTO;
@@ -9,13 +8,14 @@ using Cinema.Business.DTO.Auth;
 using Cinema.Business.DTO.Requests;
 using Cinema.Business.DTO.Staff;
 using Cinema.Business.Extensions;
-using Cinema.Foundation.Logging;
 using Cinema.Business.Helpers;
 using Cinema.Business.Notifications;
 using Cinema.Business.Security;
 using Cinema.Data.Contracts;
 using Cinema.Data.Entities;
 using Cinema.Data.Enums;
+using Cinema.Foundation.Logging;
+using Microsoft.Extensions.Configuration;
 
 namespace Cinema.Business.Managers.Auth;
 
@@ -88,21 +88,16 @@ public class AuthManager : IAuthManager
         }
 
         // Reject while a lockout window is still active.
-        if (user.LockoutEndUtc is { } lockoutEnd && lockoutEnd > DateTime.UtcNow)
-        {
-            var minutes = (int)Math.Ceiling((lockoutEnd - DateTime.UtcNow).TotalMinutes);
-            throw new UnauthorizedAccessException(
-                $"Account locked due to too many failed attempts. Try again in {minutes} minute(s).");
-        }
+        UserAccountRules.EnsureNotLockedOut(user);
 
-        if (!VerifyPassword(request.Password, user.PasswordHash, user.PasswordSalt))
+        if (!PasswordHasher.Verify(request.Password, user.PasswordHash, user.PasswordSalt))
         {
             await RegisterFailedLoginAsync(user);
             throw new UnauthorizedAccessException("Invalid credentials.");
         }
 
         // Soft-deleted (Inactive) and Banned accounts must not sign in, however they authenticate.
-        EnsureAccountActive(user);
+        UserAccountRules.EnsureAccountActive(user);
 
         // Email must be confirmed before a password login is allowed.
         if (!user.EmailConfirmed)
@@ -126,9 +121,9 @@ public class AuthManager : IAuthManager
         }
 
         // Transparently migrate legacy (single-round HMAC) hashes to PBKDF2 on successful login.
-        if (IsLegacyHash(user.PasswordSalt))
+        if (PasswordHasher.IsLegacy(user.PasswordSalt))
         {
-            CreatePasswordHash(request.Password, out var hash, out var salt);
+            PasswordHasher.CreateHash(request.Password, out var hash, out var salt);
             user.PasswordHash = hash;
             user.PasswordSalt = salt;
             await _uow.UserStore.UpdateAsync(user);
@@ -158,16 +153,6 @@ public class AuthManager : IAuthManager
         await _uow.SaveChangesAsync();
     }
 
-    // Only Active accounts may obtain a token. DeleteUser only soft-deletes (Inactive) and admins can Ban, so
-    // every sign-in path (password, 2FA, Google, Facebook) checks this.
-    private static void EnsureAccountActive(User user)
-    {
-        if (user.Status != UserStatus.Active)
-        {
-            throw new UnauthorizedAccessException("This account is disabled.");
-        }
-    }
-
     public async Task<AuthResponse> RegisterAsync(RegisterRequest request)
     {
         if (await _uow.UserStore.GetByEmailAsync(request.Email) != null)
@@ -180,15 +165,11 @@ public class AuthManager : IAuthManager
             throw new InvalidOperationException("Phone already in use.");
         }
 
-        CreatePasswordHash(request.Password, out var hash, out var salt);
+        PasswordHasher.CreateHash(request.Password, out var hash, out var salt);
 
-        var customerType = await _uow.UserTypeStore.FindSingleAsync(t => t.Name == "Customer");
-        if (customerType == null)
-        {
-            throw new InvalidOperationException("Customer user type not found.");
-        }
+        var customerTypeId = await LoadCustomerTypeIdAsync();
 
-        var rawToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        var rawToken = TokenHasher.NewToken();
         var user = new User
         {
             Name = request.Name,
@@ -196,9 +177,9 @@ public class AuthManager : IAuthManager
             Phone = request.Phone,
             PasswordHash = hash,
             PasswordSalt = salt,
-            UserTypeId = customerType.Id,
+            UserTypeId = customerTypeId,
             EmailConfirmed = false,
-            EmailVerificationTokenHash = HashToken(rawToken),
+            EmailVerificationTokenHash = TokenHasher.Hash(rawToken),
             EmailVerificationExpiresAt = DateTime.UtcNow.AddDays(1),
         };
 
@@ -210,26 +191,7 @@ public class AuthManager : IAuthManager
         // (the link we just sent) and then sign in. Returning a token here let anyone mint a working session
         // for an email they do not control.
         user = await _uow.UserStore.GetByEmailAsync(request.Email) ?? user;
-        return new AuthResponse { User = ToUserDTO(user) };
-    }
-
-    // A social sign-in proves the caller owns the email. If the row was pre-registered by someone else
-    // (unconfirmed, with a password and phone THEY chose), drop everything they set before confirming it,
-    // otherwise their credentials keep working once the real owner signs in.
-    private static void ResetUnconfirmedAccountForSocialLogin(User user, string phonePrefix)
-    {
-        CreatePasswordHash(Convert.ToHexString(RandomNumberGenerator.GetBytes(32)), out var hash, out var salt);
-        user.PasswordHash = hash;
-        user.PasswordSalt = salt;
-        user.Phone = phonePrefix + Guid.NewGuid().ToString("N")[..15];
-        user.EmailConfirmed = true;
-        user.EmailVerificationTokenHash = null;
-        user.EmailVerificationExpiresAt = null;
-        user.TwoFactorEnabled = false;
-        user.TwoFactorCodeHash = null;
-        user.TwoFactorCodeExpiresAt = null;
-        user.FailedLoginCount = 0;
-        user.LockoutEndUtc = null;
+        return new AuthResponse { User = UserMappings.ToUserDTO(user) };
     }
 
     private Task SendVerificationEmailAsync(User user, string rawToken)
@@ -290,9 +252,7 @@ public class AuthManager : IAuthManager
             || string.IsNullOrEmpty(user.EmailVerificationTokenHash)
             || user.EmailVerificationExpiresAt == null
             || user.EmailVerificationExpiresAt < DateTime.UtcNow
-            || !CryptographicOperations.FixedTimeEquals(
-                   Convert.FromHexString(user.EmailVerificationTokenHash),
-                   Convert.FromHexString(HashToken(request.Token))))
+            || !TokenHasher.Matches(request.Token, user.EmailVerificationTokenHash))
             throw new InvalidOperationException("Invalid or expired verification token.");
 
         user.EmailConfirmed = true;
@@ -311,8 +271,8 @@ public class AuthManager : IAuthManager
             return;
         }
 
-        var rawToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        user.EmailVerificationTokenHash = HashToken(rawToken);
+        var rawToken = TokenHasher.NewToken();
+        user.EmailVerificationTokenHash = TokenHasher.Hash(rawToken);
         user.EmailVerificationExpiresAt = DateTime.UtcNow.AddDays(1);
         await _uow.UserStore.UpdateAsync(user);
         await _uow.SaveChangesAsync();
@@ -324,7 +284,7 @@ public class AuthManager : IAuthManager
     private async Task IssueTwoFactorCodeAsync(User user)
     {
         var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
-        user.TwoFactorCodeHash = HashToken(code);
+        user.TwoFactorCodeHash = TokenHasher.Hash(code);
         user.TwoFactorCodeExpiresAt = DateTime.UtcNow.AddMinutes(5);
         await _uow.UserStore.UpdateAsync(user);
         await _uow.SaveChangesAsync();
@@ -351,21 +311,14 @@ public class AuthManager : IAuthManager
         }
 
         // Wrong-code guesses share the password lockout window, so a 6-digit code cannot be brute-forced.
-        if (user.LockoutEndUtc is { } lockoutEnd && lockoutEnd > DateTime.UtcNow)
-        {
-            var minutes = (int)Math.Ceiling((lockoutEnd - DateTime.UtcNow).TotalMinutes);
-            throw new UnauthorizedAccessException(
-                $"Account locked due to too many failed attempts. Try again in {minutes} minute(s).");
-        }
+        UserAccountRules.EnsureNotLockedOut(user);
 
         var codePending = user.TwoFactorEnabled
             && !string.IsNullOrEmpty(user.TwoFactorCodeHash)
             && user.TwoFactorCodeExpiresAt != null
             && user.TwoFactorCodeExpiresAt >= DateTime.UtcNow;
         if (!codePending
-            || !CryptographicOperations.FixedTimeEquals(
-                   Convert.FromHexString(user.TwoFactorCodeHash!),
-                   Convert.FromHexString(HashToken(request.Code))))
+            || !TokenHasher.Matches(request.Code, user.TwoFactorCodeHash!))
         {
             if (codePending)
             {
@@ -382,7 +335,7 @@ public class AuthManager : IAuthManager
             throw new UnauthorizedAccessException("Invalid or expired code.");
         }
 
-        EnsureAccountActive(user);
+        UserAccountRules.EnsureAccountActive(user);
 
         // Consume the code so it can't be replayed.
         user.TwoFactorCodeHash = null;
@@ -424,42 +377,7 @@ public class AuthManager : IAuthManager
             throw new UnauthorizedAccessException("Google account email is not verified.");
         }
 
-        var user = await _uow.UserStore.GetByEmailAsync(info.Email);
-        if (user == null)
-        {
-            var customerType = await _uow.UserTypeStore.FindSingleAsync(t => t.Name == "Customer");
-            if (customerType == null)
-            {
-                throw new InvalidOperationException("Customer user type not found.");
-            }
-
-            // The account authenticates via Google, so give it a random unusable password.
-            CreatePasswordHash(Convert.ToHexString(RandomNumberGenerator.GetBytes(32)), out var hash, out var salt);
-            user = new User
-            {
-                Name = info.Name,
-                Email = info.Email,
-                // Phone is unique + required; Google gives us none, so store a unique placeholder.
-                Phone = "g" + Guid.NewGuid().ToString("N")[..15],
-                PasswordHash = hash,
-                PasswordSalt = salt,
-                UserTypeId = customerType.Id,
-                EmailConfirmed = true, // Google already verified the address
-            };
-            await StageInitialConsentAsync(user);
-            await _uow.UserStore.CreateAsync(user);
-            user = await _uow.UserStore.GetByEmailAsync(info.Email) ?? user;
-        }
-        else if (!user.EmailConfirmed)
-        {
-            // Signing in with Google proves ownership — confirm the existing account, discarding whatever
-            // credentials the pre-registrant chose.
-            ResetUnconfirmedAccountForSocialLogin(user, "g");
-            await _uow.UserStore.UpdateAsync(user);
-            await _uow.SaveChangesAsync();
-        }
-
-        EnsureAccountActive(user);
+        var user = await ResolveSocialUserAsync(info.Name, info.Email, "g");
 
         // Google logins bypass the app's own 2FA (Google enforces its own).
         return BuildAuthResponse(user);
@@ -473,42 +391,57 @@ public class AuthManager : IAuthManager
             throw new UnauthorizedAccessException("Invalid Facebook token.");
         }
 
-        var user = await _uow.UserStore.GetByEmailAsync(info.Email);
+        var user = await ResolveSocialUserAsync(info.Name, info.Email, "f");
+        return BuildAuthResponse(user);
+    }
+
+    /// <summary>The account behind a verified social e-mail: created on first sign-in, taken over when it was never
+    /// confirmed, and refused when it is not Active. The phone prefix marks the provider ("g"/"f").</summary>
+    private async Task<User> ResolveSocialUserAsync(string name, string email, string phonePrefix)
+    {
+        var user = await _uow.UserStore.GetByEmailAsync(email);
         if (user == null)
         {
-            var customerType = await _uow.UserTypeStore.FindSingleAsync(t => t.Name == "Customer");
-            if (customerType == null)
-            {
-                throw new InvalidOperationException("Customer user type not found.");
-            }
+            var customerTypeId = await LoadCustomerTypeIdAsync();
 
-            // The account authenticates via Facebook, so give it a random unusable password.
-            CreatePasswordHash(Convert.ToHexString(RandomNumberGenerator.GetBytes(32)), out var hash, out var salt);
+            // The account authenticates via the provider, so give it a random unusable password.
+            PasswordHasher.CreateHash(TokenHasher.NewToken(), out var hash, out var salt);
             user = new User
             {
-                Name = info.Name,
-                Email = info.Email,
-                // Phone is unique + required; Facebook gives us none, so store a unique placeholder.
-                Phone = "f" + Guid.NewGuid().ToString("N")[..15],
+                Name = name,
+                Email = email,
+                // Phone is unique + required; the provider gives us none, so store a unique placeholder.
+                Phone = phonePrefix + Guid.NewGuid().ToString("N")[..15],
                 PasswordHash = hash,
                 PasswordSalt = salt,
-                UserTypeId = customerType.Id,
-                EmailConfirmed = true, // Facebook already verified the address
+                UserTypeId = customerTypeId,
+                EmailConfirmed = true, // the provider already verified the address
             };
             await StageInitialConsentAsync(user);
             await _uow.UserStore.CreateAsync(user);
-            user = await _uow.UserStore.GetByEmailAsync(info.Email) ?? user;
+            user = await _uow.UserStore.GetByEmailAsync(email) ?? user;
         }
         else if (!user.EmailConfirmed)
         {
-            ResetUnconfirmedAccountForSocialLogin(user, "f");
+            // Signing in with the provider proves ownership — confirm the existing account, discarding whatever
+            // credentials the pre-registrant chose.
+            UserAccountRules.ResetUnconfirmedAccountForSocialLogin(user, phonePrefix);
             await _uow.UserStore.UpdateAsync(user);
             await _uow.SaveChangesAsync();
         }
 
-        EnsureAccountActive(user);
+        UserAccountRules.EnsureAccountActive(user);
+        return user;
+    }
 
-        return BuildAuthResponse(user);
+    private async Task<Guid> LoadCustomerTypeIdAsync()
+    {
+        var customerType = await _uow.UserTypeStore.FindSingleAsync(t => t.Name == "Customer");
+        if (customerType == null)
+        {
+            throw new InvalidOperationException("Customer user type not found.");
+        }
+        return customerType.Id;
     }
 
     public async Task<UserDTO> GetProfileAsync(Guid userId)
@@ -518,7 +451,7 @@ public class AuthManager : IAuthManager
         {
             throw new KeyNotFoundException("User not found.");
         }
-        return ToUserDTO(user);
+        return UserMappings.ToUserDTO(user);
     }
 
     public async Task UpdateProfileAsync(Guid userId, UpdateProfileRequest request)
@@ -569,12 +502,12 @@ public class AuthManager : IAuthManager
             throw new KeyNotFoundException("User not found.");
         }
 
-        if (!VerifyPassword(request.CurrentPassword, user.PasswordHash, user.PasswordSalt))
+        if (!PasswordHasher.Verify(request.CurrentPassword, user.PasswordHash, user.PasswordSalt))
         {
             throw new UnauthorizedAccessException("Current password is incorrect.");
         }
 
-        CreatePasswordHash(request.NewPassword, out var hash, out var salt);
+        PasswordHasher.CreateHash(request.NewPassword, out var hash, out var salt);
         user.PasswordHash = hash;
         user.PasswordSalt = salt;
         await _uow.UserStore.UpdateAsync(user);
@@ -590,8 +523,8 @@ public class AuthManager : IAuthManager
             return;
         }
 
-        var rawToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        user.PasswordResetTokenHash = HashToken(rawToken);
+        var rawToken = TokenHasher.NewToken();
+        user.PasswordResetTokenHash = TokenHasher.Hash(rawToken);
         user.PasswordResetExpiresAt = DateTime.UtcNow.AddHours(1);
         await _uow.UserStore.UpdateAsync(user);
         await _uow.SaveChangesAsync();
@@ -613,12 +546,10 @@ public class AuthManager : IAuthManager
             || string.IsNullOrEmpty(user.PasswordResetTokenHash)
             || user.PasswordResetExpiresAt == null
             || user.PasswordResetExpiresAt < DateTime.UtcNow
-            || !CryptographicOperations.FixedTimeEquals(
-                   Convert.FromHexString(user.PasswordResetTokenHash),
-                   Convert.FromHexString(HashToken(request.Token))))
+            || !TokenHasher.Matches(request.Token, user.PasswordResetTokenHash))
             throw new InvalidOperationException("Invalid or expired reset token.");
 
-        CreatePasswordHash(request.NewPassword, out var hash, out var salt);
+        PasswordHasher.CreateHash(request.NewPassword, out var hash, out var salt);
         user.PasswordHash            = hash;
         user.PasswordSalt            = salt;
         user.PasswordResetTokenHash  = null;
@@ -627,15 +558,11 @@ public class AuthManager : IAuthManager
         await _uow.SaveChangesAsync();
     }
 
-    private static string HashToken(string token)
-        => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
-
     public async Task<DefaultSearchResults<UserDTO>> GetUsersAsync(PagingSearchDTO search)
     {
         var searchText = search.Filters.GetString("search");
         var theaterId  = search.Filters.GetGuid(FilterKeys.TheaterId);
-        var page       = search.PageIndex > 0 ? search.PageIndex : 1;
-        var pageSize   = search.PageSize  > 0 ? search.PageSize  : 20;
+        var (page, pageSize) = PagingHelper.ResolvePaging(search);
 
         var (items, total) = await _uow.UserStore.GetPagedAsync(searchText, page, pageSize, theaterId);
         var itemsList = items.ToList();
@@ -650,7 +577,7 @@ public class AuthManager : IAuthManager
 
         return new DefaultSearchResults<UserDTO>
         {
-            Results      = itemsList.Select(u => ToUserDTO(u, theaterNames)),
+            Results      = itemsList.Select(u => UserMappings.ToUserDTO(u, theaterNames)),
             TotalCount   = total,
             CountPerPage = pageSize,
             Page         = page
@@ -675,17 +602,12 @@ public class AuthManager : IAuthManager
         }
         else
         {
-            var customerType = await _uow.UserTypeStore.FindSingleAsync(t => t.Name == "Customer");
-            if (customerType == null)
-            {
-                throw new InvalidOperationException("Customer user type not found.");
-            }
-            userTypeId = customerType.Id;
+            userTypeId = await LoadCustomerTypeIdAsync();
         }
 
         var theaterId = await ResolveTheaterIdAsync(userTypeId, request.TheaterId);
 
-        CreatePasswordHash(request.Password, out var hash, out var salt);
+        PasswordHasher.CreateHash(request.Password, out var hash, out var salt);
         var user = new User
         {
             Name         = request.Name,
@@ -701,7 +623,7 @@ public class AuthManager : IAuthManager
             EmailConfirmed = true,
         };
         await _uow.UserStore.CreateAsync(user);
-        return ToUserDTO(await _uow.UserStore.GetByIdAsync(user.Id) ?? user);
+        return UserMappings.ToUserDTO(await _uow.UserStore.GetByIdAsync(user.Id) ?? user);
     }
 
     public async Task<UserDTO> UpdateUserAsync(UpdateUserRequest request)
@@ -730,7 +652,7 @@ public class AuthManager : IAuthManager
         user.TheaterId = theaterId;
         await _uow.UserStore.UpdateAsync(user);
         await _uow.SaveChangesAsync();
-        return ToUserDTO(await _uow.UserStore.GetByIdAsync(request.Id) ?? user);
+        return UserMappings.ToUserDTO(await _uow.UserStore.GetByIdAsync(request.Id) ?? user);
     }
 
     /// <summary>
@@ -798,40 +720,7 @@ public class AuthManager : IAuthManager
         {
             Token = _tokenService.GenerateToken(user),
             ExpiresAt = _tokenService.GetTokenExpiry(),
-            User = ToUserDTO(user)
+            User = UserMappings.ToUserDTO(user)
         };
-    }
-
-    private static UserDTO ToUserDTO(User user)
-    {
-        var dto = user.ToDTO<User, UserDTO>();
-        dto.UserTypeName = user.UserType?.Name ?? string.Empty;
-        dto.MemberShipName = user.MemberShip?.Name;
-        return dto;
-    }
-
-    private static UserDTO ToUserDTO(User user, IReadOnlyDictionary<Guid, string> theaterNames)
-    {
-        var dto = ToUserDTO(user);
-        if (user.TheaterId.HasValue && theaterNames.TryGetValue(user.TheaterId.Value, out var theaterName))
-        {
-            dto.TheaterName = theaterName;
-        }
-        return dto;
-    }
-
-    private static void CreatePasswordHash(string password, out byte[] hash, out byte[] salt)
-    {
-        PasswordHasher.CreateHash(password, out hash, out salt);
-    }
-
-    private static bool VerifyPassword(string password, byte[] hash, byte[] salt)
-    {
-        return PasswordHasher.Verify(password, hash, salt);
-    }
-
-    private static bool IsLegacyHash(byte[] salt)
-    {
-        return PasswordHasher.IsLegacy(salt);
     }
 }

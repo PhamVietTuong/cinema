@@ -1,5 +1,5 @@
 /** Sample booking used to fill a template's tokens in the live preview. Mirrors the keys produced by
- * BookingManager.BuildConfirmationValues (cinemabe) — keep the two in sync. */
+ * BookingConfirmationContent.BuildValues (cinemabe) — keep the two in sync. */
 const SAMPLE_VALUES: Record<string, string> = {
   CustomerName: 'Nguyễn Văn A',
   BookingCode: 'CIN202610171237528485',

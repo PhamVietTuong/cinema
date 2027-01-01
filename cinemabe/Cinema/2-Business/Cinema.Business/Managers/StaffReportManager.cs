@@ -23,11 +23,6 @@ public partial class StaffReportManager : IStaffReportManager
         _clock = clock;
     }
 
-    private static bool IsBareDate(DateTime value)
-    {
-        return value.TimeOfDay == TimeSpan.Zero && value.Kind == DateTimeKind.Unspecified;
-    }
-
     public async Task<DefaultSearchResults<AuditLogDTO>> GetAuditLogAsync(PagingSearchDTO search, IReadOnlyCollection<Guid>? theaterIds)
     {
         search ??= new PagingSearchDTO();
@@ -38,13 +33,13 @@ public partial class StaffReportManager : IStaffReportManager
         // is stored in UTC. Comparing them directly put every action taken between 00:00 and 07:00 local on the previous
         // date, so "today" showed nothing in the small hours. Convert the day's local bounds to UTC first.
         var from = filters.GetDateTime("from");
-        if (from.HasValue && IsBareDate(from.Value))
+        if (from.HasValue && BusinessCalendar.IsBareDate(from.Value))
         {
             from = BusinessCalendar.ToUtc(from.Value);
         }
 
         var to = filters.GetDateTime("to");
-        if (to.HasValue && IsBareDate(to.Value))
+        if (to.HasValue && BusinessCalendar.IsBareDate(to.Value))
         {
             // Through the end of that local day (SQL datetime resolution is ~3 ms).
             to = BusinessCalendar.ToUtc(to.Value.AddDays(1)).AddMilliseconds(-3);
@@ -68,23 +63,7 @@ public partial class StaffReportManager : IStaffReportManager
             .ToList();
         var names = await _uow.UserStore.GetNamesByIdsAsync(userIds);
 
-        var results = rows.Select(r => new AuditLogDTO
-        {
-            Id = r.Id,
-            TheaterId = r.TheaterId,
-            ActorUserId = r.ActorUserId,
-            ActorName = names.TryGetValue(r.ActorUserId, out var actorName) ? actorName : null,
-            ApproverUserId = r.ApproverUserId,
-            ApproverName = r.ApproverUserId.HasValue && names.TryGetValue(r.ApproverUserId.Value, out var approverName) ? approverName : null,
-            Action = r.Action,
-            EntityType = r.EntityType,
-            EntityId = r.EntityId,
-            Amount = r.Amount,
-            ReasonCode = r.ReasonCode,
-            Reason = r.Reason,
-            DataJson = r.DataJson,
-            CreationTime = r.CreationTime
-        }).ToList();
+        var results = rows.Select(r => AuditLogMappings.ToAuditLogDTO(r, names)).ToList();
 
         return new DefaultSearchResults<AuditLogDTO>
         {

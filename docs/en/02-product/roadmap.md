@@ -50,7 +50,7 @@ Size: S (~half day) · M (1-2 days) · L (3+ days / infra)
 | View booked tickets | Done | - | Booking history in `profile.component.ts`; customers cannot cancel (only the 15-minute reaper clears a Pending invoice). |
 | E-tickets + QR codes | Done | - | Rendered with the shared `cl-qr-code` in `profile`, `booking-checkout` and `payment-return`; `cl-ticket-card` is used only by CinemaStaff's POS receipt. |
 | Payment gateway (VNPay) | Done | L | VNPay is the only real gateway and the only checkout option. |
-| Order confirmation email/SMS | Done | - | `BookingManager.SendConfirmationAsync` sends it through `NotificationDispatcher`; delivery is best-effort (see messaging infra below). |
+| Order confirmation email/SMS | Done | - | `BookingConfirmationSender.SendAsync` sends it through `NotificationDispatcher`; delivery is best-effort (see messaging infra below). |
 
 ## Discovery & engagement
 
@@ -66,7 +66,7 @@ Size: S (~half day) · M (1-2 days) · L (3+ days / infra)
 | Feature | Status | Size | Notes / open questions |
 |---|---|---|---|
 | Membership / points / promotion codes | Done | - | `MemberShip` tiers + `PromotionProgram` (code/auto-apply) exist; point accrual on purchase and tier upgrades are wired (`BookingManager.ApplyPaidSideEffectsAsync`). |
-| Promotions scoped system-wide OR per-theater | Done | - | `PromotionProgramSchedule` rows scope a program to specific theaters/days/times (zero rows = system-wide); enforced at redemption in `BookingManager.MatchesProgramScope`. |
+| Promotions scoped system-wide OR per-theater | Done | - | `PromotionProgramSchedule` rows scope a program to specific theaters/days/times (zero rows = system-wide); enforced at redemption in `PromotionRules.MatchesProgramScope`. |
 
 ## Admin & reporting
 

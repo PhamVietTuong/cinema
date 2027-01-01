@@ -13,7 +13,7 @@
   - `InvoiceStore.TryAdmitTicketAsync` (`InvoiceStore.cs:222`) admits a ticket once.
   - `UserStore.TryDeductPointsAsync` spends points only while enough remain. (It was joined by `GiftCardStore.TryDrawBalanceAsync` for gift-card balances; gift cards were removed on 2026-11-14.)
   - `PromotionProgramStore.TryReserveUseAsync` reserves a promotion use only while `MaxUsage` allows (amended 2026-11-16; it used to be `IncrementUsedCountAsync`, run when the invoice turned Paid).
-- Callers run the claim inside a transaction and roll back if they lose (`BookingManager.cs:1189` (Paid claim), `:2096` (Cancelled claim); `InvoiceAdminManager.cs:79`).
+- Callers run the claim inside a transaction and roll back if they lose (`BookingManager.cs:1016` (Paid claim), `:1569` (Cancelled claim); `InvoiceAdminManager.cs:79`).
 
 ## Decision
 

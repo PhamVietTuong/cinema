@@ -101,7 +101,7 @@ Startup validation: when `Smtp:Host` or `Sms:Twilio:AccountSid` is set, `Program
 | `ASPNETCORE_ENVIRONMENT` | Gates the Sandbox gateway, Swagger/ReDoc and HSTS/HTTPS redirect. `docker-compose.yml` runs the api container as `Production`, which is why it also sets `Payments__EnableSandbox` |
 | `TZ` | Container time zone, `Asia/Ho_Chi_Minh` (`ENV TZ` in `cinemabe/Dockerfile`) |
 | `ASPNETCORE_URLS` | `http://+:8080` inside the container (`Dockerfile`); compose maps `5102:8080` |
-| `CINEMA_PUBLIC_URL` | Public base URL used in e-ticket links (`BookingManager`); default `http://localhost:4202` |
+| `CINEMA_PUBLIC_URL` | Public base URL used in e-ticket links (`BookingConfirmationContent`); default `http://localhost:4202` |
 | `CINEMA_DB_PASSWORD` | SQL Server password for `docker-compose.yml` |
 | `CINEMA_IT_SERVER_CONNECTION` | CI-only: connection string for `WebApiHost.IntegrationTests` |
 

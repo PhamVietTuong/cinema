@@ -1,9 +1,7 @@
-using System.Text.Json;
 using Cinema.Business.Contracts;
 using Cinema.Business.Contracts.Exceptions;
 using Cinema.Business.DTO.Operations;
 using Cinema.Business.DTO.Requests;
-using Cinema.Business.DTO.Staff;
 using Cinema.Business.Extensions;
 using Cinema.Business.Helpers;
 using Cinema.Business.Notifications;
@@ -80,7 +78,7 @@ public class IncidentManager : IIncidentManager
         {
             throw new KeyNotFoundException("Incident not found.");
         }
-        EnsureInScope(scopeTheaterIds, incident.TheaterId);
+        IncidentRules.EnsureInScope(scopeTheaterIds, incident.TheaterId);
         // A resolved incident may still be holding a seat/room block (it was resolved without unblocking):
         // resolving again with Unblock releases it. Otherwise a resolved incident is final.
         var alreadyResolved = incident.Status == IncidentStatus.Resolved;
@@ -123,7 +121,7 @@ public class IncidentManager : IIncidentManager
                     await _uow.SeatStore.UpdateAsync(seat);
                 }
                 incident.BlocksSeat = false;
-                await _audit.LogAsync(BuildAudit(incident, approverId, actorUserId, AuditAction.BlockSeat, nameof(Seat), incident.SeatId,
+                await _audit.LogAsync(IncidentMappings.BuildAudit(incident, approverId, actorUserId, AuditAction.BlockSeat, nameof(Seat), incident.SeatId,
                     new { incidentId = incident.Id, unblock = true, seatIds = seatsToOpen.Select(s => s.Id).ToList() }));
             }
             if (unblockRoom && roomToOpen != null)
@@ -134,7 +132,7 @@ public class IncidentManager : IIncidentManager
                     await _uow.RoomStore.UpdateAsync(roomToOpen);
                 }
                 incident.BlocksRoom = false;
-                await _audit.LogAsync(BuildAudit(incident, approverId, actorUserId, AuditAction.BlockRoom, nameof(Room), incident.RoomId,
+                await _audit.LogAsync(IncidentMappings.BuildAudit(incident, approverId, actorUserId, AuditAction.BlockRoom, nameof(Room), incident.RoomId,
                     new { incidentId = incident.Id, unblock = true }));
             }
 
@@ -170,7 +168,7 @@ public class IncidentManager : IIncidentManager
         {
             throw new KeyNotFoundException("Incident not found.");
         }
-        EnsureInScope(scopeTheaterIds, row.Incident.TheaterId);
+        IncidentRules.EnsureInScope(scopeTheaterIds, row.Incident.TheaterId);
         return await ToDtoAsync(row);
     }
 
@@ -200,7 +198,7 @@ public class IncidentManager : IIncidentManager
         var names = await LoadNamesAsync(rows);
         return new DefaultSearchResults<IncidentDTO>
         {
-            Results = rows.Select(r => ToDto(r, names)).ToList(),
+            Results = rows.Select(r => IncidentMappings.ToDto(r, names)).ToList(),
             TotalCount = total,
             CountPerPage = pageSize,
             Page = page
@@ -244,20 +242,20 @@ public class IncidentManager : IIncidentManager
                     TheaterId = theaterId,
                     Category = IncidentCategory.Seat,
                     Severity = IncidentSeverity.High,
-                    Title = TitleOrDefault(request.Title, $"Seat {seat.RowName}{seat.ColIndex} blocked"),
+                    Title = IncidentRules.TitleOrDefault(request.Title, $"Seat {seat.RowName}{seat.ColIndex} blocked"),
                     Description = request.Description?.Trim(),
                     ReportedByUserId = actorUserId
                 };
-                ApplySeatBlock(incident, room.Id, seat.Id);
+                IncidentRules.ApplySeatBlock(incident, room.Id, seat.Id);
                 await _uow.IncidentStore.CreateAsync(incident);
             }
             else
             {
-                ApplySeatBlock(incident, room.Id, seat.Id);
+                IncidentRules.ApplySeatBlock(incident, room.Id, seat.Id);
                 await _uow.IncidentStore.UpdateAsync(incident);
             }
 
-            await _audit.LogAsync(BuildAudit(incident, approverId, actorUserId, AuditAction.BlockSeat, nameof(Seat), seat.Id,
+            await _audit.LogAsync(IncidentMappings.BuildAudit(incident, approverId, actorUserId, AuditAction.BlockSeat, nameof(Seat), seat.Id,
                 new { incidentId = incident.Id, seatIds, affectedTickets = affected.Count }));
             await _uow.SaveChangesAsync();
             await _uow.CommitTransactionAsync();
@@ -272,7 +270,7 @@ public class IncidentManager : IIncidentManager
         {
             IncidentId = incident.Id,
             BlockedSeatIds = seatIds,
-            AffectedTickets = affected.Select(ToDto).ToList()
+            AffectedTickets = affected.Select(IncidentMappings.ToDto).ToList()
         };
     }
 
@@ -302,7 +300,7 @@ public class IncidentManager : IIncidentManager
                     TheaterId = theaterId,
                     Category = IncidentCategory.Room,
                     Severity = IncidentSeverity.High,
-                    Title = TitleOrDefault(request.Title, $"{room.Name} blocked for maintenance"),
+                    Title = IncidentRules.TitleOrDefault(request.Title, $"{room.Name} blocked for maintenance"),
                     Description = request.Description?.Trim(),
                     ReportedByUserId = actorUserId,
                     RoomId = room.Id,
@@ -317,7 +315,7 @@ public class IncidentManager : IIncidentManager
                 await _uow.IncidentStore.UpdateAsync(incident);
             }
 
-            await _audit.LogAsync(BuildAudit(incident, approverId, actorUserId, AuditAction.BlockRoom, nameof(Room), room.Id,
+            await _audit.LogAsync(IncidentMappings.BuildAudit(incident, approverId, actorUserId, AuditAction.BlockRoom, nameof(Room), room.Id,
                 new { incidentId = incident.Id, affectedTickets = affected.Count }));
             await _uow.SaveChangesAsync();
             await _uow.CommitTransactionAsync();
@@ -332,35 +330,11 @@ public class IncidentManager : IIncidentManager
         {
             IncidentId = incident.Id,
             BlockedRoomId = room.Id,
-            AffectedTickets = affected.Select(ToDto).ToList()
+            AffectedTickets = affected.Select(IncidentMappings.ToDto).ToList()
         };
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
-
-    private static void ApplySeatBlock(Incident incident, Guid roomId, Guid seatId)
-    {
-        incident.RoomId = roomId;
-        incident.SeatId = seatId;
-        incident.BlocksSeat = true;
-    }
-
-    private static string TitleOrDefault(string? title, string fallback)
-    {
-        if (string.IsNullOrWhiteSpace(title))
-        {
-            return fallback;
-        }
-        return title.Trim();
-    }
-
-    private static void EnsureInScope(IReadOnlyCollection<Guid>? scopeTheaterIds, Guid theaterId)
-    {
-        if (scopeTheaterIds != null && !scopeTheaterIds.Contains(theaterId))
-        {
-            throw new AccessDeniedException("The incident is outside your scope.");
-        }
-    }
 
     private async Task<Seat> LoadSeatAsync(Guid seatId)
     {
@@ -424,22 +398,6 @@ public class IncidentManager : IIncidentManager
         return incident;
     }
 
-    private static AuditEntry BuildAudit(Incident incident, Guid? approverId, Guid actorUserId, AuditAction action, string entityType, Guid? entityId, object data)
-    {
-        return new AuditEntry
-        {
-            TheaterId = incident.TheaterId,
-            ActorUserId = actorUserId,
-            ApproverUserId = approverId,
-            Action = action,
-            EntityType = entityType,
-            EntityId = entityId,
-            ReasonCode = StaffReasonCode.TechnicalIssue,
-            Reason = incident.Title,
-            DataJson = JsonSerializer.Serialize(data)
-        };
-    }
-
     private async Task<Dictionary<Guid, string>> LoadNamesAsync(IReadOnlyCollection<IncidentRow> rows)
     {
         var userIds = rows.Select(r => r.Incident.ReportedByUserId)
@@ -452,65 +410,6 @@ public class IncidentManager : IIncidentManager
     private async Task<IncidentDTO> ToDtoAsync(IncidentRow row)
     {
         var names = await LoadNamesAsync(new[] { row });
-        return ToDto(row, names);
-    }
-
-    private static IncidentDTO ToDto(IncidentRow row, IReadOnlyDictionary<Guid, string> names)
-    {
-        var incident = row.Incident;
-        string? seatLabel = null;
-        if (row.SeatRowName != null)
-        {
-            seatLabel = $"{row.SeatRowName}{row.SeatColIndex}";
-        }
-        names.TryGetValue(incident.ReportedByUserId, out var reporterName);
-        string? resolverName = null;
-        if (incident.ResolvedByUserId.HasValue && names.TryGetValue(incident.ResolvedByUserId.Value, out var name))
-        {
-            resolverName = name;
-        }
-
-        return new IncidentDTO
-        {
-            Id = incident.Id,
-            TheaterId = incident.TheaterId,
-            RoomId = incident.RoomId,
-            RoomName = row.RoomName,
-            SeatId = incident.SeatId,
-            SeatLabel = seatLabel,
-            ShowTimeId = incident.ShowTimeId,
-            Category = incident.Category,
-            Severity = incident.Severity,
-            Status = incident.Status,
-            Title = incident.Title,
-            Description = incident.Description,
-            ReportedByUserId = incident.ReportedByUserId,
-            ReportedByName = reporterName,
-            ResolvedByUserId = incident.ResolvedByUserId,
-            ResolvedByName = resolverName,
-            ResolvedAt = incident.ResolvedAt,
-            ResolutionNote = incident.ResolutionNote,
-            BlocksSeat = incident.BlocksSeat,
-            BlocksRoom = incident.BlocksRoom,
-            CreationTime = incident.CreationTime
-        };
-    }
-
-    private static AffectedTicketDTO ToDto(AffectedTicketRow row)
-    {
-        return new AffectedTicketDTO
-        {
-            InvoiceId = row.InvoiceId,
-            InvoiceCode = row.InvoiceCode,
-            CustomerName = row.CustomerName,
-            CustomerPhone = row.CustomerPhone,
-            ShowTimeId = row.ShowTimeId,
-            RoomId = row.RoomId,
-            RoomName = row.RoomName,
-            MovieTitle = row.MovieTitle,
-            StartTime = row.StartTime,
-            SeatId = row.SeatId,
-            SeatLabel = $"{row.SeatRowName}{row.SeatColIndex}"
-        };
+        return IncidentMappings.ToDto(row, names);
     }
 }

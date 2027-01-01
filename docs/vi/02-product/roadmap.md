@@ -50,7 +50,7 @@ Kích cỡ: S (~nửa ngày) · M (1-2 ngày) · L (3+ ngày / hạ tầng)
 | Xem vé đã đặt | Hoàn thành | - | Lịch sử đặt vé trong `profile.component.ts`; khách không thể hủy (chỉ reaper 15 phút mới dọn được hóa đơn Pending). |
 | Vé điện tử + mã QR | Hoàn thành | - | Hiển thị bằng `cl-qr-code` dùng chung trong `profile`, `booking-checkout` và `payment-return`; `cl-ticket-card` chỉ dùng ở biên lai POS của CinemaStaff. |
 | Cổng thanh toán (VNPay) | Hoàn thành | L | VNPay là cổng thật duy nhất và là tùy chọn thanh toán duy nhất. |
-| Email/SMS xác nhận đơn hàng | Hoàn thành | - | `BookingManager.SendConfirmationAsync` gửi qua `NotificationDispatcher`; việc gửi theo kiểu cố gắng hết sức (best-effort) (xem hạ tầng nhắn tin bên dưới). |
+| Email/SMS xác nhận đơn hàng | Hoàn thành | - | `BookingConfirmationSender.SendAsync` gửi qua `NotificationDispatcher`; việc gửi theo kiểu cố gắng hết sức (best-effort) (xem hạ tầng nhắn tin bên dưới). |
 
 ## Khám phá & tương tác
 
@@ -66,7 +66,7 @@ Kích cỡ: S (~nửa ngày) · M (1-2 ngày) · L (3+ ngày / hạ tầng)
 | Tính năng | Trạng thái | Kích cỡ | Ghi chú / câu hỏi mở |
 |---|---|---|---|
 | Thành viên / điểm / mã khuyến mãi | Hoàn thành | - | Các hạng `MemberShip` + `PromotionProgram` (mã/tự động áp dụng) đã có; cộng điểm khi mua và nâng hạng đã được nối (`BookingManager.ApplyPaidSideEffectsAsync`). |
-| Khuyến mãi phạm vi toàn hệ thống HOẶC theo từng rạp | Hoàn thành | - | Các dòng `PromotionProgramSchedule` giới hạn một chương trình cho các rạp/ngày/giờ cụ thể (không có dòng nào = toàn hệ thống); được áp dụng khi đổi khuyến mãi trong `BookingManager.MatchesProgramScope`. |
+| Khuyến mãi phạm vi toàn hệ thống HOẶC theo từng rạp | Hoàn thành | - | Các dòng `PromotionProgramSchedule` giới hạn một chương trình cho các rạp/ngày/giờ cụ thể (không có dòng nào = toàn hệ thống); được áp dụng khi đổi khuyến mãi trong `PromotionRules.MatchesProgramScope`. |
 
 ## Quản trị & báo cáo
 

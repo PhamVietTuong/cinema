@@ -67,4 +67,10 @@ public static class BusinessCalendar
         var fromUtc = TimeZoneInfo.ConvertTimeToUtc(localStart, _zone.Value);
         return (fromUtc, fromUtc.AddDays(1));
     }
+
+    /// <summary>A date with no time and no zone, as the date pickers send it.</summary>
+    public static bool IsBareDate(DateTime value)
+    {
+        return value.TimeOfDay == TimeSpan.Zero && value.Kind == DateTimeKind.Unspecified;
+    }
 }

@@ -1,13 +1,11 @@
 using Cinema.Business.Contracts;
 using Cinema.Business.Contracts.Exceptions;
-using Cinema.Business.DTO;
 using Cinema.Business.DTO.Movies;
 using Cinema.Business.DTO.Requests;
 using Cinema.Business.Extensions;
 using Cinema.Business.Helpers;
 using Cinema.Data.Contracts;
 using Cinema.Data.Entities;
-using Cinema.Data.Enums;
 
 namespace Cinema.Business.Managers;
 
@@ -22,7 +20,6 @@ public class MovieManager : IMovieManager
 
     /// <summary>Top-level comments shown on first load and fetched per "load more" page.</summary>
     private const int CommentPageSize = 10;
-    private const int MaxCommentLength = 2000;
     private const int MaxReviewLength = 1000;
     private const int MinScore = 1;
     private const int MaxScore = 10;
@@ -95,7 +92,7 @@ public class MovieManager : IMovieManager
             Status: status is "now" or "coming" ? status : null);
 
         var (items, total) = await _uow.MovieStore.GetPagedAsync(filter, page, pageSize);
-        var dtos = items.Select(ToMovieDTO).ToList();
+        var dtos = items.Select(MovieMappings.ToMovieDTO).ToList();
 
         // One grouped query for the whole page. Querying per movie made this endpoint issue
         // 1 + N queries, and GetRecommendedAsync calls it with a 200-row page.
@@ -125,7 +122,7 @@ public class MovieManager : IMovieManager
 
         return new DefaultSearchResults<MovieDTO>
         {
-            Results      = items.Select(ToMovieDTO).ToList(),
+            Results      = items.Select(MovieMappings.ToMovieDTO).ToList(),
             TotalCount   = total,
             CountPerPage = hasSize ? search.PageSize : total,
             Page         = page
@@ -143,7 +140,7 @@ public class MovieManager : IMovieManager
 
         return new DefaultSearchResults<MovieDTO>
         {
-            Results      = items.Select(ToMovieDTO).ToList(),
+            Results      = items.Select(MovieMappings.ToMovieDTO).ToList(),
             TotalCount   = total,
             CountPerPage = hasSize ? search.PageSize : total,
             Page         = page
@@ -157,22 +154,7 @@ public class MovieManager : IMovieManager
         var date      = search.Filters.GetDateOnly("date")  ?? DateOnly.FromDateTime(BusinessCalendar.LocalNow().Date);
 
         var showTimes = await _uow.ShowTimeStore.GetByMovieAndDateAsync(movieId, theaterId, date);
-        var dtos = showTimes.Select(s => new ShowTimeListDTO
-        {
-            Id             = s.Id,
-            StartTime      = s.StartTime,
-            EndTime        = s.EndTime,
-            ProjectionForm = s.ProjectionForm,
-            ShowTimeType   = s.ShowTimeType,
-            Rooms = s.Rooms.Select(sr => new ShowTimeRoomDTO
-            {
-                RoomId       = sr.RoomId,
-                RoomName     = sr.RoomName,
-                RoomTypeName = sr.RoomTypeName,
-                TheaterName  = sr.TheaterName,
-                BasePrice    = sr.BasePrice
-            }).ToList()
-        }).ToList();
+        var dtos = showTimes.Select(MovieMappings.ToShowTimeListDTO).ToList();
 
         return new DefaultSearchResults<ShowTimeListDTO>
         {
@@ -189,8 +171,8 @@ public class MovieManager : IMovieManager
         var pageSize = search.PageSize  > 0 ? Math.Min(search.PageSize, 100) : 20;
 
         var date     = search.Filters.GetDateOnly("date");
-        var timeFrom = ParseTimeOfDay(search.Filters.GetString("timeFrom"));
-        var timeTo   = ParseTimeOfDay(search.Filters.GetString("timeTo"));
+        var timeFrom = TimeOfDayParser.ParseOrThrow(search.Filters.GetString("timeFrom"));
+        var timeTo   = TimeOfDayParser.ParseOrThrow(search.Filters.GetString("timeTo"));
         if (timeFrom.HasValue && timeTo.HasValue && timeFrom > timeTo)
         {
             throw new InvalidOperationException("The start of the time range must not be after its end.");
@@ -215,24 +197,7 @@ public class MovieManager : IMovieManager
         var (rows, total) = await _uow.ShowTimeStore.SearchRoomsAsync(filter, page, pageSize);
         return new DefaultSearchResults<ShowTimeSearchResultDTO>
         {
-            Results = rows.Select(r => new ShowTimeSearchResultDTO
-            {
-                ShowTimeId     = r.ShowTimeId,
-                RoomId         = r.RoomId,
-                StartTime      = r.StartTime,
-                EndTime        = r.EndTime,
-                ProjectionForm = r.ProjectionForm,
-                MovieId        = r.MovieId,
-                MovieTitle     = r.MovieTitle,
-                MovieSlug      = r.MovieSlug,
-                PosterUrl      = r.PosterUrl,
-                Language       = r.Language,
-                TheaterId      = r.TheaterId,
-                TheaterName    = r.TheaterName,
-                RoomName       = r.RoomName,
-                RoomTypeName   = r.RoomTypeName,
-                BasePrice      = r.BasePrice,
-            }).ToList(),
+            Results = rows.Select(MovieMappings.ToShowTimeSearchResultDTO).ToList(),
             TotalCount   = total,
             CountPerPage = pageSize,
             Page         = page
@@ -242,19 +207,6 @@ public class MovieManager : IMovieManager
     public async Task<List<string>> GetMovieLanguagesAsync()
     {
         return (await _uow.MovieStore.GetLanguagesAsync()).ToList();
-    }
-
-    private static TimeOnly? ParseTimeOfDay(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return null;
-        }
-        if (!TimeOnly.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, out var time))
-        {
-            throw new InvalidOperationException($"'{value}' is not a valid time (expected HH:mm).");
-        }
-        return time;
     }
 
     public async Task<MovieDetailDTO> GetDetailAsync(Guid id, Guid? userId)
@@ -285,7 +237,7 @@ public class MovieManager : IMovieManager
         // Started first so it overlaps the DB queries below; the provider never touches the DbContext.
         var externalRatingsTask = _externalRatings.GetRatingsAsync(movie.Title, movie.ReleaseDate.Year, movie.ImdbId);
         var dto = movie.ToDTO<Movie, MovieDetailDTO>();
-        ApplyMovieComputedFields(movie, dto);
+        MovieMappings.ApplyMovieComputedFields(movie, dto);
         dto.AgeRestrictionDescription = movie.AgeRestriction?.Description ?? string.Empty;
         dto.AgeRestrictionMinAge      = movie.AgeRestriction?.MinAge ?? 0;
         // Bounded schedule window (today + next ScheduleWindowDays-1 more days): the detail page's
@@ -304,27 +256,14 @@ public class MovieManager : IMovieManager
         var summaries = scheduleRows.Select(row =>
         {
             var booked = bookedCounts.TryGetValue((row.ShowTimeId, row.RoomId), out var n) ? n : 0;
-            return new ShowTimeSummaryDTO
-            {
-                Id             = row.ShowTimeId,
-                StartTime      = row.StartTime,
-                EndTime        = row.EndTime,
-                ProjectionForm = row.ProjectionForm,
-                RoomId         = row.RoomId,
-                RoomName       = row.RoomName,
-                RoomTypeName   = row.RoomTypeName,
-                TheaterId      = row.TheaterId,
-                TheaterName    = row.TheaterName,
-                TheaterAddress = row.TheaterAddress,
-                AvailableSeats = Math.Max(0, row.Capacity - booked),
-            };
+            return MovieMappings.ToShowTimeSummaryDTO(row, booked);
         }).ToList();
         dto.ShowTimes = summaries;
         dto.AverageRating             = await _uow.MovieStore.GetAverageRatingAsync(id);
         dto.RatingCount               = await _uow.MovieStore.GetRatingCountAsync(id);
         dto.TotalComments             = await _uow.CommentStore.CountApprovedForMovieAsync(id);
         dto.RecentComments = (await _uow.CommentStore.GetRecentForMovieAsync(id, CommentPageSize))
-            .Select(c => ToCommentDTO(c, userId)).ToList();
+            .Select(c => MovieMappings.ToCommentDTO(c, userId)).ToList();
         if (userId is Guid uid)
         {
             dto.CanReview = await CanReviewAsync(id, uid);
@@ -335,7 +274,7 @@ public class MovieManager : IMovieManager
                 dto.MyReview = m.Review;
             }
         }
-        dto.Credits = (await _uow.MovieCreditStore.GetByMovieAsync(id)).Select(ToCreditDTO).ToList();
+        dto.Credits = (await _uow.MovieCreditStore.GetByMovieAsync(id)).Select(MovieMappings.ToCreditDTO).ToList();
         dto.ExternalRatings = await externalRatingsTask;
         return dto;
     }
@@ -344,11 +283,11 @@ public class MovieManager : IMovieManager
     {
         var movie = request.ToNewEntity<CreateMovieRequest, Movie>();
         movie.Slug = await GenerateUniqueSlugAsync(request.Title);
-        movie.ImdbId = NormalizeImdbId(request.ImdbId);
+        movie.ImdbId = TextNormalizer.TrimToNull(request.ImdbId);
         movie.MovieTypeDetails = request.MovieTypeIds.Select(id => new MovieTypeDetail { MovieTypeId = id }).ToList();
         if (request.Credits is { Count: > 0 })
         {
-            var normalized = await NormalizeCreditsAsync(request.Credits);
+            var normalized = await MovieCreditNormalizer.NormalizeCreditsAsync(request.Credits, _uow.PersonStore);
             movie.MovieCredits = normalized.Select(c => new MovieCredit
             {
                 PersonId      = c.PersonId,
@@ -372,13 +311,13 @@ public class MovieManager : IMovieManager
         }
 
         // Validate before mutating anything, so a bad request leaves the movie untouched.
-        var normalizedCredits = request.Credits != null ? await NormalizeCreditsAsync(request.Credits) : null;
+        var normalizedCredits = request.Credits != null ? await MovieCreditNormalizer.NormalizeCreditsAsync(request.Credits, _uow.PersonStore) : null;
 
         // Slug is deliberately not patched here: it is generated once at creation and stays stable
         // across title edits so shared links and bookmarks keep working.
         movie.PatchEntity<Movie, UpdateMovieRequest>(request);
         movie.EndDate = request.EndDate;
-        movie.ImdbId = NormalizeImdbId(request.ImdbId);
+        movie.ImdbId = TextNormalizer.TrimToNull(request.ImdbId);
 
         // Reconcile genre links against the requested set on the tracked collection.
         movie.MovieTypeDetails.Clear();
@@ -389,7 +328,7 @@ public class MovieManager : IMovieManager
 
         if (normalizedCredits != null)
         {
-            SyncCredits(movie, normalizedCredits, _uow.MovieCreditStore);
+            MovieCreditSync.SyncCredits(movie, normalizedCredits, _uow.MovieCreditStore);
         }
 
         movie.LastUpdatedTime = DateTime.UtcNow;
@@ -411,7 +350,7 @@ public class MovieManager : IMovieManager
 
     public async Task<CommentDTO> AddCommentAsync(Guid movieId, Guid userId, string content, Guid? parentId)
     {
-        var text = ValidateCommentContent(content);
+        var text = ReviewRules.ValidateCommentContent(content);
         await EnsureCanReviewAsync(movieId, userId);
 
         if (parentId is Guid pid)
@@ -436,7 +375,7 @@ public class MovieManager : IMovieManager
         var (items, total) = await _uow.CommentStore.GetPagedForMovieAsync(movieId, page, pageSize);
         return new DefaultSearchResults<CommentDTO>
         {
-            Results      = items.Select(c => ToCommentDTO(c, userId)).ToList(),
+            Results      = items.Select(c => MovieMappings.ToCommentDTO(c, userId)).ToList(),
             TotalCount   = total,
             CountPerPage = pageSize,
             Page         = page
@@ -445,7 +384,7 @@ public class MovieManager : IMovieManager
 
     public async Task<CommentDTO> UpdateOwnCommentAsync(Guid commentId, Guid userId, string content)
     {
-        var text = ValidateCommentContent(content);
+        var text = ReviewRules.ValidateCommentContent(content);
         var comment = await _uow.CommentStore.GetByIdAsync(commentId)
             ?? throw new KeyNotFoundException($"Comment {commentId} not found.");
         if (comment.UserId != userId)
@@ -474,41 +413,16 @@ public class MovieManager : IMovieManager
         await DeleteWithRepliesAsync(comment);
     }
 
-    private static string ValidateCommentContent(string? content)
-    {
-        var text = content?.Trim() ?? string.Empty;
-        if (text.Length == 0)
-        {
-            throw new InvalidOperationException("A comment cannot be empty.");
-        }
-        if (text.Length > MaxCommentLength)
-        {
-            throw new InvalidOperationException($"A comment cannot be longer than {MaxCommentLength} characters.");
-        }
-        return text;
-    }
-
     public async Task<DefaultSearchResults<CommentModerationDTO>> GetCommentsForModerationAsync(PagingSearchDTO search)
     {
         var approved = search.Filters.GetBool("approved");
         var movieId  = search.Filters.GetGuid("movieId");
-        var page     = search.PageIndex > 0 ? search.PageIndex : 1;
-        var size     = search.PageSize  > 0 ? search.PageSize  : 20;
+        var (page, size) = PagingHelper.ResolvePaging(search);
 
         var (items, total) = await _uow.CommentStore.GetForModerationAsync(approved, movieId, page, size);
         return new DefaultSearchResults<CommentModerationDTO>
         {
-            Results = items.Select(c => new CommentModerationDTO
-            {
-                Id           = c.Id,
-                MovieId      = c.MovieId,
-                MovieTitle   = c.MovieTitle,
-                UserName     = c.UserName,
-                Content      = c.Content,
-                IsApproved   = c.IsApproved,
-                ParentId     = c.ParentId,
-                CreationTime = c.CreationTime,
-            }).ToList(),
+            Results = items.Select(MovieMappings.ToCommentModerationDTO).ToList(),
             TotalCount   = total,
             Page         = page,
             CountPerPage = size,
@@ -577,7 +491,7 @@ public class MovieManager : IMovieManager
         var existing = (await _uow.EvaluationStore.FindAsync(e => e.MovieId == movieId && e.UserId == userId)).FirstOrDefault();
         if (existing != null)
         {
-            ApplyRating(existing, score, reviewText);
+            ReviewRules.ApplyRating(existing, score, reviewText);
             await _uow.EvaluationStore.UpdateAsync(existing);
             await _uow.SaveChangesAsync();
             return score;
@@ -593,21 +507,11 @@ public class MovieManager : IMovieManager
             // Two concurrent first ratings: the unique (MovieId, UserId) index rejected the second insert,
             // so it becomes an update of the row the first request created.
             var winner = (await _uow.EvaluationStore.FindAsync(e => e.MovieId == movieId && e.UserId == userId)).First();
-            ApplyRating(winner, score, reviewText);
+            ReviewRules.ApplyRating(winner, score, reviewText);
             await _uow.EvaluationStore.UpdateAsync(winner);
             await _uow.SaveChangesAsync();
         }
         return score;
-    }
-
-    private static void ApplyRating(Evaluation evaluation, int score, string? reviewText)
-    {
-        evaluation.Score = score;
-        if (reviewText != null)
-        {
-            evaluation.Review = reviewText.Length == 0 ? null : reviewText;
-        }
-        evaluation.LastUpdatedTime = DateTime.UtcNow;
     }
 
     public async Task<List<MovieDTO>> GetRecommendedAsync(Guid? userId, int count)
@@ -638,285 +542,6 @@ public class MovieManager : IMovieManager
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    /// <summary>A credit row after validation/resolution: PersonId is always a real, resolved Guid.</summary>
-    private sealed record NormalizedCredit(Guid PersonId, CreditType CreditType, string? CharacterName, int DisplayOrder);
-
-    /// <summary>Validates and resolves a requested credit list. Every row always carries a PersonName
-    /// (and optional PersonPhotoUrl): when PersonId is set, these edit that Person in place (applies to
-    /// every movie they're credited on); when absent, they match-or-create by name. Phases 1-5 are
-    /// read-only; phase 6 is the only mutation, reached only once every row has validated.
-    /// 1. Per row, no DB access: a defined CreditType, a non-blank PersonName, and an explicit-id
-    ///    (PersonId, CreditType) duplicate check — so a request using only explicit picks never
-    ///    touches PersonStore.
-    /// 2. One query loads every Person referenced by an explicit PersonId or by any row's PersonName
-    ///    (tracked — a row with an id may edit that Person).
-    /// 3. Every explicit PersonId must resolve to a loaded Person.
-    /// 4. Computes the desired (Name, PhotoUrl) per explicit id (rows disagreeing about the same
-    ///    person are rejected), then validates each resulting rename against every other loaded
-    ///    person's current name and every other rename in this request — this also rejects a two-way
-    ///    name swap, since each side's target name is still "currently taken" by the other.
-    /// 5. Resolves every row, in request order, to a real PersonId: explicit; a name matching a phase-4
-    ///    rename target; an existing Person matched by name (a non-blank photo here replaces theirs,
-    ///    unless that person already has an explicit edit in this request, which wins); or a brand-new,
-    ///    not-yet-saved Person (first non-blank photo among same-named new rows wins) — then checks the
-    ///    resulting (PersonId, CreditType) pair for duplicates.
-    /// 6. Applies every Person edit and stages every new Person via PersonStore.TrackNew.
-    /// Throws InvalidOperationException (-> 400) on any violation.</summary>
-    private async Task<List<NormalizedCredit>> NormalizeCreditsAsync(List<MovieCreditRequest> credits)
-    {
-        if (credits.Count == 0)
-        {
-            return new List<NormalizedCredit>();
-        }
-
-        var trimmedNames = new string[credits.Count];
-        var explicitIds = new List<Guid>();
-        var allNames = new List<string>();
-        var seenKeys = new HashSet<(Guid PersonId, CreditType CreditType)>();
-
-        for (var i = 0; i < credits.Count; i++)
-        {
-            var c = credits[i];
-            if (!Enum.IsDefined(c.CreditType))
-            {
-                throw new InvalidOperationException("Invalid credit type.");
-            }
-
-            var name = c.PersonName.Trim();
-            if (name.Length == 0)
-            {
-                throw new InvalidOperationException("Each credit must name a person.");
-            }
-            trimmedNames[i] = name;
-            allNames.Add(name);
-
-            if (c.PersonId is { } id && id != Guid.Empty)
-            {
-                explicitIds.Add(id);
-                if (!seenKeys.Add((id, c.CreditType)))
-                {
-                    throw new InvalidOperationException("The same person cannot be credited twice in the same role.");
-                }
-            }
-        }
-
-        var distinctExplicitIds = explicitIds.Distinct().ToList();
-        var distinctNames = allNames.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-
-        var loaded = distinctExplicitIds.Count > 0 || distinctNames.Count > 0
-            ? (await _uow.PersonStore.FindAllAsync(p => distinctExplicitIds.Contains(p.Id) || distinctNames.Contains(p.Name))).ToList()
-            : new List<Person>();
-
-        var byId = loaded.ToDictionary(p => p.Id);
-        var byName = new Dictionary<string, Person>(StringComparer.OrdinalIgnoreCase);
-        foreach (var p in loaded)
-        {
-            byName[p.Name] = p;
-        }
-
-        if (distinctExplicitIds.Any(id => !byId.ContainsKey(id)))
-        {
-            throw new InvalidOperationException("One or more credited people no longer exist.");
-        }
-
-        // Phase 4: the desired Name/PhotoUrl per explicit id, and the renames that result.
-        var desiredById = new Dictionary<Guid, (string Name, string? Photo)>();
-        for (var i = 0; i < credits.Count; i++)
-        {
-            if (credits[i].PersonId is not { } id || id == Guid.Empty)
-            {
-                continue;
-            }
-            var desired = (Name: trimmedNames[i], Photo: NormalizePhotoUrl(credits[i].PersonPhotoUrl));
-            if (desiredById.TryGetValue(id, out var already) &&
-                (!string.Equals(already.Name, desired.Name, StringComparison.Ordinal) || already.Photo != desired.Photo))
-            {
-                throw new InvalidOperationException("Conflicting name/photo for the same person in this save.");
-            }
-            desiredById[id] = desired;
-        }
-
-        var renameTargets = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (id, desired) in desiredById)
-        {
-            if (string.Equals(byId[id].Name, desired.Name, StringComparison.Ordinal))
-            {
-                continue;
-            }
-            if (byName.TryGetValue(desired.Name, out var clash) && clash.Id != id)
-            {
-                throw new InvalidOperationException("A person with this name already exists.");
-            }
-            if (renameTargets.TryGetValue(desired.Name, out var claimedBy) && claimedBy != id)
-            {
-                throw new InvalidOperationException("A person with this name already exists.");
-            }
-            renameTargets[desired.Name] = id;
-        }
-
-        // Phase 5: resolve every row to a real PersonId, in request order.
-        var pendingByName = new Dictionary<string, Person>(StringComparer.OrdinalIgnoreCase);
-        var matchedPhotoById = new Dictionary<Guid, string?>();
-        var normalized = new List<NormalizedCredit>(credits.Count);
-
-        for (var i = 0; i < credits.Count; i++)
-        {
-            var c = credits[i];
-            var name = trimmedNames[i];
-            var hasId = c.PersonId is { } pid && pid != Guid.Empty;
-            Guid personId;
-
-            if (hasId)
-            {
-                personId = c.PersonId!.Value;
-            }
-            else if (renameTargets.TryGetValue(name, out var renamedId))
-            {
-                personId = renamedId;
-            }
-            else if (byName.TryGetValue(name, out var existing))
-            {
-                if (desiredById.TryGetValue(existing.Id, out var existingDesired) &&
-                    !string.Equals(existingDesired.Name, name, StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new InvalidOperationException($"'{name}' conflicts with a person being renamed in this save.");
-                }
-                personId = existing.Id;
-                // An explicit edit elsewhere in this request already governs this person's final
-                // photo (applied in phase 6); only track a name-matched photo when there isn't one.
-                var photo = NormalizePhotoUrl(c.PersonPhotoUrl);
-                if (photo != null && !desiredById.ContainsKey(existing.Id))
-                {
-                    if (matchedPhotoById.TryGetValue(existing.Id, out var already) && already != photo)
-                    {
-                        throw new InvalidOperationException("Conflicting name/photo for the same person in this save.");
-                    }
-                    matchedPhotoById[existing.Id] = photo;
-                }
-            }
-            else if (pendingByName.TryGetValue(name, out var pending))
-            {
-                personId = pending.Id;
-                var photo = NormalizePhotoUrl(c.PersonPhotoUrl);
-                if (pending.PhotoUrl == null && photo != null)
-                {
-                    pending.PhotoUrl = photo;
-                }
-            }
-            else
-            {
-                var created = new Person { Name = name, PhotoUrl = NormalizePhotoUrl(c.PersonPhotoUrl) };
-                pendingByName[name] = created;
-                personId = created.Id;
-            }
-
-            if (!hasId && !seenKeys.Add((personId, c.CreditType)))
-            {
-                throw new InvalidOperationException("The same person cannot be credited twice in the same role.");
-            }
-
-            var characterName = c.CreditType == CreditType.Director ? null : NormalizeCharacterName(c.CharacterName);
-            normalized.Add(new NormalizedCredit(personId, c.CreditType, characterName, c.DisplayOrder));
-        }
-
-        // Phase 6: the only mutation, reached only once every row above has validated.
-        foreach (var (id, desired) in desiredById)
-        {
-            var person = byId[id];
-            if (!string.Equals(person.Name, desired.Name, StringComparison.Ordinal) || person.PhotoUrl != desired.Photo)
-            {
-                person.Name = desired.Name;
-                person.PhotoUrl = desired.Photo;
-                person.LastUpdatedTime = DateTime.UtcNow;
-            }
-        }
-        foreach (var (id, photo) in matchedPhotoById)
-        {
-            var person = byId[id];
-            if (person.PhotoUrl != photo)
-            {
-                person.PhotoUrl = photo;
-                person.LastUpdatedTime = DateTime.UtcNow;
-            }
-        }
-        foreach (var person in pendingByName.Values)
-        {
-            _uow.PersonStore.TrackNew(person);
-        }
-
-        return normalized;
-    }
-
-    private static string? NormalizeCharacterName(string? characterName)
-    {
-        return string.IsNullOrWhiteSpace(characterName) ? null : characterName.Trim();
-    }
-
-    private static string? NormalizePhotoUrl(string? photoUrl)
-    {
-        return string.IsNullOrWhiteSpace(photoUrl) ? null : photoUrl.Trim();
-    }
-
-    private static string? NormalizeImdbId(string? imdbId)
-    {
-        return string.IsNullOrWhiteSpace(imdbId) ? null : imdbId.Trim();
-    }
-
-    /// <summary>Reconciles the movie's tracked MovieCredits collection against the requested list by
-    /// key (PersonId, CreditType): updates matches in place, adds new rows, removes rows no longer
-    /// requested. Keeps Ids stable instead of clearing and re-adding everything.</summary>
-    private static void SyncCredits(Movie movie, List<NormalizedCredit> requested, IMovieCreditStore creditStore)
-    {
-        var existingByKey = movie.MovieCredits.ToDictionary(c => (c.PersonId, c.CreditType));
-        var requestedKeys = new HashSet<(Guid PersonId, CreditType CreditType)>();
-
-        foreach (var r in requested)
-        {
-            var key = (r.PersonId, r.CreditType);
-            requestedKeys.Add(key);
-            if (existingByKey.TryGetValue(key, out var existing))
-            {
-                existing.CharacterName   = r.CharacterName;
-                existing.DisplayOrder    = r.DisplayOrder;
-                existing.LastUpdatedTime = DateTime.UtcNow;
-            }
-            else
-            {
-                // Appending to the tracked Movie's collection isn't enough here: BaseEntity.Id already
-                // has a non-default Guid by the time EF sees this object, so the change tracker's
-                // fixup would mark it Modified (-> a no-op UPDATE) instead of Added. TrackNew makes
-                // the Add explicit.
-                creditStore.TrackNew(new MovieCredit
-                {
-                    MovieId       = movie.Id,
-                    PersonId      = r.PersonId,
-                    CreditType    = r.CreditType,
-                    CharacterName = r.CharacterName,
-                    DisplayOrder  = r.DisplayOrder,
-                });
-            }
-        }
-
-        foreach (var stale in existingByKey.Where(kv => !requestedKeys.Contains(kv.Key)).Select(kv => kv.Value).ToList())
-        {
-            movie.MovieCredits.Remove(stale);
-        }
-    }
-
-    private static MovieCreditDTO ToCreditDTO(MovieCreditRow r)
-    {
-        return new MovieCreditDTO
-        {
-            Id              = r.Id,
-            PersonId        = r.PersonId,
-            PersonName      = r.PersonName,
-            PersonPhotoUrl  = r.PersonPhotoUrl,
-            CreditType      = r.CreditType,
-            CharacterName   = r.CharacterName,
-            DisplayOrder    = r.DisplayOrder,
-        };
-    }
-
     private async Task<string> GenerateUniqueSlugAsync(string title)
     {
         var baseSlug = SlugHelper.ToBaseSlug(title);
@@ -937,23 +562,6 @@ public class MovieManager : IMovieManager
         }
     }
 
-    /// <summary>Maps a comment (and its approved replies, recursively) to a DTO; IsMine is set for the viewer's own.</summary>
-    private static CommentDTO ToCommentDTO(CommentView c, Guid? viewerId)
-    {
-        return new()
-        {
-            Id           = c.Id,
-            Content      = c.Content,
-            ParentId     = c.ParentId,
-            UserId       = c.UserId,
-            IsMine       = viewerId.HasValue && viewerId.Value == c.UserId,
-            CreationTime = c.CreationTime,
-            UserName     = c.UserName,
-            UserAvatar   = c.UserAvatar,
-            Replies      = c.Replies.Select(r => ToCommentDTO(r, viewerId)).ToList(),
-        };
-    }
-
     private async Task<MovieDTO> GetBasicDTOAsync(Guid id)
     {
         var movie = await _uow.MovieStore.GetDetailAsync(id);
@@ -961,37 +569,6 @@ public class MovieManager : IMovieManager
         {
             throw new KeyNotFoundException();
         }
-        return ToMovieDTO(movie);
-    }
-
-    private static MovieDTO ToMovieDTO(Movie movie)
-    {
-        var dto = movie.ToDTO<Movie, MovieDTO>();
-        ApplyMovieComputedFields(movie, dto);
-        return dto;
-    }
-
-    private static void ApplyMovieComputedFields(Movie movie, MovieDTO dto)
-    {
-        var today = DateOnly.FromDateTime(BusinessCalendar.LocalNow().Date);
-        dto.AgeRestrictionCode = movie.AgeRestriction?.Code ?? string.Empty;
-        dto.MovieTypeIds       = movie.MovieTypeDetails?.Select(mt => mt.MovieTypeId).ToList() ?? [];
-        dto.Genres             = movie.MovieTypeDetails?.Select(mt => mt.MovieType?.Name ?? string.Empty).ToList() ?? [];
-        dto.IsNowShowing       = movie.ReleaseDate <= today && (movie.EndDate == null || movie.EndDate >= today);
-        dto.IsComingSoon       = movie.ReleaseDate > today;
-    }
-
-    private static DefaultSearchResults<T> Paginate<T>(List<T> all, PagingSearchDTO search)
-    {
-        var page     = search.PageIndex > 0 ? search.PageIndex : 1;
-        var pageSize = search.PageSize  > 0 ? search.PageSize  : all.Count;
-        var paged    = pageSize > 0 ? all.Skip((page - 1) * pageSize).Take(pageSize).ToList() : all;
-        return new DefaultSearchResults<T>
-        {
-            Results      = paged,
-            TotalCount   = all.Count,
-            CountPerPage = pageSize,
-            Page         = page
-        };
+        return MovieMappings.ToMovieDTO(movie);
     }
 }

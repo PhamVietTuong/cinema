@@ -50,13 +50,13 @@ public class LoyaltySettingManager : ILoyaltySettingManager
                 PointValueVnd = request.PointValueVnd,
             };
             await _uow.LoyaltySettingStore.CreateAsync(created);
-            return ToDTO(created, request.TheaterId);
+            return CatalogMappings.ToLoyaltySettingDTO(created, request.TheaterId);
         }
 
         existing.PointsPerUnit = request.PointsPerUnit;
         existing.PointValueVnd = request.PointValueVnd;
         await _uow.LoyaltySettingStore.UpdateAsync(existing);
-        return ToDTO(existing, request.TheaterId);
+        return CatalogMappings.ToLoyaltySettingDTO(existing, request.TheaterId);
     }
 
     public async Task<bool> ResetToDefaultAsync(Guid theaterId)
@@ -68,23 +68,5 @@ public class LoyaltySettingManager : ILoyaltySettingManager
         }
         await _uow.LoyaltySettingStore.DeleteAsync(existing);
         return true;
-    }
-
-    private static LoyaltySettingDTO ToDTO(LoyaltySetting? setting, Guid theaterId)
-    {
-        var (pointsPerUnit, pointValueVnd) = LoyaltyRates.Resolve(setting);
-        DateTime? lastUpdatedTime = null;
-        if (setting is not null)
-        {
-            lastUpdatedTime = setting.LastUpdatedTime;
-        }
-
-        return new LoyaltySettingDTO
-        {
-            TheaterId       = theaterId,
-            PointsPerUnit   = pointsPerUnit,
-            PointValueVnd   = pointValueVnd,
-            LastUpdatedTime = lastUpdatedTime,
-        };
     }
 }

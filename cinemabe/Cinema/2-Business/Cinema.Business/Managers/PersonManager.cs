@@ -84,11 +84,6 @@ public class PersonManager : IPersonManager
         return entity.ToDTO<Person, PersonDTO>();
     }
 
-    private static string? NormalizePhotoUrl(string? photoUrl)
-    {
-        return string.IsNullOrWhiteSpace(photoUrl) ? null : photoUrl.Trim();
-    }
-
     public async Task<PersonDTO> CreateAsync(CreatePersonRequest request)
     {
         var name = request.Name.Trim();
@@ -103,7 +98,7 @@ public class PersonManager : IPersonManager
 
         var entity = request.ToNewEntity<CreatePersonRequest, Person>();
         entity.Name = name;
-        entity.PhotoUrl = NormalizePhotoUrl(request.PhotoUrl);
+        entity.PhotoUrl = TextNormalizer.TrimToNull(request.PhotoUrl);
         await _uow.PersonStore.CreateAsync(entity);
         return entity.ToDTO<Person, PersonDTO>();
     }
@@ -128,7 +123,7 @@ public class PersonManager : IPersonManager
 
         entity.PatchEntity<Person, UpdatePersonRequest>(request);
         entity.Name = name;
-        entity.PhotoUrl = NormalizePhotoUrl(request.PhotoUrl);
+        entity.PhotoUrl = TextNormalizer.TrimToNull(request.PhotoUrl);
         await _uow.PersonStore.UpdateAsync(entity);
         return entity.ToDTO<Person, PersonDTO>();
     }

@@ -101,7 +101,7 @@ Kiểm tra khi khởi động: khi `Smtp:Host` hoặc `Sms:Twilio:AccountSid` đ
 | `ASPNETCORE_ENVIRONMENT` | Quyết định việc bật gateway Sandbox, Swagger/ReDoc và HSTS/chuyển hướng HTTPS. `docker-compose.yml` chạy container api ở `Production`, đó là lý do nó cũng đặt `Payments__EnableSandbox` |
 | `TZ` | Múi giờ container, `Asia/Ho_Chi_Minh` (`ENV TZ` trong `cinemabe/Dockerfile`) |
 | `ASPNETCORE_URLS` | `http://+:8080` bên trong container (`Dockerfile`); compose ánh xạ `5102:8080` |
-| `CINEMA_PUBLIC_URL` | URL gốc công khai dùng trong liên kết vé điện tử (`BookingManager`); mặc định `http://localhost:4202` |
+| `CINEMA_PUBLIC_URL` | URL gốc công khai dùng trong liên kết vé điện tử (`BookingConfirmationContent`); mặc định `http://localhost:4202` |
 | `CINEMA_DB_PASSWORD` | Mật khẩu SQL Server cho `docker-compose.yml` |
 | `CINEMA_IT_SERVER_CONNECTION` | Chỉ dùng cho CI: chuỗi kết nối cho `WebApiHost.IntegrationTests` |
 
