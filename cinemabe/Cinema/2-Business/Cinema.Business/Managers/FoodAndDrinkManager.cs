@@ -114,7 +114,7 @@ public class FoodAndDrinkManager : IFoodAndDrinkManager
 
     public async Task<FoodAndDrinkDTO> CreateAsync(CreateFoodAndDrinkRequest request)
     {
-        EnsureKindIsNotCombo(request.Kind);
+        CatalogRules.EnsureKindIsNotCombo(request.Kind);
         var entity = request.ToNewEntity<CreateFoodAndDrinkRequest, FoodAndDrink>();
         await _uow.FoodAndDrinkStore.CreateAsync(entity);
         return entity.ToDTO<FoodAndDrink, FoodAndDrinkDTO>();
@@ -136,7 +136,7 @@ public class FoodAndDrinkManager : IFoodAndDrinkManager
         var wasCombo = entity.Kind == ProductKind.Combo;
         if (!wasCombo)
         {
-            EnsureKindIsNotCombo(request.Kind);
+            CatalogRules.EnsureKindIsNotCombo(request.Kind);
         }
         entity.PatchEntity<FoodAndDrink, UpdateFoodAndDrinkRequest>(request);
         if (wasCombo)
@@ -171,7 +171,7 @@ public class FoodAndDrinkManager : IFoodAndDrinkManager
         {
             throw new KeyNotFoundException($"FoodAndDrink {id} not found.");
         }
-        return ToStockDTO(entity);
+        return CatalogMappings.ToStockDTO(entity);
     }
 
     /// <summary>
@@ -206,7 +206,7 @@ public class FoodAndDrinkManager : IFoodAndDrinkManager
                     await _uow.FoodAndDrinkStore.UpdateAsync(food);
                 }
                 await _uow.CommitTransactionAsync();
-                return ToStockDTO(food);
+                return CatalogMappings.ToStockDTO(food);
             }
 
             if (food.Kind == ProductKind.Combo)
@@ -251,35 +251,13 @@ public class FoodAndDrinkManager : IFoodAndDrinkManager
             await _uow.CommitTransactionAsync();
 
             var fresh = await _uow.FoodAndDrinkStore.GetByIdsAsync(new[] { food.Id });
-            return ToStockDTO(fresh.TryGetValue(food.Id, out var current) ? current : food);
+            return CatalogMappings.ToStockDTO(fresh.TryGetValue(food.Id, out var current) ? current : food);
         }
         catch
         {
             await _uow.RollbackTransactionAsync();
             throw;
         }
-    }
-
-    /// <summary>
-    /// The catalog endpoints never make an item a combo (or stop it being one): that would skip the component
-    /// and nesting rules ComboManager enforces.
-    /// </summary>
-    private static void EnsureKindIsNotCombo(ProductKind kind)
-    {
-        if (kind == ProductKind.Combo)
-        {
-            throw new InvalidOperationException("Combo cannot be set here: save the item first, then its components.");
-        }
-    }
-
-    private static FoodStockDTO ToStockDTO(FoodAndDrink food)
-    {
-        return new FoodStockDTO
-        {
-            FoodAndDrinkId = food.Id,
-            TrackInventory = food.TrackInventory,
-            QuantityOnHand = food.TrackInventory ? food.QuantityOnHand : 0,
-        };
     }
 
     /// <summary>

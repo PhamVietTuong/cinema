@@ -1,7 +1,3 @@
-using System.Collections.Concurrent;
-using System.Globalization;
-using System.Net;
-using System.Net.Mime;
 using System.Text.Json;
 using Cinema.Business.Contracts;
 using Cinema.Business.Contracts.Exceptions;
@@ -27,60 +23,6 @@ public class BookingManager : IBookingManager
 {
     private readonly IApplicationUnitOfWork _uow;
     private readonly IAuditLogger _auditLogger;
-    // Process-local booking gate keyed by {showTimeId}:{roomId}. Serializes the read-booked-then-insert
-    // sequence so two concurrent requests can't both pass the "seat free" check and double-sell a seat.
-    // Consistent with the process-local lock design above; a multi-instance deployment must additionally
-    // enforce this at the DB (e.g. a unique constraint on active (ShowTimeId, RoomId, SeatId)).
-    // Ref-counted so an idle gate is dropped from the dictionary instead of leaking one semaphore per showtime+room.
-    private static readonly Dictionary<string, BookingGateEntry> _bookingGates = new();
-    private static readonly object _bookingGatesLock = new();
-    private static BookingGateEntry BookingGate(Guid showTimeId, Guid roomId)
-    {
-        var key = $"{showTimeId}:{roomId}";
-        lock (_bookingGatesLock)
-        {
-            if (!_bookingGates.TryGetValue(key, out var entry))
-            {
-                entry = new BookingGateEntry(key);
-                _bookingGates[key] = entry;
-            }
-            entry.Users++;
-            return entry;
-        }
-    }
-
-    private sealed class BookingGateEntry
-    {
-        private readonly SemaphoreSlim _semaphore = new(1, 1);
-        private readonly string _key;
-        public int Users;
-
-        public BookingGateEntry(string key)
-        {
-            _key = key;
-        }
-
-        public Task WaitAsync()
-        {
-            return _semaphore.WaitAsync();
-        }
-
-        public void Release()
-        {
-            _semaphore.Release();
-            lock (_bookingGatesLock)
-            {
-                Users--;
-                if (Users == 0)
-                {
-                    _bookingGates.Remove(_key);
-                }
-            }
-        }
-    }
-
-    // connection id -> seat keys it holds, so releasing a connection is O(its locks) instead of O(all locks).
-
     private readonly IPaymentGatewayResolver _gateways;
     private readonly INotificationService _notifications;
     private readonly ISmsNotificationService _sms;
@@ -192,12 +134,12 @@ public class BookingManager : IBookingManager
     {
         // Serialize concurrent bookings for the same showtime+room so the "seat already booked" check
         // and the ticket insert happen atomically (prevents the check-then-insert double-booking race).
-        var gate = BookingGate(request.ShowTimeId, request.RoomId);
+        var gate = BookingGate.Enter(request.ShowTimeId, request.RoomId);
         await gate.WaitAsync();
         await _uow.BeginTransactionAsync();
         try
         {
-            var composed = await ComposeInvoiceAsync(BuildOnlineInput(userId, request, dryRun: false));
+            var composed = await ComposeInvoiceAsync(ComposeInputFactory.BuildOnlineInput(userId, request, dryRun: false));
 
             // An online booking is always created Pending; it becomes Paid only through the payment flow.
             var invoice = composed.Invoice;
@@ -266,31 +208,12 @@ public class BookingManager : IBookingManager
         }
     }
 
-    /// <summary>The composition input of an online booking; <paramref name="dryRun"/> prices it without reserving anything.</summary>
-    private static ComposeInput BuildOnlineInput(Guid userId, CreateBookingRequest request, bool dryRun)
-    {
-        return new ComposeInput
-        {
-            CustomerUserId = userId,
-            ShowTimeId     = request.ShowTimeId,
-            RoomId         = request.RoomId,
-            Seats          = request.Seats,
-            Foods          = request.Foods,
-            DiscountCode   = request.DiscountCode,
-            PointsToRedeem = request.PointsToRedeem,
-            ConnectionId   = request.ConnectionId,
-            BookerUserId   = userId,
-            AgeConfirmed   = request.AgeConfirmed,
-            DryRun         = dryRun,
-        };
-    }
-
     public async Task<BookingQuoteDTO> QuoteBookingAsync(Guid userId, CreateBookingRequest request)
     {
         // Dry run of the very composition CreateBookingAsync commits: every check and price is computed (seat free, age,
         // promotion program or code, points) but no stock, promotion use, points or invoice is written, and no gate or
         // transaction is taken. The checkout screen shows this number, so it equals what VNPay is asked to charge.
-        var composed = await ComposeInvoiceAsync(BuildOnlineInput(userId, request, dryRun: true));
+        var composed = await ComposeInvoiceAsync(ComposeInputFactory.BuildOnlineInput(userId, request, dryRun: true));
         var invoice = composed.Invoice;
         return new BookingQuoteDTO
         {
@@ -309,7 +232,7 @@ public class BookingManager : IBookingManager
     {
         // Dry run: every check and price is computed, but no stock, points or invoice is written, and no
         // gate or transaction is taken.
-        var composed = await ComposeInvoiceAsync(BuildCounterInput(context, dryRun: true));
+        var composed = await ComposeInvoiceAsync(ComposeInputFactory.BuildCounterInput(context, dryRun: true));
         var invoice = composed.Invoice;
         return new CounterQuoteDTO
         {
@@ -332,16 +255,16 @@ public class BookingManager : IBookingManager
 
         // Same per-showtime+room gate as an online booking, so a counter sale and an online booking can never both
         // pass the "seat free" check. A food-only sale touches no seat and needs no gate.
-        BookingGateEntry? gate = null;
+        BookingGate? gate = null;
         if (hasSeats)
         {
-            gate = BookingGate(request.ShowTimeId!.Value, request.RoomId!.Value);
+            gate = BookingGate.Enter(request.ShowTimeId!.Value, request.RoomId!.Value);
             await gate.WaitAsync();
         }
         await _uow.BeginTransactionAsync();
         try
         {
-            var composed = await ComposeInvoiceAsync(BuildCounterInput(context, dryRun: false));
+            var composed = await ComposeInvoiceAsync(ComposeInputFactory.BuildCounterInput(context, dryRun: false));
             var invoice = composed.Invoice;
             if (composed.Overrides.Count > 0 && context.ApproverUserId is null)
             {
@@ -454,28 +377,6 @@ public class BookingManager : IBookingManager
 
     private const string _counterPaymentMethod = "Counter";
 
-    private static ComposeInput BuildCounterInput(CounterSaleContext context, bool dryRun)
-    {
-        var request = context.Request;
-        return new ComposeInput
-        {
-            CustomerUserId     = request.CustomerUserId,
-            TheaterId          = context.TheaterId,
-            ShowTimeId         = request.ShowTimeId,
-            RoomId             = request.RoomId,
-            Seats              = request.Seats.Select(s => new BookingSeatItem { SeatId = s.SeatId, PatronCategoryId = s.PatronCategoryId }).ToList(),
-            Foods              = request.Foods.Select(f => new BookingFoodItem { FoodAndDrinkId = f.FoodAndDrinkId, Quantity = f.Quantity }).ToList(),
-            DiscountCode       = request.DiscountCode,
-            PointsToRedeem     = request.PointsToRedeem,
-            ConnectionId       = request.ConnectionId,
-            BookerUserId       = context.StaffUserId,
-            IsCounter          = true,
-            DryRun             = dryRun,
-            SeatPriceOverrides = request.Seats.Where(s => s.OverrideUnitPrice.HasValue).ToDictionary(s => s.SeatId, s => s.OverrideUnitPrice!.Value),
-            FoodPriceOverrides = request.Foods.Where(f => f.OverrideUnitPrice.HasValue).ToDictionary(f => f.FoodAndDrinkId, f => f.OverrideUnitPrice!.Value),
-        };
-    }
-
     // ── Shared invoice composition ──────────────────────────────────────────────
 
     private const string _onlineSalesCloseMinutesKey = "Booking:OnlineSalesCloseMinutesAfterStart";
@@ -496,11 +397,6 @@ public class BookingManager : IBookingManager
         {
             throw new InvalidOperationException("This showtime is not open for sale.");
         }
-    }
-
-    private static double Money(double value, bool wholeVnd)
-    {
-        return wholeVnd ? Math.Round(value, 0, MidpointRounding.AwayFromZero) : value;
     }
 
     /// <summary>
@@ -667,13 +563,13 @@ public class BookingManager : IBookingManager
                 // whole-seat price) but is still two physical Seat rows, each needing its own
                 // InvoiceTicket for occupancy tracking — split the price across the pair so
                 // the two halves sum to the single price the customer was quoted for one seat.
-                var listPrice = Money(seatKind == SeatKind.Double ? category.Price / 2 : category.Price, wholeVnd);
+                var listPrice = BookingRules.RoundMoney(seatKind == SeatKind.Double ? category.Price / 2 : category.Price, wholeVnd);
                 var price = listPrice;
                 var seatLabel = SeatNumbering.Label(seat.RowName, displayNumbers[seat.Id]);
                 var hasOverride = input.SeatPriceOverrides.TryGetValue(seatItem.SeatId, out var seatOverride);
                 if (hasOverride)
                 {
-                    price = ValidateOverride(seatOverride, listPrice, seatLabel);
+                    price = BookingRules.ValidateOverride(seatOverride, listPrice, seatLabel);
                     overrides.Add(new PriceOverrideLine("Seat", seatItem.SeatId, seatLabel, 1, listPrice, price));
                 }
                 ticketTotal += price;
@@ -741,14 +637,14 @@ public class BookingManager : IBookingManager
         lines.AddRange(food.QuoteLines);
         overrides.AddRange(food.Overrides);
 
-        var total = Money(ticketTotal + food.Total, wholeVnd);
+        var total = BookingRules.RoundMoney(ticketTotal + food.Total, wholeVnd);
         var channel = input.IsCounter ? SalesChannel.Counter : SalesChannel.Online;
         var (discountAmount, finalAmount, promotionProgramId, promotionTitle) =
             await ComputePricingAsync(input.CustomerUserId, total, input.DiscountCode, hasSeatSection ? input.RoomId : null,
                 hasSeatSection ? input.ShowTimeId : null, input.TheaterId, channel, ticketUnits, bookingShowTime);
         if (wholeVnd)
         {
-            finalAmount    = Money(finalAmount, true);
+            finalAmount    = BookingRules.RoundMoney(finalAmount, true);
             discountAmount = total - finalAmount;
         }
 
@@ -793,7 +689,7 @@ public class BookingManager : IBookingManager
 
         var invoice = new Invoice
         {
-            Code                 = GenerateCode(),
+            Code                 = BookingRules.GenerateCode(),
             UserId               = input.CustomerUserId,
             TheaterId            = invoiceTheaterId,
             TotalAmount          = total,
@@ -817,17 +713,6 @@ public class BookingManager : IBookingManager
             PromotionTitle = promotionTitle,
             AgeAttestation = ageAttestation,
         };
-    }
-
-    // An override may only lower a price: never below zero, never above the list price.
-    private static double ValidateOverride(double overridePrice, double listPrice, string what)
-    {
-        var rounded = Math.Round(overridePrice, 0, MidpointRounding.AwayFromZero);
-        if (rounded < 0 || rounded > listPrice)
-        {
-            throw new InvalidOperationException($"The price override for {what} must be between 0 and its list price.");
-        }
-        return rounded;
     }
 
     // Merges the requested food lines, validates them (theater + availability), expands combos into their
@@ -861,16 +746,16 @@ public class BookingManager : IBookingManager
             {
                 throw new KeyNotFoundException($"Food item {foodId} not found.");
             }
-            EnsureOrderable(food, theaterId);
+            BookingRules.EnsureOrderable(food, theaterId);
 
-            var listUnitPrice = Money(food.Price, wholeVnd);
+            var listUnitPrice = BookingRules.RoundMoney(food.Price, wholeVnd);
             var unitPrice = listUnitPrice;
             if (priceOverrides.TryGetValue(foodId, out var foodOverride))
             {
-                unitPrice = ValidateOverride(foodOverride, listUnitPrice, food.Name);
+                unitPrice = BookingRules.ValidateOverride(foodOverride, listUnitPrice, food.Name);
                 overrides.Add(new PriceOverrideLine("Food", foodId, food.Name, quantity, listUnitPrice, unitPrice));
             }
-            var lineTotal = Money(unitPrice * quantity, wholeVnd);
+            var lineTotal = BookingRules.RoundMoney(unitPrice * quantity, wholeVnd);
 
             lines.Add(new InvoiceFoodAndDrink
             {
@@ -939,7 +824,7 @@ public class BookingManager : IBookingManager
                     {
                         throw new InvalidOperationException($"'{combo.Name}' is no longer available.");
                     }
-                    EnsureOrderable(component, theaterId);
+                    BookingRules.EnsureOrderable(component, theaterId);
                     Add(component, comboQuantity * recipe.Quantity, combo.Name);
                 }
             }
@@ -966,18 +851,6 @@ public class BookingManager : IBookingManager
         }
 
         return new FoodBuild(lines, total, ordered, quoteLines, overrides);
-    }
-
-    private static void EnsureOrderable(FoodAndDrink food, Guid theaterId)
-    {
-        if (food.TheaterId != theaterId)
-        {
-            throw new InvalidOperationException($"'{food.Name}' is not available at this theater.");
-        }
-        if (!food.IsAvailable)
-        {
-            throw new InvalidOperationException($"'{food.Name}' is no longer available.");
-        }
     }
 
     // One Sale ledger row per demanded item (negative quantity), written with the invoice in the same transaction.
@@ -1008,8 +881,6 @@ public class BookingManager : IBookingManager
     {
         return FoodStockRestorer.RestoreAsync(_uow, invoices.Select(i => i.Id).ToList(), reason, userId);
     }
-
-    private static void CancelFoodOrder(Invoice invoice) => InvoiceLifecycle.CancelFoodOrder(invoice);
 
     public async Task<PaymentInitiationDTO?> InitiatePaymentAsync(Guid userId, Guid invoiceId, string? provider, string? returnUrl, string? clientIp)
     {
@@ -1274,7 +1145,7 @@ public class BookingManager : IBookingManager
             if (templates.Count > 0)
             {
                 var row = await _uow.InvoiceStore.GetBookingConfirmationAsync(invoice.Id);
-                var values = BuildConfirmationValues(invoice, user, row);
+                var values = BookingConfirmationContent.BuildValues(invoice, user, row);
 
                 if (templates.TryGetValue(TemplateCodes.BookingConfirmationEmail, out var emailTemplate)
                     && emailTemplate.Channel == TemplateChannel.Email)
@@ -1288,10 +1159,10 @@ public class BookingManager : IBookingManager
                     {
                         emailSubject = renderedSubject;
                     }
-                    emailBody = TemplateRenderer.Render(emailTemplate.Body, values, rawKeys: QrImageKeys);
+                    emailBody = TemplateRenderer.Render(emailTemplate.Body, values, rawKeys: BookingConfirmationContent.RawHtmlKeys);
 
-                    var qrTickets = GetQrTickets(row?.Tickets ?? new List<BookingConfirmationTicketRow>());
-                    inlineImages = BuildQrImages(qrTickets)
+                    var qrTickets = BookingConfirmationContent.GetQrTickets(row?.Tickets ?? new List<BookingConfirmationTicketRow>());
+                    inlineImages = BookingConfirmationContent.BuildQrImages(qrTickets)
                         .Where(image => emailBody.Contains($"cid:{image.ContentId}", StringComparison.Ordinal))
                         .Concat(EmailIcons.ReferencedBy(emailBody))
                         .ToList();
@@ -1344,140 +1215,6 @@ public class BookingManager : IBookingManager
         {
             LogProvider.Current.Warning(e, $"{nameof(BookingManager)}.{nameof(SendConfirmationAsync)} delivery failed for {invoice.Code}: {e.Message}");
         }
-    }
-
-    private static Dictionary<string, string> BuildConfirmationValues(Invoice invoice, User user, BookingConfirmationRow? row)
-    {
-        var tickets = row?.Tickets ?? new List<BookingConfirmationTicketRow>();
-        var foods = row?.Foods ?? new List<BookingConfirmationFoodRow>();
-
-        string projectionForm;
-        string showDate;
-        string showStartTime;
-        string showTime;
-        if (row?.ShowStartTime is DateTime start)
-        {
-            if (row.ProjectionForm == ProjectionForm.ThreeD)
-            {
-                projectionForm = "3D";
-            }
-            else
-            {
-                projectionForm = "2D";
-            }
-            showDate = start.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-            showStartTime = start.ToString("HH:mm", CultureInfo.InvariantCulture);
-            showTime = start.ToString("HH:mm · dd/MM/yyyy", CultureInfo.InvariantCulture);
-        }
-        else
-        {
-            projectionForm = "-";
-            showDate = "-";
-            showStartTime = "-";
-            showTime = "-";
-        }
-
-        return new Dictionary<string, string>
-        {
-            ["CustomerName"] = user.Name,
-            ["BookingCode"] = invoice.Code,
-            ["MovieTitle"] = row?.MovieTitle ?? "-",
-            ["TheaterName"] = row?.TheaterName ?? "-",
-            ["RoomName"] = row?.RoomName ?? "-",
-            ["RoomTypeName"] = row?.RoomTypeName ?? "-",
-            ["ProjectionForm"] = projectionForm,
-            ["ShowDate"] = showDate,
-            ["ShowStartTime"] = showStartTime,
-            ["ShowTime"] = showTime,
-            ["TicketTypes"] = JoinOrDash(tickets.Select(t => t.PatronCategoryName ?? string.Empty).Distinct()),
-            ["SeatLabels"] = JoinOrDash(tickets.Select(t => t.SeatLabel)),
-            ["TicketCount"] = tickets.Count.ToString(CultureInfo.InvariantCulture),
-            ["Concessions"] = JoinOrDash(foods.Select(f => $"{f.Quantity} × {f.Name}")),
-            [ConcessionsSectionKey] = BuildConcessionsSectionHtml(foods),
-            ["TicketsUrl"] = PublicSiteUrl + "/profile",
-            ["HomeUrl"] = PublicSiteUrl,
-            ["SubTotal"] = Money(invoice.TotalAmount),
-            ["DiscountAmount"] = Money(invoice.DiscountAmount),
-            ["TotalAmount"] = Money(invoice.FinalAmount),
-            ["QrCodes"] = JoinOrDash(tickets.Select(t => t.QrCode ?? string.Empty)),
-            [QrImagesKey] = BuildQrImagesHtml(GetQrTickets(tickets)),
-        };
-    }
-
-    private static string Money(double amount)
-    {
-        return amount.ToString("N0", CultureInfo.InvariantCulture) + "đ";
-    }
-
-    private static string JoinOrDash(IEnumerable<string> values)
-    {
-        var list = values.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
-        if (list.Count > 0)
-        {
-            return string.Join(", ", list);
-        }
-        return "-";
-    }
-
-    // Base URL of CinemaUser for the email's call-to-action buttons; override per environment with CINEMA_PUBLIC_URL.
-    private static readonly string PublicSiteUrl =
-        (Environment.GetEnvironmentVariable("CINEMA_PUBLIC_URL") ?? "http://localhost:4202").TrimEnd('/');
-
-    private const string QrImagesKey = "QrImages";
-    private const string ConcessionsSectionKey = "ConcessionsSection";
-    private static readonly HashSet<string> QrImageKeys = new() { QrImagesKey, ConcessionsSectionKey };
-
-    // The whole "Bắp nước" block of the email; empty when the booking has no food so the label isn't shown with a dash.
-    private static string BuildConcessionsSectionHtml(IReadOnlyList<BookingConfirmationFoodRow> foods)
-    {
-        if (foods.Count == 0)
-        {
-            return string.Empty;
-        }
-
-        var items = WebUtility.HtmlEncode(string.Join(", ", foods.Select(f => $"{f.Quantity} × {f.Name}")));
-        return "<div style=\"font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:#8a8176;margin:0 0 4px;\">Bắp nước</div>"
-            + $"<div style=\"font-size:14px;margin:0 0 16px;\">{items}</div>";
-    }
-
-    private static string QrContentId(int index)
-    {
-        return $"qr-{index}@cinema";
-    }
-
-    private static List<BookingConfirmationTicketRow> GetQrTickets(IReadOnlyList<BookingConfirmationTicketRow> tickets)
-    {
-        return tickets.Where(t => !string.IsNullOrWhiteSpace(t.QrCode)).ToList();
-    }
-
-    private static string BuildQrImagesHtml(IReadOnlyList<BookingConfirmationTicketRow> qrTickets)
-    {
-        if (qrTickets.Count == 0)
-        {
-            return "-";
-        }
-
-        var blocks = qrTickets.Select((t, i) =>
-            $"<div style=\"display:inline-block;margin:4px 6px;text-align:center;\">" +
-            $"<div style=\"background:#ffffff;border-radius:12px;padding:12px;\">" +
-            $"<img src=\"cid:{QrContentId(i)}\" width=\"152\" height=\"152\" alt=\"QR {WebUtility.HtmlEncode(t.SeatLabel)}\" style=\"display:block;border:0;\" />" +
-            "</div>" +
-            (qrTickets.Count > 1
-                ? $"<div style=\"font-size:12px;color:#8a8176;margin-top:4px;\">{WebUtility.HtmlEncode(t.SeatLabel)}</div>"
-                : string.Empty) +
-            "</div>");
-        return string.Join(string.Empty, blocks);
-    }
-
-    private static List<EmailInlineImage> BuildQrImages(IReadOnlyList<BookingConfirmationTicketRow> qrTickets)
-    {
-        var images = new List<EmailInlineImage>();
-        for (var i = 0; i < qrTickets.Count; i++)
-        {
-            var ticket = qrTickets[i];
-            images.Add(new EmailInlineImage(QrContentId(i), QrCodeImage.ToPng(ticket.QrCode!), MediaTypeNames.Image.Png, $"qr-{ticket.SeatLabel}.png"));
-        }
-        return images;
     }
 
     // ── Seat pricing ────────────────────────────────────────────────────────────
@@ -1550,7 +1287,7 @@ public class BookingManager : IBookingManager
         // The theater time slot whose [start, end) window contains the showtime's time-of-day. Needed on
         // a holiday too, to pick the holiday's per-slot factor.
         var slots = await _uow.TimeSlotStore.FindAsync(t => t.TheaterId == room.TheaterId) ?? Enumerable.Empty<TimeSlot>();
-        var slot  = slots.FirstOrDefault(s => TimeInSlot(timeOfDay, s));
+        var slot  = slots.FirstOrDefault(s => BookingRules.TimeInSlot(timeOfDay, s));
 
         double priceFactor;
         if (holiday is not null)
@@ -1617,16 +1354,6 @@ public class BookingManager : IBookingManager
             .ToDictionary(g => g.Key, g => g.Min(c => c.Price));
 
         return new SeatPricingContext(byCategoryId, minPriceByKind);
-    }
-
-    private static bool TimeInSlot(TimeOnly t, TimeSlot slot)
-    {
-        if (!TimeOnly.TryParse(slot.StartTime, out var start) || !TimeOnly.TryParse(slot.EndTime, out var end))
-        {
-            return false;
-        }
-        // Only match a normal, non-wrapping [start, end) window.
-        return end > start && t >= start && t < end;
     }
 
     public async Task<TicketValidationDTO> ValidateTicketAsync(string qrCode, Guid adminUserId)
@@ -1704,7 +1431,7 @@ public class BookingManager : IBookingManager
             // bad code still errors), but it has nothing to compute a saving against.
             if (ticketUnits.Count > 0 && showTime != null)
             {
-                saving = ComputeProgramSaving(program, ticketUnits);
+                saving = PromotionRules.ComputeProgramSaving(program, ticketUnits);
             }
             // A program that ends up saving nothing is not applied: no invoice link, no usage count.
             if (saving <= 0)
@@ -1788,7 +1515,7 @@ public class BookingManager : IBookingManager
             {
                 var matchesAnySchedule = program.Schedules.Any(s =>
                     (s.TheaterId == null || s.TheaterId == bookingTheaterId)
-                    && ScheduleWindowMatches(s.DaysOfWeekMask, s.StartTimeOfDay, s.EndTimeOfDay, showTime.StartTime));
+                    && PromotionRules.ScheduleWindowMatches(s.DaysOfWeekMask, s.StartTimeOfDay, s.EndTimeOfDay, showTime.StartTime));
                 if (!matchesAnySchedule)
                 {
                     continue;
@@ -1805,12 +1532,12 @@ public class BookingManager : IBookingManager
                 }
             }
 
-            var saving = ComputeProgramSaving(program, units);
+            var saving = PromotionRules.ComputeProgramSaving(program, units);
             if (saving <= 0)
             {
                 continue;
             }
-            if (saving > bestSaving || (best != null && saving == bestSaving && IsBetterTiebreak(program, best)))
+            if (saving > bestSaving || (best != null && saving == bestSaving && PromotionRules.IsBetterTiebreak(program, best)))
             {
                 best = program;
                 bestSaving = saving;
@@ -1818,73 +1545,6 @@ public class BookingManager : IBookingManager
         }
 
         return (best, bestSaving);
-    }
-
-    private static bool IsBetterTiebreak(PromotionProgram candidate, PromotionProgram current)
-    {
-        if (candidate.DisplayOrder != current.DisplayOrder)
-        {
-            return candidate.DisplayOrder < current.DisplayOrder;
-        }
-        return candidate.Id.CompareTo(current.Id) < 0;
-    }
-
-    // Sums the per-unit savings for the N units (N = MaxTicketsPerTransaction, or all of them when
-    // unset) with the largest individual savings; the rest pay list price. The summed result is then
-    // capped by the program's MaxDiscountAmount (post-sum).
-    private static double ComputeProgramSaving(PromotionProgram program, IReadOnlyList<TicketUnit> units)
-    {
-        var perUnitSavings = units.Select(u => UnitSaving(program, u)).Where(s => s > 0).OrderByDescending(s => s).ToList();
-        var cap = program.MaxTicketsPerTransaction ?? perUnitSavings.Count;
-        var saving = Math.Round(perUnitSavings.Take(cap).Sum(), 2);
-        if (program.MaxDiscountAmount is double amountCap && saving > amountCap)
-        {
-            saving = amountCap;
-        }
-        return saving;
-    }
-
-    private static double UnitSaving(PromotionProgram program, TicketUnit unit)
-    {
-        switch (program.Mechanic)
-        {
-            case PromotionMechanic.PercentOff:
-                return Math.Max(0, unit.ListUnitPrice * ((program.PercentOff ?? 0) / 100.0));
-
-            case PromotionMechanic.FixedPrice:
-                // Most specific matching row wins: both dimensions set > one set > neither.
-                var row = program.Prices
-                    .Where(p => (p.ProjectionForm == null || p.ProjectionForm == unit.Form) && (p.SeatKind == null || p.SeatKind == unit.Kind))
-                    .OrderByDescending(p => (p.ProjectionForm != null ? 1 : 0) + (p.SeatKind != null ? 1 : 0))
-                    .FirstOrDefault();
-                if (row is null)
-                {
-                    return 0;
-                }
-                // A Double row prices the whole pair; this unit already carries the per-row half-price.
-                var fixedUnitPrice = unit.Kind == SeatKind.Double ? row.Price / 2 : row.Price;
-                return Math.Max(0, unit.ListUnitPrice - fixedUnitPrice);
-
-            default:
-                return 0;
-        }
-    }
-
-    private static bool ScheduleWindowMatches(int? daysOfWeekMask, TimeOnly? from, TimeOnly? to, DateTime showStart)
-    {
-        if (daysOfWeekMask.HasValue && (daysOfWeekMask.Value & (1 << (int)showStart.DayOfWeek)) == 0)
-        {
-            return false;
-        }
-        if (from.HasValue && to.HasValue)
-        {
-            var t = TimeOnly.FromDateTime(showStart);
-            if (t < from.Value || t > to.Value)
-            {
-                return false;
-            }
-        }
-        return true;
     }
 
     private const string _invalidPromoMessage = "Discount code is invalid or no longer available.";
@@ -1898,7 +1558,7 @@ public class BookingManager : IBookingManager
             || !program.IsPublished
             || program.StartDate > now || now > program.EndDate
             || (program.MaxUsage != null && program.UsedCount >= program.MaxUsage)
-            || !MatchesProgramScope(program, bookingTheaterId, showTime))
+            || !PromotionRules.MatchesProgramScope(program, bookingTheaterId, showTime))
         {
             return null;
         }
@@ -1973,7 +1633,7 @@ public class BookingManager : IBookingManager
         }
 
         var ticketUnits = await BuildTicketUnitsAsync(roomId, showTimeId, seats ?? new(), showTime);
-        var saving = ComputeProgramSaving(program, ticketUnits);
+        var saving = PromotionRules.ComputeProgramSaving(program, ticketUnits);
         return new DiscountCodeValidationDTO
         {
             Valid = true,
@@ -2017,37 +1677,6 @@ public class BookingManager : IBookingManager
             units.Add(new TicketUnit(seatKind, showTime.ProjectionForm, listPrice));
         }
         return units;
-    }
-
-    // Checks a program's theater / movie / day-of-week / time-of-day scope against the booking. Theater
-    // and day/time scope come from the program's Schedule rows (zero rows = every theater/day/time);
-    // movie scope is the program's own MovieId.
-    private static bool MatchesProgramScope(PromotionProgram p, Guid? bookingTheaterId, ShowTime? showTime)
-    {
-        if (p.Schedules.Count > 0)
-        {
-            if (showTime == null)
-            {
-                // cannot verify a schedule-scoped program without a showtime
-                return false;
-            }
-            var matchesAnySchedule = p.Schedules.Any(s =>
-                (s.TheaterId == null || s.TheaterId == bookingTheaterId)
-                && ScheduleWindowMatches(s.DaysOfWeekMask, s.StartTimeOfDay, s.EndTimeOfDay, showTime.StartTime));
-            if (!matchesAnySchedule)
-            {
-                return false;
-            }
-        }
-
-        if (p.MovieId != null)
-        {
-            if (showTime == null || showTime.MovieId != p.MovieId)
-            {
-                return false;
-            }
-        }
-        return true;
     }
 
     private Task ReleaseReservationsAsync(Invoice invoice)
@@ -2100,7 +1729,7 @@ public class BookingManager : IBookingManager
                 cancelled.Add(invoice);
                 // Cancelling frees the held seats — GetBookedSeatIdsAsync only counts Pending/Paid.
                 invoice.Status = InvoiceStatus.Cancelled;
-                CancelFoodOrder(invoice);
+                InvoiceLifecycle.CancelFoodOrder(invoice);
                 await _uow.InvoiceStore.UpdateAsync(invoice);
                 await _uow.InvoiceStore.DeactivateTicketsAsync(invoice.Id);
                 await ReleaseReservationsAsync(invoice);
@@ -2147,13 +1776,5 @@ public class BookingManager : IBookingManager
     public IReadOnlyList<(Guid ShowTimeId, Guid RoomId, Guid SeatId)> SweepExpiredLocks()
     {
         return SeatLockRegistry.SweepExpiredLocks();
-    }
-
-    // CIN + UTC second + 6 random digits. With only 4 digits (9,000 values) two bookings in the same second collided about
-    // once per 20 seconds at 30 bookings/s, and the unique-index violation on Invoice.Code was reported to the customer as
-    // "seats were just booked by someone else". 6 digits (a million values) makes that negligible at cinema scale.
-    private static string GenerateCode()
-    {
-        return $"CIN{DateTime.UtcNow:yyyyMMddHHmmss}{Random.Shared.Next(0, 1_000_000):D6}";
     }
 }

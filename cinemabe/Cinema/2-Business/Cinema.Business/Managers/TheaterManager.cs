@@ -1,9 +1,8 @@
-using Cinema.Business.Helpers;
 using Cinema.Business.Contracts;
-using Cinema.Business.DTO;
 using Cinema.Business.DTO.Requests;
 using Cinema.Business.DTO.Theaters;
 using Cinema.Business.Extensions;
+using Cinema.Business.Helpers;
 using Cinema.Data.Contracts;
 using Cinema.Data.Entities;
 
@@ -40,7 +39,7 @@ public class TheaterManager : ITheaterManager
 
         return new DefaultSearchResults<TheaterDTO>
         {
-            Results      = items.Select(r => ToTheaterDTO(r.Theater, r.RoomCount)).ToList(),
+            Results      = items.Select(r => CatalogMappings.ToTheaterDTO(r.Theater, r.RoomCount)).ToList(),
             TotalCount   = total,
             CountPerPage = countPerPage,
             Page         = page
@@ -52,7 +51,7 @@ public class TheaterManager : ITheaterManager
         var movieId = search.Filters.GetGuid("movieId") ?? Guid.Empty;
         var date    = search.Filters.GetDateTime("date") ?? BusinessCalendar.LocalNow().Date;
 
-        var theaters = (await _uow.TheaterStore.GetByMovieAsync(movieId, date)).Select(t => ToTheaterDTO(t)).ToList();
+        var theaters = (await _uow.TheaterStore.GetByMovieAsync(movieId, date)).Select(t => CatalogMappings.ToTheaterDTO(t)).ToList();
         return new DefaultSearchResults<TheaterDTO>
         {
             Results      = theaters,
@@ -69,16 +68,16 @@ public class TheaterManager : ITheaterManager
         {
             throw new KeyNotFoundException($"Theater {id} not found.");
         }
-        return ToTheaterDTO(theater);
+        return CatalogMappings.ToTheaterDTO(theater);
     }
 
     public async Task<TheaterDTO> CreateAsync(CreateTheaterRequest request)
     {
-        ValidateMaxSeats(request.MaxSeatsPerBooking);
+        CatalogRules.ValidateMaxSeats(request.MaxSeatsPerBooking);
         var theater = request.ToNewEntity<CreateTheaterRequest, Theater>();
         await _uow.TheaterStore.CreateAsync(theater);
         await _seatTypes.EnsureDefaultsAsync(theater.Id);
-        return ToTheaterDTO(theater);
+        return CatalogMappings.ToTheaterDTO(theater);
     }
 
     public async Task<TheaterDTO> UpdateAsync(UpdateTheaterRequest request)
@@ -88,11 +87,11 @@ public class TheaterManager : ITheaterManager
         {
             throw new KeyNotFoundException($"Theater {request.Id} not found.");
         }
-        ValidateMaxSeats(request.MaxSeatsPerBooking);
+        CatalogRules.ValidateMaxSeats(request.MaxSeatsPerBooking);
         theater.PatchEntity<Theater, UpdateTheaterRequest>(request);
         await _uow.TheaterStore.UpdateAsync(theater);
         await _uow.SaveChangesAsync();
-        return ToTheaterDTO(theater);
+        return CatalogMappings.ToTheaterDTO(theater);
     }
 
     public async Task DeleteAsync(Guid id)
@@ -105,30 +104,5 @@ public class TheaterManager : ITheaterManager
         theater.IsActive = false;
         await _uow.TheaterStore.UpdateAsync(theater);
         await _uow.SaveChangesAsync();
-    }
-
-    private static void ValidateMaxSeats(int maxSeatsPerBooking)
-    {
-        if (maxSeatsPerBooking < 1 || maxSeatsPerBooking > 50)
-        {
-            throw new InvalidOperationException("Max seats per booking must be between 1 and 50.");
-        }
-    }
-
-    private static TheaterDTO ToTheaterDTO(Theater theater)
-    {
-        var roomCount = 0;
-        if (theater.Rooms != null)
-        {
-            roomCount = theater.Rooms.Count;
-        }
-        return ToTheaterDTO(theater, roomCount);
-    }
-
-    private static TheaterDTO ToTheaterDTO(Theater theater, int roomCount)
-    {
-        var dto = theater.ToDTO<Theater, TheaterDTO>();
-        dto.RoomCount = roomCount;
-        return dto;
     }
 }

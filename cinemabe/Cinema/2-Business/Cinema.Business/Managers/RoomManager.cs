@@ -179,7 +179,7 @@ public class RoomManager : IRoomManager
         var seats = new List<Seat>();
         for (var r = 0; r < rows; r++)
         {
-            var rowName = ToRowName(r);
+            var rowName = SeatNumbering.ToRowName(r);
             for (var c = 1; c <= columns; c++)
             {
                 seats.Add(new Seat
@@ -192,20 +192,6 @@ public class RoomManager : IRoomManager
             }
         }
         await _uow.SeatStore.CreateRangeAsync(seats);
-    }
-
-    /// <summary>0 → "A", 25 → "Z", 26 → "AA", …</summary>
-    private static string ToRowName(int index)
-    {
-        var name = string.Empty;
-        index++;
-        while (index > 0)
-        {
-            index--;
-            name = (char)('A' + index % 26) + name;
-            index /= 26;
-        }
-        return name;
     }
 
     public async Task<List<RoomSeatDTO>> GetSeatMapAsync(Guid roomId)
@@ -300,7 +286,7 @@ public class RoomManager : IRoomManager
 
         var rows = Math.Max(0, request.TotalRows);
         var columns = Math.Max(0, request.TotalColumns);
-        var keptRowNames = Enumerable.Range(0, rows).Select(ToRowName).ToHashSet();
+        var keptRowNames = Enumerable.Range(0, rows).Select(SeatNumbering.ToRowName).ToHashSet();
 
         var existing = (await _uow.SeatStore.FindAsync(s => s.RoomId == room.Id)).ToList();
         var existingByRow = existing.GroupBy(s => s.RowName).ToDictionary(g => g.Key, g => g.ToList());

@@ -1,5 +1,5 @@
-using Cinema.Business.Contracts.Exceptions;
 using Cinema.Business.DTO.Staff;
+using Cinema.Business.Helpers;
 using Cinema.Data.Contracts;
 using Cinema.Data.Enums;
 
@@ -14,25 +14,24 @@ public partial class StaffReportManager
     private const int _defaultDayCutoffHour = 6;
     private const string _defaultTimeZoneId = "Asia/Ho_Chi_Minh";
     private const string _windowsVietnamTimeZoneId = "SE Asia Standard Time";
-    private const string _dayKeyFormat = "yyyy-MM-dd";
     private const string _unattributedLabel = "Unattributed";
 
     public async Task<SalesReportDTO> GetSalesAsync(StaffReportRequest request, IReadOnlyCollection<Guid>? scope)
     {
         var window = BuildWindow(request);
-        var theaterIds = ResolveTheaterIds(request, scope);
+        var theaterIds = SalesReportHelper.ResolveTheaterIds(request, scope);
         var report = new SalesReportDTO { From = window.From, To = window.To, GroupBy = request.GroupBy };
         if (theaterIds != null && theaterIds.Count == 0)
         {
             return report;
         }
 
-        var aggregates = await _uow.StaffReportStore.GetSalesAsync(ToQuery(window, theaterIds, request.GroupBy));
+        var aggregates = await _uow.StaffReportStore.GetSalesAsync(SalesReportHelper.ToQuery(window, theaterIds, request.GroupBy));
 
         var rows = new Dictionary<string, SalesReportRowDTO>();
         foreach (var sold in aggregates.Sold)
         {
-            var row = GetOrAdd(rows, KeyOf(sold, request.GroupBy));
+            var row = SalesReportHelper.GetOrAdd(rows, SalesReportHelper.KeyOf(sold, request.GroupBy));
             row.InvoiceCount += sold.InvoiceCount;
             row.TicketRevenue = (row.TicketRevenue ?? 0) + sold.TicketAmount;
             row.FoodRevenue = (row.FoodRevenue ?? 0) + sold.FoodAmount;
@@ -43,7 +42,7 @@ public partial class StaffReportManager
         {
             for (var day = window.From.Date; day <= window.To.Date; day = day.AddDays(1))
             {
-                var key = day.ToString(_dayKeyFormat);
+                var key = day.ToString(SalesReportHelper.DayKeyFormat);
                 if (!rows.ContainsKey(key))
                 {
                     rows[key] = new SalesReportRowDTO { Key = key, Label = key, TicketRevenue = 0, FoodRevenue = 0, DiscountAmount = 0 };
@@ -52,12 +51,12 @@ public partial class StaffReportManager
         }
 
         await FillLabelsAsync(rows.Values, request.GroupBy);
-        ClearUnattributedMeasures(rows.Values, request.GroupBy);
+        SalesReportHelper.ClearUnattributedMeasures(rows.Values, request.GroupBy);
 
         report.Rows = request.GroupBy == SalesGroupBy.Day
             ? rows.Values.OrderBy(r => r.Key, StringComparer.Ordinal).ToList()
             : rows.Values.OrderByDescending(r => r.NetRevenue).ThenBy(r => r.Label, StringComparer.Ordinal).ToList();
-        report.Totals = SumRows(report.Rows);
+        report.Totals = SalesReportHelper.SumRows(report.Rows);
         if (aggregates.SoldInvoices.HasValue)
         {
             // One invoice can sit in several groups (two movies, two tenders): the header counts it once.
@@ -69,7 +68,7 @@ public partial class StaffReportManager
     public async Task<OccupancyReportDTO> GetOccupancyAsync(StaffReportRequest request, IReadOnlyCollection<Guid>? scope)
     {
         var window = BuildWindow(request);
-        var theaterIds = ResolveTheaterIds(request, scope);
+        var theaterIds = SalesReportHelper.ResolveTheaterIds(request, scope);
         var report = new OccupancyReportDTO { From = window.From, To = window.To };
         if (theaterIds != null && theaterIds.Count == 0)
         {
@@ -88,66 +87,35 @@ public partial class StaffReportManager
             StartTime = r.StartTime,
             SoldSeats = r.SoldSeats,
             ActiveSeats = r.ActiveSeats,
-            OccupancyRate = Ratio(r.SoldSeats, r.ActiveSeats)
+            OccupancyRate = SalesReportHelper.Ratio(r.SoldSeats, r.ActiveSeats)
         }).ToList();
         report.TotalSoldSeats = report.Rows.Sum(r => r.SoldSeats);
         report.TotalActiveSeats = report.Rows.Sum(r => r.ActiveSeats);
-        report.OccupancyRate = Ratio(report.TotalSoldSeats, report.TotalActiveSeats);
+        report.OccupancyRate = SalesReportHelper.Ratio(report.TotalSoldSeats, report.TotalActiveSeats);
         return report;
     }
 
     public async Task<StaffKpisDTO> GetKpisAsync(StaffReportRequest request, IReadOnlyCollection<Guid>? scope)
     {
         var window = BuildWindow(request);
-        var theaterIds = ResolveTheaterIds(request, scope);
+        var theaterIds = SalesReportHelper.ResolveTheaterIds(request, scope);
         var kpis = new StaffKpisDTO { From = window.From, To = window.To };
         if (theaterIds != null && theaterIds.Count == 0)
         {
             return kpis;
         }
 
-        var raw = await _uow.StaffReportStore.GetKpiRawAsync(ToQuery(window, theaterIds, SalesGroupBy.Day));
+        var raw = await _uow.StaffReportStore.GetKpiRawAsync(SalesReportHelper.ToQuery(window, theaterIds, SalesGroupBy.Day));
         kpis.PaidInvoices = raw.SoldInvoices;
         kpis.TicketInvoices = raw.TicketInvoices;
         kpis.TicketInvoicesWithFood = raw.TicketInvoicesWithFood;
-        kpis.AttachRate = Ratio(raw.TicketInvoicesWithFood, raw.TicketInvoices);
+        kpis.AttachRate = SalesReportHelper.Ratio(raw.TicketInvoicesWithFood, raw.TicketInvoices);
         kpis.TicketsSold = raw.Tickets;
         kpis.AverageSpendPerHead = raw.Tickets == 0 ? 0 : raw.TicketInvoicesAmount / raw.Tickets;
         return kpis;
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
-
-    private static double Ratio(int numerator, int denominator)
-    {
-        return denominator == 0 ? 0 : (double)numerator / denominator;
-    }
-
-    private static SalesQuery ToQuery(ReportWindow window, IReadOnlyCollection<Guid>? theaterIds, SalesGroupBy groupBy)
-    {
-        return new SalesQuery(window.FromUtc, window.ToUtc, theaterIds, window.DayShiftMinutes, groupBy);
-    }
-
-    /// <summary>
-    /// The theaters to report on: the requested ones when given (each must be inside <paramref name="scope"/>, else
-    /// 403), otherwise the whole scope. Null = every theater.
-    /// </summary>
-    private static IReadOnlyCollection<Guid>? ResolveTheaterIds(StaffReportRequest request, IReadOnlyCollection<Guid>? scope)
-    {
-        var requested = (request.TheaterIds ?? new List<Guid>())
-            .Where(id => id != Guid.Empty)
-            .Distinct()
-            .ToList();
-        if (requested.Count == 0)
-        {
-            return scope;
-        }
-        if (scope != null && requested.Any(id => !scope.Contains(id)))
-        {
-            throw new AccessDeniedException("The requested theater is outside your scope.");
-        }
-        return requested;
-    }
 
     private ReportWindow BuildWindow(StaffReportRequest request)
     {
@@ -205,31 +173,6 @@ public partial class StaffReportManager
         return _clock.LocalTimeZone;
     }
 
-    private static string KeyOf(SalesAggregateRow row, SalesGroupBy groupBy)
-    {
-        switch (groupBy)
-        {
-            case SalesGroupBy.Day:
-                return row.DayKey?.ToString(_dayKeyFormat) ?? string.Empty;
-            case SalesGroupBy.Channel:
-                return row.IntKey.HasValue ? ((SalesChannel)row.IntKey.Value).ToString() : string.Empty;
-            case SalesGroupBy.PaymentMethod:
-                return row.IntKey.HasValue ? ((PaymentTender)row.IntKey.Value).ToString() : string.Empty;
-            default:
-                return row.GuidKey?.ToString() ?? string.Empty;
-        }
-    }
-
-    private static SalesReportRowDTO GetOrAdd(Dictionary<string, SalesReportRowDTO> rows, string key)
-    {
-        if (!rows.TryGetValue(key, out var row))
-        {
-            row = new SalesReportRowDTO { Key = key, Label = key };
-            rows[key] = row;
-        }
-        return row;
-    }
-
     /// <summary>Resolves display names for Movie/Theater/Staff keys: one batched lookup each.</summary>
     private async Task FillLabelsAsync(IEnumerable<SalesReportRowDTO> rows, SalesGroupBy groupBy)
     {
@@ -273,40 +216,5 @@ public partial class StaffReportManager
                 row.Label = name;
             }
         }
-    }
-
-    /// <summary>
-    /// Movie rows know ticket revenue only (the movie-less row keeps the F&amp;B and discount); tender rows know neither
-    /// split (see <see cref="SalesReportRowDTO"/>).
-    /// </summary>
-    private static void ClearUnattributedMeasures(IEnumerable<SalesReportRowDTO> rows, SalesGroupBy groupBy)
-    {
-        foreach (var row in rows)
-        {
-            switch (groupBy)
-            {
-                case SalesGroupBy.Movie when row.Key.Length > 0:
-                    row.FoodRevenue = null;
-                    row.DiscountAmount = null;
-                    break;
-                case SalesGroupBy.PaymentMethod:
-                    row.TicketRevenue = null;
-                    row.FoodRevenue = null;
-                    row.DiscountAmount = null;
-                    break;
-            }
-        }
-    }
-
-    private static SalesReportRowDTO SumRows(IReadOnlyCollection<SalesReportRowDTO> rows)
-    {
-        return new SalesReportRowDTO
-        {
-            InvoiceCount = rows.Sum(r => r.InvoiceCount),
-            TicketRevenue = rows.Any(r => r.TicketRevenue.HasValue) ? rows.Sum(r => r.TicketRevenue ?? 0) : null,
-            FoodRevenue = rows.Any(r => r.FoodRevenue.HasValue) ? rows.Sum(r => r.FoodRevenue ?? 0) : null,
-            DiscountAmount = rows.Any(r => r.DiscountAmount.HasValue) ? rows.Sum(r => r.DiscountAmount ?? 0) : null,
-            NetRevenue = rows.Sum(r => r.NetRevenue)
-        };
     }
 }

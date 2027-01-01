@@ -4,7 +4,7 @@ namespace Cinema.Data.Entities;
 
 /// <summary>One fixed price row for a PromotionProgram with Mechanic = FixedPrice. Null ProjectionForm
 /// or SeatKind means "any" for that dimension; the most specific matching row wins when resolving a
-/// ticket's price (see BookingManager.UnitSaving). At most one row per (ProjectionForm, SeatKind) pair
+/// ticket's price (see PromotionRules.UnitSaving). At most one row per (ProjectionForm, SeatKind) pair
 /// per program.</summary>
 public class PromotionProgramPrice : BaseEntity
 {

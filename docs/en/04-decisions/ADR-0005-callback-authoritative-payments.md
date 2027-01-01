@@ -22,7 +22,7 @@ An invoice becomes `Paid` only through `PaymentCallback` to `HandlePaymentCallba
 ## Consequences
 
 - A customer can see "payment pending" for a paid booking if VNPay cannot reach the server (the sandbox needs a public tunnel, `ngrok http 5102`, set in the VNPay portal each time it restarts).
-- A payment confirmed after the invoice was cancelled by the reaper gets `RspCode` 02 and no ticket, which is why the reaper adds a 15-minute grace once a payment has started (`BookingManager._paymentGrace`, declared `BookingManager.cs:2057`, used at `:2066`).
+- A payment confirmed after the invoice was cancelled by the reaper gets `RspCode` 02 and no ticket, which is why the reaper adds a 15-minute grace once a payment has started (`BookingManager._paymentGrace`, declared `BookingManager.cs:1686`, used at `:1695`).
 - Tests pin the contract: `PaymentControllerCallbackTests`, `VnPayGatewayTests.BuildIpnResponse_PinsTheExactRspCodeForEveryOutcome`, and the committed e2e spec `api-payment-callback.spec.ts` (`docs/en/05-process/testing.md`, rule BR-PAY-02).
 - Idempotency and concurrency are handled by ADR-0008.
 

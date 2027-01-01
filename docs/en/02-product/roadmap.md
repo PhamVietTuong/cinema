@@ -66,7 +66,7 @@ Size: S (~half day) · M (1-2 days) · L (3+ days / infra)
 | Feature | Status | Size | Notes / open questions |
 |---|---|---|---|
 | Membership / points / promotion codes | Done | - | `MemberShip` tiers + `PromotionProgram` (code/auto-apply) exist; point accrual on purchase and tier upgrades are wired (`BookingManager.ApplyPaidSideEffectsAsync`). |
-| Promotions scoped system-wide OR per-theater | Done | - | `PromotionProgramSchedule` rows scope a program to specific theaters/days/times (zero rows = system-wide); enforced at redemption in `BookingManager.MatchesProgramScope`. |
+| Promotions scoped system-wide OR per-theater | Done | - | `PromotionProgramSchedule` rows scope a program to specific theaters/days/times (zero rows = system-wide); enforced at redemption in `PromotionRules.MatchesProgramScope`. |
 
 ## Admin & reporting
 

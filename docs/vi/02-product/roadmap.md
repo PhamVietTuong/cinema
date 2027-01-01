@@ -66,7 +66,7 @@ Kích cỡ: S (~nửa ngày) · M (1-2 ngày) · L (3+ ngày / hạ tầng)
 | Tính năng | Trạng thái | Kích cỡ | Ghi chú / câu hỏi mở |
 |---|---|---|---|
 | Thành viên / điểm / mã khuyến mãi | Hoàn thành | - | Các hạng `MemberShip` + `PromotionProgram` (mã/tự động áp dụng) đã có; cộng điểm khi mua và nâng hạng đã được nối (`BookingManager.ApplyPaidSideEffectsAsync`). |
-| Khuyến mãi phạm vi toàn hệ thống HOẶC theo từng rạp | Hoàn thành | - | Các dòng `PromotionProgramSchedule` giới hạn một chương trình cho các rạp/ngày/giờ cụ thể (không có dòng nào = toàn hệ thống); được áp dụng khi đổi khuyến mãi trong `BookingManager.MatchesProgramScope`. |
+| Khuyến mãi phạm vi toàn hệ thống HOẶC theo từng rạp | Hoàn thành | - | Các dòng `PromotionProgramSchedule` giới hạn một chương trình cho các rạp/ngày/giờ cụ thể (không có dòng nào = toàn hệ thống); được áp dụng khi đổi khuyến mãi trong `PromotionRules.MatchesProgramScope`. |
 
 ## Quản trị & báo cáo
 

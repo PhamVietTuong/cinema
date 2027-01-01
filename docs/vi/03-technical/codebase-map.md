@@ -16,7 +16,8 @@
 | `Cinema/1-Service/Cinema.Service.WebApiHost.Tests/` | Test xUnit cho host, gồm `ControllerArchitectureTests` (ép quy tắc đúng 3 controller). |
 | `Cinema/2-Business/Cinema.Business.Contracts/` | Mỗi manager/service/gateway một interface (`I*Manager`, `ITokenService`, các interface gateway thanh toán/thông báo). |
 | `Cinema/2-Business/Cinema.Business.DTO/` | DTO request/response nhóm theo thư mục miền nghiệp vụ (`Auth/`, `Booking/`, `BoxOffice/`, `Catalog/`, `Gate/`, `Invoices/`, `Loyalty/`, `Movies/`, `Operations/`, `Requests/`, `Staff/`, `Theaters/`, `Validation/`, cộng `UserDTO.cs` ở gốc). |
-| `Cinema/2-Business/Cinema.Business/Managers/` | Các manager chứa logic nghiệp vụ, mỗi manager ứng với một interface `I*Manager`. Các thư mục ngang hàng trong `Cinema.Business`: `Payments/`, `Security/`, `Extensions/`, `Helpers/`, `Assets/`. |
+| `Cinema/2-Business/Cinema.Business/Managers/` | Các manager chứa logic nghiệp vụ, mỗi manager ứng với một interface `I*Manager`. Các thư mục ngang hàng trong `Cinema.Business`: `Payments/`, `Security/`, `Extensions/`, `Helpers/`, `Assets/`. Manager chỉ giữ luồng nghiệp vụ chính (nạp dữ liệu, transaction, điều phối). |
+| `Cinema/2-Business/Cinema.Business/Helpers/` | Các hàm nhỏ không trạng thái mà manager gọi, mỗi chủ đề một static class: `*Rules` (kiểm tra và tính toán), `*Mappings` (entity sang DTO), và các parser/normalizer như `TextNormalizer`, `TimeOfDayParser`. Xem ở đây trước khi thêm một hàm `private static` vào manager. |
 | `Cinema/2-Business/Cinema.Business/Managers/Auth/` | `AuthManager`, các validator token Google/Facebook. |
 | `Cinema/2-Business/Cinema.Business/Payments/` | Các cài đặt `IPaymentGateway` (Sandbox/VNPay) + gateway resolver. |
 | `Cinema/2-Business/Cinema.Business/Notifications/` | Các cài đặt thông báo email/SMS/ghế/nhân viên (dev-log, no-op, SMTP, Twilio, SignalR). |

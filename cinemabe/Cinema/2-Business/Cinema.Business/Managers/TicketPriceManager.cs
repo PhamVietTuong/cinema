@@ -88,14 +88,6 @@ public class TicketPriceManager : ITicketPriceManager
         };
     }
 
-    private static void ValidateMultiplier(double priceMultiplier)
-    {
-        if (priceMultiplier <= 0)
-        {
-            throw new InvalidOperationException($"{nameof(TicketPrice.PriceMultiplier)} must be greater than 0.");
-        }
-    }
-
     private async Task ValidateScopeAsync(Guid theaterId, Guid roomTypeId, Guid timeSlotId)
     {
         if (!await _uow.RoomTypeStore.ExistsAsync(r => r.Id == roomTypeId && r.TheaterId == theaterId))
@@ -133,7 +125,7 @@ public class TicketPriceManager : ITicketPriceManager
 
     public async Task<TicketPriceDTO> CreateAsync(CreateTicketPriceRequest request)
     {
-        ValidateMultiplier(request.PriceMultiplier);
+        CatalogRules.ValidateMultiplier(request.PriceMultiplier);
         if (!Enum.IsDefined(request.DayOfWeek))
         {
             throw new InvalidOperationException("Invalid day of week.");
@@ -151,7 +143,7 @@ public class TicketPriceManager : ITicketPriceManager
 
     public async Task<TicketPriceDTO> UpdateAsync(UpdateTicketPriceRequest request)
     {
-        ValidateMultiplier(request.PriceMultiplier);
+        CatalogRules.ValidateMultiplier(request.PriceMultiplier);
         if (!Enum.IsDefined(request.DayOfWeek))
         {
             throw new InvalidOperationException("Invalid day of week.");
@@ -179,7 +171,7 @@ public class TicketPriceManager : ITicketPriceManager
 
     public async Task<List<TicketPriceDTO>> UpsertAsync(UpsertTicketPricesRequest request)
     {
-        ValidateMultiplier(request.PriceMultiplier);
+        CatalogRules.ValidateMultiplier(request.PriceMultiplier);
 
         var days = (request.DaysOfWeek ?? new List<DayOfWeek>()).Distinct().ToList();
         if (days.Count == 0)

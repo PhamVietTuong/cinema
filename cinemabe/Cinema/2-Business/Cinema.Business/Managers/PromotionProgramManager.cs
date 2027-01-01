@@ -89,8 +89,8 @@ public class PromotionProgramManager : IPromotionProgramManager
         var entity = new PromotionProgram
         {
             Title = request.Title.Trim(),
-            Summary = Normalize(request.Summary),
-            BannerUrl = Normalize(request.BannerUrl),
+            Summary = TextNormalizer.TrimToNull(request.Summary),
+            BannerUrl = TextNormalizer.TrimToNull(request.BannerUrl),
             CampaignId = request.CampaignId,
             Mechanic = request.Mechanic,
             Eligibility = request.Eligibility,
@@ -99,11 +99,11 @@ public class PromotionProgramManager : IPromotionProgramManager
             ExcludeHolidays = request.ExcludeHolidays,
             AllowedChannelsMask = request.AllowedChannelsMask,
             MaxTicketsPerTransaction = request.MaxTicketsPerTransaction,
-            TermsText = Normalize(request.TermsText),
+            TermsText = TextNormalizer.TrimToNull(request.TermsText),
             DisplayOrder = request.DisplayOrder,
             IsPublished = request.IsPublished,
             AutoApply = request.AutoApply,
-            Code = NormalizeCode(request.Code),
+            Code = TextNormalizer.TrimToNull(request.Code),
             MaxUsage = request.MaxUsage,
             MaxDiscountAmount = request.MaxDiscountAmount,
             MovieId = request.MovieId,
@@ -129,8 +129,8 @@ public class PromotionProgramManager : IPromotionProgramManager
             request.MaxTicketsPerTransaction, request.MovieId, request.CampaignId, request.Id);
 
         entity.Title = request.Title.Trim();
-        entity.Summary = Normalize(request.Summary);
-        entity.BannerUrl = Normalize(request.BannerUrl);
+        entity.Summary = TextNormalizer.TrimToNull(request.Summary);
+        entity.BannerUrl = TextNormalizer.TrimToNull(request.BannerUrl);
         entity.CampaignId = request.CampaignId;
         entity.Mechanic = request.Mechanic;
         entity.Eligibility = request.Eligibility;
@@ -139,11 +139,11 @@ public class PromotionProgramManager : IPromotionProgramManager
         entity.ExcludeHolidays = request.ExcludeHolidays;
         entity.AllowedChannelsMask = request.AllowedChannelsMask;
         entity.MaxTicketsPerTransaction = request.MaxTicketsPerTransaction;
-        entity.TermsText = Normalize(request.TermsText);
+        entity.TermsText = TextNormalizer.TrimToNull(request.TermsText);
         entity.DisplayOrder = request.DisplayOrder;
         entity.IsPublished = request.IsPublished;
         entity.AutoApply = request.AutoApply;
-        entity.Code = NormalizeCode(request.Code);
+        entity.Code = TextNormalizer.TrimToNull(request.Code);
         entity.MaxUsage = request.MaxUsage;
         entity.MaxDiscountAmount = request.MaxDiscountAmount;
         entity.MovieId = request.MovieId;
@@ -229,8 +229,8 @@ public class PromotionProgramManager : IPromotionProgramManager
             }
             if (hasStart && hasEnd)
             {
-                var start = ParseTime(s.StartTimeOfDay);
-                var end = ParseTime(s.EndTimeOfDay);
+                var start = TimeOfDayParser.ParseOrNull(s.StartTimeOfDay);
+                var end = TimeOfDayParser.ParseOrNull(s.EndTimeOfDay);
                 if (start is null || end is null || start >= end)
                 {
                     throw new InvalidOperationException("A schedule row's start time must be before its end time.");
@@ -253,7 +253,7 @@ public class PromotionProgramManager : IPromotionProgramManager
             throw new InvalidOperationException("Selected campaign does not exist.");
         }
 
-        var normalizedCode = NormalizeCode(code);
+        var normalizedCode = TextNormalizer.TrimToNull(code);
         if (autoApply && normalizedCode is not null)
         {
             throw new InvalidOperationException("A program cannot both require a code and auto-apply.");
@@ -324,17 +324,13 @@ public class PromotionProgramManager : IPromotionProgramManager
                 PromotionProgramId = entity.Id,
                 TheaterId = s.TheaterId,
                 DaysOfWeekMask = s.DaysOfWeekMask,
-                StartTimeOfDay = ParseTime(s.StartTimeOfDay),
-                EndTimeOfDay = ParseTime(s.EndTimeOfDay),
+                StartTimeOfDay = TimeOfDayParser.ParseOrNull(s.StartTimeOfDay),
+                EndTimeOfDay = TimeOfDayParser.ParseOrNull(s.EndTimeOfDay),
             };
             _uow.PromotionProgramStore.AddSchedule(schedule);
             entity.Schedules.Add(schedule);
         }
     }
-
-    private static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-    private static string? NormalizeCode(string? code) => string.IsNullOrWhiteSpace(code) ? null : code.Trim();
-    private static TimeOnly? ParseTime(string? value) => TimeOnly.TryParse(value, out var t) ? t : null;
 
     // ── Mapping (fixed number of queries regardless of page size) ────────────
 

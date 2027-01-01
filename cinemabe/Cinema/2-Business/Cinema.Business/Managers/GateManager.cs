@@ -17,8 +17,6 @@ public class GateManager : IGateManager
     private const string _agePromptMinAgeKey = "Gate:AgePromptMinAge";
     private const int _defaultAdmitBeforeMinutes = 30;
     private const int _defaultAgePromptMinAge = 13;
-    private const string _guardianRatingCode = "K";
-    private const int _visiblePhoneDigits = 3;
     private const int _maxLoggedCodeLength = 200;
 
     private readonly IApplicationUnitOfWork _uow;
@@ -32,13 +30,8 @@ public class GateManager : IGateManager
         _uow = uow;
         _auditLogger = auditLogger;
         _clock = clock;
-        _admitBeforeMinutes = ReadInt(config, _admitBeforeMinutesKey, _defaultAdmitBeforeMinutes);
-        _agePromptMinAge = ReadInt(config, _agePromptMinAgeKey, _defaultAgePromptMinAge);
-    }
-
-    private static int ReadInt(IConfiguration config, string key, int fallback)
-    {
-        return int.TryParse(config[key], out var value) ? value : fallback;
+        _admitBeforeMinutes = GateHelper.ReadInt(config, _admitBeforeMinutesKey, _defaultAdmitBeforeMinutes);
+        _agePromptMinAge = GateHelper.ReadInt(config, _agePromptMinAgeKey, _defaultAgePromptMinAge);
     }
 
     public async Task<ScanTicketResultDTO> ScanAsync(Guid theaterId, Guid userId, ScanTicketRequest request)
@@ -77,12 +70,12 @@ public class GateManager : IGateManager
 
         if (ticket.IsUsed)
         {
-            return (Result(ScanOutcome.AlreadyUsed, ticket), ticket);
+            return (GateHelper.ToScanResult(ScanOutcome.AlreadyUsed, ticket), ticket);
         }
 
         if (request.ShowTimeId.HasValue && request.ShowTimeId.Value != ticket.ShowTimeId)
         {
-            return (Result(ScanOutcome.WrongShowTime, ticket), ticket);
+            return (GateHelper.ToScanResult(ScanOutcome.WrongShowTime, ticket), ticket);
         }
 
         // Showtimes are stored in the theater's local time.
@@ -90,17 +83,17 @@ public class GateManager : IGateManager
         var now = BusinessCalendar.LocalNow(_clock);
         if (now < ticket.StartTime.AddMinutes(-_admitBeforeMinutes))
         {
-            return (Result(ScanOutcome.TooEarly, ticket), ticket);
+            return (GateHelper.ToScanResult(ScanOutcome.TooEarly, ticket), ticket);
         }
 
         if (now > ticket.EndTime)
         {
-            return (Result(ScanOutcome.Expired, ticket), ticket);
+            return (GateHelper.ToScanResult(ScanOutcome.Expired, ticket), ticket);
         }
 
         if (ticket.MinAge >= _agePromptMinAge && !request.AgeConfirmed)
         {
-            return (Result(ScanOutcome.AgeCheckRequired, ticket), ticket);
+            return (GateHelper.ToScanResult(ScanOutcome.AgeCheckRequired, ticket), ticket);
         }
 
         var admitted = await _uow.InvoiceStore.TryAdmitTicketAsync(
@@ -110,10 +103,10 @@ public class GateManager : IGateManager
             // Lost the race against a concurrent scan of the same ticket; the winner is not known here, so
             // re-read for the "used at / by" details, but log against the original ticket reference for id stability.
             var current = await _uow.InvoiceStore.GetGateTicketByQrAsync(code);
-            return (Result(ScanOutcome.AlreadyUsed, current ?? ticket), ticket);
+            return (GateHelper.ToScanResult(ScanOutcome.AlreadyUsed, current ?? ticket), ticket);
         }
 
-        return (Result(ScanOutcome.Admitted, ticket), ticket);
+        return (GateHelper.ToScanResult(ScanOutcome.Admitted, ticket), ticket);
     }
 
     /// <summary>
@@ -191,7 +184,7 @@ public class GateManager : IGateManager
             {
                 InvoiceCode = g.Key,
                 CustomerName = g.First().CustomerName,
-                MaskedPhone = MaskPhone(g.First().CustomerPhone),
+                MaskedPhone = GateHelper.MaskPhone(g.First().CustomerPhone),
                 Tickets = g.Select(r => new GateLookupTicketDTO
                 {
                     QrCode = r.QrCode ?? string.Empty,
@@ -203,39 +196,5 @@ public class GateManager : IGateManager
                 }).ToList()
             })
             .ToList();
-    }
-
-    private static string MaskPhone(string phone)
-    {
-        if (string.IsNullOrEmpty(phone))
-        {
-            return string.Empty;
-        }
-        if (phone.Length <= _visiblePhoneDigits)
-        {
-            return phone;
-        }
-        return new string('*', phone.Length - _visiblePhoneDigits) + phone[^_visiblePhoneDigits..];
-    }
-
-    private static ScanTicketResultDTO Result(ScanOutcome outcome, GateTicketRow ticket)
-    {
-        return new ScanTicketResultDTO
-        {
-            Outcome = outcome,
-            InvoiceCode = ticket.InvoiceCode,
-            SeatLabel = ticket.SeatLabel,
-            MovieTitle = ticket.MovieTitle,
-            RoomName = ticket.RoomName,
-            ShowTime = ticket.StartTime,
-            PatronCategory = ticket.PatronCategoryName ?? string.Empty,
-            AgeRatingCode = ticket.AgeRatingCode,
-            RequiresIdCheck = ticket.RequiresIdCheck,
-            MinAge = ticket.MinAge,
-            GuardianRequired = outcome == ScanOutcome.Admitted
-                && string.Equals(ticket.AgeRatingCode, _guardianRatingCode, StringComparison.OrdinalIgnoreCase),
-            UsedAt = outcome == ScanOutcome.AlreadyUsed ? ticket.UsedAt : null,
-            UsedBy = outcome == ScanOutcome.AlreadyUsed ? ticket.UsedByName : null
-        };
     }
 }

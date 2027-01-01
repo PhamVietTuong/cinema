@@ -74,4 +74,18 @@ public static class SeatNumbering
         }
         return $"{ticket.Seat.RowName}{ticket.Seat.ColIndex}";
     }
+
+    /// <summary>0 → "A", 25 → "Z", 26 → "AA", …</summary>
+    public static string ToRowName(int index)
+    {
+        var name = string.Empty;
+        index++;
+        while (index > 0)
+        {
+            index--;
+            name = (char)('A' + index % 26) + name;
+            index /= 26;
+        }
+        return name;
+    }
 }

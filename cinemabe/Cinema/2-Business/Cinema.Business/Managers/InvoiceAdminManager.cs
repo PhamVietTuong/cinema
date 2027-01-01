@@ -2,6 +2,7 @@ using Cinema.Business.Contracts;
 using Cinema.Business.DTO.Catalog;
 using Cinema.Business.DTO.Requests;
 using Cinema.Business.Extensions;
+using Cinema.Business.Helpers;
 using Cinema.Data.Contracts;
 using Cinema.Data.Entities;
 using Cinema.Data.Enums;
@@ -35,7 +36,7 @@ public class InvoiceAdminManager : IInvoiceAdminManager
         var names = theaterIds.Count == 0
             ? new Dictionary<Guid, string>()
             : await _uow.TheaterStore.GetNamesByIdsAsync(theaterIds);
-        var dtos = list.Select(i => Map(i, names)).ToList();
+        var dtos = list.Select(i => InvoiceMappings.ToInvoiceAdminDTO(i, names)).ToList();
 
         return new DefaultSearchResults<InvoiceAdminDTO>
         {
@@ -157,27 +158,6 @@ public class InvoiceAdminManager : IInvoiceAdminManager
         var names = i.TheaterId.HasValue
             ? await _uow.TheaterStore.GetNamesByIdsAsync(new[] { i.TheaterId.Value })
             : new Dictionary<Guid, string>();
-        return Map(i, names);
-    }
-
-    private static InvoiceAdminDTO Map(Invoice i, IReadOnlyDictionary<Guid, string> theaterNames)
-    {
-        return new InvoiceAdminDTO
-        {
-            Id = i.Id,
-            Code = i.Code,
-            UserId = i.UserId,
-            UserName = i.User?.Name ?? string.Empty,
-            UserEmail = i.User?.Email ?? string.Empty,
-            TotalAmount = i.TotalAmount,
-            DiscountAmount = i.DiscountAmount,
-            FinalAmount = i.FinalAmount,
-            TheaterId = i.TheaterId,
-            TheaterName = i.TheaterId.HasValue && theaterNames.TryGetValue(i.TheaterId.Value, out var tn) ? tn : null,
-            Status = i.Status,
-            PaymentMethod = i.PaymentMethod,
-            PaidAt = i.PaidAt,
-            CreationTime = i.CreationTime,
-        };
+        return InvoiceMappings.ToInvoiceAdminDTO(i, names);
     }
 }

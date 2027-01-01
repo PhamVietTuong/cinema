@@ -16,7 +16,8 @@
 | `Cinema/1-Service/Cinema.Service.WebApiHost.Tests/` | xUnit tests against the host, including `ControllerArchitectureTests` (enforces the exactly-3-controllers rule). |
 | `Cinema/2-Business/Cinema.Business.Contracts/` | One interface per manager/service/gateway (`I*Manager`, `ITokenService`, payment/notification gateway interfaces). |
 | `Cinema/2-Business/Cinema.Business.DTO/` | Request/response DTOs grouped by domain folder (`Auth/`, `Booking/`, `BoxOffice/`, `Catalog/`, `Gate/`, `Invoices/`, `Loyalty/`, `Movies/`, `Operations/`, `Requests/`, `Staff/`, `Theaters/`, `Validation/`, plus root `UserDTO.cs`). |
-| `Cinema/2-Business/Cinema.Business/Managers/` | Business-logic managers, one per `I*Manager` interface. Sibling folders in `Cinema.Business`: `Payments/`, `Security/`, `Extensions/`, `Helpers/`, `Assets/`. |
+| `Cinema/2-Business/Cinema.Business/Managers/` | Business-logic managers, one per `I*Manager` interface. Sibling folders in `Cinema.Business`: `Payments/`, `Security/`, `Extensions/`, `Helpers/`, `Assets/`. A manager keeps the business flow only (loading, transactions, orchestration). |
+| `Cinema/2-Business/Cinema.Business/Helpers/` | Small stateless functions the managers call, one static class per topic: `*Rules` (checks and calculations), `*Mappings` (entity to DTO), and parsers/normalizers such as `TextNormalizer` and `TimeOfDayParser`. Look here before adding a `private static` method to a manager. |
 | `Cinema/2-Business/Cinema.Business/Managers/Auth/` | `AuthManager`, Google/Facebook token validators. |
 | `Cinema/2-Business/Cinema.Business/Payments/` | `IPaymentGateway` implementations (Sandbox/VNPay) + gateway resolver. |
 | `Cinema/2-Business/Cinema.Business/Notifications/` | Email/SMS/seat/staff notification implementations (dev-log, no-op, SMTP, Twilio, SignalR). |
