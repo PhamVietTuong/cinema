@@ -92,6 +92,7 @@
           }}</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-select id="pc-seatType" formControlName="seatTypeId">
+              <cl-select-search />
               @for (st of seatTypes; track st) {
                 <mat-option [value]="st.id">{{ st.name }}</mat-option>
               }

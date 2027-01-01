@@ -2596,7 +2596,7 @@ public class BookingServiceTests
         {
             Id = Guid.NewGuid(), Title = "Summer", Code = "SUMMER25", IsPublished = true,
             Mechanic = PromotionMechanic.PercentOff, PercentOff = 10,
-            StartDate = new DateTime(2026, 1, 1), EndDate = new DateTime(2026, 12, 31),
+            StartDate = DateTime.UtcNow.AddDays(-30), EndDate = DateTime.UtcNow.AddDays(30),
         };
         _uowMock.Setup(u => u.PromotionProgramStore.GetByCodeAsync("SUMMER25")).ReturnsAsync(codeProgram);
 

@@ -116,6 +116,7 @@
             }}</label>
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-select id="pp-campaign" formControlName="campaignId">
+                <cl-select-search />
                 <mat-option [value]="null">{{
                   'promotionPrograms.noCampaign' | translate
                 }}</mat-option>
@@ -253,6 +254,7 @@
               }}</label>
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <mat-select id="pp-tier" formControlName="minMemberShipId">
+                  <cl-select-search />
                   @for (m of memberShips; track m) {
                     <mat-option [value]="m.id">{{ m.name }}</mat-option>
                   }
@@ -312,6 +314,7 @@
                         formControlName="theaterId"
                         [placeholder]="'promotionPrograms.allTheaters' | translate"
                       >
+                        <cl-select-search />
                         <mat-option [value]="null">{{
                           'promotionPrograms.allTheaters' | translate
                         }}</mat-option>
@@ -490,6 +493,7 @@
               }}</label>
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <mat-select id="pp-movie" formControlName="movieId">
+                  <cl-select-search />
                   <mat-option [value]="null">{{
                     'promotionPrograms.anyMovie' | translate
                   }}</mat-option>

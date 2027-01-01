@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures';
 import { ADMIN, ANONYMOUS, CUSTOMER, SESSION, STAFF, STAFF_URL, blockExternalMedia, clearSession, getToken, login } from './helpers';
-import { STAFF_THEATER_SESSION, ensureStaffTheaterSession, forceEnglish, forgetTheater, staffUser, theaterPicker } from './staff-helpers';
+import { STAFF_THEATER_SESSION, ensureStaffTheaterSession, forceEnglish, forgetTheater, staffUser, theaterOptions, theaterPicker } from './staff-helpers';
 
 // CinemaStaff: sign-in, home and profile (features.md "Login", "Home"; routes /auth/login, /login, /home, /profile, **).
 //
@@ -103,7 +103,7 @@ test.describe('CinemaStaff: login', () => {
   test('a theater-staff account signs in, lands on /home and has NO theater picker', { tag: ['@BR-STAFF-05'] }, async ({ page }) => {
     await login(page, STAFF);
     await expect(page).toHaveURL(/\/home/);
-    await expect(page.locator('select.ad-input')).toHaveCount(0);
+    await expect(theaterPicker(page)).toHaveCount(0);
   });
 });
 
@@ -130,18 +130,17 @@ test.describe('CinemaStaff: home as an Admin', () => {
     await expect(page.getByRole('heading', { name: /hello, admin/i })).toBeVisible();
     await expect(page.getByText(/pick a theater in the top bar/i)).toBeVisible();
 
-    const picker = theaterPicker(page);
-    const options = picker.locator('option:not([value=""])');
-    await expect(options.first()).toBeAttached();
-    const firstValue = (await options.first().getAttribute('value')) as string;
-    const firstName = ((await options.first().getAttribute('title')) as string).trim();
-    await picker.selectOption(firstValue);
+    await theaterPicker(page).click();
+    const first = theaterOptions(page).first();
+    const firstName = ((await first.getAttribute('title')) as string).trim();
+    const firstLabel = (await first.innerText()).trim();
+    await first.click();
     await expect(page.getByText(`You are working at ${firstName}.`)).toBeVisible();
 
     // The pick is remembered (localStorage), so a reload does not ask again.
     await page.reload();
     await expect(page.getByText(`You are working at ${firstName}.`)).toBeVisible();
-    await expect(theaterPicker(page)).toHaveValue(firstValue);
+    await expect(theaterPicker(page)).toContainText(firstLabel);
   });
 
   test('the sidebar profile link opens /profile with the account card', async ({ page }) => {
@@ -178,7 +177,7 @@ test.describe('CinemaStaff: home and profile as theater staff', () => {
     await expect(page.getByRole('heading', { name: /hello, theater staff/i })).toBeVisible();
     await expect(page.getByText(/you are working at .+\./i)).toBeVisible();
     // The theater is not chosen, it is the account's: the picker does not exist.
-    await expect(page.locator('select.ad-input')).toHaveCount(0);
+    await expect(theaterPicker(page)).toHaveCount(0);
   });
 
   test('profile shows the account and the theater card (name, address)', async ({ page }) => {

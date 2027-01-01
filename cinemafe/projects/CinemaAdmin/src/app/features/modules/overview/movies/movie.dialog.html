@@ -152,6 +152,7 @@
               panelClass="dlg-select-panel"
               aria-labelledby="mv-ageRestrictionId-lbl"
             >
+              <cl-select-search />
               <mat-option value="">{{ 'movies.form.selectOption' | translate }}</mat-option>
               @for (a of ageRestrictions; track a) {
                 <mat-option [value]="a.id">{{ a.code }} — {{ a.description }}</mat-option>
@@ -268,6 +269,7 @@
               panelClass="dlg-select-panel"
               aria-labelledby="mv-movieTypeIds-lbl"
             >
+              <cl-select-search />
               <mat-select-trigger>
                 @for (id of form.value.movieTypeIds; track id) {
                   <span class="dlg-chip">

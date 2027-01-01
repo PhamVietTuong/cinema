@@ -68,7 +68,11 @@
             {{ plainText(f.description) }}
           </p>
           <div class="hero-actions hero-fade-up" style="animation-delay: 0.4s">
-            <a mat-raised-button [routerLink]="movieDetailCommands(f.slug)">
+            <a
+              mat-raised-button
+              class="btn-primary-cta"
+              [routerLink]="movieDetailCommands(f.slug)"
+            >
               <mat-icon>confirmation_number</mat-icon> {{ 'home.hero.bookNow' | translate }}
             </a>
             @if (f.trailerUrl) {
@@ -122,7 +126,7 @@
         <h1 class="hero-title">Midnight Premium</h1>
         <p class="hero-desc">{{ 'home.hero.defaultDesc' | translate }}</p>
         <div class="hero-actions">
-          <a mat-raised-button routerLink="/movies">
+          <a mat-raised-button class="btn-primary-cta" routerLink="/movies">
             <mat-icon>movie</mat-icon> {{ 'home.hero.explore' | translate }}
           </a>
         </div>
@@ -417,7 +421,7 @@
           }
         </div>
       }
-      <a mat-raised-button routerLink="/auth/register">
+      <a mat-raised-button class="btn-primary-cta" routerLink="/auth/register">
         <mat-icon>workspace_premium</mat-icon> {{ 'home.membership.join' | translate }}
       </a>
     </div>

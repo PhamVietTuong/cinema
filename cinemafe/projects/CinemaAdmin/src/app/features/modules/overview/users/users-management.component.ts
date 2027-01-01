@@ -21,6 +21,7 @@ interface UserRow {
   standalone: false,
   selector: 'app-users-management',
   templateUrl: './users-management.component.html',
+  styleUrl: './users-management.component.scss',
 })
 export class UsersManagementComponent extends BaseTableComponent<UserRow> {
   private _identity = inject(IdentityServiceAgent.HttpService);

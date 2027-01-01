@@ -12,22 +12,15 @@
 
   mat-icon { font-size: 19px; width: 19px; height: 19px; flex: none; }
 
-  select {
-    min-width: 180px;
-    max-width: 240px;
-    height: 36px;
-    background: var(--ml-chrome-hover);
-    border-color: var(--ml-chrome-rule);
-    color: var(--ml-chrome-ink);
-  }
+  // Keeps the topbar from jumping while the picker loads.
+  .theater-picker-space { width: 220px; }
 
   @include m.tablet-small {
-    select { min-width: 0; max-width: 160px; height: 44px; }
+    .theater-picker-space { width: 160px; }
   }
 
   @include m.phone {
     mat-icon { display: none; }
-    // Up to 92px, narrowing with the viewport so the avatar never leaves the screen at 320px.
-    select { max-width: clamp(56px, calc(100vw - 249px), 92px); padding-left: 6px; padding-right: 18px; text-overflow: ellipsis; }
+    .theater-picker-space { width: clamp(56px, calc(100vw - 249px), 92px); }
   }
 }

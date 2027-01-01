@@ -16,7 +16,9 @@
 }
 .hero-backdrop {
   position: absolute; inset: 0;
-  background-size: contain; background-repeat: no-repeat; background-position: center;
+  background-size: contain; background-repeat: no-repeat;
+  // Right of centre, in the gap between .hero-main and .hero-score, so the title and buttons never sit on the poster.
+  background-position: calc(50% + 160px) center;
   pointer-events: none;
   // Target of the poster -> hero morph from movie-card (see "Route transitions" in styles.scss).
   view-transition-name: movie-poster;
@@ -45,7 +47,7 @@
   padding: 60px 40px;
   display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; flex-wrap: wrap;
 }
-.hero-main { max-width: 720px; }
+.hero-main { max-width: min(560px, calc(50vw - 80px)); }
 .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .tag-format { background: var(--ml-action-soft); color: var(--ml-action-strong); font-size: 0.72rem; font-weight: 700; padding: 4px 11px; border-radius: var(--ml-r-sm); letter-spacing: 0.04em; }
 .tag-genre { background: var(--ml-panel-3); color: var(--ml-ink-2); font-size: 0.72rem; font-weight: 600; padding: 4px 11px; border-radius: var(--ml-r-full); }
@@ -69,14 +71,14 @@
 .score-stars { display: flex; gap: 3px; }
 .score-star {
   background: none; border: none; cursor: pointer; padding: 0 1px;
-  color: var(--ml-faint); font-size: 1.1rem; line-height: 1;
+  color: var(--ml-muted); font-size: 1.1rem; line-height: 1;
   transition: color 0.12s ease, transform 0.12s ease;
   &:hover { transform: scale(1.18); }
   &.on { color: var(--ml-action-strong); }
   &:disabled { cursor: default; opacity: 0.5; &:hover { transform: none; } }
 }
 .score-count { font-size: 0.78rem; color: var(--ml-muted); }
-.score-hint { font-size: 0.72rem; color: var(--ml-muted); font-style: italic; text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+.score-hint { font-size: 0.72rem; color: var(--ml-muted); font-style: italic; text-align: center; max-width: min(100%, 220px); overflow-wrap: anywhere; }
 // Ten 44px stars are wider than a phone: two rows of five.
 // A 5-column grid keeps the rows even whatever the gap or star size becomes.
 @include m.phone { .score-stars { display: grid; grid-template-columns: repeat(5, 44px); justify-content: center; } }
@@ -143,6 +145,7 @@
   &.active { border-color: var(--ml-action); background: var(--ml-action-soft); }
   .slot-time { font-family: var(--ml-font-head); font-weight: 600; color: var(--ml-ink); font-size: 1rem; }
   .slot-seats { font-size: 0.7rem; color: var(--ml-muted); }
+  &.active .slot-seats { color: var(--ml-ink-2); }
   // Seat availability from the real availableSeats count: amber when nearly full, struck out when sold out.
   &.seats-low { border-color: var(--ml-warn-ink); .slot-seats, .seats-flag { color: var(--ml-warn-ink); } .seats-flag { font-weight: 700; } }
   &.seats-soldout { opacity: 0.6; .slot-time { text-decoration: line-through; } .slot-seats { color: var(--ml-danger-ink, #c0392b); font-weight: 700; } }
@@ -220,17 +223,22 @@
 .comment-time { color: var(--ml-muted); font-size: 0.74rem; margin-left: 8px; font-variant-numeric: tabular-nums; }
 .comment-text { color: var(--ml-ink); line-height: 1.6; margin: 6px 0 0; font-size: 0.88rem; }
 
-@include m.tablet-small {
-  .comment-row.is-reply { margin-left: 22px; }
-  .hero { min-height: 0; }
-  // The stacked hero is tall, so the text sits over the poster art (ghost "Xem Trailer" and the ratings
-  // were unreadable): tint the whole backdrop with the page ground, strongest behind the text.
+// No room beside the poster from here down: the text sits over the poster art, so centre it again and tint the
+// whole backdrop with the page ground, strongest behind the text.
+@include m.tablet {
+  .hero-backdrop { background-position: center; }
+  .hero-main { max-width: 720px; }
   .hero-scrim {
     background: linear-gradient(180deg,
       color-mix(in srgb, var(--ml-paper) 45%, transparent) 0%,
       color-mix(in srgb, var(--ml-paper) 85%, transparent) 50%,
       var(--ml-paper) 90%);
   }
+}
+
+@include m.tablet-small {
+  .comment-row.is-reply { margin-left: 22px; }
+  .hero { min-height: 0; }
   .hero-title { font-size: 2.1rem; }
   .hero-inner, .md-body { padding-left: 20px; padding-right: 20px; }
   .hero-inner { padding-top: 40px; padding-bottom: 32px; gap: 24px; }

@@ -2,7 +2,7 @@ import { test, expect } from './fixtures';
 import { API_URL, SESSION, STAFF_URL, blockExternalMedia } from './helpers';
 import {
   IncidentCategory, IncidentSeverity, STAFF_THEATER_SESSION, adminAuth, authFromSession, customerAuth, dayString, ensureStaffTheaterSession, forceEnglish, forgetTheater,
-  listIncidents, post, presetTheater, resolveIncidentsByPrefix, roomsOf, staffAuth, staffUser, theatersOf, userFromSession,
+  listIncidents, pickTheater, post, presetTheater, resolveIncidentsByPrefix, roomsOf, staffAuth, staffUser, theaterOptions, theaterPicker, theatersOf, userFromSession,
 } from './staff-helpers';
 
 // CinemaStaff: roles and theater scoping (roles-permissions.md s2-s4, features.md CinemaStaff, BR-STAFF-04/05/06).
@@ -121,15 +121,17 @@ test.describe('CinemaStaff: Admin sees every theater', () => {
     const all = await theatersOf(request, adminAuth());
     await forgetTheater(page);
     await page.goto('/home');
-    const options = page.locator('select.ad-input option:not([value=""])');
-    await expect(options).toHaveCount(all.length);
+    await theaterPicker(page).click();
+    await expect(theaterOptions(page)).toHaveCount(all.length);
+    await page.keyboard.press('Escape');
+    await expect(theaterOptions(page)).toHaveCount(0);
 
-    await page.locator('select.ad-input').selectOption(otherTheaterId);
+    await pickTheater(page, otherTheaterId);
     await page.goto('/incidents'); // the choice is remembered across pages
     await expect(page.getByRole('button', { name: /report incident/i })).toBeVisible();
     await expect(page.locator('table.ad-table tbody tr', { hasText: PREFIX }).first()).toBeVisible();
 
-    await page.locator('select.ad-input').selectOption(theaterId);
+    await pickTheater(page, theaterId);
     await expect(page.locator('table.ad-table tbody tr', { hasText: PREFIX })).toHaveCount(0);
   });
 

@@ -6,3 +6,4 @@ export * from './paging';
 export * from './server-time';
 export * from './video-embed';
 export * from './strip-html';
+export * from './search-text';

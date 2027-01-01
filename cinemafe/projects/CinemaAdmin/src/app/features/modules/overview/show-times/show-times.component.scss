@@ -72,6 +72,7 @@
 
   &.is-today {
     background: var(--ad-primary-soft);
+    .st-dow { color: var(--ml-ink-2); }
     .st-dom { color: var(--ad-primary-strong); }
   }
 }
@@ -90,7 +91,7 @@
   span {
     transform: translateY(-7px);
     font-size: 11px;
-    color: var(--ad-faint);
+    color: var(--ml-muted);
     font-variant-numeric: tabular-nums;
   }
 }

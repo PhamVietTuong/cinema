@@ -33,6 +33,7 @@
           (selectionChange)="onFilterChange()"
           (openedChange)="onMovieFilterOpened($event)"
         >
+          <cl-select-search />
           <mat-option value="">{{ 'showTimes.allMovies' | translate }}</mat-option>
           @for (m of movies; track m) {
             <mat-option [value]="m.id">{{ m.title }}</mat-option>
@@ -45,6 +46,7 @@
           (selectionChange)="onFilterChange()"
           [attr.aria-label]="'showTimes.allCinemas' | translate"
         >
+          <cl-select-search />
           <mat-option value="">{{ 'showTimes.allCinemas' | translate }}</mat-option>
           @for (t of theaters; track t) {
             <mat-option [value]="t.id">{{ t.name }}</mat-option>
@@ -57,6 +59,7 @@
           (selectionChange)="onFilterChange()"
           [attr.aria-label]="'showTimes.allFormats' | translate"
         >
+          <cl-select-search />
           <mat-option value="">{{ 'showTimes.allFormats' | translate }}</mat-option>
           @for (f of projectionForms; track f) {
             <mat-option [value]="f.value">{{ f.name }}</mat-option>

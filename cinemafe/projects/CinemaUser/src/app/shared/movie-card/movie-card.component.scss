@@ -93,7 +93,7 @@
   position: absolute;
   top: 10px;
   left: 10px;
-  background: var(--ml-warn-soft);
+  background: color-mix(in srgb, var(--ml-warn) 14%, var(--ml-panel));
   color: var(--ml-warn-ink);
   border-radius: var(--ml-r-full);
   padding: 4px 10px;
@@ -323,5 +323,6 @@
   background: var(--ml-panel); color: var(--ml-ink); border: 1px solid var(--ml-rule);
   &--hot { background: var(--ml-danger, #d93025); color: #fff; border-color: transparent; }
   &--new { background: var(--ml-action); color: var(--ml-on-action); border-color: transparent; }
-  &--countdown { background: var(--ml-warn-soft); color: var(--ml-warn-ink); border-color: transparent; text-transform: none; letter-spacing: 0; font-size: 0.72rem; }
+  // Opaque: the translucent --ml-warn-soft let the poster art show through the text.
+  &--countdown { background: color-mix(in srgb, var(--ml-warn) 14%, var(--ml-panel)); color: var(--ml-warn-ink); border-color: transparent; text-transform: none; letter-spacing: 0; font-size: 0.72rem; }
 }

@@ -1,0 +1,8 @@
+<mat-select class="theater-select" [aria-label]="'theaterPicker.label' | translate" [panelWidth]="280"
+            [value]="theaterContext.currentTheaterId() ?? ''" (selectionChange)="theaterContext.select($event.value || null)">
+  <cl-select-search />
+  <mat-option value="">{{ 'theaterPicker.placeholder' | translate }}</mat-option>
+  @for (theater of theaterContext.theaters(); track theater.id) {
+    <mat-option [value]="theater.id" [attr.data-theater-id]="theater.id" [attr.title]="theater.name">{{ pickerLabel(theater.name) }}</mat-option>
+  }
+</mat-select>

@@ -1,0 +1,12 @@
+@if (enabled()) {
+  <input #box type="search" class="cl-select-search-input" autocomplete="off" spellcheck="false"
+         [value]="query()" (input)="onInput($event)" (change)="$event.stopPropagation()" (keydown)="onKeydown($event)"
+         [placeholder]="'selectSearch.placeholder' | translate"
+         [attr.aria-label]="'selectSearch.placeholder' | translate"
+         [attr.aria-controls]="panelId" [attr.aria-activedescendant]="activeId()">
+  <p class="cl-select-search-none" role="status">
+    @if (noMatch()) {
+      {{ 'selectSearch.noMatch' | translate }}
+    }
+  </p>
+}

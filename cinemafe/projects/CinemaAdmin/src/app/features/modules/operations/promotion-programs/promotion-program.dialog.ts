@@ -2,7 +2,7 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { CinemaServiceAgent, showLoading, hideLoading, showSuccess, showException, PromotionMechanicValues, PromotionEligibilityValues, SalesChannel, SalesChannelValues, DayOfWeekValues, daysMaskToList, daysListToMask, channelsMaskToList, channelsListToMask, LookupCacheService } from 'CinemaLib';
+import { CinemaServiceAgent, showLoading, hideLoading, showSuccess, showException, PromotionMechanicValues, PromotionEligibilityValues, SalesChannel, SalesChannelValues, DayOfWeekValues, daysMaskToList, daysListToMask, channelsMaskToList, channelsListToMask, LookupCacheService, fetchAllPages } from 'CinemaLib';
 import { ImageUploadService } from '../../../../shared/image-upload.service';
 import { toDateInput } from '../../../../shared/date-input';
 
@@ -192,12 +192,18 @@ export class PromotionProgramDialog implements OnInit {
       this.theaters = r.results ?? [];
       this._cdr.markForCheck();
     });
-    this._svc
-      .getMovies(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 200 }))
-      .subscribe((r) => {
-        this.movies = r.results ?? [];
-        this._cdr.markForCheck();
-      });
+    const moviePageSize = 200;
+    fetchAllPages<CinemaServiceAgent.MovieDTO>(
+      (pageIndex) =>
+        this._svc.getMovies(
+          CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex, pageSize: moviePageSize }),
+        ),
+      moviePageSize,
+      (m) => m.id,
+    ).subscribe((movies) => {
+      this.movies = movies;
+      this._cdr.markForCheck();
+    });
     this._svc
       .getPromotionCampaigns(
         CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: 200 }),

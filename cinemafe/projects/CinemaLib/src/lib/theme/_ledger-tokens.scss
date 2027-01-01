@@ -99,8 +99,9 @@
   --ml-panel-3:  #2a221a;
   --ml-panel-4:  #3a3024;
 
-  --ml-seat-empty: #2a221a;
-  --ml-seat-taken: #3a3024;
+  // Free seats are lifted off the near-black ground; sold ones sink back into it. One step apart they read as the same.
+  --ml-seat-empty: #4a3d2d;
+  --ml-seat-taken: #221c15;
 
   --ml-ink:    #f4ead9;
   --ml-ink-2:  #cbbba0;

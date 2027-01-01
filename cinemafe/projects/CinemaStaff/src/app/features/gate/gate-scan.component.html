@@ -5,6 +5,7 @@
 <mat-form-field appearance="outline" class="showtime-filter">
   <mat-label>{{ 'gate.showTimeFilter' | translate }}</mat-label>
   <mat-select [value]="showTimeId()" [disabled]="!showTimes().length" (selectionChange)="showTimeId.set($event.value)">
+    <cl-select-search />
     <mat-option value="">{{ 'gate.anyShowTime' | translate }}</mat-option>
     @for (option of showTimes(); track option.id) {
       <mat-option [value]="option.id">{{ option.label }}</mat-option>

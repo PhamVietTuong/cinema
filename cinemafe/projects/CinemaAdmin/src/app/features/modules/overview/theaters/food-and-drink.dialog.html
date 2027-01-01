@@ -186,6 +186,7 @@
                   formControlName="componentId"
                   [placeholder]="'combo.selectItem' | translate"
                 >
+                  <cl-select-search />
                   @for (o of optionsFor(i); track o) {
                     <mat-option [value]="o.id">{{ o.name }}</mat-option>
                   }

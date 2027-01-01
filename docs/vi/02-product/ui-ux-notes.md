@@ -96,6 +96,7 @@ Theo quy tắc trong `CLAUDE.md` gốc ("menus/shell/topbar/pills/dialogs/tables
 | Dialog | `dialogs/` — `confirm.dialog`, `reason.dialog`, `trailer.dialog`, `dialog.service.ts` | Dùng chung giữa các app |
 | Table base | `table/base-table.component.ts`, `base-reactive.component.ts` | Các trang danh sách của CinemaAdmin + CinemaStaff |
 | Filter bar | `filter-bar/filter-bar.component.ts` (+ `audit-log-filter-fields.ts`) | Audit-log của Admin; audit-log, danh sách sự cố và báo cáo doanh số của Staff |
+| Ô tìm trong dropdown | `select-search/select-search.component.ts` (`<cl-select-search />` đặt làm phần tử con đầu tiên của `mat-select`; ô tìm hiện khi có từ 8 lựa chọn (`SEARCHABLE_FROM`, dùng chung với filter pills), so khớp theo chữ hiển thị, không phân biệt hoa thường và dấu, và chỉ ẩn lựa chọn nên giá trị, validation và `multiple` vẫn hoạt động). Đặt vào mọi `mat-select` liệt kê dữ liệu; danh sách cố định ngắn (trạng thái, mức độ) không cần | Admin, Staff và User: mọi bộ lọc, dialog và picker liệt kê rạp, phim, phòng, ghế, suất chiếu, thể loại, ...; cả trong filter bar |
 | Filter pills | `filter-pills/filter-pills.component.ts` (cùng `FilterBarField[]` + FormGroup với filter bar; popover trên desktop, bottom sheet ở <=768px; thêm `html.cfp-sheet-open`) | Danh sách phim của CinemaUser |
 | Status pill | `status-pill/status-pill.component.ts` | Các huy hiệu trạng thái của Admin + Staff (trạng thái hóa đơn/sự cố) |
 | Thẻ vé (Ticket card) | `ticket/ticket-card.component.ts` | Chỉ biên lai POS của CinemaStaff (`core/pos-receipt.component`) |

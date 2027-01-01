@@ -57,6 +57,7 @@
               <td>
                 <mat-form-field appearance="outline" subscriptSizing="dynamic" class="pos-cat">
                   <mat-select [attr.aria-label]="'ticket.category' | translate" [value]="t.patronCategoryId" (selectionChange)="cart.setCategory(t, $event.value)">
+                    <cl-select-search />
                     @for (row of cart.rowsFor(t.isDouble); track row.patronCategoryId) {
                       <mat-option [value]="row.patronCategoryId">{{ row.patronCategoryName }} · {{ row.price | vnd }}</mat-option>
                     }

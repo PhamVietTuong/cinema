@@ -16,6 +16,7 @@
               aria-labelledby="sh-movieId-lbl"
               [placeholder]="'showTimes.selectMovie' | translate"
             >
+              <cl-select-search />
               @for (m of data.movies; track m) {
                 <mat-option [value]="m.id">{{ m.title }}</mat-option>
               }
@@ -120,6 +121,7 @@
               aria-labelledby="sh-theaterId-lbl"
               [placeholder]="'showTimes.selectTheater' | translate"
             >
+              <cl-select-search />
               @for (t of data.theaters; track t) {
                 <mat-option [value]="t.id">{{ t.name }}</mat-option>
               }
@@ -138,6 +140,7 @@
               aria-labelledby="sh-roomId-lbl"
               [placeholder]="'showTimes.selectRoom' | translate"
             >
+              <cl-select-search />
               @for (r of roomsForTheater; track r) {
                 <mat-option [value]="r.id">{{ r.name }}</mat-option>
               }

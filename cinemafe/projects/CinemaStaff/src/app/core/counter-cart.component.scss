@@ -22,10 +22,11 @@
 .pos-cat { min-width: clamp(140px, 14vw, 220px); }
 .pos-row-actions { white-space: nowrap; text-align: right; }
 
-// One column per ProductKind group, side by side, each with two columns of compact cards. auto-fit rather
+// One column per ProductKind group, each with two columns of compact cards. auto-fit rather
 // than a fixed count: the catalog has four kinds now (food, drinks, combos, merchandise) and a theater shows
-// only the ones it stocks, so the row has to fit whatever number comes back without scrolling sideways.
-.pos-food-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 12px; align-items: start; }
+// only the ones it stocks, so the row has to fit whatever number comes back without scrolling sideways. The 250px floor wraps groups onto
+// the next row: with none, four groups squeezed the cards to ~50px and the - / + buttons overlapped the next card.
+.pos-food-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 16px; align-items: start; }
 .pos-food-group .pos-foods { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .pos-food-group .pos-food { padding: 6px; gap: 2px; }
 .pos-food-group .pos-food-img { aspect-ratio: 4 / 3; }
@@ -83,7 +84,8 @@
 }
 
 @include m.phone {
-  .pos-qty { flex-wrap: wrap; justify-content: center; }
+  // Two 44px buttons and the count must share one 110px row at 360px; a 24px count pushed "+" onto its own line.
+  .pos-qty { justify-content: center; span { min-width: 20px; } }
   // Seat map: smaller seats on phones only (default 34px stays for tablet/desktop).
   cl-seat-map { --cl-seat-size: 30px; }
 }
