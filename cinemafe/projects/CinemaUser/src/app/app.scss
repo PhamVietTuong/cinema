@@ -332,7 +332,9 @@
 // themed ground and every page's content — transparent panels (e.g. .membership-inner's
 // gold tint) would composite against that hardcoded white instead of the real dark-mode
 // ground, so it must be overridden explicitly rather than left to inherit.
-.app-shell { min-height: calc(100vh - 68px); background: transparent; }
+// `clip`, not Material's `hidden`: the closed drawer is parked past the right edge, and a hidden box can still be scrolled
+// by the browser (focusing a half-visible seat did it), which left the whole page shifted sideways on phones.
+.app-shell { min-height: calc(100vh - 68px); background: transparent; overflow: clip; }
 
 // The full nav (logo + links + actions) needs ~1000px, so up to the tablet breakpoint it collapses
 // into the burger drawer instead of overflowing at 769-840px.
