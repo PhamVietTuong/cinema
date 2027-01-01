@@ -63,23 +63,7 @@ public partial class StaffReportManager : IStaffReportManager
             .ToList();
         var names = await _uow.UserStore.GetNamesByIdsAsync(userIds);
 
-        var results = rows.Select(r => new AuditLogDTO
-        {
-            Id = r.Id,
-            TheaterId = r.TheaterId,
-            ActorUserId = r.ActorUserId,
-            ActorName = names.TryGetValue(r.ActorUserId, out var actorName) ? actorName : null,
-            ApproverUserId = r.ApproverUserId,
-            ApproverName = r.ApproverUserId.HasValue && names.TryGetValue(r.ApproverUserId.Value, out var approverName) ? approverName : null,
-            Action = r.Action,
-            EntityType = r.EntityType,
-            EntityId = r.EntityId,
-            Amount = r.Amount,
-            ReasonCode = r.ReasonCode,
-            Reason = r.Reason,
-            DataJson = r.DataJson,
-            CreationTime = r.CreationTime
-        }).ToList();
+        var results = rows.Select(r => AuditLogMappings.ToAuditLogDTO(r, names)).ToList();
 
         return new DefaultSearchResults<AuditLogDTO>
         {

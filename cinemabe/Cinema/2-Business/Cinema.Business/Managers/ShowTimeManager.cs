@@ -26,8 +26,7 @@ public class ShowTimeManager : IShowTimeManager
     public async Task<DefaultSearchResults<ShowTimeDTO>> GetAsync(PagingSearchDTO search)
     {
         search ??= new PagingSearchDTO();
-        var page = search.PageIndex > 0 ? search.PageIndex : 1;
-        var pageSize = search.PageSize > 0 ? search.PageSize : 20;
+        var (page, pageSize) = PagingHelper.ResolvePaging(search);
 
         var (items, total) = await _uow.ShowTimeStore.SearchAsync(
             search.Filters.GetGuid("movieId"),
@@ -66,17 +65,7 @@ public class ShowTimeManager : IShowTimeManager
 
         return new DefaultSearchResults<ShowTimeCalendarItemDTO>
         {
-            Results = items.Select(r => new ShowTimeCalendarItemDTO
-            {
-                Id = r.Id,
-                MovieId = r.MovieId,
-                StartTime = r.StartTime,
-                EndTime = r.EndTime,
-                ProjectionForm = r.ProjectionForm,
-                ShowTimeType = r.ShowTimeType,
-                RoomId = r.RoomId,
-                TurnoverBufferMinutes = r.TurnoverBufferMinutes
-            }).ToList(),
+            Results = items.Select(CatalogMappings.ToShowTimeCalendarItemDTO).ToList(),
             TotalCount = total,
             CountPerPage = pageSize,
             Page = page

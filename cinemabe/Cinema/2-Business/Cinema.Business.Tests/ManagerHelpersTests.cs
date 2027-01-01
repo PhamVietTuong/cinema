@@ -1,5 +1,6 @@
 using Cinema.Business.Helpers;
 using Cinema.Business.Managers;
+using Cinema.Business.Security;
 using Xunit;
 
 namespace Cinema.Business.Tests;
@@ -26,6 +27,17 @@ public class ManagerHelpersTests
 
         Assert.Null(TimeOfDayParser.ParseOrNull("nope"));
         Assert.Equal(new TimeOnly(9, 30), TimeOfDayParser.ParseOrNull("09:30"));
+    }
+
+    [Fact]
+    public void TokenHasher_MatchesOnlyTheTokenItHashed()
+    {
+        var token = TokenHasher.NewToken();
+
+        Assert.Equal(64, token.Length);
+        Assert.NotEqual(token, TokenHasher.NewToken());
+        Assert.True(TokenHasher.Matches(token, TokenHasher.Hash(token)));
+        Assert.False(TokenHasher.Matches(token + "0", TokenHasher.Hash(token)));
     }
 
     [Fact]

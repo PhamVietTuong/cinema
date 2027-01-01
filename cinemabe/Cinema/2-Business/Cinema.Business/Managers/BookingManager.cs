@@ -24,25 +24,21 @@ public class BookingManager : IBookingManager
     private readonly IApplicationUnitOfWork _uow;
     private readonly IAuditLogger _auditLogger;
     private readonly IPaymentGatewayResolver _gateways;
-    private readonly INotificationService _notifications;
-    private readonly ISmsNotificationService _sms;
+    private readonly BookingConfirmationSender _confirmationSender;
     private readonly ISeatNotificationService _seatNotifications;
 
     private readonly IStaffNotificationService _staffNotifications;
     private readonly IConfiguration? _config;
-    private readonly INotificationDispatcher? _dispatcher;
     private readonly IMemoryCache? _cache;
     private static readonly TimeSpan _pricingCacheTtl = TimeSpan.FromSeconds(45);
 
     public BookingManager(IApplicationUnitOfWork uow, IPaymentGatewayResolver gateways, INotificationService notifications, ISmsNotificationService sms, ISeatNotificationService seatNotifications, IStaffNotificationService? staffNotifications = null, IConfiguration? config = null, IAuditLogger? auditLogger = null, INotificationDispatcher? dispatcher = null, IMemoryCache? cache = null)
     {
         _config = config;
-        _dispatcher = dispatcher;
         _cache = cache;
         _uow = uow;
         _gateways = gateways;
-        _notifications = notifications;
-        _sms = sms;
+        _confirmationSender = new BookingConfirmationSender(uow, notifications, sms, dispatcher);
         _seatNotifications = seatNotifications;
         _staffNotifications = staffNotifications ?? new NoOpStaffNotificationService();
         _auditLogger = auditLogger ?? new AuditLogger(uow);
@@ -65,41 +61,11 @@ public class BookingManager : IBookingManager
         // and computes IsAllowedForPatronCategory itself from each category's allowedSeatTypeIds
         // (avoids a seat re-fetch on every quantity change) — this response always reports the
         // unfiltered/unrestricted default of true.
-        var dtos = roomSeats.Where(s => s.IsActive).Select(s =>
-        {
-            if (s.IsAisle())
-            {
-                return new SeatDTO
-                {
-                    Id            = s.Id,
-                    RowName       = s.RowName,
-                    ColIndex      = s.ColIndex,
-                    DisplayNumber = 0,
-                    IsDouble      = false,
-                    IsAisle       = true,
-                    Status        = SeatStatus.Available,
-                    Price         = 0,
-                    IsLocked      = false,
-                    SeatGroupId   = null,
-                };
-            }
-
-            var isBooked = bookedIds.Contains(s.Id);
-            var isLocked = IsSeatLocked(showTimeId, roomId, s.Id);
-            var kind     = s.EffectiveKind();
-            return new SeatDTO
-            {
-                Id            = s.Id,
-                RowName       = s.RowName,
-                ColIndex      = s.ColIndex,
-                DisplayNumber = displayNumbers[s.Id],
-                IsDouble      = kind == SeatKind.Double,
-                Status        = isBooked ? SeatStatus.Occupied : isLocked ? SeatStatus.Reserved : SeatStatus.Available,
-                Price         = pricing.MinPriceByKind.TryGetValue(kind, out var fromPrice) ? fromPrice : 0,
-                IsLocked      = isLocked && !isBooked,
-                SeatGroupId   = s.SeatGroupId,
-            };
-        }).ToList();
+        var dtos = roomSeats.Where(s => s.IsActive)
+            .Select(s => s.IsAisle()
+                ? SeatMappings.ToAisleDTO(s)
+                : SeatMappings.ToSeatDTO(s, displayNumbers[s.Id], bookedIds.Contains(s.Id), IsSeatLocked(showTimeId, roomId, s.Id), pricing))
+            .ToList();
 
         return new DefaultSearchResults<SeatDTO>
         {
@@ -115,17 +81,7 @@ public class BookingManager : IBookingManager
         var showTimeRoom = await _uow.ShowTimeStore.GetShowTimeRoomAsync(showTimeId, roomId);
         var pricing = await BuildSeatPricingContextAsync(showTimeRoom);
         return pricing.ByCategoryId.Values
-            .Select(c => new ShowTimePriceDTO
-            {
-                PatronCategoryId   = c.Id,
-                PatronCategoryName = c.Name,
-                SeatTypeId         = c.SeatTypeId,
-                Kind               = c.Kind,
-                IsDouble           = c.Kind == SeatKind.Double,
-                Price              = c.Price,
-                RequiresIdCheck    = c.RequiresIdCheck,
-                IdCheckMessage     = c.IdCheckMessage,
-            })
+            .Select(SeatMappings.ToShowTimePriceDTO)
             .OrderBy(p => p.Price)
             .ToList();
     }
@@ -336,7 +292,7 @@ public class BookingManager : IBookingManager
             {
                 try
                 {
-                    await SendConfirmationAsync(invoice, customer);
+                    await _confirmationSender.SendAsync(invoice, customer);
                 }
                 catch (Exception e)
                 {
@@ -1076,7 +1032,7 @@ public class BookingManager : IBookingManager
         {
             try
             {
-                await SendConfirmationAsync(invoice, user);
+                await _confirmationSender.SendAsync(invoice, user);
             }
             catch (Exception e)
             {
@@ -1114,108 +1070,6 @@ public class BookingManager : IBookingManager
 
     private Task<User?> ApplyPaidSideEffectsAsync(Invoice invoice)
         => InvoiceLifecycle.ApplyPaidSideEffectsAsync(_uow, invoice);
-
-    private async Task SendConfirmationAsync(Invoice invoice, User user)
-    {
-        var hasEmail = !string.IsNullOrWhiteSpace(user.Email);
-        var hasPhone = !string.IsNullOrWhiteSpace(user.Phone);
-        if (!hasEmail && !hasPhone)
-        {
-            return;
-        }
-
-        // Fallback text, used when no active template is found/configured for a channel, or if
-        // template lookup/render fails — a notification failure here must never break the payment.
-        var fallbackSubject = $"Booking confirmed — {invoice.Code}";
-        var fallbackBody = $"Your payment was received. Booking code: {invoice.Code}. " +
-            $"Total paid: {invoice.FinalAmount:0} VND. Show your e-ticket QR at the entrance.";
-        var fallbackSms = $"Cinema: booking {invoice.Code} confirmed. Total {invoice.FinalAmount:0} VND. Show your e-ticket QR at the entrance.";
-
-        var emailSubject = fallbackSubject;
-        var emailBody = fallbackBody;
-        var smsBody = fallbackSms;
-        var inlineImages = new List<EmailInlineImage>();
-
-        try
-        {
-            var templates = (await _uow.TemplateStore.GetActiveByCodesAsync(
-                new[] { TemplateCodes.BookingConfirmationEmail, TemplateCodes.BookingConfirmationSms }))
-                .ToDictionary(t => t.Code);
-
-            if (templates.Count > 0)
-            {
-                var row = await _uow.InvoiceStore.GetBookingConfirmationAsync(invoice.Id);
-                var values = BookingConfirmationContent.BuildValues(invoice, user, row);
-
-                if (templates.TryGetValue(TemplateCodes.BookingConfirmationEmail, out var emailTemplate)
-                    && emailTemplate.Channel == TemplateChannel.Email)
-                {
-                    var renderedSubject = TemplateRenderer.Render(emailTemplate.Subject, values, encodeHtml: false);
-                    if (string.IsNullOrWhiteSpace(renderedSubject))
-                    {
-                        emailSubject = fallbackSubject;
-                    }
-                    else
-                    {
-                        emailSubject = renderedSubject;
-                    }
-                    emailBody = TemplateRenderer.Render(emailTemplate.Body, values, rawKeys: BookingConfirmationContent.RawHtmlKeys);
-
-                    var qrTickets = BookingConfirmationContent.GetQrTickets(row?.Tickets ?? new List<BookingConfirmationTicketRow>());
-                    inlineImages = BookingConfirmationContent.BuildQrImages(qrTickets)
-                        .Where(image => emailBody.Contains($"cid:{image.ContentId}", StringComparison.Ordinal))
-                        .Concat(EmailIcons.ReferencedBy(emailBody))
-                        .ToList();
-                }
-
-                if (templates.TryGetValue(TemplateCodes.BookingConfirmationSms, out var smsTemplate)
-                    && smsTemplate.Channel == TemplateChannel.Sms)
-                {
-                    smsBody = TemplateRenderer.Render(smsTemplate.Body, values, encodeHtml: false);
-                }
-            }
-        }
-        catch (Exception e)
-        {
-            LogProvider.Current.Warning(e, $"{nameof(BookingManager)}.{nameof(SendConfirmationAsync)} template lookup/render failed for {invoice.Code}: {e.Message}");
-            inlineImages = new List<EmailInlineImage>();
-        }
-
-        // Delivery is slow network I/O and must never fail or delay the payment/IPN path: it is queued to a
-        // background worker (inline with a try/catch when no dispatcher is wired, e.g. unit tests).
-        var email = hasEmail ? user.Email : null;
-        var phone = hasPhone ? user.Phone : null;
-        var notifications = _notifications;
-        var sms = _sms;
-        async Task DeliverAsync()
-        {
-            if (email is not null)
-            {
-                await notifications.SendAsync(email, emailSubject, emailBody, inlineImages);
-            }
-
-            // Also send an SMS confirmation when the user has a phone (dev-log unless Twilio is configured).
-            if (phone is not null)
-            {
-                await sms.SendSmsAsync(phone, smsBody);
-            }
-        }
-
-        if (_dispatcher is not null)
-        {
-            _dispatcher.Enqueue(DeliverAsync);
-            return;
-        }
-
-        try
-        {
-            await DeliverAsync();
-        }
-        catch (Exception e)
-        {
-            LogProvider.Current.Warning(e, $"{nameof(BookingManager)}.{nameof(SendConfirmationAsync)} delivery failed for {invoice.Code}: {e.Message}");
-        }
-    }
 
     // ── Seat pricing ────────────────────────────────────────────────────────────
     // A seat's price is anchored on the resolved PatronCategory row (theater-wide Price, or a
@@ -1493,13 +1347,13 @@ public class BookingManager : IBookingManager
 
         foreach (var program in candidates)
         {
-            // Same usage cap and movie scope the code path enforces (FindUsableProgramByCodeAsync); an
-            // auto-apply program must not ignore them. Theater/day/time scope is checked just below.
+            // Same usage cap and theater/movie/day/time scope the code path enforces (FindUsableProgramByCodeAsync);
+            // an auto-apply program must not ignore them.
             if (program.MaxUsage != null && program.UsedCount >= program.MaxUsage)
             {
                 continue;
             }
-            if (program.MovieId != null && program.MovieId != showTime.MovieId)
+            if (!PromotionRules.MatchesProgramScope(program, bookingTheaterId, showTime))
             {
                 continue;
             }
@@ -1510,16 +1364,6 @@ public class BookingManager : IBookingManager
             if (program.ExcludeHolidays && isHoliday)
             {
                 continue;
-            }
-            if (program.Schedules.Count > 0)
-            {
-                var matchesAnySchedule = program.Schedules.Any(s =>
-                    (s.TheaterId == null || s.TheaterId == bookingTheaterId)
-                    && PromotionRules.ScheduleWindowMatches(s.DaysOfWeekMask, s.StartTimeOfDay, s.EndTimeOfDay, showTime.StartTime));
-                if (!matchesAnySchedule)
-                {
-                    continue;
-                }
             }
             if (program.Eligibility == PromotionEligibility.Members)
             {
@@ -1565,16 +1409,16 @@ public class BookingManager : IBookingManager
         return program;
     }
 
-    // The audience rules an admin configured on a program must hold for a code exactly as they do for auto-apply
-    // (FindBestAutoApplyProgramAsync): sales channel, holiday exclusion and — for a Members program — the customer's
-    // tier. StudentOrTeacher / AgeLimit are not enforced online (the system cannot verify them; see the AutoApply
-    // restriction in PromotionProgramManager), so they stay a counter-side check.
     /// <summary>True when any Holiday falls on <paramref name="date"/>; existence check only, no entity is loaded.</summary>
     private Task<bool> IsHolidayAsync(DateOnly date)
     {
         return _uow.HolidayStore.ExistsAsync(h => h.Date == date);
     }
 
+    // The audience rules an admin configured on a program must hold for a code exactly as they do for auto-apply
+    // (FindBestAutoApplyProgramAsync): sales channel, holiday exclusion and — for a Members program — the customer's
+    // tier. StudentOrTeacher / AgeLimit are not enforced online (the system cannot verify them; see the AutoApply
+    // restriction in PromotionProgramManager), so they stay a counter-side check.
     private async Task<bool> PassesAudienceRulesAsync(PromotionProgram program, Guid? userId, SalesChannel channel, ShowTime? showTime)
     {
         if (program.AllowedChannelsMask is int mask && mask != 0 && (mask & (1 << (int)channel)) == 0)

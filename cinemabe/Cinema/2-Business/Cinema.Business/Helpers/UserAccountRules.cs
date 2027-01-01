@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Cinema.Business.Security;
 using Cinema.Data.Entities;
 using Cinema.Data.Enums;
@@ -23,7 +22,7 @@ internal static class UserAccountRules
     // otherwise their credentials keep working once the real owner signs in.
     public static void ResetUnconfirmedAccountForSocialLogin(User user, string phonePrefix)
     {
-        PasswordHasher.CreateHash(Convert.ToHexString(RandomNumberGenerator.GetBytes(32)), out var hash, out var salt);
+        PasswordHasher.CreateHash(TokenHasher.NewToken(), out var hash, out var salt);
         user.PasswordHash = hash;
         user.PasswordSalt = salt;
         user.Phone = phonePrefix + Guid.NewGuid().ToString("N")[..15];
@@ -35,5 +34,16 @@ internal static class UserAccountRules
         user.TwoFactorCodeExpiresAt = null;
         user.FailedLoginCount = 0;
         user.LockoutEndUtc = null;
+    }
+
+    /// <summary>Rejects while a lockout window is still active; the password and the 2FA step share it.</summary>
+    public static void EnsureNotLockedOut(User user)
+    {
+        if (user.LockoutEndUtc is { } lockoutEnd && lockoutEnd > DateTime.UtcNow)
+        {
+            var minutes = (int)Math.Ceiling((lockoutEnd - DateTime.UtcNow).TotalMinutes);
+            throw new UnauthorizedAccessException(
+                $"Account locked due to too many failed attempts. Try again in {minutes} minute(s).");
+        }
     }
 }

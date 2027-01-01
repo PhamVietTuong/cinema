@@ -13,7 +13,7 @@
   - `InvoiceStore.TryAdmitTicketAsync` (`InvoiceStore.cs:222`) cho một vé vào đúng một lần.
   - `UserStore.TryDeductPointsAsync` chỉ trừ điểm khi còn đủ. (Sau đó có thêm `GiftCardStore.TryDrawBalanceAsync` cho số dư thẻ quà tặng; thẻ quà tặng đã bị gỡ ngày 2026-11-14.)
   - `PromotionProgramStore.TryReserveUseAsync` chỉ giữ một lượt dùng khuyến mãi khi `MaxUsage` còn cho phép (sửa đổi 2026-11-16; trước đây là `IncrementUsedCountAsync`, chạy khi hóa đơn chuyển sang Paid).
-- Bên gọi chạy việc giành quyền trong một transaction và rollback nếu thua (`BookingManager.cs:1060` (giành Paid), `:1725` (giành Cancelled); `InvoiceAdminManager.cs:80`).
+- Bên gọi chạy việc giành quyền trong một transaction và rollback nếu thua (`BookingManager.cs:1016` (giành Paid), `:1569` (giành Cancelled); `InvoiceAdminManager.cs:79`).
 
 ## Quyết định
 

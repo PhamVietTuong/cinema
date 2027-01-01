@@ -88,7 +88,7 @@ internal static class PromotionRules
         return true;
     }
 
-    public static bool ScheduleWindowMatches(int? daysOfWeekMask, TimeOnly? from, TimeOnly? to, DateTime showStart)
+    private static bool ScheduleWindowMatches(int? daysOfWeekMask, TimeOnly? from, TimeOnly? to, DateTime showStart)
     {
         if (daysOfWeekMask.HasValue && (daysOfWeekMask.Value & (1 << (int)showStart.DayOfWeek)) == 0)
         {

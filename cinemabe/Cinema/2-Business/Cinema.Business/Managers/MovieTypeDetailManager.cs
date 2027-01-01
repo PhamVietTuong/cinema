@@ -1,3 +1,4 @@
+using Cinema.Business.Helpers;
 using Cinema.Business.Contracts;
 using Cinema.Business.DTO.Catalog;
 using Cinema.Business.DTO.Requests;
@@ -18,8 +19,7 @@ public class MovieTypeDetailManager : IMovieTypeDetailManager
     public async Task<DefaultSearchResults<MovieTypeDetailDTO>> GetAsync(PagingSearchDTO search)
     {
         search ??= new PagingSearchDTO();
-        var page = search.PageIndex > 0 ? search.PageIndex : 1;
-        var pageSize = search.PageSize > 0 ? search.PageSize : 20;
+        var (page, pageSize) = PagingHelper.ResolvePaging(search);
         var (rows, total) = await _uow.MovieTypeDetailStore.GetPagedAsync(page, pageSize);
 
         return new DefaultSearchResults<MovieTypeDetailDTO>

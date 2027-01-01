@@ -22,7 +22,7 @@ Một hóa đơn chỉ trở thành `Paid` thông qua `PaymentCallback` tới `H
 ## Hệ quả
 
 - Khách hàng có thể thấy "payment pending" cho một đơn đặt vé đã thanh toán nếu VNPay không tới được server (sandbox cần một tunnel công khai, `ngrok http 5102`, được đặt trong cổng VNPay mỗi lần nó khởi động lại).
-- Một khoản thanh toán được xác nhận sau khi hóa đơn đã bị reaper hủy sẽ nhận `RspCode` 02 và không có vé, đó là lý do reaper thêm 15 phút gia hạn khi việc thanh toán đã bắt đầu (`BookingManager._paymentGrace`, khai báo ở `BookingManager.cs:1686`, dùng ở `:1695`).
+- Một khoản thanh toán được xác nhận sau khi hóa đơn đã bị reaper hủy sẽ nhận `RspCode` 02 và không có vé, đó là lý do reaper thêm 15 phút gia hạn khi việc thanh toán đã bắt đầu (`BookingManager._paymentGrace`, khai báo ở `BookingManager.cs:1530`, dùng ở `:1539`).
 - Các test cố định hợp đồng này: `PaymentControllerCallbackTests`, `VnPayGatewayTests.BuildIpnResponse_PinsTheExactRspCodeForEveryOutcome`, và spec e2e đã commit `api-payment-callback.spec.ts` (`docs/en/05-process/testing.md`, quy tắc BR-PAY-02).
 - Tính idempotent và đồng thời được xử lý bởi ADR-0008.
 

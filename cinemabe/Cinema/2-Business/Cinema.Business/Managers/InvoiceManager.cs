@@ -38,8 +38,7 @@ public class InvoiceManager : IInvoiceManager
         var status   = search.Filters.GetEnum<InvoiceStatus>("status");
         var from     = search.Filters.GetDateTime("from");
         var to       = search.Filters.GetDateTime("to");
-        var page     = search.PageIndex > 0 ? search.PageIndex : 1;
-        var pageSize = search.PageSize  > 0 ? search.PageSize  : 20;
+        var (page, pageSize) = PagingHelper.ResolvePaging(search);
 
         var (items, total) = await _uow.InvoiceStore.GetPagedAsync(status, from, to, page, pageSize);
         return new DefaultSearchResults<InvoiceDTO>

@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Cinema.Business.Contracts;
 using Cinema.Business.DTO.Gate;
 using Cinema.Business.DTO.Staff;
@@ -17,7 +16,6 @@ public class GateManager : IGateManager
     private const string _agePromptMinAgeKey = "Gate:AgePromptMinAge";
     private const int _defaultAdmitBeforeMinutes = 30;
     private const int _defaultAgePromptMinAge = 13;
-    private const int _maxLoggedCodeLength = 200;
 
     private readonly IApplicationUnitOfWork _uow;
     private readonly IAuditLogger _auditLogger;
@@ -118,36 +116,6 @@ public class GateManager : IGateManager
     {
         try
         {
-            var code = (request.Code ?? string.Empty).Trim();
-            if (code.Length > _maxLoggedCodeLength)
-            {
-                code = code[.._maxLoggedCodeLength];
-            }
-
-            object? snapshot = string.IsNullOrEmpty(result.InvoiceCode)
-                ? null
-                : new
-                {
-                    result.InvoiceCode,
-                    result.SeatLabel,
-                    result.MovieTitle,
-                    result.RoomName,
-                    ShowStartTime = result.ShowTime
-                };
-
-            var dataJson = JsonSerializer.Serialize(new
-            {
-                Code = code,
-                Outcome = result.Outcome.ToString(),
-                request.AgeConfirmed,
-                RequestedShowTimeId = request.ShowTimeId,
-                ticket?.InvoiceId,
-                ticket?.ShowTimeId,
-                ticket?.SeatId,
-                TicketTheaterId = ticket?.TheaterId,
-                Snapshot = snapshot
-            });
-
             await _auditLogger.LogAsync(new AuditEntry
             {
                 TheaterId = theaterId,
@@ -155,7 +123,7 @@ public class GateManager : IGateManager
                 Action = AuditAction.GateScan,
                 EntityType = nameof(InvoiceTicket),
                 EntityId = ticket?.InvoiceId,
-                DataJson = dataJson
+                DataJson = GateHelper.BuildScanLogJson(request, result, ticket)
             });
             await _uow.SaveChangesAsync();
         }
@@ -180,21 +148,7 @@ public class GateManager : IGateManager
 
         return rows
             .GroupBy(r => r.InvoiceCode)
-            .Select(g => new GateLookupResultDTO
-            {
-                InvoiceCode = g.Key,
-                CustomerName = g.First().CustomerName,
-                MaskedPhone = GateHelper.MaskPhone(g.First().CustomerPhone),
-                Tickets = g.Select(r => new GateLookupTicketDTO
-                {
-                    QrCode = r.QrCode ?? string.Empty,
-                    SeatLabel = r.SeatLabel,
-                    MovieTitle = r.MovieTitle,
-                    RoomName = r.RoomName,
-                    ShowTime = r.StartTime,
-                    IsUsed = r.IsUsed
-                }).ToList()
-            })
+            .Select(GateHelper.ToLookupResult)
             .ToList();
     }
 }

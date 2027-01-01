@@ -170,38 +170,8 @@ public class PromotionProgramManager : IPromotionProgramManager
         List<PromotionProgramPriceDTO> prices, List<PromotionProgramScheduleDTO> schedules,
         bool autoApply, string? code, int? maxTicketsPerTransaction, Guid? movieId, Guid? campaignId, Guid? selfId)
     {
-        if (endDate < startDate)
-        {
-            throw new InvalidOperationException("End date must not be before start date.");
-        }
-
-        switch (mechanic)
-        {
-            case PromotionMechanic.FixedPrice:
-                if (prices == null || prices.Count == 0)
-                {
-                    throw new InvalidOperationException("FixedPrice requires at least one price row.");
-                }
-                if (prices.Any(p => p.Price < 0))
-                {
-                    throw new InvalidOperationException("Price rows must not be negative.");
-                }
-                if (prices.Any(p => p.SeatKind == SeatKind.Aisle))
-                {
-                    throw new InvalidOperationException("Aisle is not a priced seat kind.");
-                }
-                if (prices.GroupBy(p => (p.ProjectionForm, p.SeatKind)).Any(g => g.Count() > 1))
-                {
-                    throw new InvalidOperationException("Duplicate price rows for the same format/seat kind.");
-                }
-                break;
-            case PromotionMechanic.PercentOff:
-                if (!(percentOff > 0) || percentOff > 100)
-                {
-                    throw new InvalidOperationException("PercentOff must be between 0 (exclusive) and 100.");
-                }
-                break;
-        }
+        PromotionProgramRules.ValidateDates(startDate, endDate);
+        PromotionProgramRules.ValidateMechanic(mechanic, percentOff, prices);
 
         switch (eligibility)
         {
@@ -219,24 +189,7 @@ public class PromotionProgramManager : IPromotionProgramManager
                 break;
         }
 
-        foreach (var s in schedules ?? new())
-        {
-            var hasStart = !string.IsNullOrWhiteSpace(s.StartTimeOfDay);
-            var hasEnd = !string.IsNullOrWhiteSpace(s.EndTimeOfDay);
-            if (hasStart != hasEnd)
-            {
-                throw new InvalidOperationException("A schedule row needs both a start and end time, or neither.");
-            }
-            if (hasStart && hasEnd)
-            {
-                var start = TimeOfDayParser.ParseOrNull(s.StartTimeOfDay);
-                var end = TimeOfDayParser.ParseOrNull(s.EndTimeOfDay);
-                if (start is null || end is null || start >= end)
-                {
-                    throw new InvalidOperationException("A schedule row's start time must be before its end time.");
-                }
-            }
-        }
+        PromotionProgramRules.ValidateSchedules(schedules);
 
         if (maxTicketsPerTransaction <= 0)
         {
@@ -267,14 +220,7 @@ public class PromotionProgramManager : IPromotionProgramManager
 
         if (autoApply)
         {
-            if (mechanic == PromotionMechanic.Info)
-            {
-                throw new InvalidOperationException("Info programs cannot be set to auto-apply.");
-            }
-            if (eligibility is PromotionEligibility.StudentOrTeacher or PromotionEligibility.AgeLimit)
-            {
-                throw new InvalidOperationException("StudentOrTeacher/AgeLimit eligibility cannot be auto-applied online (no verification available) — leave AutoApply off.");
-            }
+            PromotionProgramRules.ValidateAutoApply(mechanic, eligibility);
         }
     }
 

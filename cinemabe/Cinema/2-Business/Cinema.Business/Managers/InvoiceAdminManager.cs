@@ -24,8 +24,7 @@ public class InvoiceAdminManager : IInvoiceAdminManager
     {
         search ??= new PagingSearchDTO();
         var status = search.Filters.GetEnum<InvoiceStatus>("status");
-        var page = search.PageIndex > 0 ? search.PageIndex : 1;
-        var pageSize = search.PageSize > 0 ? search.PageSize : 20;
+        var (page, pageSize) = PagingHelper.ResolvePaging(search);
 
         var theaterId = search.Filters.GetGuid("theaterId");
 

@@ -2,6 +2,7 @@ using Cinema.Business.DTO.Catalog;
 using Cinema.Business.DTO.Loyalty;
 using Cinema.Business.DTO.Theaters;
 using Cinema.Business.Extensions;
+using Cinema.Data.Contracts;
 using Cinema.Data.Entities;
 
 namespace Cinema.Business.Helpers;
@@ -67,5 +68,20 @@ internal static class CatalogMappings
             dto.TurnoverBufferMinutes = sr.Room?.RoomType?.TurnoverBufferMinutes ?? 0;
         }
         return dto;
+    }
+
+    public static ShowTimeCalendarItemDTO ToShowTimeCalendarItemDTO(ShowTimeCalendarRow r)
+    {
+        return new ShowTimeCalendarItemDTO
+        {
+            Id = r.Id,
+            MovieId = r.MovieId,
+            StartTime = r.StartTime,
+            EndTime = r.EndTime,
+            ProjectionForm = r.ProjectionForm,
+            ShowTimeType = r.ShowTimeType,
+            RoomId = r.RoomId,
+            TurnoverBufferMinutes = r.TurnoverBufferMinutes
+        };
     }
 }
