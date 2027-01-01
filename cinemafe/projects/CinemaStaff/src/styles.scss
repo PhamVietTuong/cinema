@@ -1,7 +1,6 @@
 // CinemaStaff's visual identity ("Marquee Ledger") is defined once in CinemaLib so
 // any future admin-style app (for a different role) can adopt the same look with
 // this one line, instead of redefining hundreds of lines of tokens/components per app.
-@use 'lib/theme/mixins' as m;
 @use 'lib/theme/marquee-ledger';
 
 // Angular Material's own component palette (dialogs, selects, datepickers, menus,
@@ -43,9 +42,6 @@
     ),
   ));
 }
-
-// Long free-text values (reasons, entity names) wrap inside mobile card rows instead of widening the page.
-.ad-mobile-card-row > span:last-child { min-width: 0; overflow-wrap: anywhere; text-align: right; }
 
 // Material select/input touch targets (44px on <=768px) come from the shared CinemaLib ledger theme; a local
 // min-height on .mat-mdc-select used to stack on the labeled infix padding and make filter selects 76px tall.

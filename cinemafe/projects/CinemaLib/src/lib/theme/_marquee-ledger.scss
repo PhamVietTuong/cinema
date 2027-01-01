@@ -192,6 +192,7 @@ h1, h2, h3, h4 {
   text-transform: uppercase;
   color: var(--ml-ink);
 }
+.ad-btn + .ad-h1 { margin-top: var(--cx-space-3); } // detail pages: title under the "back to list" button
 .ad-sub { margin: 5px 0 0; color: var(--ml-muted); font-size: var(--cx-text-sm); }
 
 .ad-toolbar { display: flex; align-items: center; gap: var(--cx-space-3); flex-wrap: wrap; }
@@ -241,6 +242,37 @@ h1, h2, h3, h4 {
   mat-icon { font-size: 18px; width: 18px; height: 18px; }
   &:disabled { opacity: 0.5; cursor: not-allowed; }
 }
+// Material's filled buttons. Left alone a raised button takes the M3 surface colour, which in dark mode is the page ground:
+// it vanished, and Save looked the same as Cancel. Gold for color="primary" (the one action), a ruled panel for the rest.
+.mat-mdc-raised-button.mat-mdc-button-base {
+  --mat-button-protected-container-color: var(--ml-panel-3);
+  --mat-button-protected-label-text-color: var(--ml-ink);
+  --mat-button-protected-state-layer-color: var(--ml-ink);
+  --mat-button-protected-container-elevation-shadow: none;
+  --mat-button-protected-hover-container-elevation-shadow: none;
+  --mat-button-protected-focus-container-elevation-shadow: none;
+  --mat-button-protected-pressed-container-elevation-shadow: none;
+  border: 1px solid var(--ml-rule-strong);
+
+  &.mat-primary:not(:disabled) {
+    --mat-button-protected-container-color: var(--ml-action);
+    --mat-button-protected-label-text-color: var(--ml-on-action);
+    --mat-button-protected-state-layer-color: var(--ml-on-action);
+    border-color: transparent;
+  }
+  &.mat-warn:not(:disabled) {
+    --mat-button-protected-container-color: var(--ml-danger-soft);
+    --mat-button-protected-label-text-color: var(--ml-danger-ink);
+    --mat-button-protected-state-layer-color: var(--ml-danger-ink);
+    border-color: var(--ml-danger);
+  }
+}
+.mat-mdc-unelevated-button:not(:disabled) {
+  --mat-button-filled-container-color: var(--ml-action);
+  --mat-button-filled-label-text-color: var(--ml-on-action);
+  --mat-button-filled-state-layer-color: var(--ml-on-action);
+}
+
 .ad-btn--primary {
   background: var(--ml-action);
   color: var(--ml-on-action);
@@ -390,6 +422,9 @@ textarea.ad-input { height: auto; padding: 10px 12px; line-height: var(--cx-lead
 .ad-pill--violet  { background: var(--ml-action-soft);  color: var(--ml-action-strong); }
 .ad-pill--neutral { background: var(--ml-panel-3);      color: var(--ml-muted); }
 .ad-pill.no-dot::before { display: none; }
+.ad-table .ad-pill { white-space: nowrap; }
+// Two pills in one narrow grid cell stack: keep them apart.
+.datatable-body-cell-label .ad-pill + .ad-pill { margin-top: 6px; }
 
 .ad-chip {
   display: inline-flex;
@@ -783,6 +818,9 @@ select.ad-filter-input { appearance: none; cursor: pointer; }
     padding: 2px 0;
     color: var(--ml-muted);
     font-size: var(--cx-text-sm);
+
+    // Long free-text values (comments, reasons, entity names) wrap inside the row instead of running off the card.
+    > span:last-child { min-width: 0; overflow-wrap: anywhere; text-align: right; }
   }
   .ad-mobile-card-actions {
     display: flex;
@@ -791,6 +829,10 @@ select.ad-filter-input { appearance: none; cursor: pointer; }
     margin-top: 8px;
   }
 }
+
+// Outlined cards carry a border on all four sides, so without a gap neighbours read as one block.
+.mat-mdc-card.ad-mobile-card + .mat-mdc-card.ad-mobile-card { margin-top: 10px; }
+.mat-mdc-card.ad-mobile-card + .mat-mdc-paginator { margin-top: 10px; }
 
 // ── ngx-datatable (.ad-datatable) ────────────────────────────────────────────
 // ngx-datatable ships its own hardcoded-light "material" theme
@@ -870,7 +912,7 @@ select.ad-filter-input { appearance: none; cursor: pointer; }
       .datatable-row-group { background: var(--ml-panel-2); }
     }
   }
-  .datatable-body-cell-label { font-family: var(--ml-font-data); }
+  .datatable-body-cell-label { font-family: var(--ml-font-data); overflow-wrap: anywhere; }
   .empty-row, .datatable-body .empty-row { color: var(--ml-muted); text-align: center; padding: 24px; }
   .progress-linear .indeterminate .bar { background-color: var(--ml-action); }
 
@@ -881,15 +923,15 @@ select.ad-filter-input { appearance: none; cursor: pointer; }
 
     .page-count { color: var(--ml-muted); font-size: var(--cx-text-sm); }
     .datatable-pager {
-      .pager li {
-        a {
-          color: var(--ml-ink-2);
-          font-family: var(--ml-font-data);
-          border-radius: var(--ml-r-sm);
-        }
-        &:hover:not(.disabled) a { background: var(--ml-hover); color: var(--ml-action-strong); }
-        &.active a { background: var(--ml-action-soft); color: var(--ml-action-strong); font-weight: var(--cx-weight-semibold); }
-        &.disabled a { color: var(--ml-faint); }
+      // Arrows and page numbers are all <button class="page-button">, and the state sits on the button itself.
+      .page-button {
+        color: var(--ml-ink-2);
+        font-family: var(--ml-font-data);
+        border-radius: var(--ml-r-sm);
+
+        &:hover:not(:disabled) { background: var(--ml-hover); color: var(--ml-action-strong); }
+        &.active { background: var(--ml-action-soft); color: var(--ml-action-strong); font-weight: var(--cx-weight-semibold); }
+        &:disabled { color: var(--ml-faint); }
       }
       .datatable-icon-left, .datatable-icon-right,
       .datatable-icon-prev, .datatable-icon-next,
