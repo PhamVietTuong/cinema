@@ -62,7 +62,12 @@
           }
         </div>
         <div class="hero-actions">
-          <button mat-raised-button type="button" (click)="scrollToShowtimes()">
+          <button
+            mat-raised-button
+            type="button"
+            class="btn-primary-cta"
+            (click)="scrollToShowtimes()"
+          >
             <mat-icon>confirmation_number</mat-icon> {{ 'movies.detail.bookNow' | translate }}
           </button>
           @if (movie.trailerUrl) {

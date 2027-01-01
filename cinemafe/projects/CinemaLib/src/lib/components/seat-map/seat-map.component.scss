@@ -116,7 +116,7 @@ $seat-gap: 7px;
   font-family: var(--ml-font-data);
   font-size: 0.72rem;
   font-weight: var(--cx-weight-medium);
-  color: var(--ml-faint);
+  color: var(--ml-muted);
 }
 
 .seat {
@@ -135,7 +135,7 @@ $seat-gap: 7px;
   font-family: var(--ml-font-data);
   font-size: 0.55rem;
   font-weight: var(--cx-weight-medium);
-  color: var(--ml-muted);
+  color: var(--ml-ink-2);
   cursor: pointer;
   border: 1px solid transparent;
   background: var(--ml-seat-empty);
@@ -162,7 +162,7 @@ $seat-gap: 7px;
   }
   &.occupied {
     background: var(--ml-seat-taken);
-    border-color: transparent;
+    border-color: var(--ml-rule);
     color: var(--ml-faint);
     cursor: not-allowed;
   }
@@ -248,6 +248,7 @@ $seat-gap: 7px;
   }
   &.occupied {
     background: var(--ml-seat-taken);
+    border: 1px solid var(--ml-rule);
   }
   &.locked {
     background: var(--ml-warn-soft);

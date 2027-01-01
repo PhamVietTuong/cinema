@@ -306,8 +306,9 @@ app-scroll-row.row-cards {
     margin-right: auto;
     padding-left: 40px;
     padding-right: 40px;
-    display: block;
   }
+  // Only the scroller: on the header this would undo its flex row and stack "view all" under the title.
+  app-scroll-row { display: block; }
 }
 
 .section-header {
