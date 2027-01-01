@@ -58,7 +58,7 @@ test.describe('CinemaUser: home discover', () => {
     await expect(submit).toBeVisible();
     await expect(submit, 'nothing picked: no booking can be started').toBeDisabled();
     // Why: the theater select depends on the movie; before a movie is picked it is disabled, not clickable-but-empty.
-    await expect(page.locator('app-quick-booking select').nth(1)).toBeDisabled();
+    await expect(page.locator('app-quick-booking mat-select').nth(1)).toHaveAttribute('aria-disabled', 'true');
   });
 
   test('quick-booking walks movie, theater, date, time and enables the submit', async ({ page, request }) => {
@@ -67,9 +67,19 @@ test.describe('CinemaUser: home discover', () => {
     test.setTimeout(90_000);
     await page.goto('/');
     await dismissSplashBanner(page);
-    const selects = page.locator('app-quick-booking select');
-    await expect(selects.nth(0).locator('option:not([value=""])').first()).toBeAttached({ timeout: 15_000 });
-    const slug = (await selects.nth(0).locator('option:not([value=""])').first().getAttribute('value')) as string;
+    const selects = page.locator('app-quick-booking mat-select');
+    // Option 0 of every list is its "choose ..." entry.
+    const pick = async (select: number, option: number): Promise<void> => {
+      await expect(selects.nth(select)).toHaveAttribute('aria-disabled', 'false', { timeout: 10_000 });
+      await selects.nth(select).click();
+      await page.locator('.mat-mdc-select-panel mat-option').nth(option).click();
+      await expect(page.locator('.mat-mdc-select-panel')).toHaveCount(0);
+    };
+    await selects.nth(0).click();
+    const firstMovie = page.locator('.mat-mdc-select-panel mat-option').nth(1);
+    await expect(firstMovie).toBeVisible({ timeout: 15_000 });
+    const slug = (await firstMovie.getAttribute('data-slug')) as string;
+    await page.keyboard.press('Escape');
     const movie = await callOk<{ id: string }>(request, 'GET', '/api/Cinema/GetMovieBySlug', { params: { slug } });
     // In the window, or the bar cannot show it: see createShowTimeInWindow.
     await createShowTimeInWindow(request, { movieId: movie.id, maxMinAge: 18 });
@@ -77,12 +87,11 @@ test.describe('CinemaUser: home discover', () => {
       // The bar read this movie's theaters when the page loaded, before the showtime above existed.
       await page.reload();
       await dismissSplashBanner(page);
-      await selects.nth(0).selectOption(slug);
-      await expect(selects.nth(1)).toBeEnabled({ timeout: 10_000 });
-      await selects.nth(1).selectOption({ index: 1 });
-      await expect(selects.nth(2)).toBeEnabled();
-      await selects.nth(2).selectOption({ index: 1 });
-      await selects.nth(3).selectOption({ index: 1 });
+      await selects.nth(0).click();
+      await page.locator(`.mat-mdc-select-panel mat-option[data-slug="${slug}"]`).click();
+      await pick(1, 1);
+      await pick(2, 1);
+      await pick(3, 1);
       await expect(page.locator('app-quick-booking .qb-submit')).toBeEnabled();
     } finally {
       expect(await cleanupAll(request), 'cleanup of the showtime made for the bar').toEqual([]);

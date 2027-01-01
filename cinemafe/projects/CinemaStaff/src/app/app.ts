@@ -5,11 +5,12 @@ import { Store } from '@ngrx/store';
 import { CinemaLibModule } from 'CinemaLib';
 import { STAFF_APP_ROLES, ShellBrand, ShellUserFallback, UserProfile, selectCurrentUser, loadUserFromStorage, logout } from 'CinemaLib';
 import { STAFF_MENU } from './staff-menu';
+import { TheaterPickerComponent } from './core/theater-picker.component';
 import { TheaterContextService } from './core/theater-context.service';
 
 @Component({
   selector: 'app-root',
-  imports: [CinemaLibModule],
+  imports: [CinemaLibModule, TheaterPickerComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -32,16 +33,5 @@ export class App implements OnInit {
 
   doLogout(): void {
     this._store.dispatch(logout());
-  }
-
-  /** Picker label: the shared "Cinema " brand prefix is dropped so the name stays readable in the narrow phone topbar. */
-  pickerLabel(name: string | null | undefined): string {
-    const full = name ?? '';
-    return full.replace(/^Cinema\s+/i, '') || full;
-  }
-
-  onTheaterPicked(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.theaterContext.select(value || null);
   }
 }

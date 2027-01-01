@@ -1,0 +1,33 @@
+@use 'lib/theme/mixins' as m;
+
+// Sits on the fixed dark topbar chrome.
+:host { display: block; min-width: 0; }
+
+.theater-select {
+  --mat-select-enabled-trigger-text-color: var(--ml-chrome-ink);
+  --mat-select-enabled-arrow-color: var(--ml-chrome-muted);
+  --mat-select-focused-arrow-color: var(--ml-chrome-ink);
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 220px;
+  height: 36px;
+  padding: 0 8px 0 12px;
+  font-size: 0.875rem;
+  background: var(--ml-chrome-hover);
+  border: 1px solid var(--ml-chrome-rule);
+  border-radius: var(--ml-r-sm);
+
+  &:focus-visible { outline: 2px solid var(--ml-action); outline-offset: 1px; }
+  // The ledger theme paints select values in the page's ink, unreadable on the dark topbar.
+  ::ng-deep .mat-mdc-select-value { color: inherit; }
+}
+
+@include m.tablet-small {
+  .theater-select { width: 160px; height: 44px; }
+}
+
+@include m.phone {
+  // Up to 92px, narrowing with the viewport so the avatar never leaves the screen at 320px.
+  .theater-select { width: clamp(56px, calc(100vw - 249px), 92px); padding: 0 2px 0 6px; }
+}

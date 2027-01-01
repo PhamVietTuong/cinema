@@ -7,6 +7,7 @@ Status: `Covered`, `Partial (why)` or `Gap (why)`. Sources: `docs/en/02-product/
 
 | Item | Source | Spec | Status |
 |---|---|---|---|
+| Search box in long dropdowns (`cl-select-search`, all apps) | features.md | admin-select-search | Covered |
 | Dashboard | features.md | admin-dashboard | Covered |
 | Movies management (CRUD, rich-text synopsis, image upload) | features.md | admin-movies-crud | Covered (a deactivated movie answers 404 on its public slug: fixed, verified) |
 | Movie cast and crew page | features.md | admin-movies-crud | Covered |

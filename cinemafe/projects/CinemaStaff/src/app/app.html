@@ -9,15 +9,14 @@
     defaultTitleKey="pageTitle.default"
     (logout)="doLogout()">
     @if (theaterContext.isAdmin()) {
-      <label topbarExtra class="theater-picker">
+      <div topbarExtra class="theater-picker">
         <mat-icon>theaters</mat-icon>
-        <select class="ad-input" [attr.aria-label]="'theaterPicker.label' | translate" (change)="onTheaterPicked($event)">
-          <option value="" [selected]="!theaterContext.currentTheaterId()">{{ 'theaterPicker.placeholder' | translate }}</option>
-          @for (theater of theaterContext.theaters(); track theater.id) {
-            <option [value]="theater.id" [selected]="theater.id === theaterContext.currentTheaterId()" [attr.title]="theater.name">{{ pickerLabel(theater.name) }}</option>
-          }
-        </select>
-      </label>
+        @defer (on immediate) {
+          <staff-theater-picker />
+        } @placeholder {
+          <span class="theater-picker-space"></span>
+        }
+      </div>
     }
     <router-outlet></router-outlet>
   </cl-app-shell>

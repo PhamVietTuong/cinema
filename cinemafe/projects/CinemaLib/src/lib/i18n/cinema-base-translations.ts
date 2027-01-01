@@ -20,6 +20,7 @@ export const CINEMA_BASE_TRANSLATIONS: Record<string, TranslationObject> = {
       registerFailed: 'Đăng ký thất bại. Vui lòng thử lại.',
     },
     nav: { logout: 'Đăng Xuất' },
+    selectSearch: { placeholder: 'Gõ để tìm kiếm', noMatch: 'Không có kết quả phù hợp' },
     seatMap: {
       screen: 'MÀN HÌNH',
       legendAvailable: 'Ghế Trống',
@@ -120,6 +121,7 @@ export const CINEMA_BASE_TRANSLATIONS: Record<string, TranslationObject> = {
       registerFailed: 'Registration failed. Please try again.',
     },
     nav: { logout: 'Log Out' },
+    selectSearch: { placeholder: 'Type to search', noMatch: 'No matches' },
     seatMap: {
       screen: 'SCREEN',
       legendAvailable: 'Available',

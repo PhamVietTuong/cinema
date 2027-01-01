@@ -6,6 +6,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslatePipe } from '@ngx-translate/core';
+import { SelectSearchComponent } from '../select-search/select-search.component';
 
 /** One option of a `select` filter. Give either a translated `labelKey` or a literal `label`. */
 export interface FilterBarOption {
@@ -37,7 +38,7 @@ export interface FilterBarField {
 @Component({
   selector: 'cl-filter-bar',
   standalone: true,
-  imports: [ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule, TranslatePipe],
+  imports: [ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule, SelectSearchComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './filter-bar.component.html',
   styleUrl: './filter-bar.component.scss',

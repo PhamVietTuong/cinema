@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, shareReplay, throwError } from 'rxjs';
+import { Observable, catchError, map, shareReplay, tap, throwError } from 'rxjs';
+import { fetchAllPages } from '../utils/paging';
 import { CinemaServiceAgent } from './cinema-http.service';
 
 const LOOKUP_PAGE_SIZE = 200;
@@ -19,24 +20,24 @@ export class LookupCacheService {
   private readonly _entries = new Map<string, Entry>();
 
   theaters(): Observable<CinemaServiceAgent.DefaultSearchResultsOfTheaterDTO> {
-    return this._get('theaters', () => this._svc.getTheaters(this._page()));
+    return this._get('theaters', () => this._all(p => this._svc.getTheaters(p)));
   }
 
   memberships(): Observable<CinemaServiceAgent.DefaultSearchResultsOfMemberShipDTO> {
-    return this._get('memberships', () => this._svc.getMemberShips(this._page()));
+    return this._get('memberships', () => this._all(p => this._svc.getMemberShips(p)));
   }
 
   movieTypes(): Observable<CinemaServiceAgent.DefaultSearchResultsOfMovieTypeDTO> {
-    return this._get('movieTypes', () => this._svc.getMovieTypes(this._page()));
+    return this._get('movieTypes', () => this._all(p => this._svc.getMovieTypes(p)));
   }
 
   ageRestrictions(): Observable<CinemaServiceAgent.DefaultSearchResultsOfAgeRestrictionDTO> {
-    return this._get('ageRestrictions', () => this._svc.getAgeRestrictions(this._page()));
+    return this._get('ageRestrictions', () => this._all(p => this._svc.getAgeRestrictions(p)));
   }
 
   /** The rooms of one theater (the `theaterId` filter the rooms list endpoint understands). */
   rooms(theaterId: string): Observable<CinemaServiceAgent.DefaultSearchResultsOfRoomDTO> {
-    return this._get(`rooms:${theaterId}`, () => this._svc.getRooms(this._page({ theaterId })));
+    return this._get(`rooms:${theaterId}`, () => this._all(p => this._svc.getRooms(p), { theaterId }));
   }
 
   /** Drops cached lists: those whose key starts with `prefix` (e.g. `'rooms'`, `'theaters'`), or all of them. */
@@ -48,8 +49,23 @@ export class LookupCacheService {
     }
   }
 
-  private _page(filters?: Record<string, unknown>): CinemaServiceAgent.PagingSearchDTO {
-    return CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex: 1, pageSize: LOOKUP_PAGE_SIZE, filters: filters ?? {} });
+  /** Every row of a list (all pages), in the shape of its first page, so a dropdown search can find any of them. */
+  private _all<T extends { id?: string }, R extends { results?: T[]; totalCount?: number }>(
+    load: (page: CinemaServiceAgent.PagingSearchDTO) => Observable<R>,
+    filters: Record<string, unknown> = {},
+  ): Observable<R> {
+    let first: R;
+    return fetchAllPages<T>(
+      pageIndex => load(CinemaServiceAgent.PagingSearchDTO.fromJS({ pageIndex, pageSize: LOOKUP_PAGE_SIZE, filters })).pipe(
+        tap(page => {
+          if (pageIndex === 1) {
+            first = page;
+          }
+        }),
+      ),
+      LOOKUP_PAGE_SIZE,
+      row => row.id,
+    ).pipe(map(results => Object.assign(first, { results })));
   }
 
   private _get<T>(key: string, load: () => Observable<T>, ttlMs = DEFAULT_TTL_MS): Observable<T> {

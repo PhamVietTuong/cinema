@@ -96,6 +96,7 @@ Per root `CLAUDE.md`'s rule ("menus/shell/topbar/pills/dialogs/tables/seat map u
 | Dialogs | `dialogs/` — `confirm.dialog`, `reason.dialog`, `trailer.dialog`, `dialog.service.ts` | Shared across apps |
 | Table base | `table/base-table.component.ts`, `base-reactive.component.ts` | CinemaAdmin + CinemaStaff list pages |
 | Filter bar | `filter-bar/filter-bar.component.ts` (+ `audit-log-filter-fields.ts`) | Admin audit-log; Staff audit-log, incident list and sales reports |
+| Select search | `select-search/select-search.component.ts` (`<cl-select-search />` as the first child of a `mat-select`; the search box appears from 8 options (`SEARCHABLE_FROM`, shared with the filter pills), matches the visible text ignoring case and accents, and only hides options, so the value, validation and `multiple` keep working). Put it in every `mat-select` that lists data; short fixed lists (status, severity) do not need it | Admin, Staff and User: every filter, dialog and picker that lists theaters, movies, rooms, seats, show times, genres, ...; also inside the filter bar |
 | Filter pills | `filter-pills/filter-pills.component.ts` (same `FilterBarField[]` + FormGroup as the filter bar; popover on desktop, bottom sheet <=768px; adds `html.cfp-sheet-open`) | CinemaUser movie list |
 | Status pill | `status-pill/status-pill.component.ts` | Admin + Staff status badges (invoice/incident states) |
 | Ticket card | `ticket/ticket-card.component.ts` | CinemaStaff POS receipt (`core/pos-receipt.component`) only |

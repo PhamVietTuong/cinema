@@ -10,6 +10,7 @@ import { map } from 'rxjs/operators';
 import { FilterBarField } from '../filter-bar/filter-bar.component';
 import { MEDIA_TABLET_SMALL } from '../../utils/breakpoints';
 import { toDateKey } from '../../utils/date-range';
+import { SEARCHABLE_FROM, matchesSearch } from '../../utils/search-text';
 
 /** A one-tap fill for the time-range pill (both ends are 'HH:mm'). */
 export interface FilterPillsTimePreset {
@@ -39,11 +40,6 @@ interface MenuOption {
 }
 
 const pad = (n: number): string => String(n).padStart(2, '0');
-/** Case- and accent-insensitive text for the in-menu search. */
-const fold = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
-
-/** Option lists at least this long get a search box inside their menu. */
-const SEARCHABLE_FROM = 12;
 /** Width of the desktop popover (keep in sync with the scss). */
 const MENU_WIDTH = 320;
 /** At or below the shared `tablet-small` boundary menus become a bottom sheet. */
@@ -135,10 +131,10 @@ export class FilterPillsComponent {
   readonly options = computed<MenuOption[]>(() => {
     const p = this.pills().find(x => x.id === this.openId());
     if (!p || p.kind !== 'select') { return []; }
-    const q = fold(this.menuQuery().trim());
+    const q = this.menuQuery();
     return (p.field?.options ?? [])
       .map(o => ({ value: o.value, text: o.labelKey ? this._translate.instant(o.labelKey) : (o.label ?? o.value) }))
-      .filter(o => !q || fold(o.text).includes(q));
+      .filter(o => matchesSearch(o.text, q));
   });
 
   readonly searchable = computed(() => {

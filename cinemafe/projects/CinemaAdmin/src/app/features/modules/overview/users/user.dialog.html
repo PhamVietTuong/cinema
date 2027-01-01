@@ -89,6 +89,7 @@
               aria-labelledby="us-userTypeId-lbl"
               [placeholder]="'users.form.selectRole' | translate"
             >
+              <cl-select-search />
               @for (t of userTypes; track t) {
                 <mat-option [value]="t.id">{{ t.name }}</mat-option>
               }
@@ -127,6 +128,7 @@
                 aria-labelledby="us-theaterId-lbl"
                 [placeholder]="'warehouse.userTheaterSelect' | translate"
               >
+                <cl-select-search />
                 @for (t of theaters; track t) {
                   <mat-option [value]="t.id">{{ t.name }}</mat-option>
                 }

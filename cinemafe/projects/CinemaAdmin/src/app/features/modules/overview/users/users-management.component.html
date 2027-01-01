@@ -23,6 +23,7 @@
         <mat-form-field appearance="outline">
           <mat-label>{{ 'users.form.role' | translate }}</mat-label>
           <mat-select formControlName="role" (selectionChange)="onFilterChange()">
+            <cl-select-search />
             <mat-option value="">{{ 'users.list.allRoles' | translate }}</mat-option>
             @for (r of roles; track r) {
               <mat-option [value]="r">{{ r }}</mat-option>

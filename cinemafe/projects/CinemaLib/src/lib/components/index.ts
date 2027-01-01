@@ -15,3 +15,4 @@ export * from './bar-chart';
 export * from './forbidden';
 export * from './profile';
 export * from './kpi-card';
+export * from './select-search';

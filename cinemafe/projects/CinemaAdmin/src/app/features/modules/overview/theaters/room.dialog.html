@@ -36,6 +36,7 @@
               aria-labelledby="rm-roomTypeId-lbl"
               [placeholder]="'theaters.rooms.selectRoomType' | translate"
             >
+              <cl-select-search />
               @for (t of data.roomTypes; track t) {
                 <mat-option [value]="t.id">{{ t.name }}</mat-option>
               }

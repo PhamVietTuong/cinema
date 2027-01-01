@@ -165,7 +165,7 @@ test.describe('CinemaStaff: list pages swap table and cards, touch targets', () 
   test('the topbar theater picker stays on screen at 360 (not pushing the avatar off)', async ({ page }) => {
     await prepare(page, 360);
     await page.goto('/home');
-    const picker = await page.locator('select.ad-input').boundingBox();
+    const picker = await page.locator('.theater-picker mat-select').boundingBox();
     const avatar = await page.locator('.topbar .ad-avatar').boundingBox();
     expect((picker as { x: number; width: number }).x + (picker as { width: number }).width).toBeLessThanOrEqual(360);
     expect((avatar as { x: number; width: number }).x + (avatar as { width: number }).width).toBeLessThanOrEqual(360);

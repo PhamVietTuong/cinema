@@ -104,16 +104,22 @@ export async function forceEnglish(page: Page): Promise<void> {
   });
 }
 
-/** The admin's topbar theater picker (the `<select>` labelled by the `theaterPicker.label` key). */
+/** The admin's topbar theater picker (a `mat-select` labelled by the `theaterPicker.label` key). */
 export function theaterPicker(page: Page) {
-  return page.locator('select.ad-input').first();
+  return page.locator('.theater-picker mat-select');
+}
+
+/** The theaters offered by the picker; they are only in the page while it is open. */
+export function theaterOptions(page: Page) {
+  return page.locator('.mat-mdc-select-panel mat-option[data-theater-id]');
 }
 
 /** Admin only: picks the working theater the way a person does, in the topbar. */
 export async function pickTheater(page: Page, theaterId: string): Promise<void> {
-  const picker = theaterPicker(page);
-  await expect(picker.locator(`option[value="${theaterId}"]`)).toHaveCount(1);
-  await picker.selectOption(theaterId);
+  // The list loads after the page does, so an option that is not there yet is waited for with the panel open.
+  await theaterPicker(page).click();
+  await page.locator(`mat-option[data-theater-id="${theaterId}"]`).click();
+  await expect(theaterOptions(page)).toHaveCount(0);
 }
 
 /** Remembers the admin's theater choice before the app boots (the same localStorage key the topbar picker writes). */

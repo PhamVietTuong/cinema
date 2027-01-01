@@ -6,6 +6,7 @@
       <div class="filter-row">
         <mat-form-field appearance="outline">
           <mat-select [(ngModel)]="city">
+            <cl-select-search />
             <mat-option value="">{{ 'theaters.allCities' | translate }}</mat-option>
             @for (c of cities; track c) {
               <mat-option [value]="c">{{ c }}</mat-option>

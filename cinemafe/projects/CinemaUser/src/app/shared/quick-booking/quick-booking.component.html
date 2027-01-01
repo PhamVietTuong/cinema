@@ -1,47 +1,51 @@
 <form class="qb" (submit)="$event.preventDefault(); book()" [attr.aria-label]="'home.quick.title' | translate">
-  <label class="qb-seg">
+  <div class="qb-seg">
     <mat-icon class="qb-ico" aria-hidden="true">movie</mat-icon>
     <span class="qb-col"><span class="qb-label">{{ 'home.quick.movie' | translate }}</span>
-    <select class="qb-select" (change)="onMovie($any($event.target).value)">
-      <option value="" [selected]="!movieSlug">{{ 'home.quick.pickMovie' | translate }}</option>
+    <mat-select class="qb-select" [panelWidth]="280" [aria-label]="'home.quick.movie' | translate" [value]="movieSlug" (selectionChange)="onMovie($event.value)">
+      <cl-select-search />
+      <mat-option value="">{{ 'home.quick.pickMovie' | translate }}</mat-option>
       @for (m of movies; track m.id) {
-        <option [value]="m.slug" [selected]="m.slug === movieSlug">{{ m.title }}</option>
+        <mat-option [value]="m.slug" [attr.data-slug]="m.slug">{{ m.title }}</mat-option>
       }
-    </select></span>
-  </label>
+    </mat-select></span>
+  </div>
 
-  <label class="qb-seg" [class.is-off]="!movieSlug || loadingShowTimes || !theaters.length">
+  <div class="qb-seg" [class.is-off]="!movieSlug || loadingShowTimes || !theaters.length">
     <mat-icon class="qb-ico" aria-hidden="true">location_on</mat-icon>
     <span class="qb-col"><span class="qb-label">{{ 'home.quick.theater' | translate }}</span>
-    <select class="qb-select" [disabled]="!movieSlug || loadingShowTimes || !theaters.length" (change)="onTheater($any($event.target).value)">
-      <option value="" [selected]="!theaterId">{{ (loadingShowTimes ? 'home.quick.loading' : (movieSlug && !theaters.length ? 'home.quick.noShowtimes' : 'home.quick.pickTheater')) | translate }}</option>
+    <mat-select class="qb-select" [panelWidth]="280" [aria-label]="'home.quick.theater' | translate" [value]="theaterId" [disabled]="!movieSlug || loadingShowTimes || !theaters.length" (selectionChange)="onTheater($event.value)">
+      <cl-select-search />
+      <mat-option value="">{{ (loadingShowTimes ? 'home.quick.loading' : (movieSlug && !theaters.length ? 'home.quick.noShowtimes' : 'home.quick.pickTheater')) | translate }}</mat-option>
       @for (t of theaters; track t.id) {
-        <option [value]="t.id" [selected]="t.id === theaterId">{{ t.name }}</option>
+        <mat-option [value]="t.id">{{ t.name }}</mat-option>
       }
-    </select></span>
-  </label>
+    </mat-select></span>
+  </div>
 
-  <label class="qb-seg" [class.is-off]="!theaterId">
+  <div class="qb-seg" [class.is-off]="!theaterId">
     <mat-icon class="qb-ico" aria-hidden="true">event</mat-icon>
     <span class="qb-col"><span class="qb-label">{{ 'home.quick.date' | translate }}</span>
-    <select class="qb-select" [disabled]="!theaterId" (change)="onDate($any($event.target).value)">
-      <option value="" [selected]="!dateKey">{{ 'home.quick.pickDate' | translate }}</option>
+    <mat-select class="qb-select" [panelWidth]="280" [aria-label]="'home.quick.date' | translate" [value]="dateKey" [disabled]="!theaterId" (selectionChange)="onDate($event.value)">
+      <cl-select-search />
+      <mat-option value="">{{ 'home.quick.pickDate' | translate }}</mat-option>
       @for (d of dates; track d.key) {
-        <option [value]="d.key" [selected]="d.key === dateKey">{{ d.date | date:'EEE, dd/MM' }}</option>
+        <mat-option [value]="d.key">{{ d.date | date:'EEE, dd/MM' }}</mat-option>
       }
-    </select></span>
-  </label>
+    </mat-select></span>
+  </div>
 
-  <label class="qb-seg" [class.is-off]="!dateKey">
+  <div class="qb-seg" [class.is-off]="!dateKey">
     <mat-icon class="qb-ico" aria-hidden="true">schedule</mat-icon>
     <span class="qb-col"><span class="qb-label">{{ 'home.quick.time' | translate }}</span>
-    <select class="qb-select" [disabled]="!dateKey" (change)="onTime($any($event.target).value)">
-      <option value="" [selected]="!showTimeId">{{ 'home.quick.pickTime' | translate }}</option>
+    <mat-select class="qb-select" [panelWidth]="280" [aria-label]="'home.quick.time' | translate" [value]="showTimeId" [disabled]="!dateKey" (selectionChange)="onTime($event.value)">
+      <cl-select-search />
+      <mat-option value="">{{ 'home.quick.pickTime' | translate }}</mat-option>
       @for (t of times; track t.id) {
-        <option [value]="t.id" [selected]="t.id === showTimeId">{{ t.startTime | date:'HH:mm' }}{{ t.roomTypeName ? ' · ' + t.roomTypeName : '' }}</option>
+        <mat-option [value]="t.id">{{ t.startTime | date:'HH:mm' }}{{ t.roomTypeName ? ' · ' + t.roomTypeName : '' }}</mat-option>
       }
-    </select></span>
-  </label>
+    </mat-select></span>
+  </div>
 
   <button class="qb-submit" type="submit" [disabled]="!canBook">
     {{ 'home.quick.book' | translate }}

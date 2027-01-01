@@ -23,6 +23,7 @@
         <mat-form-field appearance="outline">
           <mat-label>{{ 'invoices.theater' | translate }}</mat-label>
           <mat-select formControlName="theaterId" (selectionChange)="onFilterChange()">
+            <cl-select-search />
             <mat-option value="">{{ 'invoices.allTheaters' | translate }}</mat-option>
             @for (t of theaters; track t) {
               <mat-option [value]="t.id">{{ t.name }}</mat-option>
